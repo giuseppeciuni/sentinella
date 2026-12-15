@@ -1,0 +1,1176 @@
+package com.ciunix.sentinella;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+
+/**
+ * Collaudo su PC, senza Android: avvia dispositivi finti su 127.0.0.x (server TCP e UDP)
+ * e verifica che vengano trovati e classificati; poi controlla le regole Wi-Fi e Bluetooth,
+ * i falsi allarmi, l'annullamento e le reti grandi.
+ * Uso: java -cp OUT com.ciunix.sentinella.ScannerTest [percorso del keystore]
+ */
+public class ScannerTest {
+
+    /** Decide che cosa risponde un servizio finto. */
+    private interface Responder {
+        byte[] reply(byte[] request);
+    }
+
+    private static int failures = 0;
+    private static int passed = 0;
+    private static final List<ServerSocket> TCP_SERVERS = new ArrayList<ServerSocket>();
+    private static final List<DatagramSocket> UDP_SERVERS = new ArrayList<DatagramSocket>();
+
+    public static void main(String[] args) throws Exception {
+        String keystore = "app/sentinella.keystore";
+        if (args.length > 0) {
+            keystore = args[0];
+        }
+        testMacAndNames();
+        testWifiRules();
+        testTrackerRules();
+        testTrackerLog();
+        testParsers();
+        testClassification();
+        testHostLists();
+        testScan(keystore);
+        testQuietNetwork();
+        testVerdictTexts();
+        testCancellation();
+        closeServers();
+        System.out.println();
+        System.out.println("Controlli superati: " + passed + ", falliti: " + failures);
+        if (failures > 0) {
+            System.exit(1);
+        }
+        System.out.println("Tutti i test superati");
+        System.exit(0);
+    }
+
+    private static void check(String name, Object expected, Object actual) {
+        if (String.valueOf(expected).equals(String.valueOf(actual))) {
+            passed = passed + 1;
+            System.out.println("OK   " + name);
+        } else {
+            failures = failures + 1;
+            System.out.println("FAIL " + name + ": atteso " + expected + ", ottenuto " + actual);
+        }
+    }
+
+    // ---------------------------------------------------------------- regole
+
+    private static void testMacAndNames() {
+        check("MAC Hikvision", "Hikvision", RadioRules.cameraVendor("44:19:b6:00:00:01"));
+        check("Primo prefisso Hikvision", "Hikvision", RadioRules.cameraVendor("00:BC:99:01:01:01"));
+        check("Ultimo prefisso Hikvision", "Hikvision", RadioRules.cameraVendor("FC:9F:FD:01:01:01"));
+        check("MAC Dahua", "Dahua", RadioRules.cameraVendor("3C:EF:8C:00:00:01"));
+        check("MAC ignoto", null, RadioRules.cameraVendor("12:34:56:00:00:01"));
+        check("MAC malformato", null, RadioRules.cameraVendor("44:19"));
+        check("MAC nullo", null, RadioRules.cameraVendor(null));
+        check("MAC casuale", true, RadioRules.isRandomMac("DA:A1:19:00:00:01"));
+        check("MAC di fabbrica", false, RadioRules.isRandomMac("44:19:B6:00:00:01"));
+        check("MAC casuale malformato", false, RadioRules.isRandomMac("zz"));
+        check("Nome P2P sospetto", true, RadioRules.suspiciousName("ACCQ-046396-NNMPZ") != null);
+        check("Nome V380 sospetto", true, RadioRules.suspiciousName("MV12345678") != null);
+        check("Nome ESP32-CAM sospetto", true, RadioRules.suspiciousName("ESP32-CAM-1") != null);
+        check("Nome vuoto", null, RadioRules.suspiciousName(""));
+        check("Cuffie non sospette", null, RadioRules.suspiciousName("WH-1000XM4"));
+    }
+
+    private static RadioRules.WifiNet net(String ssid, String bssid, int rssi, String capabilities) {
+        RadioRules.WifiNet net = new RadioRules.WifiNet();
+        net.ssid = ssid;
+        net.bssid = bssid;
+        net.rssi = rssi;
+        net.frequency = 2437;
+        net.capabilities = capabilities;
+        return net;
+    }
+
+    private static void testWifiRules() {
+        check("Camera d'albergo non sospetta", null,
+            RadioRules.suspiciousNetwork("Hotel Camera 101", "12:34:56:00:00:01"));
+        check("Rete domestica non sospetta", null,
+            RadioRules.suspiciousNetwork("TIM-12345678", "12:34:56:00:00:01"));
+        check("Rete con BSSID Hikvision", true,
+            RadioRules.suspiciousNetwork("Casa", "44:19:B6:00:00:01") != null);
+        check("Rete IPCAM", true,
+            RadioRules.suspiciousNetwork("IPCAM-884422", "12:34:56:00:00:01") != null);
+        check("Canale 2437", 6, RadioRules.channel(2437));
+        check("Canale 5180", 36, RadioRules.channel(5180));
+        check("Canale 6 GHz", 1, RadioRules.channel(5955));
+        check("Banda 5 GHz", "5 GHz", RadioRules.band(5180));
+        check("WPA3", "WPA3", RadioRules.security("[RSN-SAE-CCMP][ESS]"));
+        check("WPA2", "WPA2", RadioRules.security("[WPA2-PSK-CCMP][ESS]"));
+        check("Aperta", "Aperta, senza password", RadioRules.security("[ESS]"));
+        check("Protezione nulla", 0, RadioRules.securityRank(null));
+
+        List<RadioRules.WifiNet> networks = new ArrayList<RadioRules.WifiNet>();
+        networks.add(net("Hotel Roma", "10:00:00:00:00:01", -50, "[WPA2-PSK-CCMP][ESS]"));
+        networks.add(net("Hotel Roma", "10:00:00:00:00:02", -40, "[ESS]"));
+        networks.add(net("Bar Sport", "10:00:00:00:00:03", -30, "[ESS]"));
+        networks.add(net("Bar Sport", "10:00:00:00:00:04", -35, "[ESS]"));
+        networks.add(net("Camera 12", "10:00:00:00:00:05", -20, "[WPA2-PSK-CCMP][ESS]"));
+        networks.add(net("HDWiFiCam-1234", "10:00:00:00:00:06", -80, "[ESS]"));
+        networks.add(net("", "10:00:00:00:00:07", -45, "[ESS]"));
+        networks.add(net("Casa", "10:00:00:00:00:08", -45, "[RSN-SAE-CCMP][ESS]"));
+        networks.add(net("Casa", "10:00:00:00:00:09", -46, "[WPA2-PSK-CCMP][ESS]"));
+        RadioRules.analyzeNetworks(networks);
+        int twins = 0;
+        int cameras = 0;
+        String twinBssid = "";
+        for (RadioRules.WifiNet net : networks) {
+            if (net.twinReason != null) {
+                twins = twins + 1;
+                twinBssid = net.bssid;
+            }
+            if (net.cameraReason != null) {
+                cameras = cameras + 1;
+            }
+        }
+        check("Una sola rete gemella", 1, twins);
+        check("La gemella è quella aperta", "10:00:00:00:00:02", twinBssid);
+        check("Una sola rete telecamera", 1, cameras);
+        check("Sospette in cima, la più forte prima", "10:00:00:00:00:02", networks.get(0).bssid);
+        check("Seconda sospetta", "10:00:00:00:00:06", networks.get(1).bssid);
+        check("Poi per segnale", "10:00:00:00:00:05", networks.get(2).bssid);
+        check("Vicinanza forte", "molto vicino (a pochi passi)", RadioRules.nearness(-40));
+        check("Vicinanza debole", "lontano", RadioRules.nearness(-95));
+    }
+
+    private static byte[] apple(int length, int status) {
+        byte[] data = new byte[2 + length];
+        data[0] = 0x12;
+        data[1] = (byte) length;
+        data[2] = (byte) status;
+        return data;
+    }
+
+    private static String tracker(byte[] appleData, int serviceId, byte[] data) {
+        Map<Integer, byte[]> serviceData = new HashMap<Integer, byte[]>();
+        Set<Integer> serviceIds = new HashSet<Integer>();
+        if (serviceId != 0) {
+            if (data != null) {
+                serviceData.put(serviceId, data);
+            } else {
+                serviceIds.add(serviceId);
+            }
+        }
+        RadioRules.Tracker found = RadioRules.classifyTracker(appleData, serviceData, serviceIds);
+        if (found == null) {
+            return null;
+        }
+        return found.type + " " + found.state;
+    }
+
+    private static void testTrackerRules() {
+        check("AirTag separato", "AirTag SEPARATED", tracker(apple(0x19, 0x10), 0, null));
+        check("AirTag vicino al proprietario", "AirTag NEAR_OWNER", tracker(apple(0x02, 0x10), 0, null));
+        check("iPhone ignorato", null, tracker(apple(0x19, 0x00), 0, null));
+        check("Accessorio Dov'è", "Accessorio della rete Apple Dov'è SEPARATED",
+            tracker(apple(0x19, 0x20), 0, null));
+        check("AirPods", "AirPods NEAR_OWNER", tracker(apple(0x02, 0x30), 0, null));
+        // Un altro messaggio Apple prima di quello Dov'è
+        byte[] mixed = {0x10, 0x02, 0x01, 0x02, 0x12, 0x19, 0x10, 0, 0};
+        check("AirTag dopo un altro messaggio", "AirTag SEPARATED", tracker(mixed, 0, null));
+        check("Messaggio Apple diverso", null, tracker(new byte[] {0x10, 0x02, 0x01, 0x02}, 0, null));
+        check("Messaggio Apple troncato", null, tracker(new byte[] {0x12}, 0, null));
+        check("Google separato", "Tracker Google Find Hub SEPARATED",
+            tracker(null, 0xFEAA, new byte[] {0x41, 1}));
+        check("Google normale", "Tracker Google Find Hub UNKNOWN",
+            tracker(null, 0xFEAA, new byte[] {0x40, 1}));
+        check("Beacon Eddystone ignorato", null, tracker(null, 0xFEAA, new byte[] {0x10, 1}));
+        check("DULT Apple separato", "Tracker della rete Apple SEPARATED",
+            tracker(null, 0xFCB2, new byte[] {1, 0}));
+        check("DULT Google vicino", "Tracker della rete Google NEAR_OWNER",
+            tracker(null, 0xFCB2, new byte[] {2, 1}));
+        check("SmartTag", "Samsung SmartTag UNKNOWN", tracker(null, 0xFD5A, new byte[] {1}));
+        check("Tile FEED", "Tile UNKNOWN", tracker(null, 0xFEED, null));
+        check("Tile FEEC", "Tile UNKNOWN", tracker(null, 0xFEEC, null));
+        check("Chipolo", "Chipolo UNKNOWN", tracker(null, 0xFE33, null));
+        check("Pebblebee", "Pebblebee UNKNOWN", tracker(null, 0xFA25, null));
+        check("Servizio qualunque", null, tracker(null, 0x180F, null));
+        RadioRules.BleDevice named = RadioRules.classifyBle("AA:BB:CC:00:00:01", "LookCam_77",
+            -60, null, new HashMap<Integer, byte[]>(), new HashSet<Integer>());
+        check("Nome Bluetooth sospetto", true, named.nameReason != null);
+        RadioRules.BleDevice plain = RadioRules.classifyBle("AA:BB:CC:00:00:02", null,
+            -60, null, new HashMap<Integer, byte[]>(), new HashSet<Integer>());
+        check("Bluetooth senza nome non sospetto", "null/null",
+            plain.nameReason + "/" + plain.tracker);
+    }
+
+    private static RadioRules.BleDevice airTag(String address, RadioRules.OwnerState state) {
+        int length = 0x02;
+        if (state == RadioRules.OwnerState.SEPARATED) {
+            length = 0x19;
+        }
+        return RadioRules.classifyBle(address, "", -50, apple(length, 0x10),
+            new HashMap<Integer, byte[]>(), new HashSet<Integer>());
+    }
+
+    private static void testTrackerLog() {
+        long minute = 60000L;
+        RadioRules.TrackerLog log = new RadioRules.TrackerLog();
+        RadioRules.BleDevice tag = airTag("AA:00:00:00:00:01", RadioRules.OwnerState.SEPARATED);
+        int home = log.resolvePlace(Arrays.asList("a1", "a2", "a3"));
+        RadioRules.Sighting sighting = log.record(tag, home, 0);
+        check("Appena visto: non segue", false, RadioRules.TrackerLog.isFollowing(sighting));
+        check("Stesso luogo, rete in comune", home, log.resolvePlace(Arrays.asList("A3", "a9")));
+        sighting = log.record(tag, home, 40 * minute);
+        check("Stesso luogo a lungo: non segue", false, RadioRules.TrackerLog.isFollowing(sighting));
+        check("Stesso luogo a lungo: resta vicino", true, RadioRules.TrackerLog.isLingering(sighting));
+        int office = log.resolvePlace(Arrays.asList("b1", "b2"));
+        check("Reti tutte diverse: luogo nuovo", true, office != home);
+        sighting = log.record(tag, office, 45 * minute);
+        check("Due luoghi a distanza di tempo: segue", true, RadioRules.TrackerLog.isFollowing(sighting));
+        check("Ritorno al primo luogo", home, log.resolvePlace(Arrays.asList("a2")));
+
+        RadioRules.BleDevice quick = airTag("AA:00:00:00:00:02", RadioRules.OwnerState.SEPARATED);
+        log.record(quick, home, 50 * minute);
+        sighting = log.record(quick, office, 52 * minute);
+        check("Due luoghi in due minuti: non basta", false, RadioRules.TrackerLog.isFollowing(sighting));
+
+        int before = log.resolvePlace(new ArrayList<String>());
+        check("Senza reti il luogo non cambia", home, before);
+        int moved = log.markMoved();
+        check("Spostamento dichiarato: luogo nuovo", true, moved != home && moved != office);
+        check("Senza reti resta il luogo dichiarato", moved, log.resolvePlace(new ArrayList<String>()));
+        check("Il luogo dichiarato prende le reti viste", moved, log.resolvePlace(Arrays.asList("c1")));
+        check("E poi le riconosce", moved, log.resolvePlace(Arrays.asList("c1", "c2")));
+        int declared = log.markMoved();
+        check("Luogo dichiarato con una rete che viaggia con l'utente: resta nuovo", declared,
+            log.resolvePlace(Arrays.asList("c1", "d1")));
+        check("E resta quello anche al controllo successivo", declared,
+            log.resolvePlace(Arrays.asList("c1", "d1")));
+
+        RadioRules.BleDevice near = airTag("AA:00:00:00:00:03", RadioRules.OwnerState.NEAR_OWNER);
+        log.record(near, home, 0);
+        sighting = log.record(near, home, 90 * minute);
+        check("Tracker col proprietario: non 'resta vicino'", false,
+            RadioRules.TrackerLog.isLingering(sighting));
+
+        RadioRules.TrackerLog copy = RadioRules.TrackerLog.parse(log.serialize());
+        check("Registro salvato e riletto", log.serialize(), copy.serialize());
+        check("Dopo la rilettura segue ancora", true,
+            RadioRules.TrackerLog.isFollowing(copy.get("AA:00:00:00:00:01")));
+        check("Dopo la rilettura i luoghi restano", office, copy.resolvePlace(Arrays.asList("b2")));
+        check("Registro rovinato non blocca", 0,
+            RadioRules.TrackerLog.parse("S|x|y\nP|zz|a\nqualcosa\n\nN|a|b").all().size());
+        check("Registro nullo", 0, RadioRules.TrackerLog.parse(null).all().size());
+        copy.prune(50 * 60 * minute);
+        check("Avvistamenti vecchi eliminati", 0, copy.all().size());
+        RadioRules.BleDevice notTracker = RadioRules.classifyBle("AA:00:00:00:00:09", "x", -50,
+            null, new HashMap<Integer, byte[]>(), new HashSet<Integer>());
+        check("Un dispositivo qualunque non entra nel registro", null, log.record(notTracker, home, 0));
+    }
+
+    // ---------------------------------------------------------------- lettori
+
+    private static void writeName(ByteArrayOutputStream out, String name) {
+        for (String label : name.split("\\.")) {
+            byte[] bytes = label.getBytes(StandardCharsets.UTF_8);
+            out.write(bytes.length);
+            out.write(bytes, 0, bytes.length);
+        }
+        out.write(0);
+    }
+
+    /** Risposta mDNS con un record PTR; la destinazione usa un puntatore di compressione. */
+    private static byte[] mdnsAnswer(String service, String instance, String text) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] header = {0, 0, (byte) 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 1};
+        out.write(header, 0, header.length);
+        writeName(out, service + ".local");
+        byte[] instanceBytes = instance.getBytes(StandardCharsets.UTF_8);
+        int size = 1 + instanceBytes.length + 2;
+        byte[] fixed = {0, 12, 0, 1, 0, 0, 0, 120, 0, (byte) size};
+        out.write(fixed, 0, fixed.length);
+        out.write(instanceBytes.length);
+        out.write(instanceBytes, 0, instanceBytes.length);
+        // Puntatore al nome del servizio, che comincia al byte 12
+        out.write(0xC0);
+        out.write(12);
+        // Record TXT aggiuntivo, intestato al servizio tramite puntatore
+        byte[] txt = text.getBytes(StandardCharsets.UTF_8);
+        out.write(0xC0);
+        out.write(12);
+        byte[] txtFixed = {0, 16, 0, 1, 0, 0, 0, 120, 0, (byte) (txt.length + 1)};
+        out.write(txtFixed, 0, txtFixed.length);
+        out.write(txt.length);
+        out.write(txt, 0, txt.length);
+        return out.toByteArray();
+    }
+
+    private static NetworkScanner.Device udpDevice(byte[] reply) {
+        NetworkScanner.Device device = new NetworkScanner.Device("192.168.1.50");
+        NetworkScanner.readUdpReply(device, reply);
+        return device;
+    }
+
+    private static String kindAndLevel(NetworkScanner.Device device) {
+        return device.getKind() + " " + device.getLevel();
+    }
+
+    private static void testParsers() {
+        Map<String, String> macs = new HashMap<String, String>();
+        NetworkScanner.parseNeighbour("192.168.1.1 dev wlan0 lladdr aa:bb:cc:dd:ee:ff REACHABLE", macs);
+        NetworkScanner.parseNeighbour("192.168.1.9 dev wlan0  FAILED", macs);
+        NetworkScanner.parseNeighbour("192.168.1.8 dev wlan0 INCOMPLETE", macs);
+        NetworkScanner.parseNeighbour("fe80::1 dev wlan0 lladdr aa:bb:cc:dd:ee:01 router STALE", macs);
+        NetworkScanner.parseNeighbour("192.168.1.7 dev wlan0 lladdr 00:00:00:00:00:00 STALE", macs);
+        NetworkScanner.parseNeighbour("192.168.1.6 dev wlan0 lladdr", macs);
+        NetworkScanner.parseNeighbour("", macs);
+        check("Tabella dei vicini", "{192.168.1.1=AA:BB:CC:DD:EE:FF}", macs);
+
+        Map<String, String> table = new HashMap<String, String>();
+        table.put("192.168.1.1", "AA:BB:CC:00:00:01");
+        table.put("192.168.1.20", "aa:bb:cc:00:00:01");
+        table.put("192.168.1.21", "AA:BB:CC:00:00:02");
+        table.put("192.168.1.22", "AA:BB:CC:00:00:02");
+        table.put("10.9.9.9", "AA:BB:CC:00:00:01");
+        Set<String> hostSet = new HashSet<String>(Arrays.asList("192.168.1.1", "192.168.1.20",
+            "192.168.1.21", "192.168.1.22"));
+        check("MAC del router condiviso", "[192.168.1.20]",
+            NetworkScanner.sharedGatewayMac(table, "192.168.1.1", hostSet));
+        check("Router senza MAC noto", "[]",
+            NetworkScanner.sharedGatewayMac(table, "192.168.1.254", hostSet));
+
+        check("Risposta PPPP 0x41", "CAMERA ALERT",
+            kindAndLevel(udpDevice(new byte[] {(byte) 0xF1, 0x41, 0, 0x14, 1, 2})));
+        check("Risposta PPPP 0x42", "CAMERA ALERT",
+            kindAndLevel(udpDevice(new byte[] {(byte) 0xF1, 0x42, 0, 0})));
+        check("Eco della richiesta PPPP ignorata", "UNKNOWN NONE",
+            kindAndLevel(udpDevice(new byte[] {(byte) 0xF1, 0x30, 0, 0})));
+        check("Pacchetto PPPP troppo corto", "UNKNOWN NONE",
+            kindAndLevel(udpDevice(new byte[] {(byte) 0xF1, 0x41})));
+
+        NetworkScanner.Device cast = udpDevice(
+            mdnsAnswer("_googlecast._tcp", "Salotto", "md=Speaker"));
+        check("mDNS Google Cast", "MICROPHONE WARN", kindAndLevel(cast));
+        check("mDNS nome dell'apparecchio", "Salotto", cast.getName());
+        check("mDNS HomePod", "MICROPHONE WARN", kindAndLevel(udpDevice(
+            mdnsAnswer("_airplay._tcp", "Cucina", "model=AudioAccessory5,1"))));
+        check("mDNS Mac con AirPlay: computer", "ORDINARY NONE", kindAndLevel(udpDevice(
+            mdnsAnswer("_airplay._tcp", "Mac di Anna", "model=Mac14,2"))));
+        check("mDNS telecamera Axis", "CAMERA ALERT", kindAndLevel(udpDevice(
+            mdnsAnswer("_axis-video._tcp", "AXIS M1065", "x=1"))));
+        check("mDNS _rtsp da solo: da verificare", "CAMERA WARN", kindAndLevel(udpDevice(
+            mdnsAnswer("_rtsp._tcp", "Stream", "x=1"))));
+        NetworkScanner.Device room = udpDevice(
+            mdnsAnswer("_ipp._tcp", "Stampante Camera 12", "x=1"));
+        check("mDNS stampante 'Camera 12' non è una telecamera", "ORDINARY NONE", kindAndLevel(room));
+        check("mDNS servizio sconosciuto: non identificato", "UNKNOWN NONE", kindAndLevel(udpDevice(
+            mdnsAnswer("_strano._tcp", "Coso", "x=1"))));
+        check("DNS: nomi letti con compressione",
+            "[_googlecast._tcp.local, Salotto._googlecast._tcp.local]",
+            NetworkScanner.parseDnsNames(mdnsAnswer("_googlecast._tcp", "Salotto", "a=b")));
+        byte[] loop = {0, 0, (byte) 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0, (byte) 0xC0, 12, 0, 12, 0, 1};
+        check("DNS: puntatore circolare non blocca", "[]", NetworkScanner.parseDnsNames(loop));
+
+        // Pacchetti casuali: nessuna eccezione deve uscire dai lettori
+        Random random = new Random(42);
+        boolean survived = true;
+        try {
+            for (int round = 0; round < 3000; round++) {
+                byte[] noise = new byte[random.nextInt(120)];
+                random.nextBytes(noise);
+                if (round % 3 == 0 && noise.length > 3) {
+                    noise[2] = (byte) 0x84;
+                }
+                NetworkScanner.Device device = udpDevice(noise);
+                NetworkScanner.readMdnsReply(device, noise, "");
+                NetworkScanner.parseDnsNames(noise);
+            }
+        } catch (RuntimeException error) {
+            survived = false;
+            System.out.println("     eccezione: " + error);
+        }
+        check("Pacchetti casuali senza eccezioni", true, survived);
+        check("Testi ripuliti", "ab c", NetworkScanner.clean("ab\u0000c\r\n", 10));
+        check("Testi accorciati", "abc", NetworkScanner.clean("abcdef", 3));
+    }
+
+    private static NetworkScanner.Device withPorts(int... ports) {
+        NetworkScanner.Device device = new NetworkScanner.Device("192.168.1.60");
+        for (int port : ports) {
+            device.addPort(port);
+        }
+        NetworkScanner.applyPortHints(device);
+        return device;
+    }
+
+    private static NetworkScanner.Device http(String reply) {
+        NetworkScanner.Device device = new NetworkScanner.Device("192.168.1.61");
+        NetworkScanner.readHttpReply(device, reply);
+        return device;
+    }
+
+    private static void testClassification() {
+        check("Nessuna porta: non identificato", "UNKNOWN NONE", kindAndLevel(withPorts()));
+        check("Solo web: non identificato", "UNKNOWN NONE", kindAndLevel(withPorts(80, 443)));
+        check("Solo 8000: non è una telecamera", "UNKNOWN NONE", kindAndLevel(withPorts(8000)));
+        check("Tre porte deboli non fanno un avviso", "UNKNOWN NONE",
+            kindAndLevel(withPorts(8000, 9000, 8899, 8554)));
+        check("Punteggio delle porte deboli limitato", 20,
+            withPorts(8000, 9000, 8899, 8554).getCameraScore());
+        check("Solo 554: da verificare, non confermata", "CAMERA WARN", kindAndLevel(withPorts(554)));
+        check("Titolo con una sola porta", "Possibile telecamera, da verificare",
+            withPorts(554).getTitle());
+        check("Solo 37777: da verificare", "CAMERA WARN", kindAndLevel(withPorts(37777)));
+        check("554 e 37777 insieme: probabile", "CAMERA ALERT", kindAndLevel(withPorts(554, 37777)));
+        check("Google Cast", "MICROPHONE WARN", kindAndLevel(withPorts(8009)));
+        check("Sonos", "MICROPHONE WARN", kindAndLevel(withPorts(1400)));
+        check("Tuya", "SMART WARN", kindAndLevel(withPorts(6668)));
+        check("Telnet", "REMOTE WARN", kindAndLevel(withPorts(23)));
+        check("Desktop remoto", "REMOTE WARN", kindAndLevel(withPorts(3389)));
+        check("Solo SSH: non identificato", "UNKNOWN NONE", kindAndLevel(withPorts(22)));
+        NetworkScanner.Device router = withPorts(80, 22);
+        router.gateway = true;
+        check("Router", "ROUTER NONE", kindAndLevel(router));
+        NetworkScanner.Device cameraRouter = withPorts(80, 554, 34567);
+        cameraRouter.gateway = true;
+        check("Rete creata da una telecamera: il 'router' è la telecamera", "CAMERA ALERT",
+            kindAndLevel(cameraRouter));
+
+        check("Server Hikvision", "CAMERA ALERT", kindAndLevel(http(
+            "HTTP/1.1 200 OK\r\nServer: App-webs/\r\n\r\n<html><title>index</title></html>")));
+        check("Titolo d'albergo con 'Camera'", "UNKNOWN NONE", kindAndLevel(http(
+            "HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\n<title>Hotel Miramare - Camera 101</title>")));
+        check("Pagina che cita 'camera' e 'telecamera' in italiano", "UNKNOWN NONE", kindAndLevel(http(
+            "HTTP/1.1 200 OK\r\n\r\n<title>Benvenuti</title>La tua camera non ha telecamere.")));
+        check("Parola solo nel testo della pagina: da verificare", "CAMERA WARN", kindAndLevel(http(
+            "HTTP/1.1 200 OK\r\n\r\n<title>Router</title><p>Add an IP camera to your network</p>")));
+        check("Risposta non HTTP ignorata", "UNKNOWN NONE", kindAndLevel(http("hikvision")));
+        check("Titolo usato come nome", "Hotel Miramare - Camera 101", http(
+            "HTTP/1.1 200 OK\r\n\r\n<TITLE>Hotel Miramare - Camera 101</TITLE>").getName());
+
+        NetworkScanner.Device telnet = new NetworkScanner.Device("192.168.1.62");
+        NetworkScanner.readBanner(telnet, 23, "Welcome to Dahua DVR\r\nlogin: ");
+        check("Messaggio Telnet di un registratore", "CAMERA ALERT", kindAndLevel(telnet));
+        NetworkScanner.Device vnc = new NetworkScanner.Device("192.168.1.63");
+        NetworkScanner.readBanner(vnc, 5900, "RFB 003.008\n");
+        check("Messaggio VNC", "REMOTE WARN", kindAndLevel(vnc));
+
+        NetworkScanner.Device tv = new NetworkScanner.Device("192.168.1.64");
+        NetworkScanner.readUpnpDescription(tv, "HTTP/1.1 200 OK\r\n\r\n<root><device>"
+            + "<deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType>"
+            + "<friendlyName>TV Camera da letto</friendlyName>"
+            + "<manufacturer>ACME</manufacturer><modelName>X1</modelName></device></root>");
+        check("TV UPnP chiamata 'Camera da letto'", "MICROPHONE WARN", kindAndLevel(tv));
+        check("Nome dalla scheda UPnP", "TV Camera da letto", tv.getName());
+    }
+
+    private static void testHostLists() throws Exception {
+        NetworkScanner.Result info = new NetworkScanner.Result();
+        List<String> hosts = NetworkScanner.listHosts(InetAddress.getByName("192.168.1.10"), 24,
+            "192.168.1.1", info);
+        check("Rete /24: 253 indirizzi", 253, hosts.size());
+        check("Rete /24: non parziale", false, info.partial);
+        check("Il telefono è escluso", false, hosts.contains("192.168.1.10"));
+
+        info = new NetworkScanner.Result();
+        hosts = NetworkScanner.listHosts(InetAddress.getByName("10.20.30.40"), 16, "10.20.0.1", info);
+        check("Rete /16: ridotta al blocco del telefono più il router", 254, hosts.size());
+        check("Rete /16: dichiarata parziale", true, info.partial);
+        check("Rete /16: router compreso", true, hosts.contains("10.20.0.1"));
+        check("Rete /16: blocco giusto", true, hosts.contains("10.20.30.254"));
+
+        info = new NetworkScanner.Result();
+        hosts = NetworkScanner.listHosts(InetAddress.getByName("172.16.5.9"), 22, "172.16.4.1", info);
+        check("Rete /22: controllata per intero", 1021, hosts.size());
+        check("Rete /22: non parziale", false, info.partial);
+
+        info = new NetworkScanner.Result();
+        check("Rete /8: resta limitata", 253, NetworkScanner.listHosts(
+            InetAddress.getByName("10.0.0.5"), 8, null, info).size());
+        check("Rete /30", 1, NetworkScanner.listHosts(
+            InetAddress.getByName("192.168.1.1"), 30, "192.168.1.2", info).size());
+        check("Rete /32: nessun vicino", 0, NetworkScanner.listHosts(
+            InetAddress.getByName("192.168.1.1"), 32, "", info).size());
+        check("Indirizzo IPv6: nessun elenco", 0, NetworkScanner.listHosts(
+            InetAddress.getByName("fe80::1"), 64, "", info).size());
+        check("Router con indirizzo non valido ignorato", 253, NetworkScanner.listHosts(
+            InetAddress.getByName("192.168.1.10"), 24, "fe80::1", info).size());
+    }
+
+    // ---------------------------------------------------------------- dispositivi finti
+
+    private static byte[] ascii(String text) {
+        return text.getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    private static Responder fixed(final String reply) {
+        return new Responder() {
+            @Override
+            public byte[] reply(byte[] request) {
+                return ascii(reply);
+            }
+        };
+    }
+
+    private static String page(String headers, String body) {
+        return "HTTP/1.1 200 OK\r\n" + headers + "Content-Type: text/html\r\nConnection: close\r\n"
+            + "\r\n" + body;
+    }
+
+    /** Servizio TCP finto. Con greet invia subito il messaggio, senza attendere richieste. */
+    private static boolean tcp(String ip, int port, final boolean greet, final Responder responder,
+                               SSLContext tls) {
+        final ServerSocket server;
+        try {
+            if (tls != null) {
+                server = tls.getServerSocketFactory().createServerSocket();
+            } else {
+                server = new ServerSocket();
+            }
+            server.setReuseAddress(true);
+            server.bind(new InetSocketAddress(ip, port));
+        } catch (IOException error) {
+            System.out.println("     (porta " + port + " non disponibile: " + error.getMessage() + ")");
+            return false;
+        }
+        TCP_SERVERS.add(server);
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (!server.isClosed()) {
+                    try {
+                        final Socket client = server.accept();
+                        Thread worker = new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                serve(client, greet, responder);
+                            }
+                        });
+                        worker.setDaemon(true);
+                        worker.start();
+                    } catch (IOException closed) {
+                        // Server chiuso a fine collaudo
+                    }
+                }
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
+        return true;
+    }
+
+    private static void serve(Socket client, boolean greet, Responder responder) {
+        try {
+            client.setSoTimeout(1500);
+            byte[] request = new byte[0];
+            if (!greet) {
+                InputStream input = client.getInputStream();
+                byte[] buffer = new byte[4096];
+                int count = input.read(buffer);
+                if (count <= 0) {
+                    client.close();
+                    return;
+                }
+                request = Arrays.copyOf(buffer, count);
+            }
+            byte[] reply = responder.reply(request);
+            if (reply != null) {
+                client.getOutputStream().write(reply);
+                client.getOutputStream().flush();
+            }
+            if (greet) {
+                // Come un vero servizio di accesso, resta in attesa senza chiudere
+                Thread.sleep(300);
+            }
+            client.close();
+        } catch (Exception ignored) {
+            // Il cliente ha chiuso prima: normale durante il controllo delle porte
+        }
+    }
+
+    /** Servizio UDP finto: risponde alla porta di origine di chi ha chiesto. */
+    private static void udp(String ip, int port, final Responder responder) throws IOException {
+        final DatagramSocket socket = new DatagramSocket(null);
+        socket.setReuseAddress(true);
+        socket.bind(new InetSocketAddress(ip, port));
+        UDP_SERVERS.add(socket);
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                byte[] buffer = new byte[4096];
+                while (!socket.isClosed()) {
+                    try {
+                        DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+                        socket.receive(packet);
+                        byte[] request = Arrays.copyOf(packet.getData(), packet.getLength());
+                        byte[] reply = responder.reply(request);
+                        if (reply != null) {
+                            socket.send(new DatagramPacket(reply, reply.length,
+                                packet.getSocketAddress()));
+                        }
+                    } catch (IOException closed) {
+                        // Socket chiuso a fine collaudo
+                    }
+                }
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static Responder mdnsResponder(final String service, final String instance) {
+        return new Responder() {
+            @Override
+            public byte[] reply(byte[] request) {
+                String text = new String(request, StandardCharsets.ISO_8859_1);
+                String label = service.substring(0, service.indexOf('.'));
+                if (text.contains(label)) {
+                    return mdnsAnswer(service, instance, "x=1");
+                }
+                return null;
+            }
+        };
+    }
+
+    private static void closeServers() {
+        for (ServerSocket server : TCP_SERVERS) {
+            try {
+                server.close();
+            } catch (IOException ignored) {
+                // Già chiuso
+            }
+        }
+        for (DatagramSocket socket : UDP_SERVERS) {
+            socket.close();
+        }
+    }
+
+    private static SSLContext serverTls(String keystorePath) {
+        try {
+            char[] password = "android".toCharArray();
+            KeyStore store = KeyStore.getInstance(new File(keystorePath), password);
+            KeyManagerFactory keys = KeyManagerFactory.getInstance(
+                KeyManagerFactory.getDefaultAlgorithm());
+            keys.init(store, password);
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(keys.getKeyManagers(), null, null);
+            return context;
+        } catch (Exception error) {
+            System.out.println("     (keystore non utilizzabile: " + error + ")");
+            return null;
+        }
+    }
+
+    private static NetworkScanner.Device find(NetworkScanner.Result result, String ip) {
+        for (NetworkScanner.Device device : result.devices) {
+            if (device.ip.equals(ip)) {
+                return device;
+            }
+        }
+        return new NetworkScanner.Device("assente");
+    }
+
+    private static String describe(NetworkScanner.Result result, String ip) {
+        NetworkScanner.Device device = find(result, ip);
+        if (device.ip.equals("assente")) {
+            return "assente";
+        }
+        return kindAndLevel(device);
+    }
+
+    private static Verdict.Finding finding(Verdict verdict, String keyOrSubtitlePart) {
+        for (Verdict.Finding finding : verdict.findings) {
+            if (finding.key.contains(keyOrSubtitlePart)
+                    || finding.subtitle.contains(keyOrSubtitlePart)) {
+                return finding;
+            }
+        }
+        return new Verdict.Finding();
+    }
+
+    // ---------------------------------------------------------------- scansione vera
+
+    private static void testScan(String keystore) throws Exception {
+        System.out.println();
+        System.out.println("Scansione di 127.0.0.0/24 con dispositivi finti...");
+        // .10 mini telecamera P2P: risponde solo se interpellata direttamente
+        udp("127.0.0.10", 32108, new Responder() {
+            @Override
+            public byte[] reply(byte[] request) {
+                boolean hello = request.length == 4 && (request[0] & 0xFF) == 0xF1
+                    && request[1] == 0x30;
+                if (hello) {
+                    return new byte[] {(byte) 0xF1, 0x41, 0x00, 0x14, 'A', 'C', 'C', 'Q'};
+                }
+                return null;
+            }
+        });
+        // .11 telecamera ONVIF
+        udp("127.0.0.11", 3702, new Responder() {
+            @Override
+            public byte[] reply(byte[] request) {
+                String text = new String(request, StandardCharsets.UTF_8);
+                if (!text.contains("NetworkVideoTransmitter")) {
+                    return null;
+                }
+                return ascii("<?xml version=\"1.0\"?><s:Envelope><s:Body><d:ProbeMatches>"
+                    + "<d:ProbeMatch><d:Types>dn:NetworkVideoTransmitter</d:Types><d:Scopes>"
+                    + "onvif://www.onvif.org/type/video_encoder "
+                    + "onvif://www.onvif.org/name/IPC%20Demo onvif://www.onvif.org/hardware/X"
+                    + "</d:Scopes></d:ProbeMatch></d:ProbeMatches></s:Body></s:Envelope>");
+            }
+        });
+        // .12 telecamera con pagina web che si dichiara dal server
+        tcp("127.0.0.12", 8080, false, fixed(page("Server: App-webs/\r\n",
+            "<html><head><title>Login</title></head></html>")), null);
+        tcp("127.0.0.12", 8000, true, fixed(""), null);
+        // .13 una sola porta tipica dei registratori
+        tcp("127.0.0.13", 37777, true, fixed(""), null);
+        // .14 altoparlante Google Cast
+        tcp("127.0.0.14", 8009, true, fixed(""), null);
+        udp("127.0.0.14", 5353, mdnsResponder("_googlecast._tcp", "Salotto"));
+        // .15 altoparlante con scheda UPnP, chiamato "Camera da letto"
+        tcp("127.0.0.15", 1400, false, fixed(page("", "<root><device>"
+            + "<deviceType>urn:schemas-upnp-org:device:ZonePlayer:1</deviceType>"
+            + "<friendlyName>Camera da letto</friendlyName><manufacturer>Sonos, Inc.</manufacturer>"
+            + "<modelName>Sonos One</modelName></device></root>")), null);
+        udp("127.0.0.15", 1900, new Responder() {
+            @Override
+            public byte[] reply(byte[] request) {
+                return ascii("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\n"
+                    + "LOCATION: http://127.0.0.15:1400/xml/device_description.xml\r\n"
+                    + "ST: upnp:rootdevice\r\nUSN: uuid:RINCON_1::upnp:rootdevice\r\n\r\n");
+            }
+        });
+        // .16 apparecchio Tuya
+        tcp("127.0.0.16", 6668, true, fixed(""), null);
+        // .17 computer con controllo remoto dello schermo
+        tcp("127.0.0.17", 5900, true, fixed("RFB 003.008\n"), null);
+        // .18 pagina di un albergo: falso allarme da evitare
+        tcp("127.0.0.18", 8080, false, fixed(page("Server: nginx\r\n",
+            "<html><title>Hotel Bella Vista - Camera 101</title>La tua camera e' pronta.</html>")),
+            null);
+        // .19 una sola porta generica
+        tcp("127.0.0.19", 8000, true, fixed(""), null);
+        // .20 registratore con pagina HTTPS e certificato autofirmato
+        SSLContext tls = serverTls(keystore);
+        boolean httpsReady = false;
+        if (tls != null) {
+            httpsReady = tcp("127.0.0.20", 8443, false, fixed(page("",
+                "<html><title>NETSurveillance WEB</title></html>")), tls);
+        }
+        // .21 stampante
+        udp("127.0.0.21", 5353, mdnsResponder("_ipp._tcp", "Stampante ufficio"));
+        // .22 flusso video confermato
+        tcp("127.0.0.22", 8554, false, new Responder() {
+            @Override
+            public byte[] reply(byte[] request) {
+                String text = new String(request, StandardCharsets.ISO_8859_1);
+                if (text.startsWith("OPTIONS rtsp://")) {
+                    return ascii("RTSP/1.0 200 OK\r\nCSeq: 1\r\n"
+                        + "Public: OPTIONS, DESCRIBE, SETUP, PLAY\r\n\r\n");
+                }
+                return null;
+            }
+        }, null);
+        // .23 pagina che cita le telecamere solo nel testo
+        tcp("127.0.0.23", 8080, false, fixed(page("", "<html><title>Modem</title>"
+            + "<p>Collega una IP Camera alla porta LAN</p></html>")), null);
+        // .24 porta 8554 aperta ma muta
+        tcp("127.0.0.24", 8554, false, new Responder() {
+            @Override
+            public byte[] reply(byte[] request) {
+                return null;
+            }
+        }, null);
+        // .25 e .26 porte riservate: disponibili solo con i privilegi di amministratore
+        boolean telnetReady = tcp("127.0.0.25", 23, true, fixed("Hikvision DVR login: "), null);
+        boolean rtspReady = tcp("127.0.0.26", 554, false, fixed(
+            "RTSP/1.0 200 OK\r\nCSeq: 1\r\nServer: Dahua Rtsp Server\r\n\r\n"), null);
+
+        final Map<String, String> neighbours = new HashMap<String, String>();
+        neighbours.put("127.0.0.254", "AA:BB:CC:00:00:01");
+        neighbours.put("127.0.0.30", "AA:BB:CC:00:00:01");
+        neighbours.put("127.0.0.31", "44:19:B6:12:34:56");
+        neighbours.put("127.0.0.51", "DA:A1:19:00:00:07");
+        neighbours.put("10.1.1.1", "44:19:B6:00:00:01");
+
+        NetworkScanner scanner = new NetworkScanner();
+        scanner.setNeighbourSource(new NetworkScanner.NeighbourSource() {
+            @Override
+            public Map<String, String> read() {
+                return new HashMap<String, String>(neighbours);
+            }
+        });
+        final int[] lastPercent = {0};
+        final boolean[] ordered = {true};
+        long start = System.currentTimeMillis();
+        NetworkScanner.Result result = scanner.scan(InetAddress.getByName("127.0.0.1"), 24,
+            "127.0.0.254", new NetworkScanner.Listener() {
+                @Override
+                public void onProgress(int percent, String message) {
+                    synchronized (lastPercent) {
+                        if (percent < 0 || percent > 100 || message.isEmpty()) {
+                            ordered[0] = false;
+                        }
+                        lastPercent[0] = Math.max(lastPercent[0], percent);
+                    }
+                }
+            });
+        long elapsed = System.currentTimeMillis() - start;
+        System.out.println("     durata " + elapsed + " ms, dispositivi " + result.devices.size());
+
+        check("Avanzamento valido fino a 100", "true 100", ordered[0] + " " + lastPercent[0]);
+        check("Scansione non annullata", false, result.cancelled);
+        check("Indirizzi controllati", 253, result.scannedHosts);
+        check("Il telefono non è in elenco", "assente", describe(result, "127.0.0.1"));
+        check("Mini telecamera P2P", "CAMERA ALERT", describe(result, "127.0.0.10"));
+        check("Telecamera ONVIF", "CAMERA ALERT", describe(result, "127.0.0.11"));
+        check("Nome dichiarato via ONVIF", "IPC Demo", find(result, "127.0.0.11").getName());
+        check("Telecamera riconosciuta dal server web", "CAMERA ALERT", describe(result, "127.0.0.12"));
+        check("Solo porta 37777: da verificare", "CAMERA WARN", describe(result, "127.0.0.13"));
+        check("Altoparlante Google Cast", "MICROPHONE WARN", describe(result, "127.0.0.14"));
+        check("Nome annunciato dall'altoparlante", "Salotto", find(result, "127.0.0.14").getName());
+        check("Altoparlante 'Camera da letto': microfono, non telecamera", "MICROPHONE WARN",
+            describe(result, "127.0.0.15"));
+        check("Nome dalla scheda UPnP", "Camera da letto", find(result, "127.0.0.15").getName());
+        check("Apparecchio Tuya", "SMART WARN", describe(result, "127.0.0.16"));
+        check("Controllo remoto dello schermo", "REMOTE WARN", describe(result, "127.0.0.17"));
+        check("Pagina d'albergo 'Camera 101': nessun allarme", "UNKNOWN NONE",
+            describe(result, "127.0.0.18"));
+        check("Solo porta 8000: non identificato", "UNKNOWN NONE", describe(result, "127.0.0.19"));
+        if (httpsReady) {
+            check("Registratore con pagina HTTPS", "CAMERA ALERT", describe(result, "127.0.0.20"));
+        } else {
+            System.out.println("SALTATO controllo HTTPS: keystore non disponibile");
+        }
+        check("Stampante", "ORDINARY NONE", describe(result, "127.0.0.21"));
+        check("Titolo della stampante", "Stampante", find(result, "127.0.0.21").getTitle());
+        check("Flusso video confermato", "CAMERA ALERT", describe(result, "127.0.0.22"));
+        check("Telecamere citate solo nel testo: da verificare", "CAMERA WARN",
+            describe(result, "127.0.0.23"));
+        check("Porta 8554 muta: non identificato", "UNKNOWN NONE", describe(result, "127.0.0.24"));
+        if (telnetReady) {
+            check("Registratore con Telnet", "CAMERA ALERT", describe(result, "127.0.0.25"));
+        } else {
+            System.out.println("SALTATO controllo Telnet: porta 23 riservata");
+        }
+        if (rtspReady) {
+            check("Flusso video sulla porta 554", "CAMERA ALERT", describe(result, "127.0.0.26"));
+        } else {
+            System.out.println("SALTATO controllo porta 554: porta riservata");
+        }
+        check("Scheda di rete Hikvision", "CAMERA ALERT", describe(result, "127.0.0.31"));
+        check("Produttore riconosciuto", "Hikvision", find(result, "127.0.0.31").vendor);
+        check("Dispositivo qualunque: non identificato", "UNKNOWN NONE", describe(result, "127.0.0.40"));
+        check("MAC casuale: resta non identificato", "UNKNOWN NONE", describe(result, "127.0.0.51"));
+        check("MAC casuale: nota esplicativa", true,
+            find(result, "127.0.0.51").getEvidence().toString().contains("Indirizzo casuale"));
+        check("Router riconosciuto", "ROUTER NONE", describe(result, "127.0.0.254"));
+        check("MAC disponibili", true, result.macAvailable);
+        check("MAC del router", "AA:BB:CC:00:00:01", result.gatewayMac);
+        check("Stesso MAC del router", "[127.0.0.30]", result.gatewayMacSharedBy);
+        check("Vicini fuori dalla rete ignorati", "assente", describe(result, "10.1.1.1"));
+        check("I sospetti stanno in cima", NetworkScanner.Level.ALERT, result.devices.get(0).getLevel());
+        check("Rete non isolata", false, result.isIsolationLikely());
+
+        // Esito complessivo
+        Verdict.Input input = new Verdict.Input();
+        input.networkName = "Casa Vacanze";
+        input.networkKey = "Casa Vacanze|127.0.0.254";
+        input.connectedCapabilities = "[WPA2-PSK-CCMP][ESS]";
+        input.scan = result;
+        input.networks = new ArrayList<RadioRules.WifiNet>();
+        input.bluetooth = new ArrayList<RadioRules.BleDevice>();
+        Verdict verdict = Verdict.build(input);
+        check("Esito: allarme", Verdict.Level.ALERT, verdict.level);
+        check("Esito: titolo", "Attenzione: trovato qualcosa di sospetto", verdict.headline);
+        check("Esito: prima voce da guardare", Verdict.Level.ALERT, verdict.findings.get(0).level);
+        check("Esito: tutti i dispositivi in elenco", result.devices.size(), verdict.deviceCount);
+        check("Esito: avviso intercettazione", "Possibile intercettazione del traffico",
+            finding(verdict, "risk:arp").title);
+        check("Esito: consiglio 112 per la telecamera", true,
+            finding(verdict, "127.0.0.10").advice.contains("chiama il 112"));
+        check("Esito: non smontare", true,
+            finding(verdict, "127.0.0.10").advice.contains("Non smontarlo"));
+        check("Esito: indizi spiegati", true,
+            finding(verdict, "127.0.0.10").details.toString().contains("mini telecamere P2P"));
+        check("Esito: non identificato dichiarato", false, finding(verdict, "127.0.0.40").identified);
+        check("Esito: chiave con MAC stabile", "mac:44:19:B6:12:34:56",
+            finding(verdict, "127.0.0.31").key);
+
+        // L'utente segna come propri tutti i dispositivi segnalati
+        for (Verdict.Finding item : verdict.findings) {
+            if (item.isActive()) {
+                input.trusted.add(item.key);
+            }
+        }
+        Verdict trusted = Verdict.build(input);
+        check("Tutto segnato come mio: nessun sospetto", Verdict.Level.CLEAR, trusted.level);
+        check("Tutto segnato come mio: nessuna voce attiva", 0, trusted.activeCount());
+        check("Tutto segnato come mio: titolo onesto", "Nessun sospetto trovato", trusted.headline);
+        check("I non identificati restano dichiarati", true,
+            trusted.summary.contains("non sono stati identificati"));
+        input.trusted.remove("mac:44:19:B6:12:34:56");
+        check("Annullo 'è mio': torna l'allarme", Verdict.Level.ALERT, Verdict.build(input).level);
+        check("Impronta degli avvisi", "ALERT:mac:44:19:B6:12:34:56",
+            Verdict.build(input).signature());
+    }
+
+    private static void testQuietNetwork() throws Exception {
+        System.out.println();
+        System.out.println("Scansione di 127.0.2.0/24 senza dispositivi particolari...");
+        NetworkScanner scanner = new NetworkScanner();
+        scanner.setNeighbourSource(new NetworkScanner.NeighbourSource() {
+            @Override
+            public Map<String, String> read() {
+                return new HashMap<String, String>();
+            }
+        });
+        NetworkScanner.Result result = scanner.scan(InetAddress.getByName("127.0.2.1"), 24,
+            "127.0.2.254", null);
+        int flagged = 0;
+        for (NetworkScanner.Device device : result.devices) {
+            if (device.getLevel() != NetworkScanner.Level.NONE) {
+                flagged = flagged + 1;
+            }
+        }
+        check("Rete tranquilla: nessun falso allarme", 0, flagged);
+        check("Rete tranquilla: MAC non disponibili", false, result.macAvailable);
+        Verdict.Input input = new Verdict.Input();
+        input.networkName = "Casa";
+        input.networkKey = "Casa|127.0.2.254";
+        input.scan = result;
+        input.networks = new ArrayList<RadioRules.WifiNet>();
+        input.bluetooth = new ArrayList<RadioRules.BleDevice>();
+        Verdict verdict = Verdict.build(input);
+        check("Rete tranquilla: nessun sospetto trovato", Verdict.Level.CLEAR, verdict.level);
+        check("Rete tranquilla: i non identificati sono contati", result.devices.size() - 1,
+            verdict.unknownCount);
+        check("Rete tranquilla: limite sui MAC dichiarato", true,
+            verdict.gaps.toString().contains("indirizzi fisici"));
+    }
+
+    // ---------------------------------------------------------------- esito
+
+    private static NetworkScanner.Result fakeScan(boolean onlyRouter) {
+        NetworkScanner.Result scan = new NetworkScanner.Result();
+        scan.gatewayIp = "192.168.1.1";
+        scan.macAvailable = true;
+        NetworkScanner.Device router = new NetworkScanner.Device("192.168.1.1");
+        router.gateway = true;
+        scan.devices.add(router);
+        if (!onlyRouter) {
+            scan.devices.add(new NetworkScanner.Device("192.168.1.20"));
+        }
+        return scan;
+    }
+
+    private static Verdict.Input baseInput() {
+        Verdict.Input input = new Verdict.Input();
+        input.networkName = "Hotel Roma";
+        input.networkKey = "Hotel Roma|192.168.1.1";
+        input.connectedCapabilities = "[WPA2-PSK-CCMP][ESS]";
+        input.scan = fakeScan(false);
+        input.networks = new ArrayList<RadioRules.WifiNet>();
+        input.bluetooth = new ArrayList<RadioRules.BleDevice>();
+        input.trackerLog = new RadioRules.TrackerLog();
+        return input;
+    }
+
+    private static void checkHonest(String name, Verdict verdict) {
+        String text = (verdict.headline + " " + verdict.summary).toLowerCase();
+        boolean promises = text.contains("sei al sicuro") || text.contains("tutto ok")
+            || text.contains("nessun pericolo") || text.contains("rete sicura")
+            || text.contains("posto sicuro") || text.contains("nessuna telecamera");
+        check(name + ": nessuna promessa di sicurezza", false, promises);
+    }
+
+    private static void testVerdictTexts() {
+        System.out.println();
+        Verdict clear = Verdict.build(baseInput());
+        check("Pulito: livello", Verdict.Level.CLEAR, clear.level);
+        check("Pulito: titolo", "Nessun sospetto trovato", clear.headline);
+        check("Pulito: dichiara che non è una garanzia", true,
+            clear.summary.contains("Non significa che il posto sia sicuro"));
+        check("Pulito: un non identificato dichiarato", true,
+            clear.summary.contains("Un dispositivo non è stato identificato"));
+        check("Pulito: nessun avviso da notificare", null, clear.alertTitle());
+        check("Limiti sempre presenti", true, Verdict.limits().size() >= 5);
+        check("Guida al controllo a vista presente", true, Verdict.GUIDE.length >= 6);
+
+        Verdict.Input isolated = baseInput();
+        isolated.scan = fakeScan(true);
+        Verdict hidden = Verdict.build(isolated);
+        check("Rete che isola: controllo incompleto", Verdict.Level.INCOMPLETE, hidden.level);
+        check("Rete che isola: spiegato", true, hidden.gaps.toString().contains("nasconde"));
+
+        Verdict.Input noWifi = baseInput();
+        noWifi.scan = null;
+        noWifi.networks = null;
+        noWifi.bluetooth = null;
+        Verdict nothing = Verdict.build(noWifi);
+        check("Senza Wi-Fi: controllo incompleto", Verdict.Level.INCOMPLETE, nothing.level);
+        check("Senza controlli: tre mancanze dichiarate", 3, nothing.gaps.size());
+
+        Verdict.Input partial = baseInput();
+        partial.scan.partial = true;
+        partial.scan.scannedHosts = 254;
+        check("Rete grande: dichiarato il controllo parziale", true,
+            Verdict.build(partial).gaps.toString().contains("molto grande"));
+
+        Verdict.Input open = baseInput();
+        open.connectedCapabilities = "[ESS]";
+        Verdict openVerdict = Verdict.build(open);
+        check("Rete aperta: da verificare", Verdict.Level.WARN, openVerdict.level);
+        check("Rete aperta: voce", "Rete Wi-Fi senza protezione", openVerdict.findings.get(0).title);
+        check("Una voce: titolo al singolare", "C'è una cosa da verificare", openVerdict.headline);
+        open.trusted.add("risk:open|Hotel Roma|192.168.1.1");
+        check("Rete aperta accettata: nessun sospetto", Verdict.Level.CLEAR, Verdict.build(open).level);
+
+        Verdict.Input twin = baseInput();
+        twin.networks.add(net("Hotel Roma", "10:00:00:00:00:01", -50, "[WPA2-PSK-CCMP][ESS]"));
+        twin.networks.add(net("Hotel Roma", "10:00:00:00:00:02", -40, "[ESS]"));
+        twin.networks.add(net("Altra", "10:00:00:00:00:03", -40, "[WPA2-PSK-CCMP][ESS]"));
+        twin.networks.add(net("Altra", "10:00:00:00:00:04", -40, "[ESS]"));
+        twin.networks.add(net("ACCQ-046396-NNMPZ", "10:00:00:00:00:05", -45, "[ESS]"));
+        RadioRules.analyzeNetworks(twin.networks);
+        Verdict twinVerdict = Verdict.build(twin);
+        check("Rete gemella della propria: segnalata", "Possibile rete trappola",
+            finding(twinVerdict, "twin:10:00:00:00:00:02").title);
+        check("Rete gemella di un'altra: solo nell'elenco Wi-Fi", "",
+            finding(twinVerdict, "twin:10:00:00:00:00:04").title);
+        check("Rete di telecamera nei paraggi", Verdict.Level.WARN,
+            finding(twinVerdict, "wifi:10:00:00:00:00:05").level);
+        check("Due voci: titolo al plurale", "Ci sono 2 cose da verificare", twinVerdict.headline);
+
+        long minute = 60000L;
+        Verdict.Input trackers = baseInput();
+        RadioRules.BleDevice near = airTag("AA:00:00:00:00:01", RadioRules.OwnerState.NEAR_OWNER);
+        RadioRules.BleDevice lost = airTag("AA:00:00:00:00:02", RadioRules.OwnerState.SEPARATED);
+        RadioRules.BleDevice spy = RadioRules.classifyBle("AA:00:00:00:00:03", "HDWiFiCam", -48,
+            null, new HashMap<Integer, byte[]>(), new HashSet<Integer>());
+        RadioRules.BleDevice phone = RadioRules.classifyBle("AA:00:00:00:00:04", "Galaxy S24", -48,
+            null, new HashMap<Integer, byte[]>(), new HashSet<Integer>());
+        trackers.bluetooth.add(near);
+        trackers.bluetooth.add(phone);
+        Verdict calm = Verdict.build(trackers);
+        check("Tracker col proprietario vicino: nessun avviso", Verdict.Level.CLEAR, calm.level);
+        check("Tracker col proprietario vicino: comunque in elenco", "Tracker nei paraggi",
+            finding(calm, "ble:AA:00:00:00:00:01").title);
+        trackers.bluetooth.add(lost);
+        trackers.bluetooth.add(spy);
+        Verdict warned = Verdict.build(trackers);
+        check("Tracker separato: da verificare", "Tracker lontano dal suo proprietario",
+            finding(warned, "ble:AA:00:00:00:00:02").title);
+        check("Bluetooth con nome da telecamera", Verdict.Level.WARN,
+            finding(warned, "ble:AA:00:00:00:00:03").level);
+        check("Tracker separato: livello complessivo", Verdict.Level.WARN, warned.level);
+        check("Tracker separato appena visto: in elenco ma senza notifica", false,
+            finding(warned, "ble:AA:00:00:00:00:02").isNotifiable());
+        check("Nome Bluetooth da telecamera: notifica", "Dispositivo Bluetooth con nome da telecamera",
+            warned.alertTitle());
+        RadioRules.TrackerLog lingerLog = new RadioRules.TrackerLog();
+        int here = lingerLog.resolvePlace(Arrays.asList("z1"));
+        lingerLog.record(lost, here, 0);
+        lingerLog.record(lost, here, 45 * minute);
+        trackers.trackerLog = lingerLog;
+        check("Tracker separato che resta vicino: notifica", true,
+            finding(Verdict.build(trackers), "ble:AA:00:00:00:00:02").isNotifiable());
+        trackers.trackerLog = new RadioRules.TrackerLog();
+
+        int first = trackers.trackerLog.resolvePlace(Arrays.asList("a1"));
+        trackers.trackerLog.record(lost, first, 0);
+        int second = trackers.trackerLog.resolvePlace(Arrays.asList("b1"));
+        trackers.trackerLog.record(lost, second, 30 * minute);
+        Verdict followed = Verdict.build(trackers);
+        check("Tracker che segue: allarme", Verdict.Level.ALERT, followed.level);
+        check("Tracker che segue: titolo", "Un tracker ti sta seguendo",
+            finding(followed, "ble:AA:00:00:00:00:02").title);
+        check("Tracker che segue: 112 prima di toglierlo", true,
+            finding(followed, "ble:AA:00:00:00:00:02").advice.contains("chiama il 112 prima"));
+        check("Tracker che segue: titolo per la notifica", "Un tracker ti sta seguendo",
+            followed.alertTitle());
+
+        trackers.trackerLog.record(near, first, 0);
+        trackers.trackerLog.record(near, second, 30 * minute);
+        Verdict companion = Verdict.build(trackers);
+        check("Tracker col proprietario che si sposta con te: avviso più cauto",
+            "Un tracker si sposta insieme a te", finding(companion, "ble:AA:00:00:00:00:01").title);
+        check("Tracker col proprietario che si sposta con te: da verificare", Verdict.Level.WARN,
+            finding(companion, "ble:AA:00:00:00:00:01").level);
+
+        checkHonest("Pulito", clear);
+        checkHonest("Isolato", hidden);
+        checkHonest("Senza Wi-Fi", nothing);
+        checkHonest("Rete aperta", openVerdict);
+        checkHonest("Tracker", followed);
+    }
+
+    // ---------------------------------------------------------------- annullamento
+
+    private static void testCancellation() throws Exception {
+        System.out.println();
+        final NetworkScanner early = new NetworkScanner();
+        long start = System.currentTimeMillis();
+        NetworkScanner.Result result = early.scan(InetAddress.getByName("127.0.3.1"), 24,
+            "127.0.3.254", new NetworkScanner.Listener() {
+                @Override
+                public void onProgress(int percent, String message) {
+                    early.cancel();
+                }
+            });
+        long elapsed = System.currentTimeMillis() - start;
+        check("Annullamento immediato: dichiarato", true, result.cancelled);
+        check("Annullamento immediato: rapido (" + elapsed + " ms)", true, elapsed < 3000);
+
+        final NetworkScanner late = new NetworkScanner();
+        final NetworkScanner.Result[] holder = new NetworkScanner.Result[1];
+        Thread worker = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    holder[0] = late.scan(InetAddress.getByName("127.0.4.1"), 22,
+                        "127.0.4.254", null);
+                } catch (IOException error) {
+                    holder[0] = null;
+                }
+            }
+        });
+        worker.start();
+        Thread.sleep(400);
+        start = System.currentTimeMillis();
+        late.cancel();
+        worker.join(6000);
+        elapsed = System.currentTimeMillis() - start;
+        check("Annullamento a metà: il controllo si ferma", false, worker.isAlive());
+        check("Annullamento a metà: dichiarato", true, holder[0] != null && holder[0].cancelled);
+        check("Annullamento a metà: rapido (" + elapsed + " ms)", true, elapsed < 5000);
+        Verdict.Input input = baseInput();
+        input.scan = holder[0];
+        if (holder[0] != null) {
+            Verdict verdict = Verdict.build(input);
+            check("Controllo interrotto: dichiarato nell'esito", true,
+                verdict.gaps.toString().contains("interrotto"));
+            check("Controllo interrotto: mai 'nessun sospetto' pieno", true,
+                verdict.level != Verdict.Level.CLEAR);
+        }
+    }
+}

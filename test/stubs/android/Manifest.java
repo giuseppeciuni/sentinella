@@ -1,0 +1,9 @@
+// Sagoma minima di una classe Android: serve solo a far controllare a javac
+// la sintassi e i tipi dei file dell'app su un PC. Non entra nell'APK.
+package android;
+public final class Manifest {
+    public static final class permission {
+        public static final String ACCESS_FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION";
+        public static final String ACCESS_BACKGROUND_LOCATION = "android.permission.ACCESS_BACKGROUND_LOCATION";
+    }
+}
