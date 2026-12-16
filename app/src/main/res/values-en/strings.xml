@@ -221,7 +221,7 @@
     <string name="find_lost">I no longer hear it</string>
     <string name="find_lost_text">It is far away, switched off, or it has changed identity. Go back to where it could be heard.</string>
     <string name="find_turn">Turn slowly on the spot</string>
-    <string name="find_turn_text">Hold the phone against your chest: your body acts as a shield. Done %1$d%%.</string>
+    <string name="find_turn_text">Hold the phone against your chest: your body acts as a shield. Sectors measured: %1$d of %2$d.</string>
     <string name="find_same_everywhere">The same in every direction</string>
     <string name="find_same_everywhere_text">You may be a step away from the source, or there are too many reflections. Move a few steps and start again.</string>
     <string name="find_follow_arrow">Go where the arrow points</string>
@@ -237,6 +237,20 @@
     <string name="find_tech_source">source at %1$d°</string>
     <string name="find_strongest_so_far">strongest so far</string>
     <string name="find_last_half_minute">last half minute</string>
+    <string name="find_turn_restarted">Turn restarted from the first stop</string>
+    <string name="find_stop_hold">Stop here</string>
+    <string name="find_stop_hold_text">Hold the phone against your chest and keep still. Stop %1$d of %2$d.</string>
+    <string name="find_stop_quarter">Turn a quarter</string>
+    <string name="find_stop_sixth">Turn a sixth of a circle</string>
+    <string name="find_stop_turn_text">Always the same way, until I tell you to stop. Stops measured: %1$d of %2$d.</string>
+    <string name="find_next_stop">I measure at the next stop</string>
+    <string name="find_measuring_now">Measuring now</string>
+    <string name="find_next_reading">Next reading in %1$d s</string>
+    <string name="find_scan_quota">Android allows four Wi-Fi searches every two minutes: I will start again by myself as soon as I can.</string>
+    <string name="find_compass_silent">The compass does not answer</string>
+    <string name="find_compass_silent_text">Move the phone drawing a figure eight in the air, away from metal objects. Without a compass I cannot tell which way you face: meanwhile use “Get closer”.</string>
+    <string name="find_tech_throttle_on">Android limit: 4 Wi-Fi searches every 2 min (Developer options › Wi-Fi scan throttling)</string>
+    <string name="find_tech_throttle_off">Wi-Fi scan limit switched off in Developer options</string>
 
     <!-- Cerca un obiettivo -->
     <string name="lens_title">Find a lens</string>

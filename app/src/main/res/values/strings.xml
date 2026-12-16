@@ -221,7 +221,7 @@
     <string name="find_lost">Non lo sento più</string>
     <string name="find_lost_text">È lontano, spento, oppure ha cambiato identità. Torna dove si sentiva.</string>
     <string name="find_turn">Gira piano su te stesso</string>
-    <string name="find_turn_text">Tieni il telefono contro il petto: il tuo corpo fa da schermo. Fatto %1$d%%.</string>
+    <string name="find_turn_text">Tieni il telefono contro il petto: il tuo corpo fa da schermo. Spicchi misurati: %1$d di %2$d.</string>
     <string name="find_same_everywhere">Uguale da tutte le parti</string>
     <string name="find_same_everywhere_text">Forse sei a un passo dalla sorgente, oppure ci sono troppi riflessi. Spostati di qualche passo e ricomincia.</string>
     <string name="find_follow_arrow">Vai dove punta la freccia</string>
@@ -237,6 +237,20 @@
     <string name="find_tech_source">sorgente a %1$d°</string>
     <string name="find_strongest_so_far">il più forte finora</string>
     <string name="find_last_half_minute">ultimo mezzo minuto</string>
+    <string name="find_turn_restarted">Giro ricominciato dalla prima tappa</string>
+    <string name="find_stop_hold">Fermati così</string>
+    <string name="find_stop_hold_text">Tieni il telefono contro il petto e non muoverti. Tappa %1$d di %2$d.</string>
+    <string name="find_stop_quarter">Girati di un quarto</string>
+    <string name="find_stop_sixth">Girati di un sesto di giro</string>
+    <string name="find_stop_turn_text">Sempre dalla stessa parte, finché ti dico di fermarti. Tappe misurate: %1$d di %2$d.</string>
+    <string name="find_next_stop">Misuro alla prossima tappa</string>
+    <string name="find_measuring_now">Misuro adesso</string>
+    <string name="find_next_reading">Prossima misura fra %1$d s</string>
+    <string name="find_scan_quota">Android concede quattro ricerche Wi-Fi ogni due minuti: quando si può riparto da solo.</string>
+    <string name="find_compass_silent">La bussola non risponde</string>
+    <string name="find_compass_silent_text">Muovi il telefono disegnando un otto nell\'aria, lontano da oggetti di metallo. Senza bussola non so da che parte guardi: intanto usa «Avvicinati».</string>
+    <string name="find_tech_throttle_on">limite di Android: 4 ricerche Wi-Fi ogni 2 min (Opzioni sviluppatore › Limitazione ricerca Wi-Fi)</string>
+    <string name="find_tech_throttle_off">limite delle ricerche Wi-Fi spento nelle Opzioni sviluppatore</string>
 
     <!-- Cerca un obiettivo -->
     <string name="lens_title">Cerca un obiettivo</string>

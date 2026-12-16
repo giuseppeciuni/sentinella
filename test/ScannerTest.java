@@ -845,6 +845,32 @@ public class ScannerTest {
         check("Ricerca: segnale più forte a est", true, Math.abs(east.direction() - 90) <= 20);
         check("Ricerca: segnale uguale ovunque, nessuna direzione", Double.NaN, flat.direction());
 
+        // Giro a tappe del Wi-Fi: quattro letture, una per quarto di giro
+        Finder stops = new Finder();
+        Finder even = new Finder();
+        stops.restartTurn(4, 0);
+        even.restartTurn(4, 0);
+        boolean early = stops.addStill(500, -40, 0);
+        long time = 0;
+        for (int heading = 0; heading < 360; heading = heading + 90) {
+            stops.turned(time, heading);
+            even.turned(time, heading);
+            double toward = Math.cos(Math.toRadians(heading - 90));
+            stops.addStill(time + 2000, (int) Math.round(-65 + 8 * toward), heading);
+            even.addStill(time + 2000, -65 + heading % 180 / 90, heading);
+            time = time + 6000;
+        }
+        check("Tappe: una lettura presa girando non conta", "false 4",
+            early + " " + stops.stopsDone());
+        check("Tappe: quattro letture bastano per l'est, non per un segnale quasi uguale",
+            "true NaN",
+            (Math.abs(stops.direction() - 90) <= 20) + " " + even.direction());
+        check("Beep sempre più fitti avvicinandosi", true, Finder.beepGap(-90) >= 1400
+            && Finder.beepGap(-75) > Finder.beepGap(-60) && Finder.beepGap(-40) <= 130);
+        stops.restartTurn(4, time);
+        check("Ricomincia il giro: tutto vuoto, si riparte dalla prima tappa", "0 0 HOLD",
+            stops.measuredSectors() + " " + stops.stopsDone() + " " + stops.stop());
+
         ZoneId rome = ZoneId.of("Europe/Rome");
         long seen = ZonedDateTime.of(2026, 12, 14, 18, 22, 0, 0, rome).toInstant().toEpochMilli();
         long now = ZonedDateTime.of(2026, 12, 15, 9, 5, 0, 0, rome).toInstant().toEpochMilli();
