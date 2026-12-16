@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -43,6 +44,9 @@ public class Controlli {
     private static final String WORKFLOW = ".github/workflows/apk.yml";
     private static final String README = "README.md";
     private static final String ME = "tools/Controlli.java";
+    private static final String STUB_R = "test/stubs/com/ciunix/sentinella/R.java";
+    private static final String MAP = "docs/mappa.md";
+    private static final String AGENTS = "AGENTS.md";
     private static final int MAX_LINE = 100;
 
     /** Permessi dell'app. Aggiungerne uno è una scelta: va spiegata nel manifest e nel README. */
@@ -147,6 +151,8 @@ public class Controlli {
         checkManifest();
         checkGradle();
         checkIcons();
+        checkStubR();
+        checkDocs(app);
         report();
     }
 
@@ -543,15 +549,7 @@ public class Controlli {
             }
         }
 
-        Set<String> engine = new HashSet<String>();
-        for (String pattern : workflowList) {
-            String regex = pattern.replace("*", "[A-Za-z]*") + "\\.java";
-            for (Source s : app) {
-                if (s.name().matches(regex)) {
-                    engine.add(s.name());
-                }
-            }
-        }
+        Set<String> engine = engineFiles(app);
         for (Source s : app) {
             boolean declared = false;
             for (Token comment : s.comments) {
@@ -593,6 +591,20 @@ public class Controlli {
                     + "R.string.");
             }
         }
+    }
+
+    /** Nomi dei file del motore, cioè quelli del comando javac di apk.yml. */
+    private static Set<String> engineFiles(List<Source> app) throws IOException {
+        Set<String> engine = new HashSet<String>();
+        for (String pattern : engineList(WORKFLOW, "javac")) {
+            String regex = pattern.replace("*", "[A-Za-z]*") + "\\.java";
+            for (Source s : app) {
+                if (s.name().matches(regex)) {
+                    engine.add(s.name());
+                }
+            }
+        }
+        return engine;
     }
 
     /** I file $SRC/Classe.java nel primo blocco che segue la riga che contiene start. */
@@ -865,6 +877,224 @@ public class Controlli {
                 }
             }
         }
+    }
+
+    // ---------------------------------------------------------------- sagoma di R
+
+    /**
+     * La sagoma R.java di test/stubs deve avere le stesse risorse dell'app: con una in meno javac
+     * rifiuta il codice su PC, con una in più il codice potrebbe usare una risorsa che non c'è.
+     */
+    private static void checkStubR() throws IOException {
+        Map<String, Set<String>> wanted = new LinkedHashMap<String, Set<String>>();
+        wanted.put("color", namesIn(RES + "/values", "<color\\s+name=\"([^\"]+)\""));
+        wanted.put("drawable", fileNames(Paths.get(RES, "drawable")));
+        wanted.put("mipmap", mipmaps());
+        wanted.put("string", new TreeSet<String>(strings(IT).keySet()));
+        wanted.put("style", namesIn(RES + "/values", "<style\\s+name=\"([^\"]+)\""));
+        List<String> lines = Files.readAllLines(Paths.get(STUB_R), StandardCharsets.UTF_8);
+        Pattern section = Pattern.compile("\\s*public static final class (\\w+) \\{");
+        Pattern entry = Pattern.compile("\\s*public static final int (\\w+) = (\\d+);");
+        int free = 0;
+        Map<String, List<String>> names = new LinkedHashMap<String, List<String>>();
+        Map<String, List<Integer>> rows = new LinkedHashMap<String, List<Integer>>();
+        String current = "";
+        for (int i = 0; i < lines.size(); i++) {
+            Matcher m = section.matcher(lines.get(i));
+            Matcher e = entry.matcher(lines.get(i));
+            if (m.matches()) {
+                current = m.group(1);
+                names.put(current, new ArrayList<String>());
+                rows.put(current, new ArrayList<Integer>());
+                rows.get(current).add(i + 1);
+            } else if (e.matches() && names.containsKey(current)) {
+                names.get(current).add(e.group(1));
+                rows.get(current).add(i + 1);
+                free = Math.max(free, Integer.parseInt(e.group(2)) + 1);
+            }
+        }
+        for (Map.Entry<String, Set<String>> kind : wanted.entrySet()) {
+            String type = kind.getKey();
+            List<String> have = names.get(type);
+            if (have == null) {
+                error(STUB_R, 4, "manca la classe R." + type, "aggiungi dentro R la riga "
+                    + "«    public static final class " + type + " {», poi una riga per risorsa "
+                    + "e «    }».");
+                continue;
+            }
+            for (String name : kind.getValue()) {
+                if (!have.contains(name)) {
+                    error(STUB_R, rowFor(have, rows.get(type), name), "manca R." + type + "."
+                        + name, "aggiungi in questa riga, dentro la classe " + type + ", «"
+                        + "        public static final int " + name + " = " + free + ";».");
+                    free = free + 1;
+                }
+            }
+            for (int i = 0; i < have.size(); i++) {
+                if (!kind.getValue().contains(have.get(i))) {
+                    error(STUB_R, rows.get(type).get(i + 1), "R." + type + "." + have.get(i)
+                        + " non esiste fra le risorse dell'app", "togli la riga.");
+                }
+            }
+        }
+    }
+
+    /** Riga in cui va name per restare in ordine alfabetico; rows[0] è l'apertura della classe. */
+    private static int rowFor(List<String> have, List<Integer> rows, String name) {
+        for (int i = 0; i < have.size(); i++) {
+            if (have.get(i).compareTo(name) > 0) {
+                return rows.get(i + 1);
+            }
+        }
+        return rows.get(rows.size() - 1) + 1;
+    }
+
+    private static Set<String> namesIn(String dir, String regex) throws IOException {
+        Set<String> found = new TreeSet<String>();
+        for (Path file : list(Paths.get(dir), ".xml")) {
+            Matcher m = Pattern.compile(regex).matcher(read(file.toString()));
+            while (m.find()) {
+                found.add(m.group(1).replace('.', '_'));
+            }
+        }
+        return found;
+    }
+
+    private static Set<String> fileNames(Path dir) throws IOException {
+        Set<String> found = new TreeSet<String>();
+        for (Path file : list(dir, ".xml")) {
+            found.add(file.getFileName().toString().replace(".xml", ""));
+        }
+        return found;
+    }
+
+    private static Set<String> mipmaps() throws IOException {
+        Set<String> found = new TreeSet<String>();
+        try (DirectoryStream<Path> dirs = Files.newDirectoryStream(Paths.get(RES), "mipmap*")) {
+            for (Path dir : dirs) {
+                found.addAll(fileNames(dir));
+            }
+        }
+        return found;
+    }
+
+    // ---------------------------------------------------------------- documenti
+
+    /** Ogni classe è descritta dove un nuovo arrivato la cerca, e i conti scritti tornano. */
+    private static void checkDocs(List<Source> app) throws IOException {
+        Set<String> engine = engineFiles(app);
+        String map = read(MAP);
+        String agents = read(AGENTS);
+        int from = agents.indexOf("\n## 6.");
+        int to = agents.indexOf("\n## ", from + 1);
+        if (from < 0 || to < 0) {
+            error(AGENTS, 1, "non trovo la sezione «## 6. Dove stanno le cose»",
+                "rimetti il titolo com'era: la tabella delle classi sta lì.");
+            from = 0;
+            to = 0;
+        }
+        String table = agents.substring(from, to);
+        String readme = read(README);
+        String engineList = readmeBullet(readme, "**senza Android**");
+        String androidList = readmeBullet(readme, "**di collegamento ad Android**");
+        for (Source s : app) {
+            String name = "`" + s.name().replace(".java", "") + "`";
+            boolean isEngine = engine.contains(s.name());
+            if (!map.contains(name)) {
+                String mark = "";
+                if (isEngine) {
+                    mark = " **M**";
+                }
+                error(MAP, lineWith(MAP, "## Classi per area"), name + " non è descritta",
+                    "aggiungi nella sua area una riga «- " + name + mark + ": che cosa fa. Da "
+                    + "chi è usata.»");
+            }
+            if (!table.contains(name)) {
+                error(AGENTS, lineWith(AGENTS, "## 6."), name + " manca nella tabella",
+                    "aggiungila nella colonna «File principali» della riga della sua area.");
+            }
+            String bullet = androidList;
+            String which = "**di collegamento ad Android**";
+            if (isEngine) {
+                bullet = engineList;
+                which = "**senza Android**";
+            }
+            if (!bullet.contains(name)) {
+                error(README, lineWith(README, "file sorgente."), name + " manca nell'elenco dei "
+                    + "file sorgente", "aggiungila alla voce " + which + ", con due parole su "
+                    + "che cosa fa, e aggiorna i numeri scritti in lettere.");
+            }
+        }
+        int total = app.size();
+        checkCount(readme, "^- (\\S+) file sorgente", total, "file sorgente");
+        checkCount(readme, "^  - (\\S+) \\*\\*senza Android\\*\\*", engine.size(),
+            "**senza Android**");
+        checkCount(readme, "^  - (\\S+) \\*\\*di collegamento ad Android\\*\\*",
+            total - engine.size(), "**di collegamento ad Android**");
+        Matcher classes = Pattern.compile("(\\d+) classi in un solo pacchetto").matcher(map);
+        if (classes.find() && Integer.parseInt(classes.group(1)) != total) {
+            error(MAP, lineOf(map, classes.start()), classes.group(1) + " classi, ma sono "
+                + total, "scrivi «" + total + " classi in un solo pacchetto».");
+        }
+    }
+
+    /** Il testo della voce dell'elenco del README che contiene marker, fino alla successiva. */
+    private static String readmeBullet(String readme, String marker) {
+        int start = readme.indexOf(marker);
+        if (start < 0) {
+            return "";
+        }
+        int end = readme.indexOf("\n  - ", start);
+        int blank = readme.indexOf("\n\n", start);
+        if (end < 0 || (blank >= 0 && blank < end)) {
+            end = blank;
+        }
+        if (end < 0) {
+            end = readme.length();
+        }
+        return readme.substring(start, end);
+    }
+
+    private static void checkCount(String readme, String regex, int count, String what)
+            throws IOException {
+        Matcher m = Pattern.compile(regex, Pattern.MULTILINE).matcher(readme);
+        String right = italian(count);
+        String shown = right.substring(0, 1).toUpperCase(Locale.ROOT) + right.substring(1);
+        if (!m.find()) {
+            error(README, lineWith(README, "## Scelte tecniche"), "manca la riga «" + shown + " "
+                + what + "»", "rimettila nell'elenco dei file sorgente.");
+        } else if (!m.group(1).toLowerCase(Locale.ROOT).equals(right)) {
+            error(README, lineOf(readme, m.start()), "«" + m.group(1) + " " + what + "», ma "
+                + "sono " + count, "scrivi «" + shown + "» al posto di «" + m.group(1) + "».");
+        }
+    }
+
+    /** Un numero da 1 a 199 scritto in lettere, come «sessantaquattro» o «ventitré». */
+    static String italian(int n) {
+        String[] small = {"", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto",
+            "nove", "dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici",
+            "diciassette", "diciotto", "diciannove"};
+        String[] tens = {"", "", "venti", "trenta", "quaranta", "cinquanta", "sessanta",
+            "settanta", "ottanta", "novanta"};
+        String hundred = "";
+        int rest = n;
+        if (rest >= 100) {
+            hundred = "cento";
+            rest = rest - 100;
+        }
+        if (rest < 20) {
+            return hundred + small[rest];
+        }
+        String ten = tens[rest / 10];
+        int unit = rest % 10;
+        if (unit == 1 || unit == 8) {
+            ten = ten.substring(0, ten.length() - 1);
+        }
+        String last = small[unit];
+        if (unit == 3) {
+            last = "tré";
+        }
+        return hundred + ten + last;
     }
 
     // ---------------------------------------------------------------- esito

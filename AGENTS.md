@@ -159,7 +159,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 
 | Area | File principali | In `docs/trappole.md` |
 |---|---|---|
-| Scanner di rete ed esito | `NetworkScanner`, `Names`, `Vendors`, `Verdict`, `Advice`, `Inspector` | Scanner di rete |
+| Scanner di rete ed esito | `NetworkScanner`, `Names`, `Vendors`, `Symbol`, `Verdict`, `Advice`, `Inspector` | Scanner di rete |
 | Censimento e storico | `Census`, `DevicePages`, `StripView`, `Times` | Censimento |
 | Controllo continuo | `GuardService`, `Inspector` | Controllo continuo |
 | Aperto verso Internet | `Gateway`, `Xml` | Router |
