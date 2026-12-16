@@ -56,7 +56,18 @@ class DevicePages {
     DevicePages(MainActivity host, Ui ui) {
         this.host = host;
         this.ui = ui;
-        ring = new RingPanel(host, ui, false);
+        ring = new RingPanel(host, ui, false) {
+            @Override
+            void onBusy(boolean busy) {
+                // Come in «Localizza»: dopo un elenco l'ascolto resta acceso ancora un po', e
+                // cercare mentre ci si collega al tracker disturba l'unica radio del telefono
+                host().signals().pause(busy);
+            }
+        };
+    }
+
+    private MainActivity host() {
+        return host;
     }
 
     private String s(int id, Object... args) {
