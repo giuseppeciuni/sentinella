@@ -89,6 +89,8 @@ public class Glints {
     /** Osservazione a luce fissa. */
     private static final long STEADY_NS = 1600 * MS;
     private static final long RETRY_NS = 7000 * MS;
+    /** Dopo un confronto senza nulla, a telefono fermo, si riguarda da soli. */
+    private static final long REPEAT_NS = 4500 * MS;
     private static final long HINT_NS = 1000 * MS;
     private static final long GONE_NS = 500 * MS;
     private static final long START_NS = 400 * MS;
@@ -100,6 +102,8 @@ public class Glints {
     private static final double MOVED_DEGREES = 4;
     /** Oltre questa velocità, in gradi al secondo, la mano si sposta davvero e non trema. */
     private static final double MOVING_SPEED = 4;
+    /** Strada fatta muovendosi davvero dopo la quale si guarda di nuovo. */
+    private static final double TRAVEL_DEGREES = 1.5;
     /** Durante un confronto, oltre questa velocità (gradi al secondo) si ricomincia. */
     private static final double SHAKY_SPEED = 8;
     /** Scarto ammesso fra dove un puntino dovrebbe essere e dove si ritrova. */
@@ -110,7 +114,7 @@ public class Glints {
     private static final int MAX_CYCLES = 6;
     private static final int POSITIVES = 3;
     private static final int MAX_MARKS = 4;
-    private static final int MAX_TRACKS = 24;
+    private static final int MAX_TRACKS = 64;
     /** La torcia deve aggiungere almeno un decimo alla luce che c'è già (4% in grigi). */
     private static final double LEAST_DROP = 0.044;
     private static final double DARK_LEVEL = 9;
@@ -195,7 +199,9 @@ public class Glints {
     private boolean inDark = false;
     private long phaseStart = 0;
     private int passes = 0;
+    /** Puntini forti che ci sono solo con la torcia, sommati sulle passate dopo un buio. */
     private int crowd = 0;
+    private int crowdPasses = 0;
     private final byte[][] shots = new byte[2][];
     private final long[] shotTime = new long[2];
     private int shotCount = 0;
@@ -329,10 +335,6 @@ public class Glints {
         if (!gap) {
             placeX = placeX + motion.moveX;
             placeY = placeY + motion.moveY;
-            double step = Math.hypot(motion.moveX, motion.moveY);
-            if (step / pixelsPerDegree / elapsed * 1000 * MS > MOVING_SPEED) {
-                travel = travel + step;
-            }
             if (motion.lost) {
                 movingUntil = now;
             }
@@ -346,6 +348,10 @@ public class Glints {
         pastX[past] = placeX;
         pastY[past] = placeY;
         pastTime[past] = now;
+        // Lo spostamento netto in 150 ms: il tremore va avanti e indietro e quasi si annulla
+        if (!gap && recentSpeed(now) > MOVING_SPEED) {
+            travel = travel + Math.hypot(motion.moveX, motion.moveY);
+        }
         for (int index = tracks.size() - 1; index >= 0; index--) {
             GlintsTrack track = tracks.get(index);
             follow(track, luma, now, gap);
@@ -484,9 +490,14 @@ public class Glints {
         // conta anche la strada fatta muovendosi davvero, non il tremore
         if (checked && (Math.hypot(placeX - checkedX, placeY - checkedY)
                 > MOVED_DEGREES * pixelsPerDegree
-                || travel > 2 * MOVED_DEGREES * pixelsPerDegree)) {
+                || travel > TRAVEL_DEGREES * pixelsPerDegree)) {
             checked = false;
             newView = true;
+        }
+        // Su un muro liscio il passo di lato può non vedersi: se qui non c'era nulla e il
+        // telefono è fermo da un po', riguardo da solo, con pause più lunghe dei lampi
+        if (checked && !hasMarks() && !crowded && now - since > REPEAT_NS) {
+            checked = false;
         }
         if (again) {
             checked = false;
@@ -511,6 +522,7 @@ public class Glints {
         wanted = CYCLES;
         passes = 0;
         crowd = 0;
+        crowdPasses = 0;
         inDark = false;
         progress = 0;
         for (int index = tracks.size() - 1; index >= 0; index--) {
@@ -543,9 +555,16 @@ public class Glints {
     /** Cerca i puntini in tutta l'immagine e apre una traccia per ognuno che spicca. */
     private void pass(byte[] luma) {
         passes = passes + 1;
+        byte[] dark = null;
+        if (stage == Stage.BLINK && darkKnown && shotCount > 0) {
+            dark = shots[Math.min(shotCount, 2) - 1];
+        }
         spots.find(luma, motion.ground(), motion.groundWidth(), motion.groundHeight(),
-            motion.cell * 2);
-        crowd = crowd + spots.bright;
+            motion.cell * 2, dark);
+        if (dark != null) {
+            crowd = crowd + spots.bright;
+            crowdPasses = crowdPasses + 1;
+        }
         for (GlintsTrack track : tracks) {
             track.passes = track.passes + 1;
         }
@@ -558,7 +577,10 @@ public class Glints {
                     owner = track;
                 }
             }
-            if (owner == null && found.good && tracks.size() < MAX_TRACKS) {
+            // Prima del primo buio non so ancora che cosa brilla da sé: seguo ogni puntino ben
+            // fatto, e il buio toglierà lampade e spie
+            boolean fresh = found.good || (found.shaped && dark == null);
+            if (owner == null && fresh && tracks.size() < MAX_TRACKS) {
                 owner = new GlintsTrack();
                 owner.x = found.x;
                 owner.y = found.y;
@@ -732,8 +754,11 @@ public class Glints {
                     double x = track.x - track.gapX * part;
                     double y = track.y - track.gapY * part;
                     double radius = SAME_DEGREES * pixelsPerDegree * 0.8;
-                    double high = spots.highest(shots[shot], x, y, radius);
-                    if (high > darkLevel() + 0.35 * track.contrast) {
+                    // Anche nello stesso punto del sensore: i pixel caldi non seguono la scena
+                    double least = Math.max(GlintsSpots.GLOW, 0.35 * track.contrast);
+                    if (spots.glow(shots[shot], x, y, radius, track.size) > least
+                            || spots.glow(shots[shot], track.x, track.y, radius, track.size)
+                            > least) {
                         glowing = true;
                     }
                 }
@@ -749,10 +774,12 @@ public class Glints {
                 track.seen = 1;
             }
         }
-    }
-
-    private double darkLevel() {
-        return dark;
+        // Un candidato che brilla al buio è una luce: lascia il posto agli altri
+        for (int index = tracks.size() - 1; index >= 0; index--) {
+            if (tracks.get(index).id == 0 && tracks.get(index).glows >= 2) {
+                tracks.remove(index);
+            }
+        }
     }
 
     // ---------------------------------------------------------------- luce fissa
@@ -839,7 +866,7 @@ public class Glints {
         while (tracks.size() > MAX_MARKS) {
             tracks.remove(tracks.size() - 1);
         }
-        crowded = confirmed > GlintsSpots.MANY || crowd > GlintsSpots.MANY * passes;
+        crowded = confirmed > GlintsSpots.MANY || crowd > GlintsSpots.MANY * crowdPasses;
         checked = true;
         newView = false;
         travel = 0;
@@ -859,17 +886,9 @@ public class Glints {
                 if (first.views != second.views) {
                     return Integer.compare(second.views, first.views);
                 }
-                if (isSmall(first) != isSmall(second)) {
-                    return Boolean.compare(isSmall(second), isSmall(first));
-                }
                 return Double.compare(second.flux, first.flux);
             }
         });
-    }
-
-    /** Fino a 0,6 gradi è un obiettivo piccolo; oltre può essere anche un bagliore. */
-    private boolean isSmall(GlintsTrack track) {
-        return track.size <= GlintsSpots.SMALL_DEGREES * pixelsPerDegree;
     }
 
     // ---------------------------------------------------------------- suggerimento

@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import java.util.Arrays;
+import java.util.Comparator;
 
 /**
  * Cerca nell'immagine a piena risoluzione i puntini chiari e compatti, e ne misura forma,
@@ -10,12 +11,16 @@ import java.util.Arrays;
  */
 class GlintsSpots {
 
-    /** Diametri, in gradi: oltre il primo conta meno, oltre il secondo è vetro o lampada. */
-    static final double SMALL_DEGREES = 0.6;
+    /** Diametro, in gradi, oltre il quale è vetro, specchio o lampada. */
     static final double LARGE_DEGREES = 1.2;
     /** Contrasto minimo di un dettaglio e di un puntino da segnare, in livelli di grigio. */
     private static final int DETAIL = 30;
     private static final int CONTRAST = 42;
+    /**
+     * Quanto deve brillare al buio un puntino per essere una luce sua: meno di così può essere il
+     * rumore del pixel più chiaro lì intorno.
+     */
+    static final int GLOW = 15;
     /** Lunghezza diviso larghezza, dai momenti. */
     private static final double MAX_STRETCH = 1.8;
     /** Quanta parte della sua ellisse deve riempire: le lettere e gli anelli no. */
@@ -23,7 +28,13 @@ class GlintsSpots {
     /** Con più dettagli di così forti quasi quanto lui, un puntino non spicca. */
     static final int MANY = 8;
     private static final double ALIKE = 0.6;
-    private static final int MAX_SPOTS = 96;
+    private static final int MAX_SPOTS = 256;
+    private static final Comparator<Spot> STRONGER = new Comparator<Spot>() {
+        @Override
+        public int compare(Spot first, Spot second) {
+            return Double.compare(second.power, first.power);
+        }
+    };
 
     /** Un puntino misurato, in pixel e livelli di grigio. */
     static class Spot {
@@ -40,7 +51,11 @@ class GlintsSpots {
         double flux;
         /** Vero se è più grande di quanto può essere un obiettivo. */
         boolean wide;
-        /** Vero se per forma, contrasto e rarità può essere un riflesso. */
+        /** Vero se per forma e contrasto può essere un riflesso. */
+        boolean shaped;
+        /** Vero se brilla anche a torcia spenta: una luce sua, non un riflesso. */
+        boolean own;
+        /** Vero se in più spicca sugli altri puntini che ci sono solo con la torcia. */
         boolean good;
     }
 
@@ -79,8 +94,11 @@ class GlintsSpots {
 
     // ---------------------------------------------------------------- tutta l'immagine
 
-    /** Cerca in tutta l'immagine. ground: i grigi medi di caselle larghe "cell" pixel. */
-    void find(byte[] luma, byte[] ground, int across, int down, int cell) {
+    /**
+     * Cerca in tutta l'immagine. ground: i grigi medi di caselle larghe "cell" pixel. dark: un
+     * fotogramma a torcia spenta di poco prima, oppure null: ciò che brilla anche lì non conta.
+     */
+    void find(byte[] luma, byte[] ground, int across, int down, int cell, byte[] dark) {
         count = 0;
         if (claimed.length != ground.length) {
             claimed = new byte[ground.length];
@@ -103,7 +121,14 @@ class GlintsSpots {
                 }
             }
         }
+        for (int index = 0; index < count; index++) {
+            Spot spot = spots[index];
+            spot.own = dark != null && glow(dark, spot.x, spot.y, 0.3 * pixelsPerDegree, spot.size)
+                > Math.max(GLOW, 0.35 * (spot.peak - spot.ground));
+        }
         compare();
+        // I più forti per primi: se le tracce non bastano per tutti, restano a loro
+        Arrays.sort(spots, 0, count, STRONGER);
     }
 
     /** Media dei grigi intorno a una casella, abbastanza lontano da non toccare il puntino. */
@@ -149,7 +174,11 @@ class GlintsSpots {
         }
         Spot spot = room();
         measure(luma, x, y, around, spot);
+        // Una macchia larga occupa solo la sua casella: accanto può esserci un puntino vero
         double radius = spot.size * 0.75 + 1;
+        if (spot.wide) {
+            radius = 1;
+        }
         int left = Math.max(0, (int) ((spot.x - radius) / cell));
         int right = Math.min(across - 1, (int) ((spot.x + radius) / cell));
         int high = Math.max(0, (int) ((spot.y - radius) / cell));
@@ -212,17 +241,18 @@ class GlintsSpots {
         bright = 0;
         for (int index = 0; index < count; index++) {
             Spot spot = spots[index];
+            // Solo ciò che c'è con la torcia fa concorrenza: lampade e spie accese da sé no
             int alike = 0;
             for (int other = 0; other < count; other++) {
-                if (spots[other].power >= spot.power * ALIKE) {
+                if (!spots[other].own && spots[other].power >= spot.power * ALIKE) {
                     alike = alike + 1;
                 }
             }
-            boolean shaped = isCompact(spot) && spot.peak - spot.ground >= CONTRAST;
-            if (shaped && spot.peak >= 250) {
+            spot.shaped = !spot.own && isCompact(spot) && spot.peak - spot.ground >= CONTRAST;
+            if (spot.shaped && spot.peak >= 250) {
                 bright = bright + 1;
             }
-            spot.good = shaped && alike <= MANY;
+            spot.good = spot.shaped && alike <= MANY;
         }
     }
 
@@ -412,23 +442,23 @@ class GlintsSpots {
         return (sum - high - second - third) / (double) (count - 3);
     }
 
-    /** Il punto più chiaro (media di quattro pixel) entro "radius" da (x, y). */
-    double highest(byte[] luma, double x, double y, double radius) {
+    /**
+     * Quanto il pixel più chiaro entro "radius" da (x, y) supera il grigio tutto intorno. Un pixel
+     * solo, non una media: un pixel caldo del sensore è largo uno.
+     */
+    double glow(byte[] luma, double x, double y, double radius, double size) {
         int left = (int) Math.max(0, Math.floor(x - radius));
-        int right = (int) Math.min(width - 2, Math.ceil(x + radius));
+        int right = (int) Math.min(width - 1, Math.ceil(x + radius));
         int top = (int) Math.max(0, Math.floor(y - radius));
-        int bottom = (int) Math.min(height - 2, Math.ceil(y + radius));
+        int bottom = (int) Math.min(height - 1, Math.ceil(y + radius));
         int best = 0;
         for (int row = top; row <= bottom; row++) {
             for (int column = left; column <= right; column++) {
-                double far = Math.hypot(column + 1 - x, row + 1 - y);
-                if (far <= radius) {
-                    int at = row * width + column;
-                    best = Math.max(best, (luma[at] & 0xFF) + (luma[at + 1] & 0xFF)
-                        + (luma[at + width] & 0xFF) + (luma[at + width + 1] & 0xFF));
+                if (Math.hypot(column + 0.5 - x, row + 0.5 - y) <= radius) {
+                    best = Math.max(best, luma[row * width + column] & 0xFF);
                 }
             }
         }
-        return best / 4.0;
+        return best - ring(luma, (int) x, (int) y, radius + size / 2 + 3);
     }
 }

@@ -23,8 +23,10 @@ public class GlintsTest {
     public static void main(String[] args) {
         testLensInTheDark();
         testOwnLights();
+        testAmongLights();
         testShapes();
         testLatency();
+        testStepAside();
         testBrightRoom();
         testSliding();
         testSteadyLight();
@@ -67,6 +69,17 @@ public class GlintsTest {
         check("ha confrontato davvero", true, room.checks > 0);
     }
 
+    private static void testAmongLights() {
+        Room room = new Room(8, 3, true);
+        room.lens = room.add(Spot.LENS, 240, 180, 3.5, 0);
+        for (int index = 0; index < 20; index++) {
+            room.add(Spot.LAMP, 60 + (index % 5) * 90, 60 + (index / 5) * 75, 3, 0);
+        }
+        room.run(6);
+        check("obiettivo fra venti spie accese da sé: segnato", true, room.marked(room.lens));
+        check("obiettivo fra venti spie: solo lui", 1, room.marks());
+    }
+
     private static void testShapes() {
         Room room = new Room(3, 3, true);
         room.add(Spot.STREAK, 188, 150, 3, 0);
@@ -85,6 +98,18 @@ public class GlintsTest {
             check("ritardo " + late + ": mai due accensioni a meno di 500 ms", true,
                 room.closest >= 500 * MS);
         }
+    }
+
+    private static void testStepAside() {
+        Room room = new Room(9, 3, true);
+        room.run(5);
+        int before = room.checks;
+        // Passo di lato tenendo inquadrato lo stesso oggetto: l'immagine torna quasi dov'era
+        room.step(2);
+        room.run(0.4);
+        room.step(-2);
+        room.run(2);
+        check("passo di lato e di nuovo fermi: un altro confronto", true, room.checks > before);
     }
 
     private static void testBrightRoom() {

@@ -242,7 +242,7 @@
     <string name="lens_title">Find a lens</string>
     <string name="lens_how">A lens sends light back to where it comes from: lit by the torch, it shines like a tiny dot. This also works with cameras that are off or record to a card.</string>
     <string name="lens_step_dark">Dim the lights</string>
-    <string name="lens_step_dark_text">The torch must be the strongest light: a faint one can stay on. Cover lit clocks and indicator lights.</string>
+    <string name="lens_step_dark_text">The torch must be the strongest light. A faint light can stay on.</string>
     <string name="lens_step_object">One object at a time, from half a metre</string>
     <string name="lens_step_object_text">Sockets, chargers, alarm clocks, smoke detectors, picture frames: whatever faces the bed, the shower and the place where you get changed.</string>
     <string name="lens_step_still">Hold the phone still, then move sideways</string>
@@ -250,7 +250,7 @@
     <string name="lens_step_circle">Where a circle appears, look closely</string>
     <string name="lens_step_circle_text">Screws, glass and indicator lights reflect too: you are the one who decides.</string>
     <string name="lens_limit">What I can miss</string>
-    <string name="lens_limit_text">The smallest lenses, for example those hidden in a charger, and those that are covered, behind dark glass, pointing elsewhere or among many bright dots. No circle does not mean no camera.</string>
+    <string name="lens_limit_text">The smallest lenses, for example those hidden in a charger, and those that are covered, behind dark glass, pointing elsewhere, next to shiny surfaces or among many bright dots. No circle does not mean no camera.</string>
     <string name="lens_privacy">The pictures stay on the screen: I save nothing and send nothing. Only the photos you take stay on the phone.</string>
     <!-- Scelta della luce -->
     <string name="lens_light">Which light should I use?</string>
@@ -260,7 +260,7 @@
     <string name="lens_light_steady">Steady light</string>
     <string name="lens_light_steady_text">For people with photosensitive epilepsy or who are bothered by flashes. I also mark lamps and indicator lights.</string>
     <!-- Dopo una ricerca -->
-    <string name="lens_last_none">Nothing suspicious in what you framed. A camera can still be there: pointing elsewhere, covered, too small or near lights that are on.</string>
+    <string name="lens_last_none">Nothing suspicious in what you framed. A camera can still be there: pointing elsewhere, covered, too small or next to something shiny.</string>
     <string name="lens_last_marked">I marked some reflections to check: look at them closely, one by one.</string>
     <string name="lens_resume_blink">Search again, with the flashing light</string>
     <string name="lens_resume_steady">Search again, with the steady light</string>
