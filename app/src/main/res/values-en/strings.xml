@@ -323,6 +323,20 @@
     <string name="guard_background_hint">If nothing appears: Settings, Permissions, Location, “Allow all the time”</string>
 
     <!-- Avviso per ogni dispositivo nuovo -->
+    <string name="guard_when_heading">When to tell you</string>
+    <string name="guard_when_suspicious">Suspicious only</string>
+    <string name="guard_when_new">New ones too</string>
+    <string name="guard_when_explain">With “New ones too” I also tell you when a device never seen before joins the network, except those you know. Phones that change their address may show up as new more than once.</string>
+    <string name="guard_when_needs_on">It only works while the continuous check is on.</string>
+    <string name="notif_channel_new">New devices</string>
+    <string name="notif_channel_new_text">Every device that joins an already checked network for the first time, if you asked for it</string>
+    <string name="notif_new_one">New device on the network: %1$s</string>
+    <string name="notif_new_many">%1$d new devices on the network</string>
+    <string name="notif_new_open">Tap to see the list of devices.</string>
+    <string name="notif_new_others">and %1$d more</string>
+    <string name="notif_new_today">In all, %1$d new in the last 24 hours.</string>
+    <string name="dev_new">New</string>
+    <string name="dev_new_said">appeared in the last 24 hours</string>
 
     <!-- Guida -->
     <string name="guide_tab_look">Visual check</string>

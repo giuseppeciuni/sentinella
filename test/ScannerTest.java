@@ -63,6 +63,7 @@ public class ScannerTest {
         testVendors();
         testAdminPages();
         testCensus();
+        testNewcomers();
         testKnownDevices();
         testVideoPorts();
         testChartsAndTimes();
@@ -676,6 +677,41 @@ public class ScannerTest {
         check("Censimento: nomi difficili salvati e riletti", "Tablet | sala di Anna PHONE",
             knownAs(copy, "mac:" + PHONE));
         check("Censimento: salvato e riletto senza perdite", census.serialize(), copy.serialize());
+    }
+
+    /** Chiavi dei dispositivi nuovi dell'ultimo controllo, se è avvenuto da from in poi. */
+    private static String newcomers(Census census, Census.Net net, long from) {
+        StringBuilder keys = new StringBuilder();
+        for (Census.Entry entry : census.newcomers(net, from)) {
+            keys.append(entry.key).append(' ');
+        }
+        return keys.toString().trim();
+    }
+
+    private static void testNewcomers() {
+        System.out.println();
+        Census census = new Census();
+        Census.Net net = visit(census, 0, present(tv()));
+        check("Nuovi: al primo controllo nessuno", "", newcomers(census, net, START));
+        visit(census, 10, present(tv(), phone()));
+        check("Nuovi: al secondo solo chi è appena entrato", "mac:" + PHONE,
+            newcomers(census, net, START + 10 * MINUTE));
+
+        // Un giro annullato, e poi uno sordo, non registrano nessuno: niente nomi ripetuti
+        NetworkScanner.Device camera = device("192.168.1.64", "10:00:00:00:00:64");
+        NetworkScanner.Result stopped = present(tv(), phone(), camera);
+        stopped.cancelled = true;
+        visit(census, 20, stopped);
+        String cancelled = newcomers(census, net, START + 20 * MINUTE);
+        visit(census, 25, present());
+        check("Nuovi: nulla da un giro annullato o sordo", "; ",
+            cancelled + "; " + newcomers(census, net, START + 25 * MINUTE));
+
+        census.setKnown("mac:10:00:00:00:00:77", "Portatile", Symbol.COMPUTER);
+        visit(census, 30, present(tv(), phone(), camera, device("192.168.1.77",
+            "10:00:00:00:00:77")));
+        check("Nuovi: chi conosco resta fuori", "mac:10:00:00:00:00:64",
+            newcomers(census, net, START + 30 * MINUTE));
     }
 
     private static void testVideoPorts() {

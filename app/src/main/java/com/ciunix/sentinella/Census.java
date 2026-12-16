@@ -531,6 +531,26 @@ public class Census {
         return entry.firstSeen > net.firstCheck && now - entry.firstSeen < NEW_MS;
     }
 
+    /**
+     * Dispositivi visti per la prima volta nell'ultimo controllo della rete, se quel controllo è
+     * avvenuto da from in poi: chi controlla passa l'ora d'inizio del suo giro, così un giro
+     * annullato o sordo, che non registra nulla, non ripete i nomi di un controllo precedente.
+     * Mai al primo controllo, dove tutti sono nuovi; mai i dispositivi conosciuti né il router.
+     */
+    public synchronized List<Entry> newcomers(Net net, long from) {
+        List<Entry> found = new ArrayList<Entry>();
+        if (net.lastCheck < from) {
+            return found;
+        }
+        for (Entry entry : net.entries.values()) {
+            if (entry.firstSeen == net.lastCheck && entry.firstSeen > net.firstCheck
+                    && !known.containsKey(entry.key) && !entry.device.gateway) {
+                found.add(entry);
+            }
+        }
+        return found;
+    }
+
     /** Entrate e uscite viste da una certa data in poi, la più recente per prima. */
     public synchronized List<Event> events(Net net, long from) {
         List<Event> events = new ArrayList<Event>();

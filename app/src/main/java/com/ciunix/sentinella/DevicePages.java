@@ -328,6 +328,11 @@ class DevicePages {
             Census.State state = Inspector.census(host).stateOf(net, entry);
             status = statusText(net, entry, state);
             texts.addView(ui.status(status, state == Census.State.ONLINE, 14), ui.below(1));
+            if (isNew(finding, net, entry)) {
+                // Su una riga sua: accanto al nome lo spazio lo prende «Lo conosco»
+                texts.addView(newMark(), newMarkParams(4));
+                status = status + ", " + s(R.string.dev_new_said);
+            }
         }
         if (host.isTechnical()) {
             String technical = finding.technical;
@@ -655,8 +660,32 @@ class DevicePages {
             Census.State state = Inspector.census(host).stateOf(net, entry);
             box.addView(ui.status(statusText(net, entry, state), state == Census.State.ONLINE,
                 15), params);
+            if (isNew(finding, net, entry)) {
+                TextView mark = newMark();
+                mark.setContentDescription(s(R.string.dev_new) + ", " + s(R.string.dev_new_said));
+                box.addView(mark, newMarkParams(10));
+            }
         }
         host.root().addView(box, ui.below(4));
+    }
+
+    /** Comparso nelle ultime 24 ore e non ancora riconosciuto dall'utente. */
+    private boolean isNew(Verdict.Finding finding, Census.Net net, Census.Entry entry) {
+        return !finding.trusted
+            && Inspector.census(host).isNew(net, entry, System.currentTimeMillis());
+    }
+
+    private TextView newMark() {
+        TextView mark = ui.chip(s(R.string.dev_new), Ui.BRAND);
+        mark.setTextSize(13);
+        mark.setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2));
+        return mark;
+    }
+
+    private LinearLayout.LayoutParams newMarkParams(int topDp) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(WRAP, WRAP);
+        params.topMargin = ui.dp(topDp);
+        return params;
     }
 
     private String chipText(Verdict.Finding finding) {

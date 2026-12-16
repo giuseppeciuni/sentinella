@@ -1100,6 +1100,30 @@ public class MainActivity extends Activity {
         root.addView(ui.label(getString(R.string.guard_fills_history), 16, Ui.TEXT, false),
             ui.below(14));
 
+        addHeading(getString(R.string.guard_when_heading));
+        int selected = 0;
+        if (GuardService.isTellingNew(this)) {
+            selected = 1;
+        }
+        root.addView(ui.segments(new int[] {R.drawable.ic_shield, R.drawable.ic_devices},
+            new String[] {getString(R.string.guard_when_suspicious),
+                getString(R.string.guard_when_new)},
+            selected, false,
+            new Ui.Choice() {
+                @Override
+                public void onChosen(int index) {
+                    GuardService.setTellingNew(MainActivity.this, index == 1);
+                    render();
+                }
+            }), ui.below(8));
+        root.addView(ui.label(getString(R.string.guard_when_explain), 15, Ui.SOFT, false),
+            ui.below(8));
+        if (!enabled) {
+            // La scelta si può fare anche a controllo spento, ma va detto che da sola non basta
+            root.addView(ui.label(getString(R.string.guard_when_needs_on), 15, Ui.TEXT, true),
+                ui.below(6));
+        }
+
         NotificationManager manager =
             (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (!manager.areNotificationsEnabled()) {

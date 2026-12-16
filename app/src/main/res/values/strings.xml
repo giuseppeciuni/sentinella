@@ -323,6 +323,20 @@
     <string name="guard_background_hint">Se non compare nulla: Impostazioni, Autorizzazioni, Posizione, «Consenti sempre»</string>
 
     <!-- Avviso per ogni dispositivo nuovo -->
+    <string name="guard_when_heading">Quando avvisarti</string>
+    <string name="guard_when_suspicious">Solo sospetti</string>
+    <string name="guard_when_new">Anche i nuovi</string>
+    <string name="guard_when_explain">Con «Anche i nuovi» ti avviso anche quando entra in rete un dispositivo mai visto prima, esclusi quelli che conosci. I telefoni che cambiano indirizzo possono sembrare nuovi più di una volta.</string>
+    <string name="guard_when_needs_on">Vale solo mentre il controllo continuo è attivo.</string>
+    <string name="notif_channel_new">Dispositivi nuovi</string>
+    <string name="notif_channel_new_text">Ogni dispositivo che entra per la prima volta in una rete già controllata, se lo hai chiesto</string>
+    <string name="notif_new_one">Nuovo dispositivo in rete: %1$s</string>
+    <string name="notif_new_many">%1$d nuovi dispositivi in rete</string>
+    <string name="notif_new_open">Tocca per vedere l\'elenco dei dispositivi.</string>
+    <string name="notif_new_others">e altri %1$d</string>
+    <string name="notif_new_today">In tutto %1$d nuovi nelle ultime 24 ore.</string>
+    <string name="dev_new">Nuovo</string>
+    <string name="dev_new_said">comparso nelle ultime 24 ore</string>
 
     <!-- Guida -->
     <string name="guide_tab_look">Cerca a vista</string>

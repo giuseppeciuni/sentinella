@@ -21,20 +21,31 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
  * Controllo continuo: esamina ogni rete Wi-Fi a cui il telefono si collega e poi, ogni pochi
  * minuti, guarda chi è entrato, chi è uscito e quali tracker ci sono nei paraggi. È ciò che
- * riempie lo storico dei dispositivi. Se trova qualcosa di sospetto avvisa con una notifica.
+ * riempie lo storico dei dispositivi. Se trova qualcosa di sospetto avvisa con una notifica;
+ * se l'utente lo chiede, avvisa anche di ogni dispositivo nuovo, su un canale a parte.
  */
 public class GuardService extends Service {
 
     public static final String KEY_ENABLED = "guard_enabled";
+    private static final String KEY_TELL_NEW = "guard_tell_new";
     private static final String KEY_ALERT_SIGNATURE = "alert_signature";
     private static final String KEY_ALERT_TIME = "alert_time";
     private static final String CHANNEL_STATUS = "status";
     private static final String CHANNEL_ALERT = "alert";
+    private static final String CHANNEL_NEW = "new_devices";
     private static final int STATUS_ID = 1;
     private static final int ALERT_ID = 2;
+    private static final int NEW_ID = 3;
+    /** Nomi elencati in un avviso di dispositivi nuovi: gli altri sono solo contati. */
+    private static final int MAX_NAMES = 8;
     private static final long SETTLE_MS = 3000L;
     private static final long REPEAT_AFTER_MS = 30L * 60L * 1000L;
     private static final long REUSE_MS = 2L * 60L * 1000L;
@@ -106,6 +117,15 @@ public class GuardService extends Service {
         }
     }
 
+    /** Vero se l'utente vuole un avviso per ogni dispositivo nuovo, non solo per i sospetti. */
+    public static boolean isTellingNew(Context context) {
+        return Inspector.preferences(context).getBoolean(KEY_TELL_NEW, false);
+    }
+
+    public static void setTellingNew(Context context, boolean tell) {
+        Inspector.preferences(context).edit().putBoolean(KEY_TELL_NEW, tell).apply();
+    }
+
     public static void startIfEnabled(Context context) {
         if (isEnabled(context)) {
             start(context, new Intent(context, GuardService.class));
@@ -137,6 +157,12 @@ public class GuardService extends Service {
             localized.getString(R.string.menu_guard), NotificationManager.IMPORTANCE_LOW);
         status.setDescription(localized.getString(R.string.notif_channel_status_text));
         manager.createNotificationChannel(status);
+        // Canale suo, d'importanza normale: si può zittire senza perdere gli avvisi di sicurezza
+        NotificationChannel newcomers = new NotificationChannel(CHANNEL_NEW,
+            localized.getString(R.string.notif_channel_new),
+            NotificationManager.IMPORTANCE_DEFAULT);
+        newcomers.setDescription(localized.getString(R.string.notif_channel_new_text));
+        manager.createNotificationChannel(newcomers);
     }
 
     /** Dopo un cambio di lingua: i canali prendono il nome nuovo, le notifiche al prossimo giro. */
@@ -264,11 +290,13 @@ public class GuardService extends Service {
         if (!Inspector.hadFullCheck(key, FULL_EVERY_MS)) {
             mode = Inspector.MODE_FULL;
         }
+        long start = System.currentTimeMillis();
         Inspector.Outcome outcome = Inspector.check(this, mode, true);
         lastTrackers = now;
         boolean valid = outcome.input.scan != null && !outcome.input.scan.cancelled;
         if (valid) {
             report(outcome, true);
+            reportNew(outcome, start);
         }
     }
 
@@ -337,6 +365,9 @@ public class GuardService extends Service {
             if (key.equals(lastKey) && now - lastCheck < REPEAT_AFTER_MS) {
                 return;
             }
+            // Un esito riusato viene da un controllo fatto a mano, che l'utente ha già sotto gli
+            // occhi: è più vecchio di start e quindi non porta avvisi di dispositivi nuovi
+            long start = System.currentTimeMillis();
             Inspector.Outcome outcome = recentOutcome(key);
             if (outcome == null) {
                 showStatus(text(R.string.notif_checking, Inspector.networkName(this)));
@@ -353,6 +384,7 @@ public class GuardService extends Service {
             lastKey = key;
             lastCheck = now;
             report(outcome, true);
+            reportNew(outcome, start);
         } catch (RuntimeException error) {
             showStatus(text(R.string.notif_failed));
         } finally {
@@ -451,6 +483,89 @@ public class GuardService extends Service {
         notifications().notify(ALERT_ID, alert);
     }
 
+    /**
+     * Avviso per i dispositivi comparsi in questo giro, tutti in una notifica: una per giro
+     * finirebbe per superare il limite di Android, che allora scarta anche gli avvisi di
+     * sicurezza. Restano fuori quelli già segnalati come sospetti e quelli che l'utente conosce.
+     * start: inizio del giro, per non ripetere i nomi di un controllo precedente.
+     */
+    private void reportNew(Inspector.Outcome outcome, long start) {
+        if (!isTellingNew(this)) {
+            return;
+        }
+        NetworkScanner.Result scan = outcome.input.scan;
+        Census census = Inspector.census(this);
+        Census.Net net = census.find(outcome.input.networkName, scan.gatewayIp, scan.gatewayMac);
+        if (net == null) {
+            return;
+        }
+        Map<String, Verdict.Finding> findings = new HashMap<String, Verdict.Finding>();
+        for (Verdict.Finding finding : outcome.verdict.findings) {
+            findings.put(finding.key, finding);
+        }
+        List<String> names = new ArrayList<String>();
+        for (Census.Entry entry : census.newcomers(net, start)) {
+            Verdict.Finding finding = findings.get(entry.key);
+            boolean ownPhone = entry.device.ip.equals(scan.localIp);
+            if (finding == null || finding.trusted || finding.isNotifiable() || ownPhone) {
+                continue;
+            }
+            names.add(finding.name);
+        }
+        if (names.isEmpty()) {
+            return;
+        }
+        String title = text(R.string.notif_new_one, names.get(0));
+        String body = text(R.string.notif_network, outcome.input.networkName) + " "
+            + text(R.string.notif_new_open);
+        if (names.size() > 1) {
+            title = text(R.string.notif_new_many, names.size());
+            body = listNames(names) + "\n" + body;
+        }
+        int today = countNew(census, net);
+        if (today > names.size()) {
+            // Un avviso nuovo prende il posto di quello non ancora letto: dico che ce n'erano altri
+            body = body + "\n" + text(R.string.notif_new_today, today);
+        }
+        Notification notice = new Notification.Builder(this, CHANNEL_NEW)
+            .setSmallIcon(R.drawable.ic_devices)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(new Notification.BigTextStyle().bigText(body))
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentIntent(openDevices())
+            .setAutoCancel(true)
+            .build();
+        notifications().notify(NEW_ID, notice);
+    }
+
+    private String listNames(List<String> names) {
+        StringBuilder out = new StringBuilder();
+        for (int index = 0; index < names.size() && index < MAX_NAMES; index++) {
+            if (index > 0) {
+                out.append(", ");
+            }
+            out.append(names.get(index));
+        }
+        if (names.size() > MAX_NAMES) {
+            out.append(' ').append(text(R.string.notif_new_others, names.size() - MAX_NAMES));
+        }
+        return out.toString();
+    }
+
+    /** Nuovi delle ultime 24 ore che l'utente non conosce: quelli col segno «nuovo». */
+    private int countNew(Census census, Census.Net net) {
+        long now = System.currentTimeMillis();
+        int count = 0;
+        for (Census.Entry entry : census.entries(net)) {
+            if (census.isNew(net, entry, now) && census.knownFor(entry.key) == null
+                    && !entry.device.gateway) {
+                count = count + 1;
+            }
+        }
+        return count;
+    }
+
     /** Vero se lo stesso avviso è già stato dato da poco: non lo ripeto a ogni collegamento. */
     private boolean alreadyNotified(String signature) {
         SharedPreferences preferences = Inspector.preferences(this);
@@ -500,6 +615,16 @@ public class GuardService extends Service {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
             | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(this, 0, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Apre l'elenco dei dispositivi. Codice 1: con lo 0 Android riuserebbe l'intent di openApp. */
+    private PendingIntent openDevices() {
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
+            | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        intent.putExtra(MainActivity.EXTRA_PAGE, MainActivity.PAGE_DEVICES);
+        return PendingIntent.getActivity(this, 1, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 }
