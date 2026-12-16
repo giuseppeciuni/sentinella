@@ -772,6 +772,9 @@ public class ScannerTest {
         long now = ZonedDateTime.of(2026, 12, 15, 9, 5, 0, 0, rome).toInstant().toEpochMilli();
         check("Data detta come la direbbe una persona", "ieri alle 18:22",
             Times.moment(seen, now, rome, Lang.IT));
+        long eighth = 1796727600000L;
+        check("Data in italiano davanti a vocale", "l'8 dicembre alle 12:00",
+            Times.moment(eighth, eighth + 20 * 86400000L, rome, Lang.IT));
         check("Data in inglese", "yesterday at 18:22", Times.moment(seen, now, rome, Lang.EN));
         check("Giorno in inglese", "Monday 7",
             Times.day(seen - 7 * 86400000L, now, rome, Lang.EN));

@@ -68,7 +68,19 @@ public class Times {
         if (lang.isEnglish()) {
             return "on " + format(time, zone, "d MMMM", lang) + hour;
         }
-        return "il " + format(time, zone, "d MMMM", lang) + hour;
+        return italianDate(time, zone) + hour;
+    }
+
+    /** "il 7 dicembre", ma "l'8 dicembre", "l'11 dicembre" e "il 1º dicembre". */
+    private static String italianDate(long time, ZoneId zone) {
+        int day = at(time, zone).getDayOfMonth();
+        if (day == 8 || day == 11) {
+            return "l'" + format(time, zone, "d MMMM", Lang.IT);
+        }
+        if (day == 1) {
+            return "il 1º " + format(time, zone, "MMMM", Lang.IT);
+        }
+        return "il " + format(time, zone, "d MMMM", Lang.IT);
     }
 
     /** Da quando: "dalle 13:20", "da ieri", "da 3 giorni" ("since 13:20", "for 3 days"). */

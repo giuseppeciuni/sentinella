@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
     static final String PAGE_GUARD = "guard";
     static final String PAGE_GUIDE = "guide";
     static final String PAGE_SETTINGS = "settings";
-    /** Pagina che una notifica chiede di aprire: per ora solo PAGE_DEVICES. */
+    /** Pagina da riaprire: la chiede una notifica (solo PAGE_DEVICES) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
 
     /** Non è una pagina: nel menu apre la ricerca ottica, che è una schermata a parte. */
@@ -134,10 +134,22 @@ public class MainActivity extends Activity {
         pages.add(PAGE_HOME);
         if (savedInstanceState == null) {
             addRequested(getIntent());
+        } else if (PAGE_ROOM.equals(savedInstanceState.getString(EXTRA_PAGE))) {
+            pages.add(PAGE_ROOM);
         }
         // Da Android 13 la creazione dei canali fa comparire la richiesta per le notifiche
         GuardService.createChannels(this);
         GuardService.startIfEnabled(this);
+    }
+
+    /**
+     * Mentre è aperta la fotocamera Android può chiudere questa schermata per fare posto: chi
+     * torna da lì ritrova il controllo guidato, e non la pagina iniziale.
+     */
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString(EXTRA_PAGE, currentPage());
     }
 
     @Override
