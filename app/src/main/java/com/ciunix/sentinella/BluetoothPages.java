@@ -49,6 +49,8 @@ class BluetoothPages implements Signals.Listener {
      * il numero deve ritrovarsi nell'elenco.
      */
     private final List<String> pastOrder = new ArrayList<String>();
+    private final Map<String, Verdict.Finding> past = new HashMap<String, Verdict.Finding>();
+    private long pastTime = 0;
     private final List<RadioRules.BleDevice> trackers = new ArrayList<RadioRules.BleDevice>();
     private long touched = -CLOSED_MS;
     /** Vero se manca qualcosa per ascoltare: lo dicono già le schede per rimediare. */
@@ -218,12 +220,15 @@ class BluetoothPages implements Signals.Listener {
             }
         }
         pastOrder.clear();
+        past.clear();
         Inspector.Outcome outcome = Inspector.getLastOutcome();
         if (outcome != null && outcome.verdict != null) {
+            pastTime = outcome.time;
             for (Verdict.Finding finding : outcome.verdict.findings) {
                 if (finding.isActive() && Section.of(finding) == Section.BLUETOOTH
                         && !entries.containsKey(finding.key)) {
                     pastOrder.add(finding.key);
+                    past.put(finding.key, finding);
                 }
             }
         }
@@ -273,7 +278,7 @@ class BluetoothPages implements Signals.Listener {
         for (String key : keys) {
             Entry entry = entries.get(key);
             if (entry == null) {
-                looks.add("past|" + pastState(findingOf(key)));
+                looks.add("past|" + pastState());
                 continue;
             }
             looks.add(stateOf(entry) + "|" + technicalOf(entry) + "|" + entry.quiet + "|"
@@ -315,17 +320,13 @@ class BluetoothPages implements Signals.Listener {
     }
 
     /** Quando l'ha sentito l'ultimo controllo: adesso non si sente, quindi niente «Localizza». */
-    private String pastState(Verdict.Finding finding) {
-        if (finding == null) {
-            return "";
-        }
-        long time = Inspector.getLastOutcome().time;
-        return s(R.string.radio_heard_at, Times.moment(time, System.currentTimeMillis(),
+    private String pastState() {
+        return s(R.string.radio_heard_at, Times.moment(pastTime, System.currentTimeMillis(),
             ZoneId.systemDefault(), ui.lang));
     }
 
     private View pastRow(final Verdict.Finding finding) {
-        String state = pastState(finding);
+        String state = pastState();
         String technical = "";
         if (host.isTechnical()) {
             technical = finding.technical;
@@ -345,7 +346,7 @@ class BluetoothPages implements Signals.Listener {
     private View rowOf(String key) {
         Entry entry = entries.get(key);
         if (entry == null) {
-            return pastRow(findingOf(key));
+            return pastRow(past.get(key));
         }
         final Radar.Blip blip = Radar.of(Waves.of(entry.device, ui.lang), ui.lang);
         blip.finding = findingOf(key);
