@@ -455,15 +455,19 @@ class FinderView extends View {
     private void drawArrow(Canvas canvas, float degrees) {
         canvas.save();
         canvas.rotate(degrees, centerX(), centerY());
-        // Fuori dal cerchio, lunga e con la coda rientrata: non si può leggere al contrario
+        // A cavallo del bordo, lunga e con la coda rientrata: non si può leggere al contrario.
+        // Il contorno scuro la stacca dallo spicchio, che ha il suo stesso colore
         float x = centerX();
         float tip = centerY() - rim() - ui.dp(28);
         path.reset();
         path.moveTo(x, tip);
-        path.lineTo(x + ui.dp(13), tip + ui.dp(30));
-        path.lineTo(x, tip + ui.dp(23));
-        path.lineTo(x - ui.dp(13), tip + ui.dp(30));
+        path.lineTo(x + ui.dp(19), tip + ui.dp(46));
+        path.lineTo(x, tip + ui.dp(35));
+        path.lineTo(x - ui.dp(19), tip + ui.dp(46));
         path.close();
+        stroke.setColor(Ui.NIGHT);
+        stroke.setStrokeWidth(ui.dp(8));
+        canvas.drawPath(path, stroke);
         fill.setColor(Ui.WARN_GLOW);
         canvas.drawPath(path, fill);
         canvas.restore();
