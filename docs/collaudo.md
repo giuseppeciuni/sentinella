@@ -50,14 +50,20 @@ di `AGENTS.md`). Errori tipici:
 
 ## Controlli automatici e laboratorio
 
-Questi due strumenti sono stati scritti nello stesso giro di lavoro di questa guida, da un'altra
-mano: chi li integra verifichi che comandi e uscite siano quelli scritti qui.
 - `java tools/Controlli.java`: le regole che una macchina sa controllare (stile, lingue allineate,
-  classi del motore senza Android...). Ogni errore dice il file, la riga e come rimediare.
+  classi del motore senza Android, permessi, parole vietate...). Ogni errore dice il file, la riga e,
+  dopo "Come si rimedia:", che cosa fare: fallo alla lettera. Le righe con "avviso:" non bloccano,
+  ma vanno lette. Dentro lo strumento ci sono elenchi da cambiare solo apposta, spiegando perché e
+  dopo averlo chiesto al proprietario: `PERMISSIONS`, `EXPORTED`, `GATEWAY_ACTIONS`, `URL_OK`,
+  `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
-  PC. `gradle -p lab test`, oppure una classe sola con `gradle -p lab test --tests '*.Smoke'`;
-  le immagini delle pagine finiscono in `lab/build/schermate/`: aprile e guardale, un collaudo verde
-  non dice se un testo esce dallo schermo.
+  PC. Serve un JDK 17 o 21 e Gradle 8.13. `gradle -p lab test` (80 prove, 3-5 minuti), oppure una
+  classe sola: `gradle -p lab test --tests '*.OgniPagina'` apre ogni pagina nei due aspetti ed è la
+  prima da lanciare dopo un cambiamento alle schermate. Le immagini finiscono in
+  `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un testo esce dallo
+  schermo. Che cosa protegge ogni classe, e i limiti, sono in `lab/LEGGIMI.md`.
+- GitHub Actions, a ogni push: prima `Controlli`, poi i collaudi del motore, poi l'APK. A parte, il
+  job `schermate` lancia il laboratorio: se fallisce si vede, ma l'APK esce lo stesso.
 
 ## Strumenti sul ramo locale `wip/appunti`
 

@@ -103,11 +103,12 @@ Buon esito: nessuna riga stampata. "cannot find symbol" su `R.string.x` o su una
 manca nelle sagome, vedi `docs/collaudo.md`.
 
 Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
-`java tools/Controlli.java`. Buon esito: nessuna riga, uscita 0. Ogni errore dice dove e come si
+`java tools/Controlli.java`, pochi secondi, **prima di ogni commit**. Buon esito: "Controlli
+superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
 Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test`, oppure una classe sola con
-`gradle -p lab test --tests '*.Smoke'`; le immagini finiscono in `lab/build/schermate/`, guardale.
+`gradle -p lab test --tests '*.OgniPagina'`; le immagini finiscono in `lab/build/schermate/`, guardale.
 
 L'APK lo costruisce GitHub Actions a ogni push (`gradle assembleDebug`, serve l'SDK Android).
 

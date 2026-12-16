@@ -351,7 +351,9 @@ Per questo nell'app c'è sempre la guida al controllo a vista della stanza.
 3. In fondo alla pagina, sotto **Artifacts**, scarica `Sentinella-apk` (uno zip con
    `app-debug.apk`).
 
-Il flusso esegue prima il collaudo del motore, poi `gradle assembleDebug`.
+Il flusso esegue prima `tools/Controlli.java` (le regole del progetto), poi il collaudo del motore,
+poi `gradle assembleDebug`. A parte, il job `schermate` apre ogni pagina su un Android simulato e
+allega le immagini: se fallisce, l'APK esce lo stesso.
 
 ### Con Android Studio
 
@@ -463,7 +465,11 @@ lavori comuni, `collaudo.md` come si prova senza telefono e che cosa resta da pr
 
 ## Collaudo
 
-Serve solo un JDK (11 o successivo):
+`java tools/Controlli.java` controlla in pochi secondi le regole del progetto: le due lingue
+allineate, lo stile, i permessi, le classi del motore senza Android. `gradle -p lab test` apre le
+schermate vere su un Android simulato (vedi `lab/LEGGIMI.md`).
+
+Per il motore serve solo un JDK (11 o successivo):
 
 ```
 SRC=app/src/main/java/com/ciunix/sentinella
