@@ -954,27 +954,6 @@ public class MainActivity extends Activity {
         root.addView(box, ui.below(12));
     }
 
-    /** Pulsanti per sistemare ciò che impedisce un controllo completo. */
-    void addFixes(Inspector.Outcome outcome) {
-        if (outcome.permissionMissing && !Inspector.hasLocationPermission(this)) {
-            addFix(getString(R.string.fix_no_permission), getString(R.string.fix_open_app_settings),
-                appSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS));
-        }
-        if (outcome.locationOff && !Inspector.isLocationOn(this)) {
-            addFix(getString(R.string.fix_location_off), getString(R.string.fix_turn_on_location),
-                new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-        }
-        if (outcome.bluetoothOff && !Inspector.isBluetoothOn(this)) {
-            addFix(getString(R.string.fix_bluetooth_off),
-                getString(R.string.fix_turn_on_bluetooth),
-                new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-        }
-        if (!outcome.wifiConnected) {
-            addFix(getString(R.string.fix_no_wifi),
-                getString(R.string.fix_choose_wifi), new Intent(Settings.ACTION_WIFI_SETTINGS));
-        }
-    }
-
     /** Ciò che manca per ascoltare i segnali dal vivo, con il pulsante per rimediare. */
     void addListeningFixes() {
         if (!Inspector.hasLocationPermission(this)) {
@@ -1057,25 +1036,6 @@ public class MainActivity extends Activity {
 
     void addHeading(String text) {
         root.addView(ui.label(text, 16, Ui.SOFT, true), ui.below(22));
-    }
-
-    /** Dispone riquadri in righe di pari altezza. */
-    void addGrid(LinearLayout[] tiles, int perRow) {
-        for (int start = 0; start < tiles.length; start = start + perRow) {
-            LinearLayout line = ui.line();
-            for (int index = 0; index < perRow; index++) {
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, MATCH, 1.0f);
-                if (index > 0) {
-                    params.leftMargin = ui.dp(10);
-                }
-                if (start + index < tiles.length) {
-                    line.addView(tiles[start + index], params);
-                } else {
-                    line.addView(new View(this), params);
-                }
-            }
-            root.addView(line, ui.below(10));
-        }
     }
 
     void addTitle(String title, String text) {

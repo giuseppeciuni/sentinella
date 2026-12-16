@@ -28,12 +28,9 @@ class LocatePages implements Signals.Listener {
         Symbol symbol = Symbol.UNKNOWN;
         /** L'apparecchio di rete, per cercarlo per esclusione; null se è solo un segnale. */
         NetworkScanner.Device device = null;
-        /** Vero se il segnale è solo probabilmente il suo: vedi SameDevice. */
-        boolean guess = false;
     }
 
 
-    private static final long REBUILD_MS = 4000L;
     private static final long FRAME_MS = 100L;
     /** Tappe per le reti lette con una ricerca: Android ne concede quattro di fila. */
     private static final int SCAN_STOPS = 4;
@@ -45,8 +42,6 @@ class LocatePages implements Signals.Listener {
     private static final long SCAN_AGAIN_MS = 10000L;
     private static final long COMPASS_WAIT_MS = 3000L;
     private static final long BEAT_IDLE_MS = 250L;
-    /** Oltre questo numero di segnali l'elenco da scegliere si divide in gruppi. */
-    private static final int LONG_LIST = 6;
     /** Dopo quanto silenzio si propone la ricerca per esclusione; le ricerche Wi-Fi sono rade. */
     private static final long SILENT_MS = 20000L;
     private static final long SILENT_SCANNED_MS = 75000L;
@@ -338,7 +333,7 @@ class LocatePages implements Signals.Listener {
         targetName = wanted.name;
         targetSymbol = wanted.symbol;
         device = wanted.device;
-        guess = wanted.guess;
+        guess = false;
         matched = null;
         matchAt = 0;
         if (device != null && target.isEmpty()) {
