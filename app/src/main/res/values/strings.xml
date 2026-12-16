@@ -239,6 +239,95 @@
 
     <!-- Cerca un obiettivo -->
     <string name="lens_title">Cerca un obiettivo</string>
+    <string name="lens_how">Un obiettivo rimanda la luce verso chi la manda: illuminato dalla torcia brilla come un puntino. Funziona anche con le telecamere spente o che registrano su una scheda.</string>
+    <string name="lens_step_dark">Abbassa le luci</string>
+    <string name="lens_step_dark_text">La torcia deve essere la luce più forte. Una luce debole può restare accesa.</string>
+    <string name="lens_step_object">Un oggetto alla volta, da mezzo metro</string>
+    <string name="lens_step_object_text">Prese, caricabatterie, sveglie, rilevatori di fumo, cornici: tutto ciò che è rivolto verso il letto, la doccia e il posto dove ti cambi.</string>
+    <string name="lens_step_still">Tieni fermo il telefono, poi spostati di lato</string>
+    <string name="lens_step_still_text">Due secondi per punto, poi una decina di centimetri più in là: un obiettivo rimanda la luce solo da certe angolazioni.</string>
+    <string name="lens_step_circle">Dove compare un cerchio, guarda da vicino</string>
+    <string name="lens_step_circle_text">Riflettono anche viti, vetri e spie luminose: a decidere sei tu.</string>
+    <string name="lens_limit">Che cosa può sfuggirmi</string>
+    <string name="lens_limit_text">Gli obiettivi più piccoli, per esempio quelli nascosti in un caricabatterie, e quelli coperti, dietro un vetro scuro o rivolti altrove. Nessun cerchio non vuol dire nessuna telecamera.</string>
+    <string name="lens_privacy">Le immagini restano sullo schermo: non salvo e non invio nulla. Sul telefono restano solo le foto che scatti tu.</string>
+    <!-- Scelta della luce -->
+    <string name="lens_light">Che luce uso?</string>
+    <string name="lens_light_warning">Se tu o chi è nella stanza avete l\'epilessia o siete sensibili alle luci che lampeggiano, scegli la luce fissa. Se ti senti male copri un occhio con la mano, girati dall\'altra parte e ferma tutto.</string>
+    <string name="lens_light_blink">Luce che lampeggia</string>
+    <string name="lens_light_blink_text">Distinguo meglio i riflessi dalle lampade. Circa due lampi al secondo, solo mentre tieni fermo il telefono.</string>
+    <string name="lens_light_steady">Luce fissa</string>
+    <string name="lens_light_steady_text">Per chi ha l\'epilessia fotosensibile o non sopporta i lampi. Segno anche lampade e spie luminose.</string>
+    <!-- Dopo una ricerca -->
+    <string name="lens_last_none">Nulla di sospetto in ciò che hai inquadrato. Una telecamera può esserci lo stesso: rivolta altrove, coperta o troppo piccola.</string>
+    <string name="lens_last_marked">Ho segnato dei riflessi da controllare: guardali da vicino, uno per uno.</string>
+    <string name="lens_resume_blink">Cerca ancora, con la luce che lampeggia</string>
+    <string name="lens_resume_steady">Cerca ancora, con la luce fissa</string>
+    <!-- Ricerca -->
+    <string name="lens_picture">Immagine della fotocamera: tocca per ripetere qui il confronto</string>
+    <string name="lens_again">Ripeti qui</string>
+    <string name="lens_look">Guarda da vicino</string>
+    <string name="lens_stop">Ferma</string>
+    <string name="lens_starting">Preparo la fotocamera…</string>
+    <string name="lens_starting_text">Un momento, misuro la luce.</string>
+    <string name="lens_hold">Tieni fermo il telefono</string>
+    <string name="lens_hold_text">Inquadra un oggetto solo, da circa mezzo metro, per due secondi.</string>
+    <string name="lens_checking">Resta così</string>
+    <string name="lens_checking_blink">Confronto le immagini con e senza luce.</string>
+    <string name="lens_checking_steady">Guardo quali riflessi restano al loro posto.</string>
+    <string name="lens_move">Spostati di lato</string>
+    <string name="lens_move_text">Qui nessun riflesso da segnare. Bastano dieci centimetri; dopo qualche punto, cambia oggetto.</string>
+    <string name="lens_check">Guarda dentro il cerchio</string>
+    <string name="lens_check_text">Può essere un obiettivo, ma anche una vite, un vetro o una spia luminosa.</string>
+    <string name="lens_check_twice">Il riflesso resta lì anche da un altro punto: guardalo da vicino.</string>
+    <string name="lens_check_sliding">Il cerchio grigio scivola mentre ti muovi: di solito è una superficie lucida.</string>
+    <string name="lens_crowded">Troppi riflessi insieme</string>
+    <string name="lens_crowded_text">Avvicinati, e inquadra un oggetto alla volta.</string>
+    <string name="lens_bright">C\'è troppa luce</string>
+    <string name="lens_bright_text">Spegni le lampade o chiudi le tende: la torcia deve essere la luce più forte.</string>
+    <string name="lens_dark">La luce non arriva</string>
+    <string name="lens_dark_text">Avvicinati a mezzo metro, e controlla che la torcia sia accesa e che un dito non la copra.</string>
+    <string name="lens_close">Allontanati un po\'</string>
+    <string name="lens_close_text">La superficie abbaglia: resta a circa mezzo metro.</string>
+    <string name="lens_blank">Dalla fotocamera arriva solo nero</string>
+    <string name="lens_blank_text">Forse l\'accesso alla fotocamera è spento nelle impostazioni rapide del telefono, oppure qualcosa la copre.</string>
+    <string name="lens_tech">%1$d×%2$d · %3$d fps · luce %4$d buio %5$d · moto %6$.2f</string>
+    <string name="lens_tech_focus">· fuoco %1$.2f m</string>
+    <!-- Sguardo da vicino -->
+    <string name="lens_tell_lens"><b>Obiettivo:</b> vetrino tondo, piccolo, liscio e scuro. Il riflesso resta nello stesso punto e si spegne se ti sposti ancora di lato.</string>
+    <string name="lens_tell_screw"><b>Vite:</b> si vede un taglio o una croce.</string>
+    <string name="lens_tell_light"><b>Spia luminosa o ricevitore a infrarossi:</b> plastica colorata, oppure opaca.</string>
+    <string name="lens_tell_surface"><b>Superficie lucida:</b> il riflesso le scivola sopra mentre ti muovi.</string>
+    <string name="lens_torch">Torcia</string>
+    <string name="lens_torch_on">Accendi la torcia</string>
+    <string name="lens_torch_off">Spegni la torcia</string>
+    <string name="lens_torch_gone">La torcia si è spenta da sola: il telefono può essere caldo o quasi scarico.</string>
+    <string name="lens_photo">Foto</string>
+    <string name="lens_photo_busy">Scatto…</string>
+    <string name="lens_photo_done">Foto aggiunta al controllo guidato</string>
+    <string name="lens_photo_failed">La foto non è riuscita: riprova.</string>
+    <string name="lens_photo_no_room">Non riesco a salvare la foto: forse sul telefono non c\'è più spazio.</string>
+    <string name="lens_back_to_search">Torna a cercare</string>
+    <string name="lens_found">È un obiettivo: che cosa faccio</string>
+    <!-- Se è davvero un obiettivo -->
+    <string name="lens_steps_title">È un obiettivo: che cosa fare</string>
+    <string name="lens_steps_photo">Torna a fotografarlo</string>
+    <!-- Che cosa non va -->
+    <string name="lens_permission">Mi serve la fotocamera</string>
+    <string name="lens_permission_text">Senza il permesso «Fotocamera» non posso cercare riflessi né scattare foto. Le immagini restano su questo telefono.</string>
+    <string name="lens_no_camera">Non trovo la fotocamera</string>
+    <string name="lens_no_camera_text">Su questo telefono non vedo una fotocamera posteriore. Puoi cercare a occhio: al buio, con una torcia tenuta accanto all\'occhio, un obiettivo brilla come un puntino.</string>
+    <string name="lens_no_torch">Manca la torcia</string>
+    <string name="lens_no_torch_text">Questo telefono non ne ha una da accendere, e senza non posso cercare. Tieni un\'altra torcia accanto all\'occhio: un obiettivo brilla come un puntino. Poi guardalo da vicino con la fotocamera.</string>
+    <string name="lens_busy">La fotocamera è occupata</string>
+    <string name="lens_busy_text">La sta usando un\'altra app. Appena la lascia riprendo; se non succede, chiudi quell\'app.</string>
+    <string name="lens_blocked">Il telefono blocca la fotocamera</string>
+    <string name="lens_blocked_text">L\'accesso alla fotocamera può essere spento nelle impostazioni rapide o in quelle della privacy, oppure vietato da chi amministra il telefono, per esempio l\'azienda che te l\'ha dato. Se puoi, riaccendilo e torna qui.</string>
+    <string name="lens_privacy_settings">Apri le impostazioni della privacy</string>
+    <string name="lens_torch_lost">La torcia si è spenta da sola</string>
+    <string name="lens_torch_lost_text">Succede se il telefono è caldo o quasi scarico. Lascialo riposare qualche minuto, o mettilo in carica, poi riprova.</string>
+    <string name="lens_broken">La fotocamera si è fermata</string>
+    <string name="lens_broken_text">Il telefono ha avuto un errore. Riprova; se succede ancora, riavvia il telefono.</string>
 
     <!-- Tracker -->
     <string name="tracker_intro">AirTag, SmartTag, Tile, Chipolo, Pebblebee e gli altri che si annunciano via Bluetooth, entro qualche metro da te.</string>

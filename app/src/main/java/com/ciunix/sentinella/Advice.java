@@ -238,6 +238,11 @@ public class Advice {
         return list(follow(lang), photo(lang), cover(lang), call(lang), message(lang));
     }
 
+    /** Passi quando la ricerca ottica ha trovato davvero un obiettivo. */
+    public static List<Step> forLens(Lang lang) {
+        return list(photo(lang), cover(lang), call(lang), unplug(lang), message(lang));
+    }
+
     /** Passi per un tracker; following: lo stesso è stato visto in luoghi diversi. */
     public static List<Step> forTracker(boolean following, Lang lang) {
         Step bags = step(Sign.TAG, lang, "Guarda tra le tue cose",

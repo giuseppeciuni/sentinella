@@ -239,6 +239,95 @@
 
     <!-- Cerca un obiettivo -->
     <string name="lens_title">Find a lens</string>
+    <string name="lens_how">A lens sends light back to where it comes from: lit by the torch, it shines like a tiny dot. This also works with cameras that are off or record to a card.</string>
+    <string name="lens_step_dark">Dim the lights</string>
+    <string name="lens_step_dark_text">The torch must be the strongest light. A faint light can stay on.</string>
+    <string name="lens_step_object">One object at a time, from half a metre</string>
+    <string name="lens_step_object_text">Sockets, chargers, alarm clocks, smoke detectors, picture frames: whatever faces the bed, the shower and the place where you get changed.</string>
+    <string name="lens_step_still">Hold the phone still, then move sideways</string>
+    <string name="lens_step_still_text">Two seconds at each spot, then about ten centimetres further along: a lens sends light back only at certain angles.</string>
+    <string name="lens_step_circle">Where a circle appears, look closely</string>
+    <string name="lens_step_circle_text">Screws, glass and indicator lights reflect too: you are the one who decides.</string>
+    <string name="lens_limit">What I can miss</string>
+    <string name="lens_limit_text">The smallest lenses, for example those hidden in a charger, and those that are covered, behind dark glass or pointing elsewhere. No circle does not mean no camera.</string>
+    <string name="lens_privacy">The pictures stay on the screen: I save nothing and send nothing. Only the photos you take stay on the phone.</string>
+    <!-- Scelta della luce -->
+    <string name="lens_light">Which light should I use?</string>
+    <string name="lens_light_warning">If anyone in the room, you included, has epilepsy or is sensitive to flashing lights, choose the steady light. If you feel unwell, cover one eye with your hand, turn away and stop everything.</string>
+    <string name="lens_light_blink">Flashing light</string>
+    <string name="lens_light_blink_text">I can tell reflections from lamps better. About two flashes a second, only while you hold the phone still.</string>
+    <string name="lens_light_steady">Steady light</string>
+    <string name="lens_light_steady_text">For people with photosensitive epilepsy or bothered by flashes. I mark lamps and indicator lights too.</string>
+    <!-- Dopo una ricerca -->
+    <string name="lens_last_none">Nothing suspicious in what you framed. A camera can still be there: pointing elsewhere, covered or too small.</string>
+    <string name="lens_last_marked">I marked some reflections to check: look at them closely, one by one.</string>
+    <string name="lens_resume_blink">Search again, with the flashing light</string>
+    <string name="lens_resume_steady">Search again, with the steady light</string>
+    <!-- Ricerca -->
+    <string name="lens_picture">Camera picture: tap to compare again here</string>
+    <string name="lens_again">Repeat here</string>
+    <string name="lens_look">Look closely</string>
+    <string name="lens_stop">Stop</string>
+    <string name="lens_starting">Getting the camera ready…</string>
+    <string name="lens_starting_text">One moment, I am measuring the light.</string>
+    <string name="lens_hold">Hold the phone still</string>
+    <string name="lens_hold_text">Frame a single object, from about half a metre, for two seconds.</string>
+    <string name="lens_checking">Stay like this</string>
+    <string name="lens_checking_blink">I am comparing the pictures with and without the light.</string>
+    <string name="lens_checking_steady">I am watching which reflections stay in place.</string>
+    <string name="lens_move">Move sideways</string>
+    <string name="lens_move_text">No reflection to mark here. Ten centimetres are enough; after a few spots, change object.</string>
+    <string name="lens_check">Look inside the circle</string>
+    <string name="lens_check_text">It may be a lens, but also a screw, glass or an indicator light.</string>
+    <string name="lens_check_twice">The reflection stays there from another spot too: look at it closely.</string>
+    <string name="lens_check_sliding">The grey circle slides while you move: it is usually a shiny surface.</string>
+    <string name="lens_crowded">Too many reflections at once</string>
+    <string name="lens_crowded_text">Get closer, and frame one object at a time.</string>
+    <string name="lens_bright">There is too much light</string>
+    <string name="lens_bright_text">Turn off the lamps or close the curtains: the torch must be the strongest light.</string>
+    <string name="lens_dark">The light does not reach</string>
+    <string name="lens_dark_text">Come to about half a metre, and check that the torch is on and not covered by a finger.</string>
+    <string name="lens_close">Move back a little</string>
+    <string name="lens_close_text">The surface is dazzling: stay at about half a metre.</string>
+    <string name="lens_blank">The camera only sends black</string>
+    <string name="lens_blank_text">Camera access may be off in the phone\'s quick settings, or something is covering the camera.</string>
+    <string name="lens_tech">%1$d×%2$d · %3$d fps · light %4$d dark %5$d · motion %6$.2f</string>
+    <string name="lens_tech_focus">· focus %1$.2f m</string>
+    <!-- Sguardo da vicino -->
+    <string name="lens_tell_lens"><b>Lens:</b> a small round piece of glass, smooth and dark. Its reflection stays in the same spot and goes out when you move further aside.</string>
+    <string name="lens_tell_screw"><b>Screw:</b> you can see a slot or a cross.</string>
+    <string name="lens_tell_light"><b>Indicator light or infrared receiver:</b> coloured or dull plastic.</string>
+    <string name="lens_tell_surface"><b>Shiny surface:</b> the reflection slides along it while you move.</string>
+    <string name="lens_torch">Torch</string>
+    <string name="lens_torch_on">Turn the torch on</string>
+    <string name="lens_torch_off">Turn the torch off</string>
+    <string name="lens_torch_gone">The torch went off by itself: the phone may be hot or almost out of battery.</string>
+    <string name="lens_photo">Photo</string>
+    <string name="lens_photo_busy">Taking it…</string>
+    <string name="lens_photo_done">Photo added to the guided check</string>
+    <string name="lens_photo_failed">The photo did not work: try again.</string>
+    <string name="lens_photo_no_room">I cannot save the photo: the phone may be out of space.</string>
+    <string name="lens_back_to_search">Back to the search</string>
+    <string name="lens_found">It is a lens: what do I do</string>
+    <!-- Se è davvero un obiettivo -->
+    <string name="lens_steps_title">It is a lens: what to do</string>
+    <string name="lens_steps_photo">Go back and photograph it</string>
+    <!-- Che cosa non va -->
+    <string name="lens_permission">I need the camera</string>
+    <string name="lens_permission_text">Without the “Camera” permission I cannot look for reflections or take photos. The pictures stay on this phone.</string>
+    <string name="lens_no_camera">I cannot find the camera</string>
+    <string name="lens_no_camera_text">I see no back camera on this phone. You can search by eye: in the dark, with a torch held next to your eye, a lens shines like a tiny dot.</string>
+    <string name="lens_no_torch">There is no torch</string>
+    <string name="lens_no_torch_text">This phone has none to turn on, and without it I cannot search. Hold another torch next to your eye: a lens shines like a tiny dot. Then look at it closely with the camera.</string>
+    <string name="lens_busy">The camera is busy</string>
+    <string name="lens_busy_text">Another app is using it. I will resume as soon as it lets go; if it does not, close that app.</string>
+    <string name="lens_blocked">The phone is blocking the camera</string>
+    <string name="lens_blocked_text">Camera access may be off in the quick settings or in the privacy settings, or not allowed by whoever manages the phone, for example the company that gave it to you. If you can, turn it back on and come back here.</string>
+    <string name="lens_privacy_settings">Open the privacy settings</string>
+    <string name="lens_torch_lost">The torch went off by itself</string>
+    <string name="lens_torch_lost_text">It happens when the phone is hot or almost out of battery. Let it rest for a few minutes, or charge it, then try again.</string>
+    <string name="lens_broken">The camera stopped</string>
+    <string name="lens_broken_text">The phone had an error. Try again; if it happens again, restart the phone.</string>
 
     <!-- Tracker -->
     <string name="tracker_intro">AirTag, SmartTag, Tile, Chipolo, Pebblebee and the others that announce themselves over Bluetooth, within a few metres of you.</string>
