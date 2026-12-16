@@ -142,6 +142,24 @@
     <string name="dev_details">Technical details</string>
 
     <!-- Porte aperte verso Internet -->
+    <string name="ports_title">Open to the Internet</string>
+    <string name="ports_open">The router lets connections from outside through</string>
+    <string name="ports_open_text">That is what the router says: I did not try from the Internet.</string>
+    <string name="ports_reach">Can be reached: %1$s</string>
+    <string name="ports_off">Opening declared off</string>
+    <string name="ports_none">The router declares no open ports</string>
+    <string name="ports_none_text">This does not mean that nobody can watch from outside.</string>
+    <string name="ports_partial">The router hides part of the list</string>
+    <string name="ports_partial_text">The list is not complete: there may be open ports I cannot see.</string>
+    <string name="ports_limits">Ports opened by hand in the router\'s page may be missing from the list, and many cameras connect by themselves to their maker\'s service, without opening any port.</string>
+    <string name="ports_refused">The router does not show the list of ports</string>
+    <string name="ports_refused_text">It does not let me read which ones are open: I do not know whether there are any.</string>
+    <string name="ports_silent">The router does not answer this question</string>
+    <string name="ports_silent_text">I asked it which ports it leaves open. On many routers this function is off: silence proves nothing.</string>
+    <string name="ports_ipv6_off">The router declares its IPv6 filter off: a device with a public IPv6 address can be reached from the Internet even without open ports.</string>
+    <string name="ports_asked">Asked %1$s. I only read: I changed nothing in the router.</string>
+    <string name="ports_detail">Port to the Internet: %1$s</string>
+    <string name="ports_device">The router lets connections from the Internet through to this device (%1$s).</string>
 
     <!-- Dare un nome -->
     <string name="name_title">What is it?</string>

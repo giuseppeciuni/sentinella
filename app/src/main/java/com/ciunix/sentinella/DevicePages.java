@@ -254,6 +254,7 @@ class DevicePages {
         addCheckButton(s(R.string.dev_refresh_quick), Inspector.MODE_QUICK);
         if (listTab == 0) {
             addGroups(net);
+            addExposures(net);
         } else {
             addMovements(net);
         }
@@ -463,6 +464,116 @@ class DevicePages {
         host.root().addView(box, ui.below(14));
     }
 
+    // ---------------------------------------------------------------- aperto verso Internet
+
+    /** Ultimo esito, se è di questa rete e il router è stato interrogato; altrimenti null. */
+    private static Inspector.Outcome answered(Census.Net net) {
+        Inspector.Outcome outcome = Inspector.getLastOutcome();
+        if (outcome != null && outcome.input.gateway != null
+                && outcome.networkKey.equals(net.name + "|" + net.gateway)) {
+            return outcome;
+        }
+        return null;
+    }
+
+    /** Le porte che il router dice aperte, e che cosa la sua risposta non dimostra. */
+    private void addExposures(Census.Net net) {
+        Inspector.Outcome outcome = answered(net);
+        if (outcome == null) {
+            return;
+        }
+        Gateway.Report report = outcome.input.gateway;
+        String title = s(R.string.ports_silent);
+        String text = s(R.string.ports_silent_text);
+        if (report.outcome == Gateway.Outcome.OPEN) {
+            title = s(R.string.ports_open);
+            text = s(R.string.ports_open_text) + " " + Gateway.caveat(report.reach, ui.lang);
+        } else if (report.outcome == Gateway.Outcome.EMPTY) {
+            title = s(R.string.ports_none);
+            text = s(R.string.ports_none_text) + " " + s(R.string.ports_limits);
+        } else if (report.outcome == Gateway.Outcome.PARTIAL) {
+            title = s(R.string.ports_partial);
+            text = s(R.string.ports_partial_text) + " " + s(R.string.ports_limits);
+        } else if (report.outcome == Gateway.Outcome.REFUSED) {
+            title = s(R.string.ports_refused);
+            text = s(R.string.ports_refused_text);
+        }
+        host.addHeading(s(R.string.ports_title));
+        LinearLayout box = ui.card();
+        LinearLayout line = ui.line();
+        line.addView(ui.badge(R.drawable.ic_globe, Ui.NEUTRAL, Ui.NEUTRAL_TINT, 44, ""));
+        line.addView(ui.label(title, 17, Ui.TEXT, true), ui.rest(12));
+        box.addView(line);
+        addSoft(box, text);
+        for (Verdict.Exposure exposure : outcome.verdict.exposures) {
+            box.addView(exposureRow(exposure), ui.below(10));
+        }
+        if (report.outcome == Gateway.Outcome.OPEN) {
+            if (report.partial) {
+                addSoft(box, s(R.string.ports_partial_text));
+            }
+            addSoft(box, s(R.string.ports_limits));
+        }
+        if (report.firewall == Gateway.Firewall.OFF) {
+            addSoft(box, s(R.string.ports_ipv6_off));
+        }
+        addSoft(box, s(R.string.ports_asked, Times.moment(report.time, System.currentTimeMillis(),
+            ZoneId.systemDefault(), ui.lang)));
+        host.root().addView(box, ui.below(8));
+    }
+
+    private void addSoft(LinearLayout box, String text) {
+        box.addView(ui.label(text.trim(), 15, Ui.SOFT, false), ui.below(10));
+    }
+
+    /** Un apparecchio raggiungibile; si tocca per sapere che cosa fare, se c'è una scheda. */
+    private View exposureRow(Verdict.Exposure exposure) {
+        Verdict.Finding shown = exposure.owner;
+        if (exposure.risk != null) {
+            shown = exposure.risk;
+        }
+        String reach = s(R.string.ports_off);
+        String ports = Gateway.ports(exposure.openings, ui.lang);
+        if (!ports.isEmpty()) {
+            reach = s(R.string.ports_reach, ports);
+        }
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(exposure.owner.name, 16, Ui.TEXT, true), 3));
+        if (host.isTechnical()) {
+            texts.addView(ui.mono(exposure.address, 12, Ui.SOFT), ui.below(4));
+            for (Gateway.Opening opening : exposure.openings) {
+                texts.addView(ui.mono(opening.describe(ui.lang), 12, Ui.SOFT), ui.below(4));
+            }
+        } else {
+            texts.addView(ui.label(reach, 15, Ui.SOFT, false));
+        }
+        LinearLayout box = ui.actionRow(ui.badge(shown, 44), texts, null, Ui.PAGE);
+        if (!shown.key.isEmpty()) {
+            ui.makeButton(box, exposure.owner.name + ", " + reach, detailListener(shown.key));
+        }
+        return box;
+    }
+
+    /** Nella scheda di un dispositivo: una frase semplice, e le voci del router nei dettagli. */
+    private void addExposure(Verdict.Finding finding, Census.Net net) {
+        Inspector.Outcome outcome = answered(net);
+        if (outcome == null) {
+            return;
+        }
+        for (Verdict.Exposure exposure : outcome.verdict.exposures) {
+            if (exposure.owner.key.equals(finding.key)) {
+                String ports = Gateway.ports(exposure.openings, ui.lang);
+                if (!ports.isEmpty() && !host.isTechnical()) {
+                    addNote((s(R.string.ports_device, ports) + " "
+                        + Gateway.caveat(outcome.input.gateway.reach, ui.lang)).trim());
+                }
+                for (Gateway.Opening opening : exposure.openings) {
+                    finding.details.add(s(R.string.ports_detail, opening.describe(ui.lang)));
+                }
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- scheda
 
     void renderDetail() {
@@ -489,6 +600,9 @@ class DevicePages {
             addDeviceActions(finding);
         } else {
             addSignalActions(finding);
+        }
+        if (entry != null) {
+            addExposure(finding, net);
         }
         addWhatToDo(finding, net);
         if (entry != null) {

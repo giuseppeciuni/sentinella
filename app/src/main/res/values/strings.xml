@@ -142,6 +142,24 @@
     <string name="dev_details">Dettagli tecnici</string>
 
     <!-- Porte aperte verso Internet -->
+    <string name="ports_title">Aperto verso Internet</string>
+    <string name="ports_open">Il router lascia passare chi arriva da fuori</string>
+    <string name="ports_open_text">È il router a dirlo: da Internet non ho provato.</string>
+    <string name="ports_reach">Si può raggiungere: %1$s</string>
+    <string name="ports_off">Apertura dichiarata spenta</string>
+    <string name="ports_none">Il router non dichiara porte aperte</string>
+    <string name="ports_none_text">Non vuol dire che da fuori nessuno possa guardare.</string>
+    <string name="ports_partial">Il router nasconde una parte dell\'elenco</string>
+    <string name="ports_partial_text">L\'elenco non è intero: possono esserci porte aperte che non vedo.</string>
+    <string name="ports_limits">Le porte aperte a mano nella pagina del router possono mancare dall\'elenco, e molte telecamere si collegano da sole al servizio di chi le produce, senza aprire porte.</string>
+    <string name="ports_refused">Il router non mostra l\'elenco delle porte</string>
+    <string name="ports_refused_text">Non mi lascia leggere quali sono aperte: non so se ce ne sono.</string>
+    <string name="ports_silent">Il router non risponde a questa domanda</string>
+    <string name="ports_silent_text">Gli ho chiesto quali porte lascia aperte. Su molti router questa funzione è spenta: il silenzio non dimostra nulla.</string>
+    <string name="ports_ipv6_off">Il router dichiara spento il filtro IPv6: un apparecchio con un indirizzo IPv6 pubblico si può raggiungere da Internet anche senza porte aperte.</string>
+    <string name="ports_asked">Chiesto %1$s. Leggo soltanto: nel router non ho cambiato nulla.</string>
+    <string name="ports_detail">Porta verso Internet: %1$s</string>
+    <string name="ports_device">Il router lascia passare verso questo apparecchio chi arriva da Internet (%1$s).</string>
 
     <!-- Dare un nome -->
     <string name="name_title">Che cos\'è?</string>

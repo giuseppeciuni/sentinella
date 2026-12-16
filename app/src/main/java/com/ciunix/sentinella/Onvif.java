@@ -24,12 +24,9 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Chiede a una telecamera propria, con il protocollo ONVIF, a quali indirizzi trasmette il video.
@@ -197,11 +194,11 @@ class Onvif {
     }
 
     private void readMatch(String text, List<String> found) {
-        List<Node> matches = Node.parse(text).all("ProbeMatch");
+        List<Xml> matches = Xml.parse(text).all("ProbeMatch");
         // Meglio gli indirizzi giusti; se la telecamera ne dichiara uno vecchio o di un'altra
         // rete, la porta e il percorso valgono lo stesso
         for (boolean strict : new boolean[] {true, false}) {
-            for (Node match : matches) {
+            for (Xml match : matches) {
                 for (String address : match.textOf("XAddrs").split("\\s+")) {
                     String service = onCamera(address, strict);
                     if (service != null && !found.contains(service)
@@ -266,8 +263,8 @@ class Onvif {
      * Molte telecamere hanno l'orologio sbagliato e rifiutano le credenziali che non portano la
      * loro ora: lo scarto serve a scriverle come se le aspettano. Zero se non la dicono.
      */
-    private static long readClock(Node xml) {
-        Node utc = xml.first("UTCDateTime");
+    private static long readClock(Xml xml) {
+        Xml utc = xml.first("UTCDateTime");
         if (utc == null) {
             return 0;
         }
@@ -285,7 +282,7 @@ class Onvif {
 
     /** Indirizzo del servizio che conosce i flussi; spesso è diverso da quello principale. */
     private String mediaService(String device) throws Failure {
-        Node xml;
+        Xml xml;
         try {
             xml = ask(device, DEVICE_NS + "/GetCapabilities", "<GetCapabilities xmlns=\""
                 + DEVICE_NS + "\"><Category>Media</Category></GetCapabilities>");
@@ -294,7 +291,7 @@ class Onvif {
         } catch (IOException error) {
             return device;
         }
-        Node media = xml.first("Media");
+        Xml media = xml.first("Media");
         String address = null;
         if (media != null) {
             address = onCamera(media.textOf("XAddr"), false);
@@ -306,11 +303,11 @@ class Onvif {
     }
 
     private List<Stream> streams(String media) throws IOException {
-        Node xml = ask(media, MEDIA_NS + "/GetProfiles",
+        Xml xml = ask(media, MEDIA_NS + "/GetProfiles",
             "<GetProfiles xmlns=\"" + MEDIA_NS + "\"/>");
         List<Stream> found = new ArrayList<Stream>();
         int asked = 0;
-        for (Node profile : xml.all("Profiles")) {
+        for (Xml profile : xml.all("Profiles")) {
             String token = profile.attribute("token");
             if (token.isEmpty() || asked == MAX_PROFILES) {
                 continue;
@@ -369,12 +366,12 @@ class Onvif {
         return 3;
     }
 
-    private static Stream describe(Node profile, String url) {
+    private static Stream describe(Xml profile, String url) {
         String codec = "";
         int width = 0;
         int height = 0;
         // Anche l'audio ha il suo "Encoding": guardo solo dentro la configurazione del video
-        Node video = profile.first("VideoEncoderConfiguration");
+        Xml video = profile.first("VideoEncoderConfiguration");
         if (video != null) {
             codec = codecName(video.textOf("Encoding"));
             width = video.numberOf("Width");
@@ -400,7 +397,7 @@ class Onvif {
 
     /** Indirizzo del flusso di un profilo, null se la telecamera non ne indica uno RTSP. */
     private String streamUrl(String media, String token) throws IOException {
-        Node xml = ask(media, MEDIA_NS + "/GetStreamUri", "<GetStreamUri xmlns=\"" + MEDIA_NS
+        Xml xml = ask(media, MEDIA_NS + "/GetStreamUri", "<GetStreamUri xmlns=\"" + MEDIA_NS
             + "\"><StreamSetup><Stream xmlns=\"" + SCHEMA_NS + "\">RTP-Unicast</Stream>"
             + "<Transport xmlns=\"" + SCHEMA_NS + "\"><Protocol>RTSP</Protocol></Transport>"
             + "</StreamSetup><ProfileToken>" + escape(token) + "</ProfileToken></GetStreamUri>");
@@ -438,7 +435,7 @@ class Onvif {
     private static class Reply {
         final int code;
         final List<String> challenges = new ArrayList<String>();
-        Node xml = Node.parse("");
+        Xml xml = Xml.parse("");
 
         Reply(int code) {
             this.code = code;
@@ -453,7 +450,7 @@ class Onvif {
             if (code == HttpURLConnection.HTTP_UNAUTHORIZED) {
                 return true;
             }
-            Node fault = xml.first("Fault");
+            Xml fault = xml.first("Fault");
             if (fault == null) {
                 return false;
             }
@@ -468,7 +465,7 @@ class Onvif {
      * nell'HTTP rispondo alla sua richiesta una volta sola; una seconda soltanto se dice che il
      * codice era scaduto, cioè che la password non c'entrava.
      */
-    private Node ask(String endpoint, String action, String body) throws IOException {
+    private Xml ask(String endpoint, String action, String body) throws IOException {
         Reply reply = post(endpoint, action, body, !login.isEmpty() && !httpLogin, null);
         int answers = 0;
         while (reply.code == HttpURLConnection.HTTP_UNAUTHORIZED && !login.isEmpty()) {
@@ -527,7 +524,7 @@ class Onvif {
                 stream = connection.getInputStream();
             }
             if (stream != null) {
-                reply.xml = Node.parse(read(stream));
+                reply.xml = Xml.parse(read(stream));
             }
             return reply;
         } catch (RuntimeException error) {
@@ -589,236 +586,5 @@ class Onvif {
     private static String escape(String value) {
         return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             .replace("\"", "&quot;").replace("'", "&apos;");
-    }
-
-    // ---------------------------------------------------------------- XML
-
-    /**
-     * Elemento XML, quanto basta per leggere le risposte di una telecamera. Sta al posto di un
-     * parser vero perché non segue DTD né entità esterne, e perché regge gli errori comuni, come
-     * una "&" non codificata in un indirizzo. I nomi sono senza prefisso: ogni marca usa i suoi.
-     */
-    private static class Node {
-        private static final int MAX_DEPTH = 64;
-        private static final int MAX_NODES = 20000;
-        private static final int MAX_TAG = 4096;
-        private static final Pattern ATTRIBUTE =
-            Pattern.compile("([^\\s=/\"']+)\\s*=\\s*(\"[^\"]*\"|'[^']*')");
-        private static final Pattern ENTITY =
-            Pattern.compile("&(amp|lt|gt|quot|apos|#[0-9]{1,6}|#x[0-9a-fA-F]{1,5});");
-
-        private final String name;
-        private final Map<String, String> attributes = new HashMap<String, String>();
-        private final List<Node> children = new ArrayList<Node>();
-        private final StringBuilder text = new StringBuilder();
-
-        private Node(String name) {
-            this.name = name;
-        }
-
-        /** Legge un testo XML in una passata sola. Ciò che è scritto male viene saltato. */
-        static Node parse(String xml) {
-            Node root = new Node("");
-            List<Node> open = new ArrayList<Node>();
-            open.add(root);
-            int nodes = 0;
-            int at = 0;
-            while (at < xml.length() && nodes < MAX_NODES) {
-                Node current = open.get(open.size() - 1);
-                int tag = xml.indexOf('<', at);
-                if (tag < 0) {
-                    tag = xml.length();
-                }
-                current.text.append(unescape(xml.substring(at, tag)));
-                int end;
-                if (xml.startsWith("<![CDATA[", tag)) {
-                    end = endOf(xml, "]]>", tag);
-                    current.text.append(xml, Math.min(tag + 9, end - 3), end - 3);
-                } else if (xml.startsWith("<!--", tag)) {
-                    end = endOf(xml, "-->", tag);
-                } else if (xml.startsWith("<!", tag) || xml.startsWith("<?", tag)) {
-                    end = endOf(xml, ">", tag);
-                } else {
-                    end = endOfTag(xml, tag);
-                    String body = "";
-                    if (end > tag + 2) {
-                        body = xml.substring(tag + 1, end - 1);
-                    }
-                    if (body.startsWith("/")) {
-                        close(open, localName(body.substring(1).trim()));
-                    } else if (!body.isEmpty()) {
-                        Node node = readTag(body);
-                        nodes = nodes + 1;
-                        current.children.add(node);
-                        if (!body.endsWith("/") && open.size() < MAX_DEPTH) {
-                            open.add(node);
-                        }
-                    }
-                }
-                at = end;
-            }
-            return root;
-        }
-
-        /** Posizione dopo il segno cercato, oppure la fine del testo aumentata del segno. */
-        private static int endOf(String xml, String mark, int from) {
-            int found = xml.indexOf(mark, from);
-            if (found < 0) {
-                return xml.length() + mark.length();
-            }
-            return found + mark.length();
-        }
-
-        /** Posizione dopo la ">" che chiude il tag; quelle fra apici non contano. */
-        private static int endOfTag(String xml, int from) {
-            char quote = 0;
-            for (int at = from; at < xml.length(); at++) {
-                char letter = xml.charAt(at);
-                if (quote != 0) {
-                    if (letter == quote) {
-                        quote = 0;
-                    }
-                } else if (letter == '"' || letter == '\'') {
-                    quote = letter;
-                } else if (letter == '>') {
-                    return at + 1;
-                }
-            }
-            return xml.length() + 1;
-        }
-
-        private static void close(List<Node> open, String name) {
-            for (int index = open.size() - 1; index > 0; index--) {
-                if (open.get(index).name.equals(name)) {
-                    open.subList(index, open.size()).clear();
-                    return;
-                }
-            }
-        }
-
-        private static Node readTag(String body) {
-            int end = 0;
-            while (end < body.length() && " \t\r\n/".indexOf(body.charAt(end)) < 0) {
-                end = end + 1;
-            }
-            Node node = new Node(localName(body.substring(0, end)));
-            if (body.length() <= MAX_TAG) {
-                Matcher matcher = ATTRIBUTE.matcher(body.substring(end));
-                while (matcher.find()) {
-                    String value = matcher.group(2);
-                    node.attributes.put(localName(matcher.group(1)),
-                        unescape(value.substring(1, value.length() - 1)));
-                }
-            }
-            return node;
-        }
-
-        private static String localName(String name) {
-            return name.substring(name.indexOf(':') + 1);
-        }
-
-        /** Una "&" che non apre un'entità conosciuta resta com'è. */
-        private static String unescape(String text) {
-            if (text.indexOf('&') < 0) {
-                return text;
-            }
-            StringBuilder out = new StringBuilder();
-            Matcher matcher = ENTITY.matcher(text);
-            int from = 0;
-            while (matcher.find()) {
-                out.append(text, from, matcher.start());
-                String code = matcher.group(1);
-                if (code.startsWith("#x")) {
-                    out.appendCodePoint(Integer.parseInt(code.substring(2), 16));
-                } else if (code.startsWith("#")) {
-                    out.appendCodePoint(Integer.parseInt(code.substring(1)));
-                } else if (code.equals("amp")) {
-                    out.append('&');
-                } else if (code.equals("lt")) {
-                    out.append('<');
-                } else if (code.equals("gt")) {
-                    out.append('>');
-                } else if (code.equals("quot")) {
-                    out.append('"');
-                } else {
-                    out.append('\'');
-                }
-                from = matcher.end();
-            }
-            return out.append(text, from, text.length()).toString();
-        }
-
-        /** Tutti gli elementi con quel nome, a qualunque profondità. */
-        List<Node> all(String wanted) {
-            List<Node> found = new ArrayList<Node>();
-            collect(wanted, found);
-            return found;
-        }
-
-        private void collect(String wanted, List<Node> found) {
-            for (Node child : children) {
-                if (child.name.equals(wanted)) {
-                    found.add(child);
-                }
-                child.collect(wanted, found);
-            }
-        }
-
-        /** Il primo elemento con quel nome, oppure null. */
-        Node first(String wanted) {
-            for (Node child : children) {
-                if (child.name.equals(wanted)) {
-                    return child;
-                }
-                Node inner = child.first(wanted);
-                if (inner != null) {
-                    return inner;
-                }
-            }
-            return null;
-        }
-
-        /** Testo del primo elemento con quel nome, vuoto se manca. */
-        String textOf(String wanted) {
-            Node node = first(wanted);
-            if (node == null) {
-                return "";
-            }
-            return node.text.toString().trim();
-        }
-
-        /** Come textOf, ma solo fra i figli diretti. */
-        String childText(String wanted) {
-            for (Node child : children) {
-                if (child.name.equals(wanted)) {
-                    return child.text.toString().trim();
-                }
-            }
-            return "";
-        }
-
-        int numberOf(String wanted) {
-            String digits = textOf(wanted);
-            if (digits.matches("[0-9]{1,5}")) {
-                return Integer.parseInt(digits);
-            }
-            return 0;
-        }
-
-        String attribute(String wanted) {
-            String value = attributes.get(wanted);
-            if (value == null) {
-                return "";
-            }
-            return value;
-        }
-
-        String allText() {
-            StringBuilder all = new StringBuilder(text);
-            for (Node child : children) {
-                all.append(' ').append(child.allText());
-            }
-            return all.toString();
-        }
     }
 }

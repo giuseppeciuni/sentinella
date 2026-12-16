@@ -2,7 +2,9 @@ package com.ciunix.sentinella;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -67,6 +69,24 @@ public class Verdict {
         }
     }
 
+    /** Porte che il router lascia aperte verso uno stesso indirizzo della rete. */
+    public static class Exposure {
+        public final String address;
+        /**
+         * Chi ha adesso quell'indirizzo: il router non sa altro, e un'apertura può restare anche
+         * dopo che l'apparecchio se n'è andato. Se lì non si è visto nessuno ha solo un nome.
+         */
+        public final Finding owner;
+        public final List<Gateway.Opening> openings = new ArrayList<Gateway.Opening>();
+        /** La segnalazione, oppure null se basta l'elenco. */
+        public Finding risk = null;
+
+        Exposure(String address, Finding owner) {
+            this.address = address;
+            this.owner = owner;
+        }
+    }
+
     /** Tutto ciò che serve per costruire l'esito. I campi null indicano controlli non fatti. */
     public static class Input {
         public String networkName = "";
@@ -74,6 +94,8 @@ public class Verdict {
         /** Protezione della rete a cui si è collegati, oppure null se non è nota. */
         public String connectedCapabilities = null;
         public NetworkScanner.Result scan = null;
+        /** Porte aperte verso Internet, secondo il router. */
+        public Gateway.Report gateway = null;
         public List<RadioRules.WifiNet> networks = null;
         public List<RadioRules.BleDevice> bluetooth = null;
         public RadioRules.TrackerLog trackerLog = null;
@@ -119,6 +141,8 @@ public class Verdict {
     public String brief = "";
     /** Tutte le voci: prima quelle da guardare, poi il resto. */
     public final List<Finding> findings = new ArrayList<Finding>();
+    /** Chi è raggiungibile da Internet secondo il router; prima chi merita un avviso. */
+    public final List<Exposure> exposures = new ArrayList<Exposure>();
     /** Controlli che non è stato possibile fare, in parole semplici. */
     public final List<String> gaps = new ArrayList<String>();
     public int deviceCount = 0;
@@ -449,6 +473,169 @@ public class Verdict {
                 findings.add(finding);
             }
         }
+        if (input.gateway != null) {
+            addExposures(input);
+        }
+    }
+
+    /** Abbina ogni apertura dichiarata dal router a chi ha adesso quell'indirizzo. */
+    private void addExposures(Input input) {
+        Map<String, Exposure> byAddress = new LinkedHashMap<String, Exposure>();
+        for (Gateway.Opening opening : input.gateway.openings) {
+            Exposure exposure = byAddress.get(opening.address);
+            if (exposure == null) {
+                exposure = new Exposure(opening.address, ownerOf(opening.address, input));
+                byAddress.put(opening.address, exposure);
+            }
+            exposure.openings.add(opening);
+        }
+        for (Exposure exposure : byAddress.values()) {
+            // Se il router sta dietro un'altra rete, da Internet di solito non ci si arriva
+            if (input.gateway.reach != Gateway.Reach.BEHIND && isRisky(exposure)) {
+                exposure.risk = describeRisk(exposure, input);
+                findings.add(exposure.risk);
+                exposures.add(exposure);
+            }
+        }
+        for (Exposure exposure : byAddress.values()) {
+            if (exposure.risk == null) {
+                exposures.add(exposure);
+            }
+        }
+    }
+
+    /** Scheda di chi ha quell'indirizzo, o una con il solo nome se lì non si è visto nessuno. */
+    private Finding ownerOf(String address, Input input) {
+        for (Finding finding : findings) {
+            if (finding.device != null && finding.device.ip.equals(address)) {
+                return finding;
+            }
+        }
+        Finding other = new Finding();
+        if (isPhone(address, input)) {
+            other.symbol = Symbol.PHONE;
+            other.name = lang.pick("Questo telefono", "This phone");
+            other.trusted = true;
+        } else {
+            other.name = lang.pick("Apparecchio non visto in questo controllo",
+                "Device not seen in this check");
+            other.identified = false;
+        }
+        other.type = other.symbol.label(lang);
+        return other;
+    }
+
+    /** Il telefono non compare fra i dispositivi trovati: lo si riconosce dall'indirizzo. */
+    private static boolean isPhone(String address, Input input) {
+        return address.equals(input.scan.localIp);
+    }
+
+    /**
+     * Un'apertura merita un avviso in due casi. Per chi c'è dietro: ciò che riprende, ascolta o
+     * custodisce file, e ciò di cui non so dire che cosa sia. Oppure per la porta: un video,
+     * un'amministrazione o un comando a distanza sono un rischio su qualunque apparecchio. Le
+     * altre le aprono da sole le console, le chiamate e gli scambi di file: un avviso per ognuna
+     * insegnerebbe a non leggerli più, quindi restano solo nell'elenco.
+     */
+    private static boolean isRisky(Exposure exposure) {
+        boolean sensitive = isSensitive(exposure.owner);
+        for (Gateway.Opening opening : exposure.openings) {
+            if (opening.enabled && (sensitive || opening.isSensitive())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Conta ciò che si è capito in rete, e anche ciò che ha detto l'utente: basta uno dei due. */
+    private static boolean isSensitive(Finding owner) {
+        if (owner.device == null) {
+            return false;
+        }
+        NetworkScanner.Kind kind = owner.device.getKind();
+        Symbol symbol = owner.symbol;
+        boolean senses = kind == NetworkScanner.Kind.CAMERA || symbol.isCamera()
+            || kind == NetworkScanner.Kind.MICROPHONE || symbol == Symbol.SPEAKER
+            || symbol == Symbol.TV || symbol == Symbol.BABY_MONITOR;
+        boolean mystery = kind == NetworkScanner.Kind.SMART || symbol == Symbol.UNKNOWN
+            || (!owner.identified && !owner.trusted);
+        return senses || mystery || symbol == Symbol.STORAGE;
+    }
+
+    /** Vale anche per un apparecchio noto: può essere la propria telecamera, aperta a tutti. */
+    private Finding describeRisk(Exposure exposure, Input input) {
+        Finding owner = exposure.owner;
+        String place = owner.key;
+        if (place.isEmpty()) {
+            place = "dev:" + input.networkKey + "|" + exposure.address;
+        }
+        Finding finding = new Finding();
+        finding.source = Source.NETWORK;
+        finding.level = Level.WARN;
+        // Con le porte nella chiave, «È normale» non vale più se se ne apre un'altra
+        finding.key = "risk:exposed|" + place + "|" + Gateway.signature(exposure.openings);
+        sketch(finding, owner.symbol, owner.name + lang.pick(": raggiungibile da Internet",
+            ": reachable from the Internet"),
+            Advice.forExposed(owner.trusted, owner.symbol.isCamera(), lang));
+        finding.title = finding.name;
+        finding.type = owner.type;
+        finding.guess = owner.guess;
+        finding.identified = owner.identified;
+        finding.what = (riskText(exposure, input) + " "
+            + Gateway.caveat(input.gateway.reach, lang)).trim();
+        for (Gateway.Opening opening : exposure.openings) {
+            finding.details.add(opening.describe(lang));
+        }
+        finding.details.add(lang.pick("Indirizzo IP: ", "IP address: ") + exposure.address);
+        finding.technical = exposure.address + " · " + Gateway.ports(exposure.openings, lang);
+        finding.notify = isNews(exposure);
+        return finding;
+    }
+
+    /**
+     * Un telefono non riconosciuto apre porte nuove a ogni chiamata, e dove non si vede nessuno di
+     * solito è rimasta solo l'apertura: nell'app si leggono, ma non meritano una notifica.
+     */
+    private static boolean isNews(Exposure exposure) {
+        Finding owner = exposure.owner;
+        if (owner.device == null) {
+            return false;
+        }
+        boolean hunch = owner.guess && !owner.identified;
+        for (Gateway.Opening opening : exposure.openings) {
+            hunch = hunch && !(opening.enabled && opening.isSensitive());
+        }
+        return !hunch;
+    }
+
+    private String riskText(Exposure exposure, Input input) {
+        String ports = Gateway.ports(exposure.openings, lang);
+        if (isPhone(exposure.address, input)) {
+            return lang.pick("Il router lascia passare chi arriva da Internet verso questo "
+                + "telefono (" + ports + "). Di solito è un'app a chiederlo: controlla quale.",
+                "The router lets connections from the Internet through to this phone (" + ports
+                + "). An app usually asks for it: check which one.");
+        }
+        if (exposure.owner.device == null) {
+            return lang.pick("Il router lascia passare chi arriva da Internet verso un indirizzo "
+                + "dove in questo controllo non ho visto nessuno (" + ports + "). Può dipendere da "
+                + "un apparecchio che non c'è più, oppure da uno che non si fa vedere.",
+                "The router lets connections from the Internet through to an address where I saw "
+                + "nobody in this check (" + ports + "). It may be left over from a device that "
+                + "is gone, or there is one that does not show itself.");
+        }
+        String text = lang.pick("Il router lascia passare chi arriva da Internet verso "
+            + "l'indirizzo che adesso ha questo apparecchio (" + ports + "). È il router a dirlo: "
+            + "da fuori non ho provato. Se la password è debole, o quella di fabbrica, ",
+            "The router lets connections from the Internet through to the address this device has "
+            + "now (" + ports + "). That is what the router says: I did not try from outside. If "
+            + "the password is weak, or the factory one, ");
+        if (exposure.owner.symbol.isCamera()) {
+            return text + lang.pick("può guardare anche chi non dovrebbe.",
+                "people who should not be watching can watch.");
+        }
+        return text + lang.pick("può entrare anche chi non dovrebbe.",
+            "people who should not get in can.");
     }
 
     /** Completa la scheda con ciò che serve alla grafica semplice. */

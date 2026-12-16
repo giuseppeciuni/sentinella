@@ -70,6 +70,7 @@ public class ScannerTest {
         testScan(keystore);
         testQuietNetwork();
         testVerdictTexts();
+        testOpenPorts();
         testEnglish();
         testCancellation();
         closeServers();
@@ -1472,6 +1473,55 @@ public class ScannerTest {
         checkHonest("Senza Wi-Fi", nothing);
         checkHonest("Rete aperta", openVerdict);
         checkHonest("Tracker", followed);
+    }
+
+    private static void openPort(Verdict.Input input, NetworkScanner.Device device, int port,
+                                 String protocol) {
+        Gateway.Opening opening = new Gateway.Opening();
+        opening.address = device.ip;
+        opening.outside = port;
+        opening.inside = port;
+        opening.protocol = protocol;
+        input.gateway.openings.add(opening);
+    }
+
+    /** Segnalazioni attive per le porte aperte verso Internet. */
+    private static String exposed(Verdict verdict) {
+        StringBuilder names = new StringBuilder();
+        for (Verdict.Finding finding : verdict.findings) {
+            if (finding.isActive() && finding.key.startsWith("risk:exposed")) {
+                names.append(finding.name).append('.');
+            }
+        }
+        return names.toString();
+    }
+
+    private static void testOpenPorts() {
+        NetworkScanner.Device camera = device("192.168.1.64", "44:19:B6:12:34:56");
+        NetworkScanner.Device console = device("192.168.1.30", PHONE);
+        console.addOrdinary("Console di gioco", Symbol.CONSOLE);
+        Verdict.Input input = baseInput();
+        input.scan = present(camera, console);
+        input.census = new Census();
+        input.census.setKnown("mac:" + camera.mac, "Telecamera salotto", Symbol.CAMERA);
+        input.trusted = input.census.knownKeys();
+        input.gateway = new Gateway.Report();
+        input.gateway.reach = Gateway.Reach.PUBLIC;
+        openPort(input, camera, 19409, "TCP");
+        openPort(input, console, 88, "UDP");
+        Verdict first = Verdict.build(input);
+        check("Porte aperte: avviso per la propria telecamera, console solo in elenco",
+            "Telecamera salotto: raggiungibile da Internet. 2",
+            exposed(first) + " " + first.exposures.size());
+        input.trusted.add(first.findings.get(0).key);
+        String accepted = exposed(Verdict.build(input));
+        openPort(input, camera, 554, "TCP");
+        check("Porte aperte: «È normale» vale finché non se ne apre un'altra",
+            " / Telecamera salotto: raggiungibile da Internet.",
+            accepted + " / " + exposed(Verdict.build(input)));
+        input.gateway.reach = Gateway.Reach.BEHIND;
+        check("Porte aperte di un router dietro un altro: in elenco, senza avviso", " 2",
+            exposed(Verdict.build(input)) + " " + Verdict.build(input).exposures.size());
     }
 
     // ---------------------------------------------------------------- annullamento

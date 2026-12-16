@@ -278,4 +278,28 @@ public class Advice {
                 "Check which network you are connected to",
                 "Choose the one with the password, asking your host for its exact name."));
     }
+
+    /**
+     * Passi per un apparecchio che il router lascia raggiungere da Internet. known: l'utente ha
+     * detto di conoscerlo, quindi non c'è nulla da documentare o da chiedere a chi ospita.
+     */
+    public static List<Step> forExposed(boolean known, boolean camera, Lang lang) {
+        Step close = step(Sign.WIFI, lang, "Chiudi la porta dal router",
+            "Nella pagina del router togli questa voce: di solito sta sotto «UPnP» o «Port "
+            + "forwarding». Se il router non è tuo, chiedilo a chi lo gestisce.",
+            "Close the port from the router",
+            "In the router's page remove this entry: it is usually under “UPnP” or “Port "
+            + "forwarding”. If the router is not yours, ask whoever manages it.");
+        Step password = step(Sign.ADMIN, lang, "Se l'apparecchio è tuo, cambia la password",
+            "Quella di fabbrica la conoscono tutti. Installa anche gli aggiornamenti.",
+            "If the device is yours, change its password",
+            "Everybody knows the factory one. Install the updates too.");
+        if (known) {
+            return list(close, password);
+        }
+        if (camera) {
+            return list(photo(lang), cover(lang), call(lang), message(lang), close, password);
+        }
+        return list(message(lang), close, password);
+    }
 }

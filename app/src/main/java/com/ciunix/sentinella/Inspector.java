@@ -113,6 +113,10 @@ public class Inspector {
     private static volatile boolean manualPending = false;
     private static volatile boolean cancelRequested = false;
     private static volatile NetworkScanner currentScanner = null;
+    private static volatile Gateway currentGateway = null;
+    /** Ultima risposta del router e rete da cui viene: da toccare solo con SCAN_LOCK. */
+    private static Gateway.Report lastAnswer = null;
+    private static String lastAnswerKey = "";
     /** Censimento vivo, da toccare solo con CENSUS_LOCK, e copia in sola lettura per lo schermo. */
     private static Census census = null;
     private static volatile Census shownCensus = null;
@@ -169,6 +173,10 @@ public class Inspector {
         if (scanner != null) {
             scanner.cancel();
         }
+        Gateway gateway = currentGateway;
+        if (gateway != null) {
+            gateway.cancel();
+        }
     }
 
     /** Esegue il controllo e attende la fine. Va chiamato fuori dal thread grafico. */
@@ -190,6 +198,7 @@ public class Inspector {
                 return outcome;
             } finally {
                 currentScanner = null;
+                currentGateway = null;
                 running = false;
                 notifyFinished(outcome);
             }
@@ -247,6 +256,9 @@ public class Inspector {
                     if (mode == MODE_FULL && !scan.cancelled) {
                         lastFullKey = outcome.networkKey;
                         lastFullTime = SystemClock.elapsedRealtime();
+                        report(89, lang.pick("Chiedo al router quali porte sono aperte",
+                            "Asking the router which ports are open"));
+                        askRouter(app, connection.gateway, outcome.networkKey, input.networkKey);
                     }
                 } else {
                     // La rete è cambiata a metà controllo: ciò che ho visto non vale più
@@ -257,6 +269,11 @@ public class Inspector {
             input.connectedCapabilities = connectedCapabilities(input.networks);
         } else {
             reusePrevious(outcome, input);
+        }
+        if (input.scan != null && input.networkKey.equals(lastAnswerKey)) {
+            // Nei giri rapidi non richiedo nulla al router: senza la risposta di prima l'avviso
+            // comparirebbe e sparirebbe a ogni giro del controllo continuo
+            input.gateway = lastAnswer;
         }
 
         // Il Bluetooth ha bisogno di qualche secondo per sentire tutti gli annunci
@@ -315,6 +332,32 @@ public class Inspector {
             return scanner.scan(local, prefix, connection.gateway, progress, Locales.lang(app));
         } finally {
             manager.bindProcessToNetwork(null);
+        }
+    }
+
+    /**
+     * Chiede al router quali porte lascia aperte verso Internet e ricorda la risposta per la rete
+     * fullKey. Se il controllo viene fermato, o se intanto cambia la rete, resta quella di prima:
+     * una risposta a metà farebbe sembrare chiuso ciò che non ho letto.
+     */
+    private static void askRouter(Context app, String routerIp, String key, String fullKey) {
+        Link link = wifiLink(app);
+        if (link == null || routerIp.isEmpty()) {
+            return;
+        }
+        Gateway gateway = new Gateway(link, routerIp);
+        currentGateway = gateway;
+        if (cancelRequested) {
+            gateway.cancel();
+        }
+        try {
+            Gateway.Report answer = gateway.ask();
+            if (!cancelRequested && key.equals(currentNetworkKey(app))) {
+                lastAnswer = answer;
+                lastAnswerKey = fullKey;
+            }
+        } catch (RuntimeException malformed) {
+            // Una risposta scritta apposta per far danni non deve far perdere tutto il controllo
         }
     }
 
