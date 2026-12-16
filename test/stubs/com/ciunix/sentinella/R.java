@@ -691,6 +691,8 @@ public final class R {
         public static final int settings_sounds_notifications = 2130969172;
         public static final int settings_sounds_off = 2130969173;
         public static final int settings_sounds_on = 2130969174;
+        public static final int guscio_technical_on = 2130979001;
+        public static final int guscio_technical_off = 2130979002;
         public static final int side_room = 2130969175;
         public static final int side_to_look_at = 2130969176;
         public static final int sounds_phone_silent = 2130969177;

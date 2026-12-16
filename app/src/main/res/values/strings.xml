@@ -701,6 +701,8 @@
     <!-- 3.0 localizza, fine -->
 
     <!-- 3.0 guscio -->
+    <string name="guscio_technical_on">Grafica tecnica, accesa</string>
+    <string name="guscio_technical_off">Grafica tecnica, spenta</string>
     <!-- 3.0 guscio, fine -->
 
     <!-- 3.0 controllo -->

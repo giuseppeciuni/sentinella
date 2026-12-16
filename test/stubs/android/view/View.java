@@ -94,4 +94,15 @@ public class View {
     public void setBackgroundTintList(android.content.res.ColorStateList tint) { }
     public void setVerticalScrollBarEnabled(boolean flag) { }
     public boolean performClick() { return false; }
+    public static final int SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR = 16;
+    public void setAccessibilityHeading(boolean isHeading) { }
+    public final int getScrollY() { return 0; }
+    public float getAlpha() { return 1f; }
+    public boolean isSelected() { return false; }
+    public CharSequence getContentDescription() { return null; }
+    public interface OnLayoutChangeListener {
+        void onLayoutChange(View v, int left, int top, int right, int bottom, int oldLeft,
+                            int oldTop, int oldRight, int oldBottom);
+    }
+    public void addOnLayoutChangeListener(OnLayoutChangeListener listener) { }
 }

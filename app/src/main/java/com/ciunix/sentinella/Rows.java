@@ -1,7 +1,10 @@
 package com.ciunix.sentinella;
 
+import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 /**
  * Le righe degli elenchi, uguali in ogni sezione: a sinistra che cos'è, in mezzo il nome e lo
@@ -23,30 +26,94 @@ class Rows {
      */
     LinearLayout row(View badge, View texts, String name, String said, View.OnClickListener open,
                      View.OnClickListener locate) {
-        View button = null;
-        if (locate != null) {
-            button = ui.iconButton(R.drawable.ic_locate, host.getString(R.string.locate_name,
-                name), Ui.BRAND, locate);
-            button.setBackground(ui.pressable(ui.circle(Ui.BRAND_TINT)));
+        String locateName = host.getString(R.string.locate_name, name);
+        LinearLayout content = ui.line();
+        content.addView(badge);
+        LinearLayout box = ui.line();
+        if (locate != null && ui.isCramped()) {
+            // Accanto al testo il pulsante lascerebbe al nome poche lettere per riga
+            LinearLayout column = ui.column();
+            column.addView(texts);
+            column.addView(locateChip(locateName, locate), ui.beside(0));
+            content.addView(column, ui.rest(12));
+            box.addView(content, ui.rest(0));
+        } else {
+            content.addView(texts, ui.rest(12));
+            box.addView(content, ui.rest(0));
+            if (locate != null) {
+                box.addView(locateButton(locateName, locate), ui.beside(4));
+            }
         }
-        LinearLayout box = ui.actionRow(badge, texts, button, Ui.CARD);
+        box.setBackground(ui.pressable(ui.rounded(Ui.CARD, 20)));
+        box.setPadding(ui.dp(12), ui.dp(12), ui.dp(6), ui.dp(12));
+        if (locate == null) {
+            box.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        }
         if (open != null) {
             ui.makeButton(box, said, open);
         }
         return box;
     }
 
+    /** Il pulsante tondo che localizza: disegnato da 44 dp, si tocca su 48. */
+    FrameLayout locateButton(String said, View.OnClickListener listener) {
+        FrameLayout box = new FrameLayout(host);
+        box.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
+        View disc = new View(host);
+        disc.setBackground(ui.circle(Ui.BRAND_TINT));
+        box.addView(disc, new FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.CENTER));
+        box.setBackground(ui.pressable(ui.circle(0x00FFFFFF)));
+        box.addView(ui.icon(R.drawable.ic_locate, Ui.BRAND, 1), new FrameLayout.LayoutParams(
+            ui.dp(24), ui.dp(24), Gravity.CENTER));
+        ui.makeButton(box, said, listener);
+        return box;
+    }
+
+    /** Lo stesso comando con il nome scritto, sotto i testi dove il posto è poco. */
+    private LinearLayout locateChip(String said, View.OnClickListener listener) {
+        LinearLayout chip = ui.chipButton(R.drawable.ic_locate,
+            host.getString(R.string.locate_action), Ui.BRAND_TINT, Ui.BRAND, listener);
+        chip.setContentDescription(said);
+        LinearLayout.LayoutParams params = ui.beside(0);
+        params.topMargin = ui.dp(8);
+        chip.setLayoutParams(params);
+        return chip;
+    }
+
     /** Nome e stato, e nella grafica tecnica i dati. */
     LinearLayout texts(String name, String state, String technical) {
+        return texts(name, state, technical, null);
+    }
+
+    /**
+     * Nome e stato con una riga in più sotto lo stato, per esempio un'etichetta come «Nuovo»
+     * (vedi tag); extra null se non serve.
+     */
+    LinearLayout texts(String name, String state, String technical, View extra) {
         LinearLayout texts = ui.column();
         texts.addView(ui.lines(ui.label(name, 17, Ui.TEXT, true), 2));
         if (!state.isEmpty()) {
             texts.addView(ui.label(state, 14, Ui.SOFT, false), ui.below(1));
         }
+        if (extra != null) {
+            LinearLayout.LayoutParams params = ui.beside(0);
+            params.topMargin = ui.dp(6);
+            texts.addView(extra, params);
+        }
         if (host.isTechnical() && !technical.isEmpty()) {
             texts.addView(ui.mono(technical, 12, Ui.SOFT), ui.below(4));
         }
         return texts;
+    }
+
+    /** Etichetta piccola per la riga in più: rosso, ambra, verde o grigio come i badge. */
+    TextView tag(String text, int ink) {
+        TextView view = ui.label(text, 13, ink, true);
+        view.setBackground(ui.rounded(Ui.tintOf(ink), 10));
+        view.setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2));
+        view.setIncludeFontPadding(false);
+        view.setSingleLine(true);
+        return view;
     }
 
     /** La riga di una cosa sul radar. */

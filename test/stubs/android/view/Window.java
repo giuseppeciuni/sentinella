@@ -7,4 +7,5 @@ public abstract class Window {
     public abstract void setStatusBarColor(int color);
     public void addFlags(int flags) { }
     public void clearFlags(int flags) { }
+    public abstract void setNavigationBarColor(int color);
 }

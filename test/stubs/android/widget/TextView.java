@@ -31,4 +31,5 @@ public class TextView extends android.view.View {
     public void addTextChangedListener(android.text.TextWatcher watcher) { }
     public void setMinLines(int minLines) { }
     public void setMinWidth(int value) { }
+    public void setAutoSizeTextTypeUniformWithConfiguration(int min, int max, int step, int unit) { }
 }

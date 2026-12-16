@@ -25,6 +25,8 @@ class Signals {
 
     /** Distanza minima fra due riprese dell'ascolto. */
     private static final long RESUME_GAP_MS = 8000L;
+    /** Quanto si continua ad ascoltare dopo essere passati alla scheda di una cosa. */
+    private static final long LINGER_MS = 20000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final LiveSignals live;
@@ -34,8 +36,17 @@ class Signals {
     private boolean on = false;
     private boolean paused = false;
     private boolean heard = false;
+    /** Vero se lo spegnimento è già fissato: i ridisegni della scheda non lo rimandano. */
+    private boolean lingering = false;
     /** Da quando dura l'ascolto del Bluetooth, in millisecondi dall'accensione. */
     private long since = 0;
+
+    private final Runnable linger = new Runnable() {
+        @Override
+        public void run() {
+            stop();
+        }
+    };
 
     private final Runnable resume = new Runnable() {
         @Override
@@ -51,6 +62,10 @@ class Signals {
             @Override
             public void onSignals(List<RadioRules.WifiNet> newNetworks,
                                   List<RadioRules.BleDevice> newDevices) {
+                // Un elenco arrivato dopo lo spegnimento non è per nessuno
+                if (!on) {
+                    return;
+                }
                 networks = newNetworks;
                 devices = newDevices;
                 heard = true;
@@ -61,7 +76,7 @@ class Signals {
 
             @Override
             public void onReading(int rssi, long taken) {
-                if (listener != null) {
+                if (on && listener != null) {
                     listener.onReading(rssi, taken);
                 }
             }
@@ -74,6 +89,8 @@ class Signals {
     }
 
     void start() {
+        handler.removeCallbacks(linger);
+        lingering = false;
         if (!on) {
             on = true;
             paused = false;
@@ -88,11 +105,31 @@ class Signals {
 
     void stop() {
         handler.removeCallbacks(resume);
+        handler.removeCallbacks(linger);
+        lingering = false;
+        // Una pausa chiesta da una pagina che non c'è più non deve durare per sempre
+        paused = false;
         if (on) {
             on = false;
             heard = false;
             live.stop();
         }
+    }
+
+    /**
+     * Spegne fra poco, se nel frattempo nessuno lo riaccende: chi apre la scheda di una cosa e
+     * torna all'elenco ritrova l'ascolto già acceso, senza spendere una ricerca.
+     */
+    void stopSoon() {
+        if (on && !lingering) {
+            lingering = true;
+            handler.postDelayed(linger, LINGER_MS);
+        }
+    }
+
+    /** Vero mentre si ascolta, anche durante gli ultimi secondi dopo stopSoon. */
+    boolean isOn() {
+        return on;
     }
 
     /**

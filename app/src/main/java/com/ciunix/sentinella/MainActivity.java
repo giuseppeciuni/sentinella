@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
@@ -16,6 +17,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -59,17 +61,25 @@ public class MainActivity extends Activity {
     static final String EXTRA_PAGE = "page";
 
     private static final String KEY_ASKED_LOCATION = "asked_location";
+    /** La sezione in cui si era quando Android ha chiuso la schermata. */
+    private static final String KEY_SECTION = "section";
     static final String KEY_TECHNICAL = "technical";
     private static final int REQUEST_LOCATION = 1;
     private static final int REQUEST_BACKGROUND = 2;
     private static final int REQUEST_LISTEN = 3;
     private static final int REQUEST_LENS = 4;
     private static final int WIDE_DP = 600;
+    /** Il passaggio da una sezione all'altra: breve, per non far aspettare. */
+    private static final long FADE_MS = 120L;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<String> pages = new ArrayList<String>();
+    /** Dove era arrivata ogni pagina della pila quando se ne è aperta un'altra sopra. */
+    private final List<Integer> offsets = new ArrayList<Integer>();
+    /** Lo scorrimento da ritrovare appena la pagina tornata è misurata, oppure -1. */
+    private int pendingOffset = -1;
     private Ui ui;
     private DevicePages devicePages;
     private RoomPages roomPages;
@@ -85,7 +95,8 @@ public class MainActivity extends Activity {
     private Rows rows;
     private Overview overview = new Overview();
     private SideBar side;
-    private LinearLayout shell;
+    private FrameLayout shell;
+    private LinearLayout pageColumn;
     private LinearLayout bar;
     private ScrollView scroll;
     private LinearLayout root;
@@ -167,9 +178,8 @@ public class MainActivity extends Activity {
         pages.add(PAGE_HOME);
         if (savedInstanceState == null) {
             addRequested(getIntent());
-        } else if (PAGE_ROOM.equals(savedInstanceState.getString(EXTRA_PAGE))) {
-            pages.set(0, PAGE_LOOK);
-            pages.add(PAGE_ROOM);
+        } else {
+            restore(savedInstanceState);
         }
         // Da Android 13 la creazione dei canali fa comparire la richiesta per le notifiche
         GuardService.createChannels(this);
@@ -184,6 +194,30 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString(EXTRA_PAGE, currentPage());
+        state.putString(KEY_SECTION, pages.get(0));
+    }
+
+    /**
+     * Dopo che Android ha chiuso e ricreato la schermata si ritrova la stessa sezione. Delle
+     * pagine sopra si riaprono solo quelle che non dipendono da qualcosa scelto prima: la
+     * scheda di un dispositivo o «Localizza» hanno perso la cosa che mostravano.
+     */
+    private void restore(Bundle state) {
+        String page = state.getString(EXTRA_PAGE);
+        if (PAGE_ROOM.equals(page)) {
+            pages.set(0, PAGE_LOOK);
+            pages.add(PAGE_ROOM);
+            return;
+        }
+        String bottom = state.getString(KEY_SECTION);
+        for (Section section : Section.values()) {
+            if (pageOf(section).equals(bottom)) {
+                pages.set(0, bottom);
+            }
+        }
+        if (PAGE_SETTINGS.equals(page) || PAGE_GUARD.equals(page)) {
+            pages.add(page);
+        }
     }
 
     @Override
@@ -191,8 +225,10 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         // Arrivo da una notifica: torno alla pagina iniziale, o a quella che chiede
         pages.clear();
+        offsets.clear();
         pages.add(PAGE_HOME);
         addRequested(intent);
+        side.setOpen(false);
         if (started) {
             render();
             scroll.scrollTo(0, 0);
@@ -221,6 +257,8 @@ public class MainActivity extends Activity {
         started = false;
         Inspector.setWatcher(null);
         locatePages.stopListening();
+        // Da nascosta l'app non ascolta, e nessuna pagina riceve più nulla
+        signals.setListener(null);
         signals.stop();
         handler.removeCallbacksAndMessages(null);
         super.onStop();
@@ -248,8 +286,7 @@ public class MainActivity extends Activity {
         } else if (PAGE_ROOM.equals(currentPage()) && roomPages.onBack()) {
             render();
         } else if (pages.size() > 1) {
-            pages.remove(pages.size() - 1);
-            render();
+            back();
         } else if (section() != Section.CHECK) {
             goTo(Section.CHECK);
         } else {
@@ -291,32 +328,58 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- guscio
 
     private void buildShell() {
-        FrameLayout frame = new FrameLayout(this);
-        shell = ui.line();
+        shell = new FrameLayout(this);
         side = new SideBar(this, ui);
-        shell.addView(side.narrow(), new LinearLayout.LayoutParams(ui.dp(SideBar.NARROW_DP),
-            MATCH));
-        LinearLayout page = ui.column();
+        // La pagina viene prima della barra: è lei la parte che scorre, e chi la cerca la trova
+        pageColumn = ui.column();
         bar = ui.line();
-        bar.setPadding(ui.dp(14), ui.dp(6), ui.dp(6), ui.dp(2));
-        page.addView(bar, ui.below(0));
+        bar.setMinimumHeight(ui.dp(56));
+        bar.setPadding(ui.dp(14), ui.dp(4), ui.dp(4), ui.dp(2));
+        pageColumn.addView(bar, ui.below(0));
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         root = ui.column();
+        root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (pendingOffset >= 0) {
+                    scroll.scrollTo(0, pendingOffset);
+                    pendingOffset = -1;
+                }
+            }
+        });
         scroll.addView(root, new ViewGroup.LayoutParams(MATCH, WRAP));
-        page.addView(scroll, new LinearLayout.LayoutParams(MATCH, 0, 1.0f));
-        shell.addView(page, new LinearLayout.LayoutParams(0, MATCH, 1.0f));
-        frame.addView(shell, new FrameLayout.LayoutParams(MATCH, MATCH));
-        side.addOver(frame);
-        setContentView(frame);
+        pageColumn.addView(scroll, new LinearLayout.LayoutParams(MATCH, 0, 1.0f));
+        shell.addView(pageColumn, new FrameLayout.LayoutParams(MATCH, MATCH));
+        shell.addView(side.narrow(), new FrameLayout.LayoutParams(ui.dp(SideBar.NARROW_DP),
+            MATCH, Gravity.START));
+        side.addOver(shell);
+        setContentView(shell);
         applyMargins();
     }
 
     /** Sugli schermi larghi il contenuto resta in una colonna leggibile. */
     private void applyMargins() {
-        int width = getResources().getConfiguration().screenWidthDp - SideBar.NARROW_DP;
+        int width = getResources().getConfiguration().screenWidthDp;
+        if (side.hasRoom()) {
+            width = width - SideBar.NARROW_DP;
+        }
         int margin = Math.max(14, (width - 680) / 2);
         root.setPadding(ui.dp(margin), ui.dp(4), ui.dp(margin), ui.dp(32));
+    }
+
+    /** Fa posto alla barra stretta, se c'è. */
+    private void placePage() {
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) pageColumn.getLayoutParams();
+        int start = 0;
+        if (side.isShown()) {
+            start = ui.dp(SideBar.NARROW_DP);
+        }
+        if (params.leftMargin != start) {
+            params.leftMargin = start;
+            pageColumn.setLayoutParams(params);
+        }
     }
 
     private void renderBar(boolean night) {
@@ -325,6 +388,7 @@ public class MainActivity extends Activity {
         if (night) {
             ink = Ui.NIGHT_TEXT;
         }
+        int start = 14;
         if (pages.size() > 1) {
             bar.addView(ui.iconButton(R.drawable.ic_back, getString(R.string.action_back), ink,
                 new View.OnClickListener() {
@@ -333,31 +397,19 @@ public class MainActivity extends Activity {
                         onBackPressed();
                     }
                 }));
+            start = 2;
         } else if (!side.hasRoom()) {
-            bar.addView(ui.iconButton(R.drawable.ic_menu, getString(R.string.menu_open), ink,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        side.setOpen(true);
-                    }
-                }));
+            bar.addView(side.menuButton(ink, night));
+            start = 2;
         }
-        bar.addView(ui.lines(ui.label(titleOf(currentPage()), 24, ink, true), 1), ui.rest(2));
-        int shade = Ui.SOFT;
-        if (technical) {
-            shade = Ui.BRAND;
-        }
-        if (night) {
-            shade = Ui.NIGHT_SOFT;
-        }
-        bar.addView(ui.iconButton(R.drawable.ic_technical, getString(R.string.mode_technical),
-            shade, new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    setTechnical(!technical);
-                }
-            }));
+        bar.setPadding(ui.dp(start), ui.dp(4), ui.dp(4), ui.dp(2));
+        bar.addView(barTitle(titleOf(currentPage()), ink), ui.rest(6));
+        bar.addView(technicalButton(night));
         if (!PAGE_GUIDE.equals(currentPage()) && !PAGE_CHAPTER.equals(currentPage())) {
+            int shade = Ui.SOFT;
+            if (night) {
+                shade = Ui.NIGHT_SOFT;
+            }
             bar.addView(ui.iconButton(R.drawable.ic_help, getString(R.string.bar_help), shade,
                 new View.OnClickListener() {
                     @Override
@@ -366,6 +418,58 @@ public class MainActivity extends Activity {
                     }
                 }));
         }
+    }
+
+    /**
+     * Il titolo sta su una riga e, se non ci sta, rimpicciolisce; con i caratteri molto grandi
+     * può andare su due. I puntini solo se non basta nemmeno così.
+     */
+    private TextView barTitle(String text, int ink) {
+        int lines = 1;
+        if (getResources().getConfiguration().fontScale >= 1.3f) {
+            lines = 2;
+        }
+        TextView title = ui.lines(ui.label(text, 24, ink, true), lines);
+        title.setLineSpacing(0, 1.0f);
+        title.setAutoSizeTextTypeUniformWithConfiguration(16, 24, 1, TypedValue.COMPLEX_UNIT_SP);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        // È il titolo della pagina: chi ascolta lo schermo ci arriva per primo
+        if (Build.VERSION.SDK_INT >= 28) {
+            title.setAccessibilityHeading(true);
+        }
+        return title;
+    }
+
+    /** Il pulsante della grafica tecnica: acceso si vede, e lo dice a voce. */
+    private FrameLayout technicalButton(boolean night) {
+        int shade = Ui.SOFT;
+        int lit = Ui.BRAND_TINT;
+        int litInk = Ui.BRAND;
+        if (night) {
+            shade = Ui.NIGHT_SOFT;
+            lit = Ui.NIGHT_RAISED;
+            litInk = Ui.MINT;
+        }
+        String said = getString(R.string.guscio_technical_off);
+        if (technical) {
+            said = getString(R.string.guscio_technical_on);
+            shade = litInk;
+        }
+        FrameLayout button = ui.iconButton(R.drawable.ic_technical, said, shade,
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    setTechnical(!technical);
+                }
+            });
+        if (technical) {
+            View back = new View(this);
+            back.setBackground(ui.circle(lit));
+            button.addView(back, 0, new FrameLayout.LayoutParams(ui.dp(40), ui.dp(40),
+                Gravity.CENTER));
+        }
+        button.setSelected(technical);
+        return button;
     }
 
     /** Il capitolo della guida che spiega la pagina. */
@@ -427,13 +531,23 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Colora lo sfondo e la barra di stato: scuri solo dove si segue un segnale. */
+    /**
+     * Colora lo sfondo e le barre del telefono. Dove c'è la barra laterale quelle del telefono
+     * sono scure come lei, con le icone chiare: la cornice scura gira intorno alla pagina senza
+     * strappi. Senza barra laterale le pagine da leggere restano chiare fino al bordo.
+     */
     private void paint(boolean night) {
         int color = Ui.PAGE;
+        int system = Ui.PAGE;
         int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
         if (night) {
             color = Ui.NIGHT;
+        }
+        if (night || side.isShown()) {
+            system = Ui.NIGHT;
             flags = 0;
+        } else if (Build.VERSION.SDK_INT >= 26) {
+            flags = flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         }
         // Chi cammina seguendo un segnale guarda lo schermo senza toccarlo: non deve spegnersi
         if (night) {
@@ -442,7 +556,8 @@ public class MainActivity extends Activity {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         shell.setBackgroundColor(color);
-        getWindow().setStatusBarColor(color);
+        getWindow().setStatusBarColor(system);
+        getWindow().setNavigationBarColor(system);
         getWindow().getDecorView().setSystemUiVisibility(flags);
     }
 
@@ -472,17 +587,61 @@ public class MainActivity extends Activity {
     }
 
     void open(String page) {
+        // Al ritorno la pagina di sotto riparte da dove la si era lasciata
+        while (offsets.size() >= pages.size()) {
+            offsets.remove(offsets.size() - 1);
+        }
+        while (offsets.size() < pages.size() - 1) {
+            offsets.add(0);
+        }
+        offsets.add(scroll.getScrollY());
+        pendingOffset = -1;
         pages.add(page);
         render();
         scroll.scrollTo(0, 0);
     }
 
-    /** Cambia sezione: la pila riparte da lì. */
+    /** Chiude la pagina in cima e torna a quella di sotto, dove la si era lasciata. */
+    private void back() {
+        pages.remove(pages.size() - 1);
+        int offset = 0;
+        if (offsets.size() >= pages.size()) {
+            offset = offsets.get(pages.size() - 1);
+        }
+        while (offsets.size() >= pages.size()) {
+            offsets.remove(offsets.size() - 1);
+        }
+        render();
+        // La pagina appena ridisegnata non è ancora misurata: si scorre quando lo sarà
+        pendingOffset = offset;
+        scroll.scrollTo(0, offset);
+    }
+
+    /** Cambia sezione: la pila riparte da lì, dall'alto. */
     void goTo(Section section) {
+        String page = pageOf(section);
+        boolean moved = pages.size() > 1 || !page.equals(pages.get(0));
         pages.clear();
-        pages.add(pageOf(section));
+        offsets.clear();
+        pendingOffset = -1;
+        pages.add(page);
         render();
         scroll.scrollTo(0, 0);
+        if (moved) {
+            fadeIn();
+        }
+    }
+
+    /**
+     * Un passaggio breve e discreto fra le sezioni: dice che la pagina è cambiata. Niente se
+     * chi usa il telefono ha spento le animazioni.
+     */
+    private void fadeIn() {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            return;
+        }
+        pageColumn.setAlpha(0f);
+        pageColumn.animate().alpha(1f).setDuration(FADE_MS).withEndAction(null).start();
     }
 
     /** La sezione in cui ci si trova, anche dentro una sua pagina. */
@@ -614,9 +773,10 @@ public class MainActivity extends Activity {
         String page = currentPage();
         boolean night = PAGE_LOCATE.equals(page);
         overview = Overview.of(this, ui.lang);
+        side.render(!night);
+        placePage();
         paint(night);
         renderBar(night);
-        side.render(!night);
         root.removeAllViews();
         progressBar = null;
         progressText = null;
@@ -664,13 +824,20 @@ public class MainActivity extends Activity {
 
     /** Si ascolta solo dove i segnali si vedono: la ricerca Bluetooth consuma batteria. */
     private void listen(String page) {
-        boolean live = PAGE_WIFI.equals(page) || PAGE_BLUETOOTH.equals(page)
-            || PAGE_TRACKERS.equals(page) || PAGE_LOOK.equals(page) || PAGE_LOCATE.equals(page);
-        if (started && live) {
+        if (started && isLive(page)) {
             signals.start();
+        } else if (started && pages.size() > 1 && isLive(pages.get(0))) {
+            // Dalla scheda di una cosa si torna di solito subito all'elenco: riaccendere
+            // l'ascolto ogni volta consumerebbe le poche ricerche che Android concede
+            signals.stopSoon();
         } else {
             signals.stop();
         }
+    }
+
+    private static boolean isLive(String page) {
+        return PAGE_WIFI.equals(page) || PAGE_BLUETOOTH.equals(page)
+            || PAGE_TRACKERS.equals(page) || PAGE_LOOK.equals(page) || PAGE_LOCATE.equals(page);
     }
 
     // ---------------------------------------------------------------- avvio dei controlli
