@@ -2,6 +2,7 @@ package com.ciunix.sentinella;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -14,8 +15,13 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.format.Formatter;
 import android.util.Size;
 import android.view.Display;
 import android.view.Gravity;
@@ -26,6 +32,8 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -35,6 +43,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
@@ -44,11 +56,13 @@ import java.util.Set;
  * Trova anche telecamere spente o senza rete, che il controllo della rete non può vedere.
  *
  * Quattro pagine, tutte scure perché si usano al buio: la spiegazione con la scelta della luce,
- * la ricerca, lo sguardo da vicino e che cosa fare se è davvero un obiettivo. Regole fisse:
+ * la ricerca, lo sguardo da vicino e che cosa fare se è davvero un obiettivo; nella grafica
+ * tecnica altre due, prima e dopo la registrazione di una prova. Regole fisse:
  * - la torcia lampeggia solo se l'utente ha scelto così, dopo l'avviso per chi ha l'epilessia;
  * - un cerchio è un riflesso da controllare, mai «una telecamera», e nessun cerchio non vuol dire
  *   nessuna telecamera: va detto;
- * - le immagini restano sullo schermo. Si salvano solo le foto che scatta l'utente.
+ * - le immagini restano sullo schermo. Si salvano solo le foto e le immagini che l'utente sceglie
+ *   di salvare, e le prove che registra; lasciano il telefono solo se le condivide.
  */
 public class LensActivity extends Activity {
 
@@ -58,7 +72,10 @@ public class LensActivity extends Activity {
     private static final String EXTRA_CLOSE_UP = "close_up";
     private static final String KEY_ASKED_CAMERA = "asked_camera";
     private static final String STATE_PAGE = "page";
+    private static final String STATE_TRIAL = "trial";
     private static final int REQUEST_CAMERA = 1;
+    private static final int REQUEST_SAVE_TRIAL = 2;
+    private static final int NOTE_LENGTH = 200;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     /** Sfondo dei comandi sopra l'anteprima: si leggono e l'immagine si intuisce. */
@@ -70,7 +87,7 @@ public class LensActivity extends Activity {
     /** Altezza del beep per un riflesso: a metà, né il più debole né il più forte. */
     private static final double MARK_STRENGTH = 0.5;
 
-    private enum Page { START, SEARCH, CLOSE_UP, STEPS }
+    private enum Page { START, SEARCH, CLOSE_UP, STEPS, TRIAL, TRIAL_DONE }
 
     /** La sceglie solo l'utente: finché non l'ha fatto non si cerca. */
     private enum Light { NOT_CHOSEN, BLINKING, STEADY }
@@ -109,6 +126,18 @@ public class LensActivity extends Activity {
     private Beeper beeper;
     /** Ultimo beep per un riflesso nuovo: al più uno al secondo, anche se ne compaiono tanti. */
     private long beepTime = -BEEP_GAP_MS;
+    private FrameLayout saveBox;
+    private boolean saveReady = false;
+    private boolean saving = false;
+
+    // Prova da registrare, solo nella grafica tecnica
+    private FrameLayout trialBox;
+    /** Le risposte date prima di registrare; null finché non ci sono. */
+    private Trial pending = null;
+    private LensRecorder recorder = null;
+    private File trialFile = null;
+    private int trialFrames = 0;
+    private int trialSkipped = 0;
 
     // Sguardo da vicino
     private LensCloseUp closeUp = null;
@@ -221,13 +250,21 @@ public class LensActivity extends Activity {
         super.onSaveInstanceState(state);
         state.putString(STATE_PAGE, page.name());
         state.putStringArrayList(RESULT_PHOTOS, photos);
+        if (trialFile != null) {
+            state.putString(STATE_TRIAL, trialFile.getName());
+        }
     }
 
     /** Dopo un cambio di lingua, o se Android ha chiuso l'app mentre era in secondo piano. */
     private void restore(Bundle state) {
         page = Page.valueOf(state.getString(STATE_PAGE));
-        if (page == Page.SEARCH) {
-            // La torcia non si rimette a lampeggiare da sola: la luce va scelta di nuovo
+        String trial = state.getString(STATE_TRIAL);
+        if (trial != null && LensRecorder.isTrial(trial)) {
+            trialFile = new File(LensRecorder.folder(this), trial);
+        }
+        // La torcia non si rimette a lampeggiare da sola: la luce va scelta di nuovo
+        boolean lost = page == Page.TRIAL_DONE && (trialFile == null || !trialFile.isFile());
+        if (page == Page.SEARCH || page == Page.TRIAL || lost) {
             page = Page.START;
         }
         photos.addAll(state.getStringArrayList(RESULT_PHOTOS));
@@ -258,6 +295,8 @@ public class LensActivity extends Activity {
             show(Page.START);
         } else if (page == Page.STEPS) {
             show(Page.CLOSE_UP);
+        } else if (page == Page.TRIAL || page == Page.TRIAL_DONE) {
+            backToSearchListener.onClick(null);
         } else if (page == Page.CLOSE_UP && light != Light.NOT_CHOSEN) {
             show(Page.SEARCH);
         } else if (page == Page.CLOSE_UP && !forPhoto) {
@@ -285,6 +324,10 @@ public class LensActivity extends Activity {
             renderStart();
         } else if (next == Page.STEPS) {
             renderSteps();
+        } else if (next == Page.TRIAL) {
+            renderTrial();
+        } else if (next == Page.TRIAL_DONE) {
+            renderTrialDone();
         } else if (!hasPermission()) {
             renderPermission();
         } else if (camera.specs() == null) {
@@ -310,6 +353,13 @@ public class LensActivity extends Activity {
         closeUp = null;
         surface = null;
         live = false;
+        saveBox = null;
+        trialBox = null;
+        if (recorder != null) {
+            // Una prova a metà non serve a nessuno: non deve restare
+            recorder.cancel();
+            recorder = null;
+        }
         dropShot();
         tilt.disable();
         keepScreenOn(false);
@@ -350,6 +400,7 @@ public class LensActivity extends Activity {
             live = true;
             if (page == Page.SEARCH) {
                 searched = true;
+                fillTrial();
             } else {
                 fillPhoto();
             }
@@ -509,6 +560,7 @@ public class LensActivity extends Activity {
     }
 
     private void renderStart() {
+        pending = null;
         LinearLayout content = openReading();
         content.addView(ui.label(s(R.string.lens_title), 27, Ui.NIGHT_TEXT, true));
         if (searched) {
@@ -658,6 +710,16 @@ public class LensActivity extends Activity {
                 Ui.NIGHT_TEXT, againListener),
             ui.button(0, s(R.string.lens_look), Ui.NIGHT_RAISED, Ui.NIGHT_TEXT,
                 openPage(Page.CLOSE_UP)));
+        saveBox = new FrameLayout(this);
+        saveReady = false;
+        fillSave();
+        if (technical) {
+            trialBox = new FrameLayout(this);
+            fillTrial();
+            addPair(buttons, saveBox, trialBox);
+        } else {
+            buttons.addView(saveBox, ui.below(10));
+        }
         LinearLayout stop = ui.button(R.drawable.ic_close, s(R.string.lens_stop), Ui.MINT,
             Ui.NIGHT, openPage(Page.START));
         stop.setMinimumHeight(ui.dp(64));
@@ -692,8 +754,12 @@ public class LensActivity extends Activity {
 
     /** Due pulsanti affiancati e alti uguali, o uno sotto l'altro se il posto manca. */
     private void addPair(LinearLayout box, View first, View second) {
+        int gap = 0;
+        if (box.getChildCount() > 0) {
+            gap = 10;
+        }
         if (ui.isCramped()) {
-            box.addView(first, ui.below(0));
+            box.addView(first, ui.below(gap));
             box.addView(second, ui.below(10));
             return;
         }
@@ -702,7 +768,7 @@ public class LensActivity extends Activity {
         LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(0, MATCH, 1.0f);
         beside.leftMargin = ui.dp(10);
         line.addView(second, beside);
-        box.addView(line, ui.below(0));
+        box.addView(line, ui.below(gap));
     }
 
     private void addWaiting(FrameLayout picture) {
@@ -758,6 +824,9 @@ public class LensActivity extends Activity {
             progress.setProgress((int) Math.round(sight.progress * PROGRESS_STEPS));
         }
         progress.setVisibility(visibility);
+        if (saveReady != isSaveReady()) {
+            fillSave();
+        }
         long now = SystemClock.elapsedRealtime();
         if (technical && sight.width > 0 && now - technicalTime >= TECHNICAL_MS) {
             technicalTime = now;
@@ -853,6 +922,303 @@ public class LensActivity extends Activity {
             text = text + " " + s(R.string.lens_tech_focus, sight.focus);
         }
         return text;
+    }
+
+    // ---------------------------------------------------------------- salvare l'immagine
+
+    private boolean isSaveReady() {
+        return glintView != null && glintView.hasPicture() && !saving;
+    }
+
+    /** «Salva immagine»: per tutti, appena c'è un'immagine, una alla volta. */
+    private void fillSave() {
+        if (saveBox == null) {
+            return;
+        }
+        saveReady = isSaveReady();
+        saveBox.removeAllViews();
+        int text = R.string.lens_save_picture;
+        if (saving) {
+            text = R.string.lens_save_busy;
+        }
+        int ink = Ui.NIGHT_SOFT;
+        if (saveReady) {
+            ink = Ui.NIGHT_TEXT;
+        }
+        LinearLayout button = ui.button(R.drawable.ic_save, s(text), Ui.NIGHT_RAISED, ink,
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    savePicture();
+                }
+            });
+        button.setEnabled(saveReady);
+        saveBox.addView(button, new FrameLayout.LayoutParams(MATCH, MATCH));
+    }
+
+    /** Si salva ciò che è sullo schermo adesso; la ricerca intanto continua. */
+    private void savePicture() {
+        if (!isSaveReady()) {
+            return;
+        }
+        GlintView.Snapshot snapshot = glintView.snapshot();
+        if (snapshot == null) {
+            toast(s(R.string.lens_save_failed));
+            return;
+        }
+        saving = true;
+        fillSave();
+        LensPicture.save(snapshot, folder, getResources().getConfiguration().getLocales().get(0),
+            new LensPicture.Watcher() {
+                @Override
+                public void onSaved(String name) {
+                    saving = false;
+                    if (isFinishing() || isDestroyed()) {
+                        // Il controllo guidato non lo saprebbe mai: un'immagine dimenticata no
+                        new File(folder, name).delete();
+                        return;
+                    }
+                    photos.add(name);
+                    giveResult();
+                    fillSave();
+                    toast(s(R.string.lens_save_done));
+                }
+
+                @Override
+                public void onFailed(boolean noRoom) {
+                    saving = false;
+                    fillSave();
+                    if (noRoom) {
+                        toast(s(R.string.lens_save_no_room));
+                    } else {
+                        toast(s(R.string.lens_save_failed));
+                    }
+                }
+            });
+    }
+
+    // ---------------------------------------------------------------- prova da registrare
+
+    /** Prima le domande, poi «Inizia», poi la registrazione: il pulsante dice a che punto è. */
+    private void fillTrial() {
+        if (trialBox == null) {
+            return;
+        }
+        trialBox.removeAllViews();
+        int text = R.string.lens_trial;
+        int back = Ui.NIGHT_RAISED;
+        int ink = Ui.NIGHT_TEXT;
+        boolean ready = true;
+        if (recorder != null) {
+            text = R.string.lens_trial_busy;
+            ink = Ui.NIGHT_SOFT;
+            ready = false;
+        } else if (pending != null) {
+            text = R.string.lens_trial_start;
+            back = Ui.MINT;
+            ink = Ui.NIGHT;
+            ready = live;
+        }
+        LinearLayout button = ui.button(R.drawable.ic_recorder, s(text), back, ink,
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (pending == null) {
+                        show(Page.TRIAL);
+                    } else {
+                        record();
+                    }
+                }
+            });
+        button.setEnabled(ready);
+        trialBox.addView(button, new FrameLayout.LayoutParams(MATCH, MATCH));
+    }
+
+    private void record() {
+        if (search == null || !live || recorder != null) {
+            return;
+        }
+        pending.blinking = light == Light.BLINKING;
+        recorder = new LensRecorder(this, camera.specs(), pending, new LensRecorder.Watcher() {
+            @Override
+            public void onRecorded(File trial, int frames, int skipped) {
+                recorder = null;
+                pending = null;
+                trialFile = trial;
+                trialFrames = frames;
+                trialSkipped = skipped;
+                show(Page.TRIAL_DONE);
+            }
+
+            @Override
+            public void onRecordFailed() {
+                recorder = null;
+                if (search != null) {
+                    search.record(null);
+                }
+                fillTrial();
+                toast(s(R.string.lens_trial_failed));
+            }
+        });
+        search.record(recorder);
+        fillTrial();
+    }
+
+    /** Che cosa registro e perché, e le due domande. La fotocamera intanto è spenta. */
+    private void renderTrial() {
+        final Trial trial = new Trial();
+        LinearLayout content = openReading();
+        content.addView(ui.label(s(R.string.lens_trial_title), 27, Ui.NIGHT_TEXT, true));
+        content.addView(ui.label(s(R.string.lens_trial_text), 16, Ui.NIGHT_SOFT, false),
+            ui.below(8));
+        content.addView(ui.label(s(R.string.lens_trial_question), 17, Ui.NIGHT_TEXT, true),
+            ui.below(22));
+        final Trial.Answer[] answers = {Trial.Answer.YES, Trial.Answer.NO, Trial.Answer.UNKNOWN};
+        trial.answer = Trial.Answer.UNKNOWN;
+        String[] names = {s(R.string.lens_trial_yes), s(R.string.lens_trial_no),
+            s(R.string.lens_trial_unknown)};
+        content.addView(ui.segments(null, names, 2, true, new Ui.Choice() {
+            @Override
+            public void onChosen(int index) {
+                trial.answer = answers[index];
+            }
+        }), ui.below(10));
+        content.addView(ui.label(s(R.string.lens_trial_note), 17, Ui.NIGHT_TEXT, true),
+            ui.below(22));
+        final EditText note = new EditText(this);
+        note.setHint(s(R.string.lens_trial_note_hint));
+        note.setInputType(InputType.TYPE_CLASS_TEXT);
+        // La tastiera non deve imparare ciò che si scrive qui
+        note.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        note.setFilters(new InputFilter[] {new InputFilter.LengthFilter(NOTE_LENGTH)});
+        note.setTextColor(Ui.NIGHT_TEXT);
+        note.setHintTextColor(Ui.NIGHT_SOFT);
+        note.setBackgroundTintList(ColorStateList.valueOf(Ui.MINT));
+        content.addView(note, ui.below(4));
+        content.addView(ui.label(s(R.string.lens_trial_how), 15, Ui.NIGHT_SOFT, false),
+            ui.below(16));
+        content.addView(ui.button(0, s(R.string.action_continue), Ui.MINT, Ui.NIGHT,
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    trial.note = note.getText().toString();
+                    pending = trial;
+                    backToSearchListener.onClick(view);
+                }
+            }), ui.below(24));
+    }
+
+    /** La prova è pronta: resta qui finché l'utente non la condivide, la salva o la scarta. */
+    private void renderTrialDone() {
+        LinearLayout content = openReading();
+        content.addView(ui.label(s(R.string.lens_trial_done), 27, Ui.NIGHT_TEXT, true));
+        if (trialFrames > 0) {
+            content.addView(ui.label(s(R.string.lens_trial_done_text, trialFrames, trialSkipped,
+                Formatter.formatShortFileSize(this, trialFile.length())), 16, Ui.NIGHT_TEXT,
+                false), ui.below(8));
+        }
+        LinearLayout where = raisedCard();
+        where.addView(notice(R.drawable.ic_eye, "", s(R.string.lens_trial_where)));
+        content.addView(where, ui.below(16));
+        content.addView(ui.button(R.drawable.ic_share, s(R.string.lens_trial_share), Ui.MINT,
+            Ui.NIGHT, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    shareTrial();
+                }
+            }), ui.below(24));
+        content.addView(ui.button(R.drawable.ic_save, s(R.string.lens_trial_save),
+            Ui.NIGHT_RAISED, Ui.NIGHT_TEXT, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    chooseWhere();
+                }
+            }), ui.below(10));
+        content.addView(ui.button(R.drawable.ic_trash, s(R.string.lens_trial_discard),
+            Ui.NIGHT_RAISED, Ui.NIGHT_TEXT, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    trialFile.delete();
+                    trialFile = null;
+                    toast(s(R.string.lens_trial_discarded));
+                    backToSearchListener.onClick(view);
+                }
+            }), ui.below(10));
+        content.addView(ui.button(0, s(R.string.lens_back_to_search), Ui.NIGHT_RAISED,
+            Ui.NIGHT_TEXT, backToSearchListener), ui.below(10));
+    }
+
+    /** Il permesso di lettura vale solo per questo file e solo per l'app scelta. */
+    private void shareTrial() {
+        Uri uri = ReportProvider.trial(trialFile);
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType(ReportProvider.TRIAL_TYPE);
+        intent.putExtra(Intent.EXTRA_STREAM, uri);
+        intent.putExtra(Intent.EXTRA_SUBJECT, s(R.string.lens_trial_subject));
+        intent.setClipData(ClipData.newRawUri("", uri));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivity(Intent.createChooser(intent, null));
+        } catch (RuntimeException error) {
+            toast(s(R.string.room_no_app));
+        }
+    }
+
+    /** Dove salvarla lo sceglie l'utente, nella schermata dei documenti di Android. */
+    private void chooseWhere() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(ReportProvider.TRIAL_TYPE);
+        intent.putExtra(Intent.EXTRA_TITLE, trialFile.getName());
+        try {
+            startActivityForResult(intent, REQUEST_SAVE_TRIAL);
+        } catch (RuntimeException error) {
+            toast(s(R.string.room_no_app));
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SAVE_TRIAL && resultCode == RESULT_OK && data != null
+                && data.getData() != null && trialFile != null) {
+            copy(trialFile, data.getData());
+        }
+    }
+
+    /** Copia su un thread a parte: decine di MB su una scheda lenta richiedono tempo. */
+    private void copy(final File from, final Uri to) {
+        final Context app = getApplicationContext();
+        final Handler main = new Handler(Looper.getMainLooper());
+        final String done = s(R.string.lens_trial_saved);
+        final String failed = s(R.string.lens_trial_not_saved);
+        new Thread("sentinella-copia") {
+            @Override
+            public void run() {
+                String result = done;
+                try (InputStream in = new FileInputStream(from);
+                     OutputStream out = app.getContentResolver().openOutputStream(to)) {
+                    if (out == null) {
+                        throw new IOException("Destinazione non disponibile");
+                    }
+                    byte[] buffer = new byte[64 * 1024];
+                    int read = in.read(buffer);
+                    while (read > 0) {
+                        out.write(buffer, 0, read);
+                        read = in.read(buffer);
+                    }
+                } catch (IOException | RuntimeException error) {
+                    result = failed;
+                }
+                final String text = result;
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(app, text, Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }.start();
     }
 
     // ---------------------------------------------------------------- sguardo da vicino

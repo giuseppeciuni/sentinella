@@ -265,7 +265,7 @@
     <string name="lens_step_circle_text">Riflettono anche viti, vetri e spie luminose: a decidere sei tu.</string>
     <string name="lens_limit">Che cosa può sfuggirmi</string>
     <string name="lens_limit_text">Gli obiettivi più piccoli, per esempio quelli nascosti in un caricabatterie, e quelli coperti, dietro un vetro scuro, rivolti altrove, accanto a superfici lucide o fra tanti puntini chiari. Nessun cerchio non vuol dire nessuna telecamera.</string>
-    <string name="lens_privacy">Le immagini restano sullo schermo: non salvo e non invio nulla. Sul telefono restano solo le foto che scatti tu.</string>
+    <string name="lens_privacy">Le immagini restano sullo schermo: non le salvo e non le invio. Sul telefono restano solo le foto e le immagini che salvi tu.</string>
     <!-- Scelta della luce -->
     <string name="lens_light">Che luce uso?</string>
     <string name="lens_light_warning">Se tu o chi è nella stanza avete l\'epilessia o siete sensibili alle luci che lampeggiano, scegli la luce fissa. Se ti senti male copri un occhio con la mano, girati dall\'altra parte e ferma tutto.</string>
@@ -327,6 +327,35 @@
     <!-- Se è davvero un obiettivo -->
     <string name="lens_steps_title">È un obiettivo: che cosa fare</string>
     <string name="lens_steps_photo">Torna a fotografarlo</string>
+    <!-- Salvare l'immagine e registrare una prova -->
+    <string name="lens_save_picture">Salva immagine</string>
+    <string name="lens_save_busy">Salvo…</string>
+    <string name="lens_save_done">Immagine aggiunta al controllo guidato</string>
+    <string name="lens_save_failed">Non riesco a salvare l\'immagine: riprova.</string>
+    <string name="lens_save_no_room">Non riesco a salvare l\'immagine: forse sul telefono non c\'è più spazio.</string>
+    <string name="lens_trial">Registra una prova</string>
+    <string name="lens_trial_start">Inizia a registrare</string>
+    <string name="lens_trial_busy">Registro… resta fermo</string>
+    <string name="lens_trial_title">Registra una prova</string>
+    <string name="lens_trial_text">Ripeto qui il confronto e per qualche secondo salvo le immagini di ciò che inquadri, con quello che ne ho capito. Servono a migliorare il riconoscimento dei riflessi. Restano su questo telefono finché non le condividi tu, e possono mostrare la stanza: inquadra solo l\'oggetto.</string>
+    <string name="lens_trial_question">Nell\'inquadratura c\'è un obiettivo vero?</string>
+    <string name="lens_trial_yes">Sì</string>
+    <string name="lens_trial_no">No</string>
+    <string name="lens_trial_unknown">Non so</string>
+    <string name="lens_trial_note">Una nota breve, se vuoi</string>
+    <string name="lens_trial_note_hint">telecamera IP bianca, obiettivo in alto a sinistra</string>
+    <string name="lens_trial_how">Poi inquadra l\'oggetto da circa mezzo metro, tocca «Inizia a registrare» e tieni fermo il telefono finché finisce: meno di cinque secondi.</string>
+    <string name="lens_trial_failed">Non riesco a registrare la prova: forse sul telefono non c\'è più spazio.</string>
+    <string name="lens_trial_done">Prova registrata</string>
+    <string name="lens_trial_done_text">%1$d immagini, di cui %2$d saltate per non rallentare la ricerca. %3$s.</string>
+    <string name="lens_trial_where">È nella memoria di questa app, sul telefono, e non lo lascia se non la condividi o la salvi altrove. Tengo solo le ultime tre.</string>
+    <string name="lens_trial_share">Condividi la prova</string>
+    <string name="lens_trial_save">Salva in una cartella</string>
+    <string name="lens_trial_discard">Scarta</string>
+    <string name="lens_trial_discarded">Prova scartata</string>
+    <string name="lens_trial_saved">Prova salvata</string>
+    <string name="lens_trial_not_saved">Non riesco a salvare la prova: riprova.</string>
+    <string name="lens_trial_subject">Sentinella: prova di «Cerca un obiettivo»</string>
     <!-- Che cosa non va -->
     <string name="lens_permission">Mi serve la fotocamera</string>
     <string name="lens_permission_text">Senza il permesso «Fotocamera» non posso cercare riflessi né scattare foto. Le immagini restano su questo telefono.</string>

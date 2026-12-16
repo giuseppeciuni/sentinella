@@ -265,7 +265,7 @@
     <string name="lens_step_circle_text">Screws, glass and indicator lights reflect too: you are the one who decides.</string>
     <string name="lens_limit">What I can miss</string>
     <string name="lens_limit_text">The smallest lenses, for example those hidden in a charger, and those that are covered, behind dark glass, pointing elsewhere, next to shiny surfaces or among many bright dots. No circle does not mean no camera.</string>
-    <string name="lens_privacy">The pictures stay on the screen: I save nothing and send nothing. Only the photos you take stay on the phone.</string>
+    <string name="lens_privacy">The pictures stay on the screen: I neither save nor send them. Only the photos and pictures you save stay on the phone.</string>
     <!-- Scelta della luce -->
     <string name="lens_light">Which light should I use?</string>
     <string name="lens_light_warning">If anyone in the room, you included, has epilepsy or is sensitive to flashing lights, choose the steady light. If you feel unwell, cover one eye with your hand, turn away and stop everything.</string>
@@ -327,6 +327,35 @@
     <!-- Se è davvero un obiettivo -->
     <string name="lens_steps_title">It is a lens: what to do</string>
     <string name="lens_steps_photo">Go back and photograph it</string>
+    <!-- Salvare l'immagine e registrare una prova -->
+    <string name="lens_save_picture">Save picture</string>
+    <string name="lens_save_busy">Saving…</string>
+    <string name="lens_save_done">Picture added to the guided check</string>
+    <string name="lens_save_failed">I cannot save the picture: try again.</string>
+    <string name="lens_save_no_room">I cannot save the picture: the phone may be out of space.</string>
+    <string name="lens_trial">Record a trial</string>
+    <string name="lens_trial_start">Start recording</string>
+    <string name="lens_trial_busy">Recording… hold still</string>
+    <string name="lens_trial_title">Record a trial</string>
+    <string name="lens_trial_text">I repeat the check here and, for a few seconds, save the pictures of what you frame, with what I made of them. They help improve how reflections are recognised. They stay on this phone until you share them, and they may show the room: frame only the object.</string>
+    <string name="lens_trial_question">Is there a real lens in the frame?</string>
+    <string name="lens_trial_yes">Yes</string>
+    <string name="lens_trial_no">No</string>
+    <string name="lens_trial_unknown">Not sure</string>
+    <string name="lens_trial_note">A short note, if you like</string>
+    <string name="lens_trial_note_hint">white IP camera, lens top left</string>
+    <string name="lens_trial_how">Then frame the object from about half a metre, tap “Start recording” and hold the phone still until it ends: less than five seconds.</string>
+    <string name="lens_trial_failed">I cannot record the trial: the phone may be out of space.</string>
+    <string name="lens_trial_done">Trial recorded</string>
+    <string name="lens_trial_done_text">%1$d pictures, %2$d of them skipped so as not to slow the search. %3$s.</string>
+    <string name="lens_trial_where">It is in this app\'s storage, on the phone, and does not leave it unless you share it or save it elsewhere. I keep only the last three.</string>
+    <string name="lens_trial_share">Share the trial</string>
+    <string name="lens_trial_save">Save to a folder</string>
+    <string name="lens_trial_discard">Discard</string>
+    <string name="lens_trial_discarded">Trial discarded</string>
+    <string name="lens_trial_saved">Trial saved</string>
+    <string name="lens_trial_not_saved">I cannot save the trial: try again.</string>
+    <string name="lens_trial_subject">Sentinella: “Find a lens” trial</string>
     <!-- Che cosa non va -->
     <string name="lens_permission">I need the camera</string>
     <string name="lens_permission_text">Without the “Camera” permission I cannot look for reflections or take photos. The pictures stay on this phone.</string>

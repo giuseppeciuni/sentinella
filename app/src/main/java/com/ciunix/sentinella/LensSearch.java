@@ -40,6 +40,8 @@ class LensSearch extends LensJob implements ImageReader.OnImageAvailableListener
     private double focus = 0;
     /** Vero finché la pagina non ha ricevuto l'ultimo racconto: intanto non ne mando altri. */
     private volatile boolean telling = false;
+    /** Prova in registrazione; null se non c'è. La cambia il thread grafico. */
+    private volatile LensRecorder recorder = null;
 
     // Immagini esaminate nell'ultimo secondo
     private long countedSince = 0;
@@ -64,6 +66,11 @@ class LensSearch extends LensJob implements ImageReader.OnImageAvailableListener
                 }
             }
         });
+    }
+
+    /** Da adesso ogni immagine esaminata va anche a recorder; null per smettere. */
+    void record(LensRecorder recorder) {
+        this.recorder = recorder;
     }
 
     @Override
@@ -167,6 +174,10 @@ class LensSearch extends LensJob implements ImageReader.OnImageAvailableListener
         sign();
         count();
         List<Glints.Mark> marks = new ArrayList<Glints.Mark>(glints.marks());
+        LensRecorder taping = recorder;
+        if (taping != null) {
+            taping.offer(luma, lastTime, torchOn, glints, marks);
+        }
         if (glints.visible()) {
             view.offer(pixels, width, height, marks);
         }

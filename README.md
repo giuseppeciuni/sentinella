@@ -115,8 +115,18 @@ obiettivo compare come un puntino brillante.
   Aiuta a guardare meglio, non sostituisce gli occhi.
 - I lampi sono al massimo due al secondo. Chi soffre di epilessia fotosensibile, o non li
   sopporta, sceglie la **luce fissa**: allora vengono segnate anche lampade e spie.
-- Le immagini restano sullo schermo. Si salvano solo le foto che scatti tu, e finiscono nel
-  controllo guidato.
+- Un tondo ingrandisce quattro volte il primo riflesso fermo, preso dallo stesso fotogramma: si
+  vede subito se è un vetrino rotondo o il taglio di una vite.
+- Le immagini restano sullo schermo. Si salvano solo le foto che scatti tu e le immagini che
+  salvi con **«Salva immagine»** (il fotogramma con i cerchi numerati, sotto ogni punto
+  ingrandito, la data e l'ora), e finiscono nel controllo guidato.
+- Nella grafica tecnica, **«Registra una prova»** ripete il confronto e salva per al massimo
+  cinque secondi i grigi della parte centrale (fino a 1280×960, JPEG di qualità 95), con ciò che
+  ne ha detto il motore e la tua risposta («c'è un obiettivo vero?»), in uno zip di al massimo
+  30 MB nella cache dell'app; restano le ultime tre. Lascia il telefono solo se la condividi o la
+  salvi in una cartella. Sul PC la si rifà girare con `tools/ProvaRiflessi.java`:
+  `javac -d /tmp/prove app/src/main/java/com/ciunix/sentinella/{Glints*,Trial}.java tools/ProvaRiflessi.java`
+  e poi `java -cp /tmp/prove ProvaRiflessi prova-*.zip`.
 
 ### Controllo guidato
 

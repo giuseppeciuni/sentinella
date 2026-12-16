@@ -17,16 +17,19 @@ import java.util.List;
 /**
  * Consegna il resoconto e le foto all'app che l'utente sceglie nel pannello di condivisione, e
  * solo a quella: Android dà il permesso per quel singolo file.
- * Esistono soltanto due forme di indirizzo, "resoconti/controllo/nome.pdf" e
- * "foto/controllo/file.jpg/nome.jpg"; tutto il resto, comprese le risposte, non si può leggere.
+ * Esistono soltanto tre forme di indirizzo, "resoconti/controllo/nome.pdf",
+ * "foto/controllo/file.jpg/nome.jpg" e "prove/prova-numero.zip"; tutto il resto, comprese le
+ * risposte, non si può leggere.
  */
 public class ReportProvider extends ContentProvider {
 
     static final String PDF_TYPE = "application/pdf";
     static final String PHOTO_TYPE = "image/jpeg";
+    static final String TRIAL_TYPE = "application/zip";
     private static final String AUTHORITY = "com.ciunix.sentinella.resoconti";
     private static final String REPORTS = "resoconti";
     private static final String PHOTOS = "foto";
+    private static final String TRIALS = "prove";
 
     /** Indirizzo di un PDF già pronto. */
     static Uri report(RoomCheck check) {
@@ -38,6 +41,12 @@ public class ReportProvider extends ContentProvider {
         return room(PHOTOS, check).appendPath(name).appendPath(shownAs).build();
     }
 
+    /** Indirizzo di una prova di «Cerca un obiettivo», nella cache. */
+    static Uri trial(File trial) {
+        return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(TRIALS)
+            .appendPath(trial.getName()).build();
+    }
+
     private static Uri.Builder room(String kind, RoomCheck check) {
         return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(kind)
             .appendPath(String.valueOf(check.started));
@@ -46,6 +55,10 @@ public class ReportProvider extends ContentProvider {
     /** Il file a cui porta un indirizzo, oppure null se non è fra quelli da consegnare. */
     private File locate(Uri uri) {
         List<String> path = uri.getPathSegments();
+        if (path.size() == 2 && path.get(0).equals(TRIALS)
+                && LensRecorder.isTrial(path.get(1))) {
+            return inside(LensRecorder.folder(getContext()), path.get(1));
+        }
         if (path.size() < 3 || !RoomStore.isRoom(path.get(1))) {
             return null;
         }
@@ -59,10 +72,14 @@ public class ReportProvider extends ContentProvider {
         } else {
             return null;
         }
+        return inside(folder, path.get(1) + File.separator + name);
+    }
+
+    /** Il file relative dentro folder, se c'è davvero ed è proprio lì. */
+    private static File inside(File folder, String relative) {
         try {
             // Un collegamento simbolico porterebbe altrove: il percorso vero deve essere questo
-            String expected = folder.getCanonicalPath() + File.separator + path.get(1)
-                + File.separator + name;
+            String expected = folder.getCanonicalPath() + File.separator + relative;
             File file = new File(expected);
             if (file.isFile() && file.getCanonicalPath().equals(expected)) {
                 return file;
@@ -126,6 +143,9 @@ public class ReportProvider extends ContentProvider {
         }
         if (file.getName().endsWith(RoomStore.PDF)) {
             return PDF_TYPE;
+        }
+        if (file.getName().endsWith(LensRecorder.ZIP)) {
+            return TRIAL_TYPE;
         }
         return PHOTO_TYPE;
     }
