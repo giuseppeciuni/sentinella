@@ -11,7 +11,8 @@ non lo nomina. Il codice delle prove non segue le regole di stile dell'app (può
 
 ## Avvio
 
-Serve un JDK 17 o 21 e Gradle 8.13. Dalla cartella del progetto:
+Serve un JDK 17 o 21 e Gradle 8.13 (se mancano, `. tools/strumenti.sh` li procura). Dalla
+cartella del progetto:
 
 ```
 gradle -p lab test

@@ -71,7 +71,9 @@ Tecniche:
 
 ## 4. Comandi
 
-Tutti dalla cartella del progetto. Serve un JDK 11 o successivo (Actions usa il 17).
+Tutti dalla cartella del progetto. Servono un JDK 17 o 21 e, per il laboratorio, Gradle 8.13. Se
+`java` o `gradle` mancano, comincia ogni comando con `. tools/strumenti.sh && ` (Linux): la prima
+volta li scarica dai siti ufficiali in `~/.cache/sentinella`, senza installare nulla nel sistema.
 
 | Hai cambiato | Prima del commit lancia |
 |---|---|
@@ -183,7 +185,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 
 ## 7. Stato al 16 dicembre 2026
 
-- Versione 2.4 (`versionCode 6`) sul ramo `funzioni-nuove`; `main` è ancora alla 2.0. Il
+- Versione 2.4.1 (`versionCode 7`) sul ramo `funzioni-nuove`; `main` è ancora alla 2.0. Il
   proprietario la prova sul suo telefono: le sue segnalazioni sono le uniche prove su un apparecchio
   vero.
 - Il motore dei riflessi è al limite di ciò che i simulatori insegnano: il passo dopo sono prove

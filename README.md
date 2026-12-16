@@ -469,6 +469,9 @@ lavori comuni, `collaudo.md` come si prova senza telefono e che cosa resta da pr
 allineate, lo stile, i permessi, le classi del motore senza Android. `gradle -p lab test` apre le
 schermate vere su un Android simulato (vedi `lab/LEGGIMI.md`).
 
+Se sul PC mancano Java o Gradle, `. tools/strumenti.sh` li scarica dai siti ufficiali in una cache,
+ne controlla l'impronta e li usa solo in quella shell (Linux).
+
 Per il motore serve solo un JDK (11 o successivo):
 
 ```

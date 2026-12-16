@@ -57,11 +57,11 @@ di `AGENTS.md`). Errori tipici:
   dopo averlo chiesto al proprietario: `PERMISSIONS`, `EXPORTED`, `GATEWAY_ACTIONS`, `URL_OK`,
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
-  PC. Serve un JDK 17 o 21 e Gradle 8.13. `gradle -p lab test` (80 prove, 3-5 minuti), oppure una
-  classe sola: `gradle -p lab test --tests '*.OgniPagina'` apre ogni pagina nei due aspetti ed è la
-  prima da lanciare dopo un cambiamento alle schermate. Le immagini finiscono in
-  `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un testo esce dallo
-  schermo. I limiti sono in `lab/LEGGIMI.md`.
+  PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
+  lancia tutto (80 prove, 3-5 minuti); `gradle -p lab test --tests '*.OgniPagina'` una classe sola,
+  quella che apre ogni pagina nei due aspetti: è la prima da lanciare dopo un cambiamento alle
+  schermate. Le immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non
+  dice se un testo esce dallo schermo. I limiti sono in `lab/LEGGIMI.md`.
 
   | Hai toccato | Classe del laboratorio | Immagini |
   |---|---|---|
