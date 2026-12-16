@@ -878,15 +878,19 @@ public class Glints {
         comeBack(now);
     }
 
-    /** Prima i più confermati, poi i più forti. */
+    /**
+     * Prima i più forti, poi i più confermati. Le viste da sole premiano viti e superfici
+     * bombate, che brillano da ogni posto: un obiettivo si vede solo dentro il suo cono, e il suo
+     * riflesso, che torna tutto verso la torcia, è di solito il più forte.
+     */
     private void sortTracks() {
         Collections.sort(tracks, new Comparator<GlintsTrack>() {
             @Override
             public int compare(GlintsTrack first, GlintsTrack second) {
-                if (first.views != second.views) {
-                    return Integer.compare(second.views, first.views);
+                if (first.flux != second.flux) {
+                    return Double.compare(second.flux, first.flux);
                 }
-                return Double.compare(second.flux, first.flux);
+                return Integer.compare(second.views, first.views);
             }
         });
     }

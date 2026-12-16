@@ -30,6 +30,7 @@ public class GlintsTest {
         testBrightRoom();
         testSliding();
         testSteadyLight();
+        testAmongScrews();
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failures);
         if (failures > 0) {
@@ -143,6 +144,21 @@ public class GlintsTest {
         room.run(6);
         check("luce fissa: la torcia non si spegne mai", 0, room.offs);
         check("luce fissa: obiettivo segnato", true, room.marked(room.lens));
+    }
+
+    private static void testAmongScrews() {
+        Room room = new Room(10, 3, true);
+        // Quattro teste di vite: brillano solo con la torcia e da ogni posto, come un obiettivo
+        for (int index = 0; index < 4; index++) {
+            room.add(Spot.LENS, 120 + index * 80, 110, 2.5, 0);
+        }
+        room.run(5);
+        // Dopo il passo di lato l'obiettivo entra nel suo cono: le viti hanno già più viste
+        room.lens = room.add(Spot.LENS, 250, 230, 4, 0);
+        room.step(3);
+        room.run(5);
+        check("obiettivo dopo quattro viti già segnate: è fra i segni", true,
+            room.marked(room.lens));
     }
 
     // ---------------------------------------------------------------- scena
