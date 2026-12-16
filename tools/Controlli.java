@@ -42,14 +42,22 @@ public class Controlli {
     private static final String MANIFEST = "app/src/main/AndroidManifest.xml";
     private static final String GRADLE = "app/build.gradle";
     private static final String WORKFLOW = ".github/workflows/apk.yml";
+    private static final String RELEASE = ".github/workflows/release.yml";
     private static final String README = "README.md";
+    private static final String README_IT = "README.it.md";
+    private static final String DEV = "docs/sviluppo.md";
     private static final String ME = "tools/Controlli.java";
     private static final String STUB_R = "test/stubs/com/ciunix/sentinella/R.java";
     private static final String MAP = "docs/mappa.md";
     private static final String AGENTS = "AGENTS.md";
+    /** Il motore: ogni classe che lo dichiara. Questo comando sta uguale in quattro posti. */
+    private static final String ENGINE_MARK = "Nessuna classe Android";
+    private static final String ENGINE_JAVAC =
+        "$(grep -l \"" + ENGINE_MARK + "\" $SRC/*.java) test/*.java";
+    private static final String TESTS_LOOP = "for f in test/*Test.java; do";
     private static final int MAX_LINE = 100;
 
-    /** Permessi dell'app. Aggiungerne uno è una scelta: va spiegata nel manifest e nel README. */
+    /** Permessi dell'app. Aggiungerne uno è una scelta: va spiegata nel manifest e nei README. */
     private static final String[] PERMISSIONS = {
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
@@ -126,9 +134,6 @@ public class Controlli {
         + "[A-Z][A-Za-z]*(Mapping|Pinhole|Connection|Termination|Type|User|Users|Firmware"
         + "|Upgrade|Defaults|Reboot|Time|Interfaces|Hostname|DNS|NTP|Configuration|Password)"
         + "|SystemReboot|SetSystemFactoryDefault|GetSpecificPortMappingEntry)([^A-Za-z]|$)");
-    private static final Pattern ENGINE_FILE = Pattern.compile("\\$SRC/([A-Za-z*]+)\\.java");
-    private static final Pattern TEST_RUN =
-        Pattern.compile("java -cp \\S+ com\\.ciunix\\.sentinella\\.(\\w+)");
     private static final Pattern TODO = Pattern.compile("\\b(TODO|FIXME|XXX)\\b");
 
     private static final List<Problem> problems = new ArrayList<Problem>();
@@ -153,6 +158,8 @@ public class Controlli {
         checkIcons();
         checkStubR();
         checkDocs(app);
+        checkReadmes();
+        checkLinks(Paths.get("."));
         report();
     }
 
@@ -528,45 +535,27 @@ public class Controlli {
     // ---------------------------------------------------------------- motore senza Android
 
     private static void checkEngine(List<Source> app) throws IOException {
-        List<String> workflowList = engineList(WORKFLOW, "javac");
-        List<String> readmeList = engineList(README, "## Collaudo");
-        if (workflowList.isEmpty()) {
-            error(WORKFLOW, 1, "non trovo il comando javac con i file $SRC/Classe.java del "
-                + "motore", "rimetti il passo «Collaudo del motore di controllo» com'era.");
-            return;
-        }
-        compareLists(workflowList, readmeList, WORKFLOW, README);
-        compareLists(readmeList, workflowList, README, WORKFLOW);
-        compareLists(testsRun(WORKFLOW), testsRun(README), WORKFLOW, README);
-        compareLists(testsRun(README), testsRun(WORKFLOW), README, WORKFLOW);
-        Set<String> tests = new TreeSet<String>(testsRun(WORKFLOW));
-        for (Path file : list(Paths.get("test"), "Test.java")) {
-            String name = file.getFileName().toString().replace(".java", "");
-            if (!tests.contains(name)) {
-                error(file.toString(), 1, name + " non viene mai eseguito",
-                    "aggiungi «java -cp /tmp/out com.ciunix.sentinella." + name + "» in "
-                    + WORKFLOW + " e nella sezione Collaudo del " + README + ".");
+        for (String path : new String[] {WORKFLOW, RELEASE, AGENTS, DEV}) {
+            String text = read(path);
+            if (!text.contains(ENGINE_JAVAC) || !text.contains(TESTS_LOOP)) {
+                error(path, lineWith(path, "javac --release"), "il collaudo del motore non è "
+                    + "quello comune", "il comando javac finisce con «" + ENGINE_JAVAC + "» e le "
+                    + "suite si lanciano con «" + TESTS_LOOP + "»: copia il blocco da "
+                    + WORKFLOW + ".");
             }
         }
-
         Set<String> engine = engineFiles(app);
         for (Source s : app) {
             boolean declared = false;
             for (Token comment : s.comments) {
-                declared = declared || comment.text.contains("Nessuna classe Android");
+                declared = declared || comment.text.contains(ENGINE_MARK);
             }
-            boolean listed = engine.contains(s.name());
-            if (declared && !listed) {
-                error(s.path, 1, "dice «Nessuna classe Android» ma non è nel javac di "
-                    + WORKFLOW, "aggiungi $SRC/" + s.name() + " al comando javac in " + WORKFLOW
-                    + " e nella sezione Collaudo del " + README + "; se usa Android, togli la "
-                    + "frase.");
-            } else if (listed && !declared) {
-                error(s.path, 1, "è nel motore ma il Javadoc della classe non dice «Nessuna "
-                    + "classe Android: tutto si collauda su un PC.»", "aggiungi la frase in "
-                    + "fondo al Javadoc della classe.");
+            if (engine.contains(s.name()) && !declared) {
+                error(s.path, 1, "contiene «" + ENGINE_MARK + "» fuori da un commento, e grep "
+                    + "la compila con il motore", "la frase sta solo in fondo al Javadoc della "
+                    + "classe: «Nessuna classe Android: tutto si collauda su un PC.»");
             }
-            if (listed) {
+            if (engine.contains(s.name())) {
                 checkNoAndroid(s);
             }
         }
@@ -593,61 +582,15 @@ public class Controlli {
         }
     }
 
-    /** Nomi dei file del motore, cioè quelli del comando javac di apk.yml. */
-    private static Set<String> engineFiles(List<Source> app) throws IOException {
+    /** Nomi dei file del motore: quelli che grep trova, come nel collaudo. */
+    private static Set<String> engineFiles(List<Source> app) {
         Set<String> engine = new HashSet<String>();
-        for (String pattern : engineList(WORKFLOW, "javac")) {
-            String regex = pattern.replace("*", "[A-Za-z]*") + "\\.java";
-            for (Source s : app) {
-                if (s.name().matches(regex)) {
-                    engine.add(s.name());
-                }
+        for (Source s : app) {
+            if (s.code.contains(ENGINE_MARK)) {
+                engine.add(s.name());
             }
         }
         return engine;
-    }
-
-    /** I file $SRC/Classe.java nel primo blocco che segue la riga che contiene start. */
-    private static List<String> engineList(String path, String start) throws IOException {
-        List<String> found = new ArrayList<String>();
-        String text = read(path);
-        int from = text.indexOf(start);
-        if (from < 0) {
-            return found;
-        }
-        int end = text.indexOf("\n\n", from);
-        if (path.equals(README)) {
-            end = text.indexOf("```", text.indexOf("```", from) + 3);
-        }
-        if (end < 0) {
-            end = text.length();
-        }
-        Matcher m = ENGINE_FILE.matcher(text.substring(from, end));
-        while (m.find()) {
-            found.add(m.group(1));
-        }
-        return found;
-    }
-
-    private static List<String> testsRun(String path) throws IOException {
-        List<String> found = new ArrayList<String>();
-        Matcher m = TEST_RUN.matcher(read(path));
-        while (m.find()) {
-            found.add(m.group(1));
-        }
-        return found;
-    }
-
-    private static void compareLists(List<String> one, List<String> other, String onePath,
-            String otherPath) throws IOException {
-        for (String name : one) {
-            if (!other.contains(name)) {
-                error(otherPath, lineWith(otherPath, "javac --release"), "manca " + name
-                    + ", che c'è in " + onePath, "le classi del motore e i collaudi sono gli "
-                    + "stessi in " + WORKFLOW + " e nella sezione Collaudo del " + README
-                    + ": copia la lista da un file all'altro.");
-            }
-        }
     }
 
     // ---------------------------------------------------------------- API vietate
@@ -759,13 +702,15 @@ public class Controlli {
             if (!wanted.remove(name)) {
                 error(MANIFEST, lineOf(xml, permission.start()), "permesso " + name
                     + " non previsto", "toglilo. Se serve davvero, spiegalo nel commento sopra, "
-                    + "nella tabella Permessi del " + README + " e aggiungilo a PERMISSIONS in "
+                    + "nelle tabelle Permissions del " + README + " e Permessi del " + README_IT
+                    + " e aggiungilo a PERMISSIONS in "
                     + ME + ".");
             }
         }
         for (String name : wanted) {
             error(MANIFEST, 1, "manca il permesso " + name, "rimettilo, oppure toglilo da "
-                + "PERMISSIONS in " + ME + " e dalla tabella Permessi del " + README + ".");
+                + "PERMISSIONS in " + ME + " e dalle tabelle Permissions del " + README
+                + " e Permessi del " + README_IT + ".");
         }
         Matcher application = Pattern.compile("<application\\b[^>]*>").matcher(xml);
         boolean found = application.find();
@@ -819,7 +764,7 @@ public class Controlli {
         String gradle = read(GRADLE);
         expect(gradle, "minSdk", "26", "Android 8 è il più vecchio che l'app regge");
         expect(gradle, "targetSdk", "29",
-            "da 30 in poi Android nasconde i MAC dei vicini (vedi il README)");
+            "da 30 in poi Android nasconde i MAC dei vicini (vedi " + DEV + ")");
         expect(gradle, "compileSdk", "35", "si compila con le API di Android 15");
         for (String path : new String[] {GRADLE, "build.gradle"}) {
             List<String> lines = Files.readAllLines(Paths.get(path), StandardCharsets.UTF_8);
@@ -994,7 +939,7 @@ public class Controlli {
             to = 0;
         }
         String table = agents.substring(from, to);
-        String readme = read(README);
+        String readme = read(DEV);
         String engineList = readmeBullet(readme, "**senza Android**");
         String androidList = readmeBullet(readme, "**di collegamento ad Android**");
         for (Source s : app) {
@@ -1020,7 +965,7 @@ public class Controlli {
                 which = "**senza Android**";
             }
             if (!bullet.contains(name)) {
-                error(README, lineWith(README, "file sorgente."), name + " manca nell'elenco dei "
+                error(DEV, lineWith(DEV, "file sorgente."), name + " manca nell'elenco dei "
                     + "file sorgente", "aggiungila alla voce " + which + ", con due parole su "
                     + "che cosa fa, e aggiorna i numeri scritti in lettere.");
             }
@@ -1038,7 +983,7 @@ public class Controlli {
         }
     }
 
-    /** Il testo della voce dell'elenco del README che contiene marker, fino alla successiva. */
+    /** La voce dell'elenco di docs/sviluppo.md che contiene marker, fino alla successiva. */
     private static String readmeBullet(String readme, String marker) {
         int start = readme.indexOf(marker);
         if (start < 0) {
@@ -1061,10 +1006,10 @@ public class Controlli {
         String right = italian(count);
         String shown = right.substring(0, 1).toUpperCase(Locale.ROOT) + right.substring(1);
         if (!m.find()) {
-            error(README, lineWith(README, "## Scelte tecniche"), "manca la riga «" + shown + " "
+            error(DEV, lineWith(DEV, "## Scelte tecniche"), "manca la riga «" + shown + " "
                 + what + "»", "rimettila nell'elenco dei file sorgente.");
         } else if (!m.group(1).toLowerCase(Locale.ROOT).equals(right)) {
-            error(README, lineOf(readme, m.start()), "«" + m.group(1) + " " + what + "», ma "
+            error(DEV, lineOf(readme, m.start()), "«" + m.group(1) + " " + what + "», ma "
                 + "sono " + count, "scrivi «" + shown + "» al posto di «" + m.group(1) + "».");
         }
     }
@@ -1095,6 +1040,129 @@ public class Controlli {
             last = "tré";
         }
         return hundred + ten + last;
+    }
+
+    // ---------------------------------------------------------------- documenti pubblici
+
+    /**
+     * Le due pagine d'ingresso dicono le stesse cose: stesso numero di sezioni, e i permessi
+     * spiegati in una tabella con le stesse righe.
+     */
+    private static void checkReadmes() throws IOException {
+        if (!Files.isRegularFile(Paths.get(README_IT))) {
+            error(README_IT, 1, "manca la pagina in italiano", "il " + README + " in inglese e il "
+                + README_IT + " in italiano vanno sempre insieme.");
+            return;
+        }
+        String en = read(README);
+        String it = read(README_IT);
+        int enSections = sections(en);
+        int itSections = sections(it);
+        if (enSections != itSections) {
+            error(README_IT, 1, enSections + " sezioni «## » in " + README + ", " + itSections
+                + " qui", "le due pagine hanno le stesse sezioni nello stesso ordine: un testo per "
+                + "chi legge cambia sempre nelle due lingue.");
+        }
+        int enRows = permissionRows(README, en, "## Permissions");
+        int itRows = permissionRows(README_IT, it, "## Permessi");
+        if (enRows > 0 && itRows > 0 && enRows != itRows) {
+            error(README_IT, lineWith(README_IT, "## Permessi"), "la tabella dei permessi ha "
+                + itRows + " righe, quella di " + README + " " + enRows, "i permessi sono gli "
+                + "stessi: la tabella ha le stesse righe nelle due lingue.");
+        }
+    }
+
+    /** Titoli «## » fuori dai blocchi di codice. */
+    private static int sections(String text) {
+        int count = 0;
+        boolean code = false;
+        for (String line : text.split("\n")) {
+            if (line.startsWith("```")) {
+                code = !code;
+            } else if (!code && line.startsWith("## ")) {
+                count = count + 1;
+            }
+        }
+        return count;
+    }
+
+    /** Righe della tabella sotto il titolo heading, senza intestazione; 0 con un errore. */
+    private static int permissionRows(String path, String text, String heading)
+            throws IOException {
+        int from = text.indexOf("\n" + heading + "\n");
+        if (from < 0) {
+            error(path, 1, "manca la sezione «" + heading + "»", "rimettila, con la tabella che "
+                + "spiega ogni permesso: chi installa l'app deve sapere perché lo chiede.");
+            return 0;
+        }
+        int to = text.indexOf("\n## ", from + 1);
+        if (to < 0) {
+            to = text.length();
+        }
+        int rows = 0;
+        for (String line : text.substring(from, to).split("\n")) {
+            if (line.startsWith("|") && !line.matches("\\|[-| :]+\\|")) {
+                rows = rows + 1;
+            }
+        }
+        if (rows < 2) {
+            error(path, lineWith(path, heading), "nella sezione «" + heading + "» non c'è la "
+                + "tabella dei permessi", "rimettila: una riga per permesso, con il perché.");
+            return 0;
+        }
+        return rows - 1;
+    }
+
+    /** Ogni collegamento relativo di un file .md porta a un file che c'è. */
+    private static void checkLinks(Path dir) throws IOException {
+        Pattern link = Pattern.compile("\\]\\(([^)\\s]+)\\)");
+        for (Path file : markdown(dir)) {
+            String name = file.normalize().toString();
+            String text = read(file.toString());
+            boolean code = false;
+            String[] lines = text.split("\n", -1);
+            for (int i = 0; i < lines.length; i++) {
+                if (lines[i].startsWith("```")) {
+                    code = !code;
+                    continue;
+                }
+                Matcher m = link.matcher(lines[i]);
+                while (!code && m.find()) {
+                    String target = m.group(1);
+                    int hash = target.indexOf('#');
+                    if (hash >= 0) {
+                        target = target.substring(0, hash);
+                    }
+                    if (target.isEmpty() || target.matches("[a-z]+:.*")) {
+                        continue;
+                    }
+                    Path resolved = file.getParent().resolve(target).normalize();
+                    if (!Files.exists(resolved)) {
+                        error(name, i + 1, "il collegamento «" + m.group(1) + "» porta a un file "
+                            + "che non c'è", "correggi il percorso, relativo alla cartella di "
+                            + "questo file, o togli il collegamento.");
+                    }
+                }
+            }
+        }
+    }
+
+    /** I file .md del progetto, senza ciò che git non conserva (build, cache) e .git. */
+    private static List<Path> markdown(Path dir) throws IOException {
+        List<Path> found = new ArrayList<Path>();
+        List<String> skip = Arrays.asList(".git", "build", ".gradle", ".idea");
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(dir)) {
+            for (Path entry : entries) {
+                String name = entry.getFileName().toString();
+                if (Files.isDirectory(entry) && !skip.contains(name)) {
+                    found.addAll(markdown(entry));
+                } else if (name.endsWith(".md")) {
+                    found.add(entry);
+                }
+            }
+        }
+        Collections.sort(found);
+        return found;
     }
 
     // ---------------------------------------------------------------- esito

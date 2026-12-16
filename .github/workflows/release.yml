@@ -1,0 +1,98 @@
+name: Versione pubblica
+# Parte solo da un tag v<versionName>, che mette il proprietario: lui solo ha la chiave privata.
+# Ripete le prove di apk.yml, firma con la chiave privata dei segreti, controlla la firma e
+# pubblica l'APK fra le Releases del repository.
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    # Solo questo job può scrivere: crea la release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Controlli delle regole
+        run: java tools/Controlli.java
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Collaudo del motore di controllo
+        run: |
+          SRC=app/src/main/java/com/ciunix/sentinella
+          # Il motore è ogni classe che lo dichiara nel Javadoc; ogni test/*Test.java è una suite
+          javac --release 11 -Xlint:all -encoding UTF-8 -d /tmp/out \
+            $(grep -l "Nessuna classe Android" $SRC/*.java) test/*.java
+          FAILED=0
+          for f in test/*Test.java; do
+            java -cp /tmp/out com.ciunix.sentinella.$(basename $f .java) || FAILED=1
+          done
+          exit $FAILED
+      - name: Il tag e la versione coincidono
+        run: |
+          VERSION=$(sed -n 's/^ *versionName "\(.*\)"$/\1/p' app/build.gradle)
+          if [ -z "$VERSION" ] || [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Il tag è $GITHUB_REF_NAME, ma versionName in app/build.gradle è" \
+              "«$VERSION»: il tag deve essere v$VERSION."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Chiave privata dai segreti
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SENTINELLA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SENTINELLA_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Mancano i segreti SENTINELLA_KEYSTORE_BASE64 e" \
+              "SENTINELLA_KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions):" \
+              "li prepara tools/chiave.sh. Senza la chiave privata non si pubblica nulla."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sentinella-release.keystore"
+          echo "SENTINELLA_KEYSTORE=$RUNNER_TEMP/sentinella-release.keystore" >> "$GITHUB_ENV"
+      - name: Compila l'APK pubblico
+        env:
+          SENTINELLA_KEYSTORE_PASSWORD: ${{ secrets.SENTINELLA_KEYSTORE_PASSWORD }}
+          SENTINELLA_KEY_ALIAS: sentinella
+          SENTINELLA_KEY_PASSWORD: ${{ secrets.SENTINELLA_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+      - name: Controlla la firma e prepara i file
+        env:
+          SENTINELLA_KEYSTORE_PASSWORD: ${{ secrets.SENTINELLA_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/Sentinella.apk
+          CERT=$(bash tools/firma.sh dist/Sentinella.apk "$SENTINELLA_KEYSTORE" sentinella)
+          (cd dist && sha256sum Sentinella.apk > Sentinella.apk.sha256)
+          SHA=$(cut -d ' ' -f 1 dist/Sentinella.apk.sha256)
+          CERT=$(echo "$CERT" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          sed -e "s/{{VERSIONE}}/$VERSION/g" -e "s/{{SHA256}}/$SHA/g" \
+            -e "s/{{CERTIFICATO}}/$CERT/g" .github/note-rilascio.md > "$RUNNER_TEMP/note.md"
+          if grep -q '{{' "$RUNNER_TEMP/note.md"; then
+            echo "::error::Nelle note è rimasto un segnaposto {{...}} non riempito."
+            exit 1
+          fi
+          cat dist/Sentinella.apk.sha256
+      - name: Crea la release su GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          PRE=""
+          case "$VERSION" in
+            *-*) PRE="--prerelease" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" dist/Sentinella.apk dist/Sentinella.apk.sha256 \
+            --verify-tag --title "Sentinella $VERSION" --notes-file "$RUNNER_TEMP/note.md" $PRE
+      - name: Cancella la chiave privata
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sentinella-release.keystore"

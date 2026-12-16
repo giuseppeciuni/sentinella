@@ -19,26 +19,37 @@ jobs:
       - name: Collaudo del motore di controllo
         run: |
           SRC=app/src/main/java/com/ciunix/sentinella
+          # Il motore è ogni classe che lo dichiara nel Javadoc; ogni test/*Test.java è una suite
           javac --release 11 -Xlint:all -encoding UTF-8 -d /tmp/out \
-            $SRC/Lang.java $SRC/Symbol.java $SRC/Names.java $SRC/Vendors.java \
-            $SRC/RadioRules.java $SRC/NetworkScanner.java $SRC/Census.java $SRC/Times.java \
-            $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
-            $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Xml.java \
-            $SRC/Onvif.java $SRC/Gateway.java $SRC/Chime.java $SRC/RoomCheck.java $SRC/Pdf.java \
-            $SRC/Glints*.java $SRC/Trial.java $SRC/Section.java $SRC/Radar.java \
-            $SRC/SameDevice.java $SRC/Guide.java test/*.java
-          java -cp /tmp/out com.ciunix.sentinella.ScannerTest
-          java -cp /tmp/out com.ciunix.sentinella.RtspTest
-          java -cp /tmp/out com.ciunix.sentinella.OnvifTest
-          java -cp /tmp/out com.ciunix.sentinella.GatewayTest
-          java -cp /tmp/out com.ciunix.sentinella.RoomTest
-          java -cp /tmp/out com.ciunix.sentinella.GlintsTest
-          java -cp /tmp/out com.ciunix.sentinella.TrialTest
-          java -cp /tmp/out com.ciunix.sentinella.RadarTest
-          java -cp /tmp/out com.ciunix.sentinella.LocateTest
-          java -cp /tmp/out com.ciunix.sentinella.GuideTest
+            $(grep -l "Nessuna classe Android" $SRC/*.java) test/*.java
+          FAILED=0
+          for f in test/*Test.java; do
+            java -cp /tmp/out com.ciunix.sentinella.$(basename $f .java) || FAILED=1
+          done
+          exit $FAILED
       - name: Compila APK
         run: gradle --no-daemon assembleDebug
+      # La strada della versione pubblica (release.yml) si prova a ogni push, con una chiave usa
+      # e getta fatta qui: così non la si percorre per la prima volta il giorno della release
+      - name: Prova l'APK pubblico con una chiave usa e getta
+        run: |
+          OUT=$(gradle --no-daemon assembleRelease 2>&1 || true)
+          if ! echo "$OUT" | grep -q "Manca la chiave privata"; then
+            echo "$OUT" | tail -n 30
+            echo "::error::Senza la chiave privata assembleRelease doveva fermarsi."
+            exit 1
+          fi
+          export SENTINELLA_KEYSTORE="$RUNNER_TEMP/prova.keystore"
+          export SENTINELLA_KEYSTORE_PASSWORD="$(openssl rand -hex 16)"
+          export SENTINELLA_KEY_ALIAS=sentinella
+          export SENTINELLA_KEY_PASSWORD="$SENTINELLA_KEYSTORE_PASSWORD"
+          keytool -genkeypair -noprompt -keystore "$SENTINELLA_KEYSTORE" -storetype PKCS12 \
+            -alias sentinella -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Prova" \
+            -storepass:env SENTINELLA_KEYSTORE_PASSWORD
+          gradle --no-daemon assembleRelease
+          bash tools/firma.sh app/build/outputs/apk/release/app-release.apk \
+            "$SENTINELLA_KEYSTORE" sentinella
+          rm -f "$SENTINELLA_KEYSTORE"
       - uses: actions/upload-artifact@v4
         with:
           name: Sentinella-apk

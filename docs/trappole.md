@@ -411,3 +411,27 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   dell'Intent.
 - **Aprire una pagina chiesta da un Intent esterno** → `MainActivity` è esportata (avvio): da un
   Intent apre solo la sezione Wi-Fi (`PAGE_WIFI`), che non fa nulla da sé (`addRequested`).
+
+## Pubblicazione
+
+- **Firmare un APK pubblico con `app/sentinella.keystore`** → la sua password è nel repository:
+  chiunque firmerebbe un falso aggiornamento che si installa sopra l'app vera e ne eredita
+  permessi e dati. `assembleRelease` senza le variabili `SENTINELLA_*` si ferma
+  (`controllaChiave` in `app/build.gradle`), e `tools/firma.sh` rifiuta un APK firmato con quella
+  chiave. Non aggiungere ripieghi «se manca la chiave privata usa quella di prova».
+- **Togliere `checkReleaseBuilds = false`** → il lint che precede un APK di rilascio considera
+  fatale `ExpiredTargetSdkVersion`, e `targetSdk 29` è voluto: la release si fermerebbe.
+- **Accendere R8 (`minifyEnabled true`)** → l'APK pubblicato non sarebbe più il codice che si
+  legge nel repository, e le classi chiamate per nome potrebbero sparire. Resta spento.
+- **Tag diverso da `v` + `versionName`** → `release.yml` si ferma. Un `versionName` con il
+  trattino (`3.0-prova`) esce come pre-release, che il collegamento «latest» di GitHub salta: nei
+  documenti si rimanda sempre alla pagina delle Releases, non a un file.
+- **Collegare un artefatto di Actions per chi installa** → chi non è entrato in GitHub riceve
+  404. Agli altri si dà solo la pagina delle Releases.
+- **Cambiare o rigenerare la chiave privata** → gli APK nuovi non aggiornano più quelli
+  installati: chi ha l'app dovrebbe disinstallarla e perdere i dati. `tools/chiave.sh` non
+  sovrascrive mai una chiave; la decisione è solo del proprietario.
+- **Passare un APK di prova a un'altra persona** → è firmato con la chiave pubblica. Per passare
+  da un APK di prova a quello pubblicato bisogna disinstallare (i dati si perdono): dirlo sempre.
+- **Scrivere un segreto nel registro di Actions** → niente `set -x` nei passi con la chiave; le
+  password passano a `keytool` con `-storepass:env`, mai sulla riga di comando.

@@ -17,17 +17,72 @@ android {
     }
 
     signingConfigs {
-        // Chiave fissa, cosi' ogni nuovo APK aggiorna il precedente
+        // Chiave fissa, cosi' ogni nuovo APK aggiorna il precedente. È nel repository con la sua
+        // password: serve solo agli APK di prova del proprietario, mai a quelli pubblicati
         debug {
             storeFile file("sentinella.keystore")
             storePassword "android"
             keyAlias "androiddebugkey"
             keyPassword "android"
         }
+        // Chiave privata del proprietario, fuori dal repository (tools/chiave.sh): la danno
+        // l'ambiente o i segreti di GitHub. Senza, controllaChiave ferma la costruzione
+        release {
+            def store = System.getenv("SENTINELLA_KEYSTORE")
+            if (store) {
+                storeFile file(store)
+                storePassword System.getenv("SENTINELLA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("SENTINELLA_KEY_ALIAS")
+                keyPassword System.getenv("SENTINELLA_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            // Niente R8: il codice pubblicato è quello che si legge nel repository
+            minifyEnabled false
+            shrinkResources false
+            debuggable false
+        }
+    }
+
+    lint {
+        // Il controllo che lint fa prima di un APK di rilascio ferma la costruzione su
+        // ExpiredTargetSdkVersion, e targetSdk 29 è voluto. Le regole del progetto le controlla
+        // tools/Controlli.java
+        checkReleaseBuilds = false
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
+}
+
+// Un APK di rilascio senza la chiave privata non si fa: né senza firma, né con quella pubblica
+def releaseKey = ["SENTINELLA_KEYSTORE", "SENTINELLA_KEYSTORE_PASSWORD", "SENTINELLA_KEY_ALIAS",
+    "SENTINELLA_KEY_PASSWORD"]
+tasks.register("controllaChiave") {
+    doFirst {
+        def missing = releaseKey.findAll { !System.getenv(it) }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Manca la chiave privata per firmare l'APK pubblico: "
+                + "imposta " + missing.join(", ") + " (vedi docs/sviluppo.md, «Le due chiavi»). "
+                + "Per un APK di prova usa assembleDebug.")
+        }
+        def store = file(System.getenv("SENTINELLA_KEYSTORE"))
+        if (!store.isFile()) {
+            throw new GradleException("Non trovo la chiave privata in SENTINELLA_KEYSTORE: "
+                + "controlla il percorso del file.")
+        }
+        if (store.canonicalFile == file("sentinella.keystore").canonicalFile) {
+            throw new GradleException("SENTINELLA_KEYSTORE indica la chiave pubblica del "
+                + "repository: l'APK pubblico va firmato con la chiave privata.")
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn "controllaChiave"
 }

@@ -5,9 +5,11 @@ qui si dice solo quali. "Motore" = la prima serie di comandi, "sagome" = la seco
 "Controlli" = `java tools/Controlli.java` (sempre, prima del commit, anche dove non è ripetuto),
 "schermate" = `gradle -p lab test --tests '*.Classe'`, poi aprire le immagini e guardarle.
 
-Se la novità la vede la persona, aggiungila anche al `README.md`, nella sezione di quella funzione:
-è l'unica descrizione completa dell'app. Se va spiegata alla persona, la spiegazione va nella
-Guida (ricetta 4), non nella pagina.
+Se la novità la vede la persona, aggiungila anche al manuale, nella sezione di quella funzione:
+`docs/en/manual.md` e `docs/it/manuale.md`, sempre insieme (è l'unica descrizione completa
+dell'app); se cambia che cosa l'app fa o non fa, anche `README.md` e `README.it.md`. Se è una
+scelta tecnica, `docs/sviluppo.md`. Se va spiegata alla persona, la spiegazione va nella Guida
+(ricetta 4), non nella pagina.
 
 ## 1. Cambiare o aggiungere un testo
 
@@ -92,7 +94,8 @@ Ogni cosa trovata sta in una sezione sola, quindi anche i conti cambiano. Se dic
 6. `HomePages.render`: una `addSection(Section.XXX, stato, numeri)` come le altre.
 7. Laboratorio: la pagina in `OgniPagina`; `Sezioni` gira su `Section.values()`: guarda le sue
    immagini (`z*`, `zs*` a 330 dp con caratteri grandi, `ze*` in inglese).
-8. `docs/mappa.md`, tabella al punto 6 di `AGENTS.md`, `README.md`.
+8. `docs/mappa.md`, tabella al punto 6 di `AGENTS.md`, l'elenco dei file in `docs/sviluppo.md`,
+   il manuale nelle due lingue.
 9. Controlli: motore (`Section` è del motore), sagome, Controlli, schermate.
 
 ## 3c. Un'icona nuova
@@ -160,10 +163,12 @@ Tutte le spiegazioni stanno in `Guide` (motore), in due lingue nello stesso punt
 
 1. Il Javadoc della classe dice che cosa fa e finisce con `Nessuna classe Android: tutto si collauda
    su un PC.` Nessun `import android`, nessun `Context`, nessun `R`; testi con `Lang`.
-2. Aggiungila all'elenco `javac` in tre posti identici: `.github/workflows/apk.yml`, `README.md`
-   (sezione «Collaudo»), `AGENTS.md` (punto 4). Altrimenti Actions non la collauda.
-3. Un collaudo in `test/` (stesso stile: `check(nome, atteso, ottenuto)`, testi in italiano), e se è
-   una suite nuova aggiungi la riga `java -cp ... NomeTest` negli stessi tre posti.
+2. Non c'è un elenco da aggiornare: il collaudo compila ogni classe che contiene quella frase
+   (`grep -l`), in Actions, in `docs/sviluppo.md` e al punto 4 di `AGENTS.md`. Aggiungila invece
+   alla voce **senza Android** dell'elenco dei file in `docs/sviluppo.md`, con due parole su che
+   cosa fa, e aggiorna i numeri scritti in lettere.
+3. Un collaudo in `test/` (stesso stile: `check(nome, atteso, ottenuto)`, testi in italiano). Una
+   suite nuova si chiama `NomeTest.java` e parte da sola; descrivila in `docs/collaudo.md`.
 4. Controlli: motore, sagome, Controlli.
 
 ## 8. Un nuovo permesso
@@ -174,8 +179,9 @@ Se dice sì:
 2. Chiedilo nel momento in cui serve, con una spiegazione prima (modello: `LensActivity`,
    `requestPermissions(..., REQUEST_CAMERA)` e la chiave `asked_camera`), e gestisci il no: la
    funzione dice che cosa non può fare, l'app non si chiude.
-3. Aggiungilo alla sezione «Permessi» del `README.md`, nelle due righe: a che cosa serve e che cosa
-   succede senza.
+3. Aggiungilo alla tabella «Permissions» del `README.md` e «Permessi» del `README.it.md`, una
+   riga in ognuna: a che cosa serve e che cosa succede senza. `Controlli` vuole lo stesso numero
+   di righe nelle due tabelle.
 4. Controlli: sagome (la costante `Manifest.permission.X` deve esistere nelle sagome).
 
 ## 9. Un nuovo collaudo
@@ -224,21 +230,42 @@ non concordano sulla stessa prova, il motore è cambiato da quando è stata regi
 Cambiando `Glints`, rifai girare tutte le prove che hai e confronta: un miglioramento su una non
 deve peggiorare le altre.
 
-## 12. Pubblicare un APK
+## 12. Un APK di prova per il proprietario
 
-Solo se il proprietario lo chiede.
+Solo se il proprietario lo chiede. È firmato con la chiave del repository: serve solo al suo
+telefono, mai ad altre persone.
 1. In `app/build.gradle` aumenta `versionCode` di uno e cambia `versionName` (commit «Versione
-   2.5», come `git log`). Non toccare `targetSdk` né la firma.
-2. Push sul ramo `funzioni-nuove` (mai su `main`, che è del proprietario). Ogni push avvia
-   `.github/workflows/apk.yml`: collaudi del motore, `gradle assembleDebug`, artefatto
-   `Sentinella-apk`.
+   2.5», come `git log`). Non toccare `targetSdk` né le firme.
+2. Push sul ramo di lavoro (mai su `main`, che è del proprietario). Ogni push avvia
+   `.github/workflows/apk.yml`: controlli, collaudi del motore, `gradle assembleDebug`, artefatto
+   `Sentinella-apk`, prova dell'APK pubblico con una chiave usa e getta.
 3. Controlla su GitHub, scheda Actions, che l'esecuzione sia verde, poi di' al proprietario dove
-   scaricare l'APK. Si installa sopra la versione di prima perché la
-   firma è sempre `app/sentinella.keystore`.
+   scaricare l'APK: l'artefatto si scarica solo da chi è entrato in GitHub. Si installa sopra la
+   versione di prima perché la firma è sempre `app/sentinella.keystore`.
+
+## 12b. Una versione pubblica, con un tag
+
+**La decide e la fa sempre il proprietario**: lui solo ha la chiave privata, e una versione
+pubblicata non si ritira dai telefoni di chi l'ha installata. Chi lavora sul codice prepara, il
+proprietario mette il tag.
+1. Una volta sola, prima della prima versione: `bash tools/chiave.sh` sul PC del proprietario, poi
+   i due segreti su GitHub come dice lo script (`docs/sviluppo.md`, «Le due chiavi»).
+2. `versionName` in `app/build.gradle` (con il trattino, per esempio `3.0-prova`, esce come
+   pre-release) e `versionCode` più alto di ogni versione pubblicata. Se cambia che cosa sa fare
+   l'app, aggiorna `.github/note-rilascio.md` nelle due lingue.
+3. Il ramo è unito in `main` (le note rimandano al README di `main`) e l'ultima esecuzione di
+   `apk.yml` è verde, compresa la prova dell'APK pubblico.
+4. Il proprietario mette il tag sul commit e lo manda:
+   `git tag v3.0-prova && git push origin v3.0-prova`. Il tag deve essere `v` + `versionName`.
+5. `.github/workflows/release.yml` rifà controlli e collaudi, firma, controlla la firma
+   (`tools/firma.sh`), crea la release con `Sentinella.apk`, `Sentinella.apk.sha256` e le note
+   con le impronte. Se fallisce non pubblica nulla: leggi l'errore nella scheda Actions,
+   correggi, cancella il tag (`git push origin :v3.0-prova`, `git tag -d v3.0-prova`) e rimettilo.
+6. Guarda la pagina della release: file, impronte, pre-release se c'è il trattino.
 
 ## 13. Aggiornare l'elenco dei produttori
 
-Serve scaricare un file da Internet: chiedi prima. Poi, come nella sezione del `README.md`:
+Serve scaricare un file da Internet: chiedi prima. Poi, come in `docs/sviluppo.md`:
 ```
 curl -O https://raw.githubusercontent.com/systemd/systemd/main/hwdb.d/20-OUI.hwdb
 java tools/VendorList.java 20-OUI.hwdb app/src/main/assets/vendors.txt

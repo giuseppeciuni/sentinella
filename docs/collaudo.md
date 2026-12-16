@@ -102,8 +102,13 @@ di `AGENTS.md`). Errori tipici:
   controlla che cosa vede la persona. Gli aiuti per le sezioni sono in `Aiuti` (`vai` apre una
   pagina, `senti` consegna segnali finti come farebbe `Signals`, `localizza` apre «Localizza» su
   una cosa).
-- GitHub Actions, a ogni push: prima `Controlli`, poi i collaudi del motore, poi l'APK. A parte, il
-  job `schermate` lancia il laboratorio: se fallisce si vede, ma l'APK esce lo stesso.
+- GitHub Actions, a ogni push: prima `Controlli`, poi i collaudi del motore, poi l'APK di prova,
+  poi l'APK pubblico con una chiave usa e getta (controllata con `tools/firma.sh`), e la prova che
+  senza chiave privata `assembleRelease` si ferma. A parte, il job `schermate` lancia il
+  laboratorio: se fallisce si vede, ma l'APK esce lo stesso.
+- Con un tag `v<versionName>`, `release.yml` rifà `Controlli` e collaudi e pubblica (ricetta 12b).
+  Provati solo su PC, con file finti: i passi di shell, `tools/firma.sh` con un `apksigner` finto,
+  `tools/chiave.sh` con una HOME temporanea. Una release vera non c'è ancora stata.
 
 ## Strumenti sul ramo locale `wip/appunti`
 

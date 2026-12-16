@@ -2,7 +2,10 @@
 
 Leggi questo file tutto, prima di toccare qualunque cosa. Poi leggi la parte di `docs/trappole.md`
 che riguarda l'area in cui lavori. Gli altri documenti: `docs/mappa.md` (chi fa che cosa),
-`docs/ricette.md` (passi per i lavori comuni), `docs/collaudo.md` (come si prova).
+`docs/ricette.md` (passi per i lavori comuni), `docs/collaudo.md` (come si prova),
+`docs/sviluppo.md` (scelte tecniche, elenco dei file, come si costruisce e si firma l'APK).
+Per chi legge: `README.md` (inglese) e `README.it.md` (italiano), poi manuale e guida in
+`docs/en/` e `docs/it/`.
 
 ## 1. Che cos'è
 
@@ -55,7 +58,7 @@ Tecniche:
   apri i file che cambierai. Non indovinare come si comporta Android: se il codice o le trappole non
   lo dicono, cercalo nella documentazione ufficiale o chiedi.
 - Per un lavoro comune (testo, impostazione, pagina, sezione, capitolo della guida, permesso,
-  marca, tracker, versione)
+  marca, tracker, APK di prova, versione pubblica)
   segui la ricetta in `docs/ricette.md`, passo per passo.
 - Passi piccoli: una cosa per volta, poi i controlli che la riguardano (punto 4).
 - Se un controllo fallisce, correggi il codice. Mai cambiare un collaudo o `tools/Controlli.java`
@@ -66,6 +69,9 @@ Tecniche:
   vero, una compilazione e una corsa alla fine; si ripete solo se qualcosa fallisce.
 - Non dire mai che una cosa è stata provata su un telefono se non è vero. Nessun collaudo qui ha
   fotocamera, torcia o Bluetooth veri: scrivi "provato solo su PC".
+- Un testo per chi legge (README, manuale, guida, note di una versione) cambia sempre nelle due
+  lingue, nello stesso commit: `README.md` con `README.it.md`, `docs/en/` con `docs/it/`. Ogni
+  fatto ha un posto solo; gli altri file ci rimandano con un collegamento.
 - Commit in italiano, piccoli, come quelli di `git log`. Non fare push su `main` se non te lo
   chiedono; la 3.0 sta sul ramo `interfaccia-sezioni` finché il proprietario non la unisce a
   `funzioni-nuove`.
@@ -89,19 +95,16 @@ volta li scarica dai siti ufficiali in `~/.cache/sentinella`, senza installare n
 Se hai cambiato una schermata, compilare non basta: una scelta che si salva ma non si vede compila
 benissimo, ed è successo davvero. Se non puoi lanciare il laboratorio, dillo.
 
-Motore e suoi collaudi (stessa lista di `.github/workflows/apk.yml`), circa due minuti:
+Motore e suoi collaudi (lo stesso comando di `.github/workflows/apk.yml`), circa due minuti. Il
+motore è ogni classe che nel Javadoc dice «Nessuna classe Android»; ogni `test/*Test.java` è una
+suite. Una classe o una suite nuova entrano da sole: basta la frase, o un nome che finisce in
+`Test`.
 ```
 SRC=app/src/main/java/com/ciunix/sentinella; OUT=$(mktemp -d)
 javac --release 11 -Xlint:all -encoding UTF-8 -d $OUT \
-  $SRC/Lang.java $SRC/Symbol.java $SRC/Names.java $SRC/Vendors.java \
-  $SRC/RadioRules.java $SRC/NetworkScanner.java $SRC/Census.java $SRC/Times.java \
-  $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
-  $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Xml.java \
-  $SRC/Onvif.java $SRC/Gateway.java $SRC/Chime.java $SRC/RoomCheck.java $SRC/Pdf.java \
-  $SRC/Glints*.java $SRC/Trial.java $SRC/Section.java $SRC/Radar.java \
-  $SRC/SameDevice.java $SRC/Guide.java test/*.java
-for t in ScannerTest RtspTest OnvifTest GatewayTest RoomTest GlintsTest TrialTest RadarTest \
-  LocateTest GuideTest; do
+  $(grep -l "Nessuna classe Android" $SRC/*.java) test/*.java
+for f in test/*Test.java; do
+  t=$(basename $f .java)
   java -cp $OUT com.ciunix.sentinella.$t > $OUT/$t.txt \
     || { grep FAIL $OUT/$t.txt; echo "$t FALLITO"; }
 done
@@ -129,7 +132,11 @@ Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (87 prove, c
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
-L'APK lo costruisce GitHub Actions a ogni push (`gradle assembleDebug`, serve l'SDK Android).
+L'APK di prova lo costruisce GitHub Actions a ogni push (`gradle assembleDebug`, serve l'SDK
+Android), con la chiave del repository; nello stesso giro prova anche l'APK pubblico con una
+chiave usa e getta. L'APK pubblico vero lo costruisce `.github/workflows/release.yml` da un tag
+`v<versionName>`, con la chiave privata del proprietario: vedi `docs/sviluppo.md`, «Le due
+chiavi», e la ricetta 12b.
 
 ## 5. Lo stile, con esempi
 
@@ -194,6 +201,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Guida: spiegazioni, tutorial, che cosa fare | `Guide`, `GuidePages`, `Advice` | Guida |
 | Suoni | `Beeper` | Suoni |
 | Aspetto, lingua, pagina web | `Ui`, `Locales`, `Lang`, `AdminActivity`, i due `strings.xml` | Schermate |
+| Documenti, firma e pubblicazione | `README.md`, `README.it.md`, `docs/sviluppo.md`, `app/build.gradle`, `.github/workflows/release.yml`, `.github/note-rilascio.md`, `tools/chiave.sh`, `tools/firma.sh` | Pubblicazione |
 
 ## 7. Stato al 16 dicembre 2026
 
@@ -207,9 +215,19 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
   registrate dal telefono (`prova-*.zip`), rifatte girare con `tools/ProvaRiflessi.java`.
 - Mai provati su apparecchi veri: router reali per «Aperto verso Internet», tracker reali per
   «Fallo suonare», la fotocamera di molti modelli diversi.
-- Il repository su GitHub è pubblico e contiene `app/sentinella.keystore` con la sua password:
-  chiunque può firmare un "aggiornamento". Prima di dare l'app ad altri serve una chiave privata
-  (decisione del proprietario).
+- Pronta per essere pubblicata su GitHub, fra le Releases: README in inglese e in italiano,
+  manuale e guida nelle due lingue, `release.yml` che firma con una chiave privata e controlla
+  la firma. Il repository è pubblico e contiene `app/sentinella.keystore` con la sua password:
+  chiunque può firmare un "aggiornamento" con quella, perciò gli APK firmati così restano solo
+  per il telefono del proprietario. Mancano, e li fa solo il proprietario: la chiave privata
+  (`bash tools/chiave.sh`, poi i due segreti su GitHub); la licenza (finché non la sceglie,
+  tutti i diritti sono riservati: si può leggere e installare, non ridistribuire); la scelta del
+  numero della prima versione pubblica; l'unione in `main`, a cui rimandano le note della
+  versione.
+- La strada di pubblicazione è provata solo in parte: su PC lo script della chiave, il controllo
+  della firma, i passi di `release.yml` con file finti e la sintassi YAML; su GitHub l'APK
+  pubblico si costruisce a ogni push con una chiave usa e getta. La prima release vera non l'ha
+  ancora fatta nessuno.
 
 Decisioni già prese, da non riaprire senza il proprietario:
 
@@ -225,6 +243,8 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | Motore dei riflessi: niente altre regolazioni su simulatori | campo più stretto, soglie più basse e prove sommate sono stati provati e non migliorano sulle scene mai viste |
 | Pagina web di un apparecchio in un processo a parte, cookie cancellati | l'apparecchio può essere quello sospetto |
 | Beep con il volume della musica | quello dei suoni di sistema è quasi muto su molti telefoni |
+| Due chiavi: quella del repository per le prove, una privata del proprietario per ciò che si pubblica; mai la prima in una release | con la chiave pubblica chiunque firmerebbe un falso aggiornamento che eredita permessi e dati |
+| APK pubblico senza R8 e con `checkReleaseBuilds = false` | il codice pubblicato è quello del repository; il lint di rilascio si fermerebbe su `targetSdk 29`, voluto |
 | Barra laterale sempre visibile, una sezione per mezzo (Wi-Fi, Bluetooth, Tracker, Stanza) | l'ha chiesta il proprietario; ogni cosa trovata sta in una sezione sola (`Section.of`) |
 | Il radar dice quanto è vicino, mai da che parte: niente bussola, scia che gira, spicchi | il telefono non conosce la direzione finché la persona non si gira in «Localizza» |
 | Spiegazioni e tutorial solo nella Guida; nelle pagine restano le poche righe che, tolte, ingannerebbero o metterebbero a rischio (`docs/trappole.md`, Sezioni e guscio) | pagine corte; una spiegazione sola da tenere vera |
