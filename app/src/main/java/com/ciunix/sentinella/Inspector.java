@@ -3,12 +3,6 @@ package com.ciunix.sentinella;
 import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
-import android.bluetooth.le.BluetoothLeScanner;
-import android.bluetooth.le.ScanCallback;
-import android.bluetooth.le.ScanFilter;
-import android.bluetooth.le.ScanRecord;
-import android.bluetooth.le.ScanResult;
-import android.bluetooth.le.ScanSettings;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -24,19 +18,30 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.ParcelUuid;
 import android.os.SystemClock;
+import android.util.AtomicFile;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.net.DatagramSocket;
+import java.net.HttpURLConnection;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * Collega il motore di controllo ad Android: trova la rete Wi-Fi, avvia la scansione,
@@ -50,16 +55,17 @@ public class Inspector {
     public static final int MODE_FULL = 0;
     /** Solo i tracker Bluetooth: più rapido. */
     public static final int MODE_TRACKERS = 1;
+    /** Chi c'è e chi se n'è andato, in una decina di secondi: identifica solo chi è nuovo. */
+    public static final int MODE_QUICK = 2;
 
     private static final String KEY_TRUSTED = "trusted";
     private static final String KEY_TRACKER_LOG = "tracker_log";
     private static final String UNKNOWN_NETWORK = "Rete Wi-Fi";
     private static final long BLUETOOTH_MS = 10000L;
     private static final long FRESH_WIFI_US = 3L * 60L * 1000000L;
-    private static final int APPLE = 0x004C;
-    private static final int[] TRACKER_SERVICES = {
-        0xFCB2, 0xFEAA, 0xFD5A, 0xFEED, 0xFEEC, 0xFE33, 0xFA25
-    };
+    private static final String CENSUS_FILE = "censimento.txt";
+    private static final String VENDORS_ASSET = "vendors.txt";
+    private static final int MAX_MAKERS = 2000;
 
     /** Riceve avanzamento ed esito sul thread grafico. */
     public interface Watcher {
@@ -83,6 +89,11 @@ public class Inspector {
         public boolean networkChanged = false;
     }
 
+    /** Riceve, sul thread grafico, l'esito della prova su un solo dispositivo. */
+    public interface PresenceWatcher {
+        void onPresence(NetworkScanner.Presence presence);
+    }
+
     /** Dati della rete Wi-Fi a cui il telefono è collegato. */
     private static class Connection {
         Network network;
@@ -92,6 +103,9 @@ public class Inspector {
 
     private static final Object SCAN_LOCK = new Object();
     private static final Object LOG_LOCK = new Object();
+    private static final Object CENSUS_LOCK = new Object();
+    /** Produttori già cercati; null per gli indirizzi che non sono in elenco. */
+    private static final Map<String, Vendors.Maker> MAKERS = new HashMap<String, Vendors.Maker>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile Outcome lastOutcome = null;
     private static volatile Watcher watcher = null;
@@ -99,6 +113,11 @@ public class Inspector {
     private static volatile boolean manualPending = false;
     private static volatile boolean cancelRequested = false;
     private static volatile NetworkScanner currentScanner = null;
+    /** Censimento vivo, da toccare solo con CENSUS_LOCK, e copia in sola lettura per lo schermo. */
+    private static Census census = null;
+    private static volatile Census shownCensus = null;
+    private static volatile String lastFullKey = "";
+    private static volatile long lastFullTime = 0;
 
     public static Outcome getLastOutcome() {
         return lastOutcome;
@@ -193,7 +212,8 @@ public class Inspector {
     private static Outcome doCheck(Context app, int mode, boolean background) {
         Outcome outcome = new Outcome();
         Verdict.Input input = new Verdict.Input();
-        input.trusted = trustedKeys(app);
+        Lang lang = Locales.lang(app);
+        input.lang = lang;
         outcome.input = input;
         outcome.permissionMissing = !hasLocationPermission(app);
         outcome.locationOff = !isLocationOn(app);
@@ -209,15 +229,25 @@ public class Inspector {
             input.networkKey = outcome.networkKey;
         }
 
-        if (mode == MODE_FULL) {
+        if (mode != MODE_TRACKERS) {
             requestWifiScan(app);
             if (connection != null) {
-                NetworkScanner.Result scan = scanNetwork(app, connection);
+                Collection<NetworkScanner.Device> familiar = null;
+                if (mode == MODE_QUICK) {
+                    familiar = familiarDevices(app, input.networkName, connection.gateway);
+                }
+                NetworkScanner.Result scan = scanNetwork(app, connection, familiar);
                 String keyAfter = currentNetworkKey(app);
                 if (outcome.networkKey.equals(keyAfter)) {
                     input.scan = scan;
-                    // Il MAC del router distingue due reti con lo stesso nome e gli stessi indirizzi
+                    // Il MAC del router distingue due reti con lo stesso nome e gli stessi
+                    // indirizzi
                     input.networkKey = outcome.networkKey + "|" + scan.gatewayMac;
+                    recordCensus(app, input.networkName, connection.gateway, scan);
+                    if (mode == MODE_FULL && !scan.cancelled) {
+                        lastFullKey = outcome.networkKey;
+                        lastFullTime = SystemClock.elapsedRealtime();
+                    }
                 } else {
                     // La rete è cambiata a metà controllo: ciò che ho visto non vale più
                     outcome.networkChanged = true;
@@ -230,7 +260,8 @@ public class Inspector {
         }
 
         // Il Bluetooth ha bisogno di qualche secondo per sentire tutti gli annunci
-        report(90, "Cerco tracker e dispositivi Bluetooth");
+        report(90, lang.pick("Cerco tracker e dispositivi Bluetooth",
+            "Looking for trackers and Bluetooth devices"));
         while (bluetooth != null && !cancelRequested
                 && SystemClock.elapsedRealtime() - bluetoothStart < BLUETOOTH_MS) {
             SystemClock.sleep(200);
@@ -239,16 +270,27 @@ public class Inspector {
             input.bluetooth = bluetooth.stop();
         }
         input.trackerLog = updateTrackerLog(app, input);
+        // Letti adesso: l'utente può aver censito qualcosa durante il controllo
+        input.census = census(app);
+        input.trusted = trustedKeys(app);
         outcome.time = System.currentTimeMillis();
         outcome.verdict = Verdict.build(input);
         lastOutcome = outcome;
-        report(100, "Controllo terminato");
+        report(100, lang.pick("Controllo terminato", "Check finished"));
         return outcome;
     }
 
-    private static NetworkScanner.Result scanNetwork(Context app, Connection connection) {
+    /** familiar: dispositivi già identificati, per il controllo rapido; null se è completo. */
+    private static NetworkScanner.Result scanNetwork(final Context app, Connection connection,
+                                                     Collection<NetworkScanner.Device> familiar) {
         ConnectivityManager manager = connectivity(app);
         NetworkScanner scanner = new NetworkScanner();
+        scanner.setVendorSource(new NetworkScanner.VendorSource() {
+            @Override
+            public Map<String, Vendors.Maker> find(Collection<String> macs) {
+                return makers(app, macs);
+            }
+        });
         currentScanner = scanner;
         if (cancelRequested) {
             scanner.cancel();
@@ -258,14 +300,19 @@ public class Inspector {
         manager.bindProcessToNetwork(connection.network);
         try {
             InetAddress local = connection.address.getAddress();
-            return scanner.scan(local, connection.address.getPrefixLength(),
-                connection.gateway, new NetworkScanner.Listener() {
-                    @Override
-                    public void onProgress(int percent, String message) {
-                        // Tengo l'ultimo tratto della barra per il Bluetooth
-                        report(percent * 88 / 100, message);
-                    }
-                });
+            int prefix = connection.address.getPrefixLength();
+            NetworkScanner.Listener progress = new NetworkScanner.Listener() {
+                @Override
+                public void onProgress(int percent, String message) {
+                    // Tengo l'ultimo tratto della barra per il Bluetooth
+                    report(percent * 88 / 100, message);
+                }
+            };
+            if (familiar != null) {
+                return scanner.refresh(local, prefix, connection.gateway, progress, familiar,
+                    Locales.lang(app));
+            }
+            return scanner.scan(local, prefix, connection.gateway, progress, Locales.lang(app));
         } finally {
             manager.bindProcessToNetwork(null);
         }
@@ -295,6 +342,204 @@ public class Inspector {
                 }
             }
         });
+    }
+
+    /** Vero se questa rete è stata controllata per intero da meno del tempo indicato. */
+    public static boolean hadFullCheck(String networkKey, long withinMs) {
+        return lastFullTime > 0 && networkKey.equals(lastFullKey)
+            && SystemClock.elapsedRealtime() - lastFullTime < withinMs;
+    }
+
+    /**
+     * Controlla se un solo dispositivo risponde ancora. Aspetta la fine di un eventuale
+     * controllo in corso, perché due controlli insieme si disturberebbero.
+     */
+    public static void checkPresence(Context context, final NetworkScanner.Device device,
+                                     final PresenceWatcher presenceWatcher) {
+        final Context app = context.getApplicationContext();
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final NetworkScanner.Presence presence = presenceOf(app, device);
+                MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        presenceWatcher.onPresence(presence);
+                    }
+                });
+            }
+        }, "sentinella-presence");
+        thread.start();
+    }
+
+    private static NetworkScanner.Presence presenceOf(Context app, NetworkScanner.Device device) {
+        synchronized (SCAN_LOCK) {
+            try {
+                if (!bindToWifi(app)) {
+                    return NetworkScanner.Presence.UNSURE;
+                }
+                return new NetworkScanner().checkPresence(device.ip, device.isTalkative());
+            } catch (RuntimeException error) {
+                return NetworkScanner.Presence.UNSURE;
+            } finally {
+                connectivity(app).bindProcessToNetwork(null);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- censimento
+
+    /** Censimento da leggere: è una copia, quindi non cambia sotto gli occhi di chi la usa. */
+    public static Census census(Context context) {
+        Census current = shownCensus;
+        if (current != null) {
+            return current;
+        }
+        synchronized (CENSUS_LOCK) {
+            liveCensus(context);
+            return shownCensus;
+        }
+    }
+
+    /** Censimento vivo. Va chiamato con CENSUS_LOCK già preso. */
+    private static Census liveCensus(Context context) {
+        if (census == null) {
+            String text = "";
+            try {
+                text = new String(censusFile(context).readFully(), StandardCharsets.UTF_8);
+            } catch (IOException ignored) {
+                // Prima volta: il file non c'è ancora
+            }
+            census = Census.parse(text);
+            shownCensus = census.copy();
+        }
+        return census;
+    }
+
+    private static AtomicFile censusFile(Context context) {
+        File folder = context.getApplicationContext().getFilesDir();
+        return new AtomicFile(new File(folder, CENSUS_FILE));
+    }
+
+    /** Salva il censimento e aggiorna la copia per lo schermo. Va chiamato con CENSUS_LOCK. */
+    private static void saveCensus(Context context) {
+        shownCensus = census.copy();
+        AtomicFile file = censusFile(context);
+        FileOutputStream out = null;
+        try {
+            out = file.startWrite();
+            out.write(census.serialize().getBytes(StandardCharsets.UTF_8));
+            file.finishWrite(out);
+        } catch (IOException error) {
+            // Memoria piena: resta il file di prima, intero
+            if (out != null) {
+                file.failWrite(out);
+            }
+        }
+    }
+
+    private static void recordCensus(Context context, String name, String gateway,
+                                     NetworkScanner.Result scan) {
+        // Senza il nome e senza il MAC del router non distinguo questa rete da un'altra
+        boolean recognisable = !name.equals(UNKNOWN_NETWORK) || !scan.gatewayMac.isEmpty();
+        synchronized (CENSUS_LOCK) {
+            Census live = liveCensus(context);
+            live.record(name, gateway, scan, recognisable, System.currentTimeMillis());
+            saveCensus(context);
+            for (Map.Entry<String, String> change : live.takeRenamed().entrySet()) {
+                Streams.rename(context, change.getKey(), change.getValue());
+            }
+        }
+    }
+
+    /** Dispositivi già identificati in questa rete: nel controllo rapido non li interrogo. */
+    private static Collection<NetworkScanner.Device> familiarDevices(Context context, String name,
+                                                                     String gateway) {
+        List<NetworkScanner.Device> devices = new ArrayList<NetworkScanner.Device>();
+        Census current = census(context);
+        Census.Net net = current.find(name, gateway, "");
+        if (net != null) {
+            for (Census.Entry entry : current.entries(net)) {
+                devices.add(entry.device);
+            }
+        }
+        return devices;
+    }
+
+    /**
+     * Rete da mostrare nell'elenco: quella a cui si è collegati, oppure l'ultima controllata se
+     * non c'è Wi-Fi. Null se quella attuale non è mai stata controllata.
+     */
+    public static Census.Net shownNet(Context context) {
+        Census current = census(context);
+        Connection connection = findConnection(context);
+        if (connection == null) {
+            return current.latest();
+        }
+        return current.find(networkName(context), connection.gateway, "");
+    }
+
+    /** L'utente dice di conoscere un dispositivo, come si chiama e che cos'è. */
+    public static void setKnown(Context context, String key, String name, Symbol symbol) {
+        synchronized (CENSUS_LOCK) {
+            liveCensus(context).setKnown(key, name, symbol);
+            saveCensus(context);
+        }
+        rebuildVerdict(context);
+    }
+
+    /**
+     * L'utente non riconosce più un dispositivo: torna a essere segnalato se è sospetto. Se era
+     * una sua telecamera se ne vanno anche le credenziali: da qui non si potrebbero più cancellare.
+     */
+    public static void forget(Context context, String key) {
+        synchronized (CENSUS_LOCK) {
+            liveCensus(context).forget(key);
+            saveCensus(context);
+        }
+        Streams.forget(context, key);
+        rebuildVerdict(context);
+    }
+
+    /** Cancella lo storico della rete indicata; i nomi dati dall'utente restano. */
+    public static void clearHistory(Context context, Census.Net net) {
+        synchronized (CENSUS_LOCK) {
+            Census live = liveCensus(context);
+            Census.Net same = live.find(net.name, net.gateway, net.gatewayMac);
+            if (same != null) {
+                live.clearHistory(same);
+                saveCensus(context);
+            }
+        }
+    }
+
+    /** Produttori dall'elenco dentro l'app. Quelli già cercati restano in memoria. */
+    private static Map<String, Vendors.Maker> makers(Context context, Collection<String> macs) {
+        Map<String, Vendors.Maker> found = new HashMap<String, Vendors.Maker>();
+        synchronized (MAKERS) {
+            if (MAKERS.size() > MAX_MAKERS) {
+                MAKERS.clear();
+            }
+            Set<String> missing = new HashSet<String>(macs);
+            missing.removeAll(MAKERS.keySet());
+            if (!missing.isEmpty()) {
+                try (Reader reader = new InputStreamReader(
+                        context.getAssets().open(VENDORS_ASSET), StandardCharsets.UTF_8)) {
+                    Map<String, Vendors.Maker> fresh = Vendors.find(missing, reader);
+                    for (String mac : missing) {
+                        MAKERS.put(mac, fresh.get(mac));
+                    }
+                } catch (IOException ignored) {
+                    // Senza elenco restano gli indirizzi: l'app funziona lo stesso
+                }
+            }
+            for (String mac : macs) {
+                if (MAKERS.get(mac) != null) {
+                    found.put(mac, MAKERS.get(mac));
+                }
+            }
+        }
+        return found;
     }
 
     // ---------------------------------------------------------------- permessi e interruttori
@@ -330,7 +575,7 @@ public class Inspector {
         }
     }
 
-    private static BluetoothAdapter bluetoothAdapter(Context context) {
+    static BluetoothAdapter bluetoothAdapter(Context context) {
         BluetoothManager manager =
             (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         if (manager == null) {
@@ -406,6 +651,87 @@ public class Inspector {
         return null;
     }
 
+    /**
+     * Obbliga il processo a usare il Wi-Fi, anche se è senza Internet: altrimenti Android
+     * cercherebbe i dispositivi della rete locale passando dai dati mobili.
+     */
+    public static boolean bindToWifi(Context context) {
+        Connection connection = findConnection(context);
+        return connection != null
+            && connectivity(context).bindProcessToNetwork(connection.network);
+    }
+
+    /**
+     * Connessioni legate una per una al Wi-Fi attuale, oppure null se non c'è. A differenza di
+     * bindToWifi non tocca il resto dell'app: un controllo che parte o finisce nel frattempo
+     * non le sposta su un'altra rete.
+     */
+    static Link wifiLink(Context context) {
+        Connection connection = findConnection(context);
+        if (connection == null) {
+            return null;
+        }
+        final Network network = connection.network;
+        final LinkAddress own = connection.address;
+        return new Link() {
+            @Override
+            public boolean isNear(InetAddress address) {
+                return sharesPrefix(own, address);
+            }
+
+            @Override
+            public InetAddress resolve(String host) throws IOException {
+                return network.getByName(host);
+            }
+
+            @Override
+            public Socket tcp(InetAddress address, int port, int timeoutMs) throws IOException {
+                Socket socket = new Socket();
+                try {
+                    network.bindSocket(socket);
+                    socket.connect(new InetSocketAddress(address, port), timeoutMs);
+                } catch (IOException error) {
+                    socket.close();
+                    throw error;
+                }
+                return socket;
+            }
+
+            @Override
+            public DatagramSocket udp() throws IOException {
+                DatagramSocket socket = new DatagramSocket();
+                try {
+                    network.bindSocket(socket);
+                } catch (IOException error) {
+                    socket.close();
+                    throw error;
+                }
+                return socket;
+            }
+
+            @Override
+            public HttpURLConnection http(URL url) throws IOException {
+                return (HttpURLConnection) network.openConnection(url);
+            }
+        };
+    }
+
+    /** Vero se l'indirizzo comincia con gli stessi bit di quello del telefono nella sua rete. */
+    private static boolean sharesPrefix(LinkAddress own, InetAddress other) {
+        byte[] first = own.getAddress().getAddress();
+        byte[] second = other.getAddress();
+        if (first.length != second.length) {
+            return false;
+        }
+        for (int bit = 0; bit < own.getPrefixLength(); bit++) {
+            int mask = 0x80 >> (bit & 7);
+            if ((first[bit >> 3] & mask) != (second[bit >> 3] & mask)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static WifiInfo connectionInfo(Context context) {
         try {
             return wifi(context).getConnectionInfo();
@@ -439,7 +765,10 @@ public class Inspector {
         }
     }
 
-    /** Reti nei paraggi, già analizzate. Null se Android non permette di leggerle. */
+    /**
+     * Reti nei paraggi, già analizzate. Null se Android non permette di leggerle.
+     * Va chiamato fuori dal thread grafico: la prima volta legge l'elenco dei produttori.
+     */
     public static List<RadioRules.WifiNet> readNetworks(Context context) {
         if (!hasLocationPermission(context) || !isLocationOn(context)) {
             return null;
@@ -454,10 +783,14 @@ public class Inspector {
             return null;
         }
         String connectedBssid = "";
+        int connectedRssi = 0;
         WifiInfo info = connectionInfo(context);
         if (info != null && info.getBSSID() != null && findConnection(context) != null) {
             connectedBssid = info.getBSSID();
+            connectedRssi = info.getRssi();
         }
+        long nowMicros = SystemClock.elapsedRealtime() * 1000L;
+        Set<String> bssids = new HashSet<String>();
         List<RadioRules.WifiNet> networks = new ArrayList<RadioRules.WifiNet>();
         for (android.net.wifi.ScanResult result : results) {
             if (result.BSSID == null) {
@@ -470,14 +803,36 @@ public class Inspector {
             net.bssid = result.BSSID.toUpperCase(Locale.ROOT);
             net.rssi = result.level;
             net.frequency = result.frequency;
+            net.center = result.centerFreq0;
+            net.width = widthOf(result.channelWidth);
+            net.age = (int) Math.max(0, (nowMicros - result.timestamp) / 1000000L);
             if (result.capabilities != null) {
                 net.capabilities = result.capabilities;
             }
             net.connected = result.BSSID.equalsIgnoreCase(connectedBssid);
+            // Della rete a cui si è collegati il telefono conosce il segnale in ogni momento
+            if (net.connected && connectedRssi < 0 && connectedRssi > -127) {
+                net.rssi = connectedRssi;
+                net.age = 0;
+            }
             networks.add(net);
+            bssids.add(net.bssid);
+        }
+        Map<String, Vendors.Maker> makers = makers(context, bssids);
+        for (RadioRules.WifiNet net : networks) {
+            net.maker = makers.get(net.bssid);
         }
         RadioRules.analyzeNetworks(networks);
         return networks;
+    }
+
+    /** Larghezza del canale in MHz, dal codice usato da Android. */
+    private static int widthOf(int code) {
+        int[] widths = {20, 40, 80, 160, 80, 320};
+        if (code >= 0 && code < widths.length) {
+            return widths[code];
+        }
+        return 20;
     }
 
     private static String connectedCapabilities(List<RadioRules.WifiNet> networks) {
@@ -562,181 +917,51 @@ public class Inspector {
 
     // ---------------------------------------------------------------- "è mio"
 
+    /** Tutto ciò che non va segnalato: voci accettate e dispositivi censiti. */
     public static Set<String> trustedKeys(Context context) {
+        Set<String> keys = acceptedKeys(context);
+        keys.addAll(census(context).knownKeys());
+        return keys;
+    }
+
+    private static Set<String> acceptedKeys(Context context) {
         // Copia obbligatoria: l'insieme restituito da Android non va modificato
         return new HashSet<String>(
             preferences(context).getStringSet(KEY_TRUSTED, new HashSet<String>()));
     }
 
+    /** Per ciò che non è un dispositivo di rete: reti Wi-Fi, tracker, rischi accettati. */
     public static void setTrusted(Context context, String key, boolean trusted) {
-        Set<String> keys = trustedKeys(context);
+        Set<String> keys = acceptedKeys(context);
         if (trusted) {
             keys.add(key);
         } else {
             keys.remove(key);
         }
         preferences(context).edit().putStringSet(KEY_TRUSTED, keys).apply();
-        // Aggiorno subito l'esito in memoria, senza aspettare la scrittura su disco
+        rebuildVerdict(context);
+    }
+
+    /**
+     * Riscrive l'ultimo esito nella lingua attuale, senza rifare il controllo: serve quando
+     * l'utente cambia lingua. Gli indizi tecnici già raccolti restano nella lingua di allora.
+     */
+    public static void relocalize(Context context) {
         Outcome outcome = lastOutcome;
-        if (outcome != null && outcome.input != null) {
-            outcome.input.trusted = keys;
+        Lang lang = Locales.lang(context);
+        if (outcome != null && outcome.input != null && outcome.input.lang != lang) {
+            outcome.input.lang = lang;
             outcome.verdict = Verdict.build(outcome.input);
         }
     }
 
-    // ---------------------------------------------------------------- Bluetooth
-
-    /** Una sessione di ascolto degli annunci Bluetooth. */
-    private static class BleSession extends ScanCallback {
-        private final Map<String, RadioRules.BleDevice> seen =
-            new HashMap<String, RadioRules.BleDevice>();
-        private BluetoothLeScanner scanner;
-        private volatile boolean failed = false;
-
-        /** Avvia l'ascolto. Null se Bluetooth, permesso o posizione non lo consentono. */
-        static BleSession start(Context context, boolean background) {
-            if (!hasLocationPermission(context) || !isLocationOn(context)) {
-                return null;
-            }
-            try {
-                BluetoothAdapter adapter = bluetoothAdapter(context);
-                if (adapter == null || !adapter.isEnabled()) {
-                    return null;
-                }
-                BleSession session = new BleSession();
-                session.scanner = adapter.getBluetoothLeScanner();
-                if (session.scanner == null) {
-                    return null;
-                }
-                int scanMode = ScanSettings.SCAN_MODE_LOW_LATENCY;
-                List<ScanFilter> filters = null;
-                if (background) {
-                    // A schermo spento Android consegna solo gli annunci che passano un filtro
-                    scanMode = ScanSettings.SCAN_MODE_BALANCED;
-                    filters = trackerFilters();
-                }
-                ScanSettings settings = new ScanSettings.Builder().setScanMode(scanMode).build();
-                session.scanner.startScan(filters, settings, session);
-                return session;
-            } catch (RuntimeException error) {
-                // Permesso negato o Bluetooth spento nel frattempo
-                return null;
-            }
+    /** Aggiorna subito l'esito in memoria, senza rifare il controllo. */
+    private static void rebuildVerdict(Context context) {
+        Outcome outcome = lastOutcome;
+        if (outcome != null && outcome.input != null) {
+            outcome.input.trusted = trustedKeys(context);
+            outcome.input.census = census(context);
+            outcome.verdict = Verdict.build(outcome.input);
         }
-
-        private static List<ScanFilter> trackerFilters() {
-            List<ScanFilter> filters = new ArrayList<ScanFilter>();
-            // Messaggi Apple "Dov'è": primo byte 0x12
-            filters.add(new ScanFilter.Builder().setManufacturerData(APPLE,
-                new byte[] {0x12}, new byte[] {(byte) 0xFF}).build());
-            for (int id : TRACKER_SERVICES) {
-                ParcelUuid uuid = fullUuid(id);
-                filters.add(new ScanFilter.Builder().setServiceData(uuid, new byte[0]).build());
-                filters.add(new ScanFilter.Builder().setServiceUuid(uuid).build());
-            }
-            return filters;
-        }
-
-        /** Ferma l'ascolto e restituisce ciò che è stato sentito. Null se l'ascolto è fallito. */
-        List<RadioRules.BleDevice> stop() {
-            try {
-                scanner.stopScan(this);
-            } catch (RuntimeException ignored) {
-                // Bluetooth spento nel frattempo
-            }
-            if (failed) {
-                return null;
-            }
-            synchronized (seen) {
-                return new ArrayList<RadioRules.BleDevice>(seen.values());
-            }
-        }
-
-        @Override
-        public void onScanResult(int callbackType, ScanResult result) {
-            handle(result);
-        }
-
-        @Override
-        public void onBatchScanResults(List<ScanResult> results) {
-            for (ScanResult result : results) {
-                handle(result);
-            }
-        }
-
-        @Override
-        public void onScanFailed(int errorCode) {
-            failed = true;
-        }
-
-        private void handle(ScanResult result) {
-            try {
-                ScanRecord record = result.getScanRecord();
-                if (record == null || result.getDevice() == null) {
-                    return;
-                }
-                Map<Integer, byte[]> serviceData = new HashMap<Integer, byte[]>();
-                Map<ParcelUuid, byte[]> rawData = record.getServiceData();
-                if (rawData != null) {
-                    for (Map.Entry<ParcelUuid, byte[]> entry : rawData.entrySet()) {
-                        int id = shortId(entry.getKey());
-                        if (id >= 0 && entry.getValue() != null) {
-                            serviceData.put(id, entry.getValue());
-                        }
-                    }
-                }
-                Set<Integer> serviceIds = new HashSet<Integer>();
-                List<ParcelUuid> uuids = record.getServiceUuids();
-                if (uuids != null) {
-                    for (ParcelUuid uuid : uuids) {
-                        int id = shortId(uuid);
-                        if (id >= 0) {
-                            serviceIds.add(id);
-                        }
-                    }
-                }
-                String address = result.getDevice().getAddress();
-                String name = NetworkScanner.clean(record.getDeviceName(), 40);
-                RadioRules.BleDevice device = RadioRules.classifyBle(address, name,
-                    result.getRssi(), record.getManufacturerSpecificData(APPLE),
-                    serviceData, serviceIds);
-                synchronized (seen) {
-                    RadioRules.BleDevice previous = seen.get(address);
-                    if (previous != null) {
-                        // Tengo il segnale più forte sentito e il nome, se arriva a parte
-                        device.rssi = Math.max(device.rssi, previous.rssi);
-                        if (device.name.isEmpty()) {
-                            device.name = previous.name;
-                            device.nameReason = previous.nameReason;
-                        }
-                        if (device.tracker == null) {
-                            device.tracker = previous.tracker;
-                        }
-                    }
-                    seen.put(address, device);
-                }
-            } catch (RuntimeException ignored) {
-                // Annuncio malformato: lo scarto
-            }
-        }
-    }
-
-    private static ParcelUuid fullUuid(int shortId) {
-        return new ParcelUuid(new UUID(((long) shortId << 32) | 0x1000L, 0x800000805F9B34FBL));
-    }
-
-    /** Identificativo a 16 bit di un servizio Bluetooth standard, oppure -1. */
-    private static int shortId(ParcelUuid parcel) {
-        if (parcel == null) {
-            return -1;
-        }
-        UUID uuid = parcel.getUuid();
-        long high = uuid.getMostSignificantBits();
-        boolean standard = uuid.getLeastSignificantBits() == 0x800000805F9B34FBL
-            && (high & 0xFFFF0000FFFFFFFFL) == 0x0000000000001000L;
-        if (!standard) {
-            return -1;
-        }
-        return (int) ((high >>> 32) & 0xFFFF);
     }
 }

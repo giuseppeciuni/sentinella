@@ -8,4 +8,6 @@ public final class ScanResult {
     public int level;
     public int frequency;
     public long timestamp;
+    public int centerFreq0;
+    public int channelWidth;
 }

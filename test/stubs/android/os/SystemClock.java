@@ -4,4 +4,5 @@ package android.os;
 public final class SystemClock {
     public static long elapsedRealtime() { return 0; }
     public static void sleep(long ms) { }
+    public static long uptimeMillis() { return 0; }
 }

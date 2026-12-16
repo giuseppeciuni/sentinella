@@ -13,4 +13,15 @@ public class TextView extends android.view.View {
     public void setTextIsSelectable(boolean selectable) { }
     public void setAllCaps(boolean allCaps) { }
     public void setMinHeight(int minPixels) { }
+    public CharSequence getText() { return null; }
+    public void setGravity(int gravity) { }
+    public void setMaxLines(int maxLines) { }
+    public void setEllipsize(android.text.TextUtils.TruncateAt where) { }
+    public void setIncludeFontPadding(boolean includepad) { }
+    public final void setHint(CharSequence hint) { }
+    public void setSingleLine(boolean singleLine) { }
+    public void setInputType(int type) { }
+    public final void setHintTextColor(int color) { }
+    public void setImeOptions(int imeOptions) { }
+    public void setError(CharSequence error) { }
 }

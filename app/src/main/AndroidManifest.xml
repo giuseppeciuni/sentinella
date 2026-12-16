@@ -27,7 +27,17 @@
         android:icon="@mipmap/ic_launcher"
         android:label="Sentinella"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
+        <!-- Traffico in chiaro permesso: quasi nessun apparecchio di casa ha una pagina HTTPS -->
+
+        <!-- La pagina di un dispositivo si apre senza avvisare Google: né controlli, né statistiche -->
+        <meta-data
+            android:name="android.webkit.WebView.EnableSafeBrowsing"
+            android:value="false" />
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
 
         <activity
             android:name=".MainActivity"
@@ -40,10 +50,30 @@
             </intent-filter>
         </activity>
 
+        <!-- Processo a parte: la pagina di un apparecchio sospetto resta separata dall'app -->
+        <activity
+            android:name=".AdminActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden"
+            android:exported="false"
+            android:process=":pagina"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Video di una telecamera dichiarata propria: indirizzo e credenziali li mette l'utente -->
+        <activity
+            android:name=".CameraActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".GuardService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Sveglia periodica del controllo continuo -->
+        <receiver
+            android:name=".GuardService$TickReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".GuardService$BootReceiver"

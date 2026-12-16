@@ -18,8 +18,14 @@ jobs:
         run: |
           SRC=app/src/main/java/com/ciunix/sentinella
           javac --release 11 -Xlint:all -encoding UTF-8 -d /tmp/out \
-            $SRC/RadioRules.java $SRC/NetworkScanner.java $SRC/Verdict.java test/ScannerTest.java
+            $SRC/Lang.java $SRC/Symbol.java $SRC/Names.java $SRC/Vendors.java \
+            $SRC/RadioRules.java $SRC/NetworkScanner.java $SRC/Census.java $SRC/Times.java \
+            $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
+            $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Onvif.java \
+            test/*.java
           java -cp /tmp/out com.ciunix.sentinella.ScannerTest
+          java -cp /tmp/out com.ciunix.sentinella.RtspTest
+          java -cp /tmp/out com.ciunix.sentinella.OnvifTest
       - name: Compila APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

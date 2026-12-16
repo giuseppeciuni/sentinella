@@ -1,5 +1,6 @@
 package com.ciunix.sentinella;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -21,8 +22,9 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 
 /**
- * Protezione automatica: controlla ogni rete Wi-Fi a cui il telefono si collega e,
- * ogni tanto, i tracker Bluetooth nei paraggi. Se trova qualcosa, avvisa con una notifica.
+ * Controllo continuo: esamina ogni rete Wi-Fi a cui il telefono si collega e poi, ogni pochi
+ * minuti, guarda chi è entrato, chi è uscito e quali tracker ci sono nei paraggi. È ciò che
+ * riempie lo storico dei dispositivi. Se trova qualcosa di sospetto avvisa con una notifica.
  */
 public class GuardService extends Service {
 
@@ -36,15 +38,25 @@ public class GuardService extends Service {
     private static final long SETTLE_MS = 3000L;
     private static final long REPEAT_AFTER_MS = 30L * 60L * 1000L;
     private static final long REUSE_MS = 2L * 60L * 1000L;
+    /**
+     * Distanza fra due giri. A telefono fermo e schermo spento Android la allunga da solo a
+     * circa dieci minuti.
+     */
+    private static final long TICK_MS = 5L * 60L * 1000L;
+    /** Ogni quanto rifare il controllo completo della stessa rete. */
+    private static final long FULL_EVERY_MS = 3L * 60L * 60L * 1000L;
     private static final long TRACKERS_EVERY_MS = 15L * 60L * 1000L;
     private static final long RENOTIFY_AFTER_MS = 12L * 60L * 60L * 1000L;
-    private static final String WAITING = "In attesa di una rete Wi-Fi";
+
+    /** Servizio acceso in questo momento, oppure null: la sveglia lo cerca qui. */
+    private static volatile GuardService running = null;
 
     private HandlerThread workerThread;
     private Handler worker;
     private ConnectivityManager.NetworkCallback callback;
     private String lastKey = "";
     private long lastCheck = 0;
+    private long lastTrackers = 0;
     private volatile boolean destroyed = false;
 
     private final Runnable networkJob = new Runnable() {
@@ -54,15 +66,24 @@ public class GuardService extends Service {
         }
     };
 
-    private final Runnable trackerJob = new Runnable() {
+    /**
+     * Sveglia periodica. Passa dal sistema e non da un timer interno, perché a schermo spento
+     * il processore si ferma e un timer interno con lui.
+     */
+    public static class TickReceiver extends BroadcastReceiver {
         @Override
-        public void run() {
-            checkTrackers();
-            worker.postDelayed(this, TRACKERS_EVERY_MS);
+        public void onReceive(Context context, Intent intent) {
+            GuardService service = running;
+            if (service != null) {
+                service.tick();
+            } else {
+                // Il sistema aveva chiuso il servizio: lo riaccendo
+                startIfEnabled(context);
+            }
         }
-    };
+    }
 
-    /** Riattiva la protezione dopo il riavvio del telefono o l'aggiornamento dell'app. */
+    /** Riaccende il controllo dopo il riavvio del telefono o l'aggiornamento dell'app. */
     public static class BootReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -74,7 +95,7 @@ public class GuardService extends Service {
         return Inspector.preferences(context).getBoolean(KEY_ENABLED, false);
     }
 
-    /** Accende o spegne la protezione automatica e lo ricorda. */
+    /** Accende o spegne il controllo continuo e lo ricorda. */
     public static void setEnabled(Context context, boolean enabled) {
         Inspector.preferences(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
         Intent intent = new Intent(context, GuardService.class);
@@ -99,18 +120,38 @@ public class GuardService extends Service {
         }
     }
 
-    /** Crea i canali. Da Android 13 la prima creazione fa comparire la richiesta per le notifiche. */
+    /**
+     * Crea i canali. Da Android 13 la prima creazione fa comparire la richiesta per le
+     * notifiche.
+     */
     public static void createChannels(Context context) {
         NotificationManager manager = (NotificationManager)
             context.getSystemService(Context.NOTIFICATION_SERVICE);
+        Context localized = Locales.wrap(context.getApplicationContext());
         NotificationChannel alert = new NotificationChannel(CHANNEL_ALERT,
-            "Avvisi di sicurezza", NotificationManager.IMPORTANCE_HIGH);
-        alert.setDescription("Telecamere, microfoni, tracker e altri sospetti trovati");
+            localized.getString(R.string.notif_channel_alert),
+            NotificationManager.IMPORTANCE_HIGH);
+        alert.setDescription(localized.getString(R.string.notif_channel_alert_text));
         manager.createNotificationChannel(alert);
         NotificationChannel status = new NotificationChannel(CHANNEL_STATUS,
-            "Protezione attiva", NotificationManager.IMPORTANCE_LOW);
-        status.setDescription("Notifica fissa che tiene accesa la protezione automatica");
+            localized.getString(R.string.menu_guard), NotificationManager.IMPORTANCE_LOW);
+        status.setDescription(localized.getString(R.string.notif_channel_status_text));
         manager.createNotificationChannel(status);
+    }
+
+    /** Dopo un cambio di lingua: i canali prendono il nome nuovo, le notifiche al prossimo giro. */
+    public static void onLanguageChanged(Context context) {
+        createChannels(context);
+    }
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Locales.wrap(base));
+    }
+
+    /** Testo nella lingua scelta adesso: il servizio può essere nato prima del cambio. */
+    private String text(int id, Object... args) {
+        return Locales.wrap(getApplicationContext()).getString(id, args);
     }
 
     @Override
@@ -121,14 +162,15 @@ public class GuardService extends Service {
         workerThread.start();
         worker = new Handler(workerThread.getLooper());
         try {
-            startForeground(STATUS_ID, statusNotification(WAITING));
+            startForeground(STATUS_ID, statusNotification(text(R.string.notif_waiting)));
         } catch (RuntimeException error) {
             // Senza il permesso richiesto dal sistema il servizio non può restare attivo
             stopSelf();
             return;
         }
+        running = this;
         registerCallback();
-        worker.postDelayed(trackerJob, TRACKERS_EVERY_MS);
+        scheduleTick();
     }
 
     @Override
@@ -148,6 +190,8 @@ public class GuardService extends Service {
     @Override
     public void onDestroy() {
         destroyed = true;
+        running = null;
+        alarms().cancel(tickIntent());
         if (callback != null) {
             try {
                 connectivity().unregisterNetworkCallback(callback);
@@ -162,6 +206,70 @@ public class GuardService extends Service {
             workerThread.quitSafely();
         }
         super.onDestroy();
+    }
+
+    private AlarmManager alarms() {
+        return (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+    }
+
+    private PendingIntent tickIntent() {
+        return PendingIntent.getBroadcast(this, 0, new Intent(this, TickReceiver.class),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private void scheduleTick() {
+        alarms().setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + TICK_MS, tickIntent());
+    }
+
+    /** Un giro di controllo, avviato dalla sveglia. */
+    private void tick() {
+        if (destroyed) {
+            return;
+        }
+        // Preso subito: il processore può riaddormentarsi appena la sveglia è stata consegnata
+        final PowerManager.WakeLock lock = acquireWakeLock();
+        worker.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    patrol();
+                } catch (RuntimeException ignored) {
+                    // Riproverà al prossimo giro
+                } finally {
+                    if (!destroyed) {
+                        scheduleTick();
+                    }
+                    lock.release();
+                }
+            }
+        });
+    }
+
+    /** Guarda chi c'è in rete; senza Wi-Fi cerca soltanto i tracker. */
+    private void patrol() {
+        // Non disturbo un controllo avviato dall'utente
+        if (Inspector.isRunning()) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        String key = Inspector.currentNetworkKey(this);
+        if (key == null) {
+            if (lastTrackers == 0 || now - lastTrackers >= TRACKERS_EVERY_MS) {
+                checkTrackers();
+            }
+            return;
+        }
+        int mode = Inspector.MODE_QUICK;
+        if (!Inspector.hadFullCheck(key, FULL_EVERY_MS)) {
+            mode = Inspector.MODE_FULL;
+        }
+        Inspector.Outcome outcome = Inspector.check(this, mode, true);
+        lastTrackers = now;
+        boolean valid = outcome.input.scan != null && !outcome.input.scan.cancelled;
+        if (valid) {
+            report(outcome, true);
+        }
     }
 
     private ConnectivityManager connectivity() {
@@ -184,7 +292,7 @@ public class GuardService extends Service {
             @Override
             public void onLost(Network network) {
                 worker.removeCallbacks(networkJob);
-                showStatus(WAITING);
+                showStatus(text(R.string.notif_waiting));
             }
         };
         // Accetto anche reti senza Internet, come quelle create dalle telecamere
@@ -221,7 +329,7 @@ public class GuardService extends Service {
         try {
             String key = waitForNetwork();
             if (key == null) {
-                showStatus(WAITING);
+                showStatus(text(R.string.notif_waiting));
                 return;
             }
             long now = SystemClock.elapsedRealtime();
@@ -231,7 +339,7 @@ public class GuardService extends Service {
             }
             Inspector.Outcome outcome = recentOutcome(key);
             if (outcome == null) {
-                showStatus("Sto controllando la rete " + Inspector.networkName(this));
+                showStatus(text(R.string.notif_checking, Inspector.networkName(this)));
                 outcome = Inspector.check(this, Inspector.MODE_FULL, true);
             }
             boolean valid = outcome.input.scan != null && !outcome.input.scan.cancelled
@@ -239,14 +347,14 @@ public class GuardService extends Service {
             if (!valid) {
                 // Rete cambiata o controllo interrotto: l'esito non è affidabile.
                 // Se c'è una rete nuova, il sistema lo segnala e il controllo riparte.
-                showStatus("Controllo interrotto: ripartirà al prossimo collegamento");
+                showStatus(text(R.string.notif_interrupted));
                 return;
             }
             lastKey = key;
             lastCheck = now;
             report(outcome, true);
         } catch (RuntimeException error) {
-            showStatus("Controllo non riuscito: apri Sentinella e riprova");
+            showStatus(text(R.string.notif_failed));
         } finally {
             lock.release();
         }
@@ -280,19 +388,11 @@ public class GuardService extends Service {
     // ---------------------------------------------------------------- controllo dei tracker
 
     private void checkTrackers() {
-        // Non disturbo un controllo già in corso
-        if (Inspector.isRunning() || !Inspector.hasLocationPermission(this)) {
+        if (!Inspector.hasLocationPermission(this)) {
             return;
         }
-        PowerManager.WakeLock lock = acquireWakeLock();
-        try {
-            Inspector.Outcome outcome = Inspector.check(this, Inspector.MODE_TRACKERS, true);
-            report(outcome, false);
-        } catch (RuntimeException ignored) {
-            // Riproverà al prossimo giro
-        } finally {
-            lock.release();
-        }
+        lastTrackers = SystemClock.elapsedRealtime();
+        report(Inspector.check(this, Inspector.MODE_TRACKERS, true), false);
     }
 
     // ---------------------------------------------------------------- notifiche
@@ -301,35 +401,42 @@ public class GuardService extends Service {
         Verdict verdict = outcome.verdict;
         String name = outcome.input.networkName;
         if (name.isEmpty()) {
-            name = "Nei paraggi";
+            name = text(R.string.notif_nearby);
         }
         String title = verdict.alertTitle();
         if (title == null) {
-            notifications().cancel(ALERT_ID);
+            // Tolgo l'avviso solo se un controllo completo non trova davvero nulla da segnalare,
+            // e allora dimentico la firma così un eventuale ritorno torna ad avvisare. Se il giro
+            // è incompleto, o un apparecchio ha solo saltato una risposta, lascio l'avviso dov'è:
+            // un sospetto non deve sparire per un giro storto.
+            if (verdict.level == Verdict.Level.CLEAR) {
+                notifications().cancel(ALERT_ID);
+                clearAlertMemory();
+            }
             if (updateStatus) {
                 if (verdict.level == Verdict.Level.CLEAR) {
-                    showStatus(name + ": nessun sospetto trovato (non è una garanzia)");
+                    showStatus(text(R.string.notif_clear, name));
                 } else if (verdict.level == Verdict.Level.INCOMPLETE) {
-                    showStatus(name + ": controllo incompleto, apri per i dettagli");
+                    showStatus(text(R.string.notif_incomplete, name));
                 } else {
-                    showStatus(name + ": qualcosa da verificare, apri per i dettagli");
+                    showStatus(text(R.string.notif_to_check, name));
                 }
             }
             return;
         }
         int count = verdict.notifiableCount();
         if (updateStatus) {
-            showStatus(name + ": apri per vedere che cosa ho trovato");
+            showStatus(text(R.string.notif_found, name));
         }
         if (alreadyNotified(outcome.networkKey + "#" + verdict.signature())) {
             return;
         }
-        String text = "Tocca per sapere che cosa fare.";
+        String text = text(R.string.notif_tap);
         if (count > 1) {
-            text = "E altre " + (count - 1) + " cose da guardare. " + text;
+            text = text(R.string.notif_and_more, count - 1) + " " + text;
         }
         if (outcome.wifiConnected) {
-            text = "Rete " + name + ". " + text;
+            text = text(R.string.notif_network, name) + " " + text;
         }
         Notification alert = new Notification.Builder(this, CHANNEL_ALERT)
             .setSmallIcon(R.drawable.ic_shield)
@@ -358,6 +465,12 @@ public class GuardService extends Service {
         return false;
     }
 
+    /** Dimentica l'ultimo avviso dato, così lo stesso sospetto, se ritorna, viene rinotificato. */
+    private void clearAlertMemory() {
+        Inspector.preferences(this).edit()
+            .remove(KEY_ALERT_SIGNATURE).remove(KEY_ALERT_TIME).apply();
+    }
+
     private NotificationManager notifications() {
         return (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
     }
@@ -373,7 +486,7 @@ public class GuardService extends Service {
     private Notification statusNotification(String text) {
         return new Notification.Builder(this, CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_shield)
-            .setContentTitle("Protezione automatica attiva")
+            .setContentTitle(text(R.string.notif_active))
             .setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(text))
             .setContentIntent(openApp())

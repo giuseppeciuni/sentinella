@@ -1,7 +1,6 @@
 package com.ciunix.sentinella;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +31,22 @@ public class Verdict {
         public String what = "";
         public String advice = "";
         public final List<String> details = new ArrayList<String>();
+        /** Disegno da mostrare. */
+        public Symbol symbol = Symbol.UNKNOWN;
+        /** Vero se il tipo è solo un'ipotesi: il disegno porta un punto interrogativo. */
+        public boolean guess = false;
+        /** Come chiamarlo nella grafica semplice: "Telecamera Hikvision", "TV salotto". */
+        public String name = "";
+        /** Che cos'è, in due parole: "Telecamera", "Forse un telefono". */
+        public String type = "";
+        /** Dati per la grafica tecnica, in una o due righe. */
+        public String technical = "";
+        /** Che cosa fare, un passo alla volta. */
+        public List<Advice.Step> steps = new ArrayList<Advice.Step>();
+        /** Dispositivo di rete a cui si riferisce, oppure null. */
+        public NetworkScanner.Device device = null;
+        /** Segnale da seguire per trovarlo ("wifi:..." o "ble:..."), vuoto se non ce n'è uno. */
+        public String signal = "";
         /** Falso per i dispositivi di cui non si è capito nulla. */
         public boolean identified = true;
         /** Vero se l'utente ha detto che è suo o che è normale. */
@@ -62,48 +77,46 @@ public class Verdict {
         public List<RadioRules.WifiNet> networks = null;
         public List<RadioRules.BleDevice> bluetooth = null;
         public RadioRules.TrackerLog trackerLog = null;
+        /** Censimento, per i nomi dati dall'utente; null se non c'è. */
+        public Census census = null;
         public Set<String> trusted = new HashSet<String>();
+        /** Lingua in cui scrivere l'esito. */
+        public Lang lang = Lang.IT;
     }
 
-    public static final String ADVICE_PLACE =
-        "Non smontarlo e non manometterlo. Fotografalo così com'è e annota dove si trova. "
-        + "Se sei in un alloggio, chiedi spiegazioni a chi ti ospita o alla piattaforma di "
-        + "prenotazione. Se pensi di essere ripreso o ascoltato di nascosto, chiama il 112.";
+    private static String advicePlace(Lang lang) {
+        return lang.pick("Non smontarlo e non manometterlo. Fotografalo così com'è e annota "
+            + "dove si trova. Se sei in un alloggio, chiedi spiegazioni a chi ti ospita o alla "
+            + "piattaforma di prenotazione. Se pensi di essere ripreso o ascoltato di nascosto, "
+            + "chiama il 112.",
+            "Do not take it apart or tamper with it. Photograph it as it is and note where it "
+            + "is. If you are in a rented place, ask your host or the booking platform for an "
+            + "explanation. If you think you are being secretly filmed or listened to, call "
+            + "the emergency number (112 in Europe).");
+    }
 
-    public static final String ADVICE_MINE =
-        "Se invece è un apparecchio tuo o che conosci, tocca «È mio»: non verrà più segnalato.";
+    private static String adviceMine(Lang lang) {
+        return lang.pick("Se invece è un apparecchio tuo o che conosci, tocca «È mio»: non "
+            + "verrà più segnalato.",
+            "If instead it is a device of yours or one you know, tap “It's mine”: it will "
+            + "not be reported again.");
+    }
 
-    /** Limiti da dichiarare sempre, qualunque sia l'esito. */
-    public static final String[] LIMITS = {
-        "Una telecamera spenta o che registra su scheda di memoria non si vede in rete.",
-        "Un apparecchio che usa una SIM o un'altra rete Wi-Fi resta invisibile.",
-        "Molte reti di alberghi e locali nascondono i dispositivi gli uni agli altri.",
-        "Un microfono o un registratore senza collegamenti radio non si può rilevare.",
-        "I tracker cambiano identità di continuo: non sempre si capisce se è lo stesso.",
-        "Per questo conviene sempre fare anche il controllo a vista della stanza."
-    };
+    private static String adviceKnown(Lang lang) {
+        return lang.pick("Se invece sai che cos'è, tocca «Lo conosco» e dagli un nome: non "
+            + "verrà più segnalato.",
+            "If instead you know what it is, tap “I know it” and give it a name: it will "
+            + "not be reported again.");
+    }
 
-    /** Guida al controllo manuale: resta sempre disponibile nell'app. */
-    public static final String[] GUIDE = {
-        "Guarda dove punterebbe una telecamera: letto, doccia, bagno, zona dove ti cambi.",
-        "Controlla gli oggetti rivolti verso quei punti: rilevatori di fumo, sveglie, "
-            + "caricabatterie, prese multiple, cornici, peluche, purificatori d'aria, televisori.",
-        "Cerca forellini o vetrini scuri fuori posto, anche in griglie e viti.",
-        "Spegni le luci e illumina lentamente la stanza con la torcia del telefono: "
-            + "un obiettivo riflette un puntino brillante.",
-        "Al buio inquadra la stanza con la fotocamera anteriore del telefono: alcune "
-            + "telecamere notturne mostrano lucine violacee che a occhio nudo non si vedono.",
-        "Guarda se ci sono apparecchi collegati alla corrente o al router che non hanno "
-            + "una funzione evidente, e cavi che spariscono dietro i mobili.",
-        "Per i tracker: controlla borse, tasche delle giacche, fodere, sotto i sedili "
-            + "dell'auto, passaruota, paraurti e vano della ruota di scorta.",
-        "Se trovi qualcosa: non smontarlo, fotografalo, avvisa chi ti ospita o la "
-            + "piattaforma di prenotazione e, se ti senti in pericolo, chiama il 112."
-    };
+    /** Lingua in cui è scritto questo esito. */
+    private Lang lang = Lang.IT;
 
     public Level level = Level.INCOMPLETE;
     public String headline = "";
     public String summary = "";
+    /** Come summary, ma in una frase: per la grafica semplice. */
+    public String brief = "";
     /** Tutte le voci: prima quelle da guardare, poi il resto. */
     public final List<Finding> findings = new ArrayList<Finding>();
     /** Controlli che non è stato possibile fare, in parole semplici. */
@@ -116,25 +129,34 @@ public class Verdict {
     /** Costruisce l'esito a partire dai controlli fatti. */
     public static Verdict build(Input input) {
         Verdict verdict = new Verdict();
+        Lang lang = input.lang;
+        if (lang == null) {
+            lang = Lang.IT;
+        }
+        verdict.lang = lang;
         if (input.scan != null) {
             verdict.addDevices(input);
             verdict.addNetworkRisks(input);
         } else {
-            verdict.gaps.add("I dispositivi in rete non sono stati controllati: serve "
-                + "essere collegati a un Wi-Fi.");
+            verdict.gaps.add(lang.pick("I dispositivi in rete non sono stati controllati: serve "
+                + "essere collegati a un Wi-Fi.",
+                "The devices on the network were not checked: you need to be connected to a "
+                + "Wi-Fi."));
         }
         if (input.networks != null) {
             verdict.addWifi(input);
         } else {
-            verdict.gaps.add("Le reti Wi-Fi nei paraggi non sono state controllate.");
+            verdict.gaps.add(lang.pick("Le reti Wi-Fi nei paraggi non sono state controllate.",
+                "The Wi-Fi networks nearby were not checked."));
         }
         if (input.bluetooth != null) {
             verdict.addBluetooth(input);
         } else {
-            verdict.gaps.add("Il Bluetooth non è stato controllato: tracker non cercati.");
+            verdict.gaps.add(lang.pick("Il Bluetooth non è stato controllato: tracker non "
+                + "cercati.", "Bluetooth was not checked: trackers not searched for."));
         }
         for (Finding finding : verdict.findings) {
-            finding.trusted = input.trusted.contains(finding.key);
+            finding.trusted = finding.trusted || input.trusted.contains(finding.key);
         }
         verdict.sortFindings();
         verdict.decide(input);
@@ -143,9 +165,12 @@ public class Verdict {
 
     // ---------------------------------------------------------------- dispositivi
 
-    /** Chiave di un dispositivo: il MAC se è stabile, altrimenti rete e indirizzo. */
+    /** Chiave di un dispositivo: quella del censimento, oppure il MAC, oppure rete e indirizzo. */
     public static String deviceKey(String networkKey, NetworkScanner.Device device) {
-        if (RadioRules.isMac(device.mac) && !RadioRules.isRandomMac(device.mac)) {
+        if (!device.key.isEmpty()) {
+            return device.key;
+        }
+        if (RadioRules.isMac(device.mac)) {
             return "mac:" + device.mac;
         }
         return "dev:" + networkKey + "|" + device.ip;
@@ -154,93 +179,215 @@ public class Verdict {
     private void addDevices(Input input) {
         for (NetworkScanner.Device device : input.scan.devices) {
             deviceCount = deviceCount + 1;
-            Finding finding = new Finding();
-            finding.source = Source.DEVICE;
-            finding.key = deviceKey(input.networkKey, device);
-            finding.title = device.getTitle();
-            finding.subtitle = deviceSubtitle(device);
-            finding.details.addAll(device.getEvidence());
-            addTechnicalDetails(finding, device);
-            NetworkScanner.Kind kind = device.getKind();
-            NetworkScanner.Level deviceLevel = device.getLevel();
-            if (deviceLevel == NetworkScanner.Level.ALERT) {
-                finding.level = Level.ALERT;
-            } else if (deviceLevel == NetworkScanner.Level.WARN) {
-                finding.level = Level.WARN;
+            String key = deviceKey(input.networkKey, device);
+            Census.Known known = null;
+            if (input.census != null) {
+                known = input.census.knownFor(key);
             }
-            describeDevice(finding, kind, deviceLevel);
-            if (kind == NetworkScanner.Kind.UNKNOWN) {
-                finding.identified = false;
+            Finding finding = describe(device, key, known, lang);
+            if (!finding.identified) {
                 unknownCount = unknownCount + 1;
             }
             findings.add(finding);
         }
     }
 
-    private static String deviceSubtitle(NetworkScanner.Device device) {
+    /** Scheda di un dispositivo: la stessa per chi è in rete adesso e per chi c'era prima. */
+    public static Finding describe(NetworkScanner.Device device, String key, Census.Known known,
+                                   Lang lang) {
+        Finding finding = new Finding();
+        finding.source = Source.DEVICE;
+        finding.key = key;
+        finding.device = device;
+        finding.trusted = known != null;
+        finding.title = device.getTitle(lang);
+        finding.subtitle = deviceSubtitle(device, lang);
+        finding.details.addAll(device.getEvidence());
+        addTechnicalDetails(finding, device, lang);
+        NetworkScanner.Kind kind = device.getKind();
+        NetworkScanner.Level deviceLevel = device.getLevel();
+        if (deviceLevel == NetworkScanner.Level.ALERT) {
+            finding.level = Level.ALERT;
+        } else if (deviceLevel == NetworkScanner.Level.WARN) {
+            finding.level = Level.WARN;
+        }
+        describeDevice(finding, kind, deviceLevel, lang);
+        finding.identified = kind != NetworkScanner.Kind.UNKNOWN;
+        finding.steps = Advice.forDevice(device, lang);
+        finding.technical = technicalLine(device, lang);
+        finding.symbol = device.getSymbol();
+        finding.guess = device.isGuess();
+        finding.type = finding.symbol.label(lang);
+        if (finding.guess) {
+            finding.type = finding.symbol.maybe(lang);
+        }
+        finding.name = deviceName(device, finding.type, lang);
+        if (known != null) {
+            finding.guess = false;
+            finding.symbol = known.symbol;
+            if (known.symbol != Symbol.UNKNOWN) {
+                finding.type = known.symbol.label(lang);
+            }
+            if (!known.name.isEmpty()) {
+                finding.name = known.name;
+            }
+        }
+        return finding;
+    }
+
+    /** Nome comprensibile: quello dichiarato, oppure tipo e marca. */
+    private static String deviceName(NetworkScanner.Device device, String type, Lang lang) {
+        if (!device.getName().isEmpty()) {
+            return device.getName();
+        }
+        if (device.vendor.isEmpty()) {
+            return type;
+        }
+        // Su una telecamera la marca del chip ("AltoBeam") confonde: conta solo chi fa telecamere
+        boolean chipOnly = device.getKind() == NetworkScanner.Kind.CAMERA
+            && device.vendorSymbol != Symbol.CAMERA;
+        if (chipOnly) {
+            return type;
+        }
+        if (device.isGuess() || device.getSymbol() == Symbol.UNKNOWN) {
+            return lang.pick("Dispositivo " + device.vendor, device.vendor + " device");
+        }
+        return lang.pick(type + " " + device.vendor, device.vendor + " " + lower(type));
+    }
+
+    /** "Camera" dopo una marca diventa "camera"; le sigle come "TV" restano. */
+    private static String lower(String type) {
+        if (type.length() > 1 && Character.isLowerCase(type.charAt(1))) {
+            return type.substring(0, 1).toLowerCase(java.util.Locale.ROOT) + type.substring(1);
+        }
+        return type;
+    }
+
+    private static String technicalLine(NetworkScanner.Device device, Lang lang) {
+        StringBuilder line = new StringBuilder(device.ip);
+        if (!device.mac.isEmpty()) {
+            line.append('\n').append(device.mac);
+        }
+        line.append('\n');
+        if (RadioRules.isRandomMac(device.mac)) {
+            line.append(lang.pick("MAC casuale", "random MAC"));
+        } else if (device.vendor.isEmpty()) {
+            line.append(lang.pick("produttore ignoto", "unknown maker"));
+        } else {
+            line.append(device.vendor);
+        }
+        List<Integer> ports = device.getOpenPorts();
+        if (ports.isEmpty()) {
+            line.append(lang.pick(" · nessuna porta aperta", " · no open ports"));
+        } else {
+            line.append(lang.pick(" · porte ", " · ports ")).append(portList(ports));
+        }
+        return line.toString();
+    }
+
+    private static String portList(List<Integer> ports) {
+        return ports.toString().replace("[", "").replace("]", "");
+    }
+
+    private static String deviceSubtitle(NetworkScanner.Device device, Lang lang) {
         String name = device.getName();
         if (name.isEmpty()) {
-            return "Indirizzo " + device.ip;
+            return lang.pick("Indirizzo ", "Address ") + device.ip;
         }
         return name + " · " + device.ip;
     }
 
-    private static void addTechnicalDetails(Finding finding, NetworkScanner.Device device) {
-        finding.details.add("Indirizzo IP: " + device.ip);
+    private static void addTechnicalDetails(Finding finding, NetworkScanner.Device device,
+                                            Lang lang) {
+        finding.details.add(lang.pick("Indirizzo IP: ", "IP address: ") + device.ip);
         if (!device.mac.isEmpty()) {
-            finding.details.add("Indirizzo MAC: " + device.mac);
+            finding.details.add(lang.pick("Indirizzo MAC: ", "MAC address: ") + device.mac);
+        }
+        if (!device.vendor.isEmpty()) {
+            finding.details.add(lang.pick("Produttore: ", "Maker: ") + device.vendor);
         }
         List<Integer> ports = device.getOpenPorts();
         if (!ports.isEmpty()) {
-            finding.details.add("Porte aperte: " + ports.toString().replace("[", "")
-                .replace("]", ""));
+            finding.details.add(lang.pick("Porte aperte: ", "Open ports: ") + portList(ports));
         }
         if (device.getKind() == NetworkScanner.Kind.CAMERA) {
-            finding.details.add("Punteggio telecamera: " + device.getCameraScore()
+            finding.details.add(lang.pick("Punteggio telecamera: " + device.getCameraScore()
                 + " su 100 (da " + NetworkScanner.CAMERA_LIKELY + " è probabile, da "
-                + NetworkScanner.CAMERA_POSSIBLE + " è da verificare)");
+                + NetworkScanner.CAMERA_POSSIBLE + " è da verificare)",
+                "Camera score: " + device.getCameraScore() + " out of 100 (from "
+                + NetworkScanner.CAMERA_LIKELY + " it is likely, from "
+                + NetworkScanner.CAMERA_POSSIBLE + " it needs checking)"));
         }
     }
 
     private static void describeDevice(Finding finding, NetworkScanner.Kind kind,
-                                       NetworkScanner.Level deviceLevel) {
+                                       NetworkScanner.Level deviceLevel, Lang lang) {
+        String place = advicePlace(lang);
+        String known = adviceKnown(lang);
         if (kind == NetworkScanner.Kind.CAMERA) {
             if (deviceLevel == NetworkScanner.Level.ALERT) {
-                finding.what = "In questa rete c'è un apparecchio che si comporta come una "
-                    + "telecamera o un videoregistratore.";
-                finding.advice = "Cercalo nella stanza seguendo la guida al controllo a vista. "
-                    + ADVICE_PLACE + " " + ADVICE_MINE;
+                finding.what = lang.pick("In questa rete c'è un apparecchio che si comporta "
+                    + "come una telecamera o un videoregistratore.",
+                    "On this network there is a device that behaves like a camera or a video "
+                    + "recorder.");
+                finding.advice = lang.pick("Cercalo nella stanza seguendo la guida al controllo "
+                    + "a vista. ", "Look for it in the room following the visual check guide. ")
+                    + place + " " + known;
             } else {
-                finding.what = "Alcuni indizi fanno pensare a una telecamera, ma non bastano "
-                    + "per esserne certi.";
-                finding.advice = "Fai il controllo a vista della stanza con la guida. "
-                    + "Se trovi qualcosa: " + ADVICE_PLACE + " " + ADVICE_MINE;
+                finding.what = lang.pick("Alcuni indizi fanno pensare a una telecamera, ma non "
+                    + "bastano per esserne certi.",
+                    "Some clues point to a camera, but they are not enough to be sure.");
+                finding.advice = lang.pick("Fai il controllo a vista della stanza con la guida. "
+                    + "Se trovi qualcosa: ",
+                    "Do a visual check of the room with the guide. If you find something: ")
+                    + place + " " + known;
             }
         } else if (kind == NetworkScanner.Kind.MICROPHONE) {
-            finding.what = "Altoparlanti intelligenti, assistenti vocali, smart TV e baby "
-                + "monitor possono avere un microfono, a volte anche una telecamera.";
-            finding.advice = "Se non è tuo e non ti è stato detto che c'era, puoi staccarne "
-                + "la spina finché resti lì, oppure chiedere a chi ti ospita. " + ADVICE_MINE;
+            finding.what = lang.pick("Altoparlanti intelligenti, assistenti vocali, smart TV e "
+                + "baby monitor possono avere un microfono, a volte anche una telecamera.",
+                "Smart speakers, voice assistants, smart TVs and baby monitors may have a "
+                + "microphone, sometimes a camera too.");
+            finding.advice = lang.pick("Se non è tuo e non ti è stato detto che c'era, puoi "
+                + "staccarne la spina finché resti lì, oppure chiedere a chi ti ospita. ",
+                "If it is not yours and nobody told you it was there, you can unplug it while "
+                + "you stay there, or ask your host. ") + known;
         } else if (kind == NetworkScanner.Kind.SMART) {
-            finding.what = "È un apparecchio per la casa smart. Dall'esterno non si capisce "
-                + "se è una semplice presa o lampadina oppure qualcosa con telecamera o "
-                + "microfono.";
-            finding.advice = "Cerca nella stanza di che cosa si tratta. Se non lo trovi o non "
-                + "ti convince, chiedi a chi ti ospita. " + ADVICE_MINE;
+            finding.what = lang.pick("È un apparecchio per la casa smart. Dall'esterno non si "
+                + "capisce se è una semplice presa o lampadina oppure qualcosa con telecamera o "
+                + "microfono.",
+                "It is a smart home device. From the outside there is no telling whether it "
+                + "is a simple plug or light bulb, or something with a camera or a microphone.");
+            finding.advice = lang.pick("Cerca nella stanza di che cosa si tratta. Se non lo "
+                + "trovi o non ti convince, chiedi a chi ti ospita. ",
+                "Look around the room for what it is. If you cannot find it or it does not "
+                + "convince you, ask your host. ") + known;
         } else if (kind == NetworkScanner.Kind.REMOTE) {
-            finding.what = "Questo apparecchio accetta di essere comandato da lontano. "
-                + "Può essere un computer, ma anche un apparecchio economico poco protetto.";
-            finding.advice = "Se la rete non è tua, evita di usarla per cose delicate. "
-                + ADVICE_MINE;
+            finding.what = lang.pick("Questo apparecchio accetta di essere comandato da "
+                + "lontano. Può essere un computer, ma anche un apparecchio economico poco "
+                + "protetto.",
+                "This device accepts being controlled remotely. It may be a computer, but "
+                + "also a cheap, poorly protected device.");
+            finding.advice = lang.pick("Se la rete non è tua, evita di usarla per cose "
+                + "delicate. ", "If the network is not yours, avoid using it for sensitive "
+                + "things. ") + known;
         } else if (kind == NetworkScanner.Kind.ROUTER) {
-            finding.what = "È l'apparecchio che distribuisce la rete.";
+            finding.what = lang.pick("È l'apparecchio che distribuisce la rete.",
+                "It is the device that provides the network.");
         } else if (kind == NetworkScanner.Kind.ORDINARY) {
-            finding.what = "Apparecchio comune, riconosciuto da ciò che dichiara in rete.";
+            finding.what = lang.pick("Apparecchio comune, riconosciuto da ciò che dichiara in "
+                + "rete. È lui stesso a dirlo: se non sai di chi è, chiedi.",
+                "An ordinary device, recognised by what it declares on the network. It says "
+                + "so itself: if you do not know whose it is, ask.");
         } else {
-            finding.what = "Non ha dichiarato nulla che permetta di capire che cos'è. "
-                + "Non identificato non vuol dire innocuo.";
-            finding.advice = "Di solito sono telefoni, computer o tablet di altre persone. "
-                + "Se il numero ti sembra strano per il posto in cui sei, fai il controllo a vista.";
+            finding.what = lang.pick("Non ha dichiarato nulla che permetta di capire che "
+                + "cos'è. Non identificato non vuol dire innocuo.",
+                "It declared nothing that tells what it is. Unidentified does not mean "
+                + "harmless.");
+            finding.advice = lang.pick("Di solito sono telefoni, computer o tablet di altre "
+                + "persone. Se il numero ti sembra strano per il posto in cui sei, fai il "
+                + "controllo a vista. ",
+                "They are usually other people's phones, computers or tablets. If the number "
+                + "seems odd for the place you are in, do the visual check. ") + known;
         }
     }
 
@@ -253,17 +400,28 @@ public class Verdict {
             finding.source = Source.NETWORK;
             finding.level = Level.WARN;
             finding.key = "risk:arp|" + input.networkKey;
-            finding.title = "Possibile intercettazione del traffico";
-            finding.subtitle = "Più indirizzi si presentano come il router";
-            finding.what = "Un apparecchio della rete sembra farsi passare per il router. "
-                + "È la tecnica usata per leggere il traffico degli altri. Può anche essere "
-                + "un semplice ripetitore Wi-Fi.";
-            finding.advice = "Finché non è chiarito, su questa rete evita banca, acquisti e "
-                + "password: usa i dati mobili oppure una VPN. Se la rete è tua e hai un "
-                + "ripetitore, tocca «È normale».";
-            finding.details.add("MAC del router: " + scan.gatewayMac);
-            finding.details.add("Stesso MAC dichiarato da: "
-                + join(scan.gatewayMacSharedBy));
+            finding.title = lang.pick("Possibile intercettazione del traffico",
+                "Possible traffic interception");
+            sketch(finding, Symbol.INTERCEPTION,
+                lang.pick("Traffico intercettato?", "Traffic intercepted?"),
+                Advice.forNetwork(lang));
+            finding.subtitle = lang.pick("Più indirizzi si presentano come il router",
+                "Several addresses present themselves as the router");
+            finding.what = lang.pick("Un apparecchio della rete sembra farsi passare per il "
+                + "router. È la tecnica usata per leggere il traffico degli altri. Può anche "
+                + "essere un semplice ripetitore Wi-Fi.",
+                "A device on the network seems to pass itself off as the router. That is the "
+                + "technique used to read other people's traffic. It may also be a plain "
+                + "Wi-Fi extender.");
+            finding.advice = lang.pick("Finché non è chiarito, su questa rete evita banca, "
+                + "acquisti e password: usa i dati mobili oppure una VPN. Se la rete è tua e "
+                + "hai un ripetitore, tocca «È normale».",
+                "Until this is cleared up, avoid banking, shopping and passwords on this "
+                + "network: use mobile data or a VPN. If the network is yours and you have an "
+                + "extender, tap “It's normal”.");
+            finding.details.add(lang.pick("MAC del router: ", "Router MAC: ") + scan.gatewayMac);
+            finding.details.add(lang.pick("Stesso MAC dichiarato da: ",
+                "Same MAC declared by: ") + join(scan.gatewayMacSharedBy));
             findings.add(finding);
         }
         if (input.connectedCapabilities != null) {
@@ -273,17 +431,32 @@ public class Verdict {
                 finding.source = Source.NETWORK;
                 finding.level = Level.WARN;
                 finding.key = "risk:open|" + input.networkKey;
-                finding.title = "Rete Wi-Fi senza protezione";
+                finding.title = lang.pick("Rete Wi-Fi senza protezione",
+                    "Unprotected Wi-Fi network");
+                sketch(finding, Symbol.WIFI_OPEN, input.networkName, Advice.forNetwork(lang));
                 finding.subtitle = input.networkName;
-                finding.what = "Questa rete non è cifrata, o lo è in modo ormai inutile. "
-                    + "Chi è nei paraggi può leggere ciò che non viaggia già protetto.";
-                finding.advice = "Evita operazioni delicate oppure usa una VPN o i dati "
-                    + "mobili. Se la conosci e ti va bene così, tocca «È normale».";
-                finding.details.add("Protezione: "
-                    + RadioRules.security(input.connectedCapabilities));
+                finding.what = lang.pick("Questa rete non è cifrata, o lo è in modo ormai "
+                    + "inutile. Chi è nei paraggi può leggere ciò che non viaggia già "
+                    + "protetto.",
+                    "This network is not encrypted, or only in a way that is now useless. "
+                    + "Anyone nearby can read whatever does not travel already protected.");
+                finding.advice = lang.pick("Evita operazioni delicate oppure usa una VPN o i "
+                    + "dati mobili. Se la conosci e ti va bene così, tocca «È normale».",
+                    "Avoid sensitive operations, or use a VPN or mobile data. If you know it "
+                    + "and are fine with it, tap “It's normal”.");
+                finding.details.add(lang.pick("Protezione: ", "Security: ")
+                    + RadioRules.security(input.connectedCapabilities, lang));
                 findings.add(finding);
             }
         }
+    }
+
+    /** Completa la scheda con ciò che serve alla grafica semplice. */
+    private void sketch(Finding finding, Symbol symbol, String name, List<Advice.Step> steps) {
+        finding.symbol = symbol;
+        finding.type = symbol.label(lang);
+        finding.name = name;
+        finding.steps = steps;
     }
 
     // ---------------------------------------------------------------- Wi-Fi
@@ -296,15 +469,26 @@ public class Verdict {
                 finding.source = Source.WIFI;
                 finding.level = Level.WARN;
                 finding.key = "wifi:" + net.bssid;
-                finding.title = "Rete Wi-Fi che sembra creata da una telecamera";
-                finding.subtitle = wifiName(net) + " · " + RadioRules.nearness(net.rssi);
-                finding.what = "Molte telecamere creano una propria rete Wi-Fi, soprattutto "
-                    + "quelle piccole e nascoste. Questa rete ne ha l'aspetto. Può essere "
-                    + "anche di un vicino.";
-                finding.advice = "Più il segnale è forte, più è vicina: spostati e guarda "
-                    + "dove aumenta, poi fai il controllo a vista. Se trovi l'apparecchio: "
-                    + ADVICE_PLACE + " " + ADVICE_MINE;
-                finding.details.add(net.cameraReason);
+                finding.title = lang.pick("Rete Wi-Fi che sembra creata da una telecamera",
+                    "Wi-Fi network that looks created by a camera");
+                sketch(finding, Symbol.WIFI_CAMERA, wifiName(net, lang),
+                    Advice.forRadioCamera(lang));
+                finding.signal = "wifi:" + net.bssid;
+                finding.subtitle = wifiName(net, lang) + " · "
+                    + RadioRules.nearness(net.rssi, lang);
+                finding.what = lang.pick("Molte telecamere creano una propria rete Wi-Fi, "
+                    + "soprattutto quelle piccole e nascoste. Questa rete ne ha l'aspetto. Può "
+                    + "essere anche di un vicino.",
+                    "Many cameras create a Wi-Fi network of their own, especially the small, "
+                    + "hidden ones. This network looks like one. It may also belong to a "
+                    + "neighbour.");
+                finding.advice = lang.pick("Più il segnale è forte, più è vicina: spostati e "
+                    + "guarda dove aumenta, poi fai il controllo a vista. Se trovi "
+                    + "l'apparecchio: ",
+                    "The stronger the signal, the closer it is: move around and see where it "
+                    + "grows, then do the visual check. If you find the device: ")
+                    + advicePlace(lang) + " " + adviceMine(lang);
+                finding.details.add(net.cameraReason(lang));
                 addWifiDetails(finding, net);
                 findings.add(finding);
             }
@@ -313,14 +497,22 @@ public class Verdict {
                 finding.source = Source.WIFI;
                 finding.level = Level.WARN;
                 finding.key = "twin:" + net.bssid;
-                finding.title = "Possibile rete trappola";
-                finding.subtitle = wifiName(net);
-                finding.what = "Nei paraggi c'è una rete con lo stesso nome di quella che "
-                    + "stai usando, ma senza protezione. È un trucco usato per far collegare "
-                    + "le persone alla rete sbagliata e leggerne il traffico.";
-                finding.advice = "Controlla di essere collegato alla rete con la password. "
-                    + "Nel dubbio usa i dati mobili. Se è una rete che conosci, tocca "
-                    + "«È normale».";
+                finding.title = lang.pick("Possibile rete trappola", "Possible trap network");
+                sketch(finding, Symbol.WIFI_TRAP, wifiName(net, lang), Advice.forNetwork(lang));
+                finding.signal = "wifi:" + net.bssid;
+                finding.subtitle = wifiName(net, lang);
+                finding.what = lang.pick("Nei paraggi c'è una rete con lo stesso nome di quella "
+                    + "che stai usando, ma senza protezione. È un trucco usato per far "
+                    + "collegare le persone alla rete sbagliata e leggerne il traffico.",
+                    "Nearby there is a network with the same name as the one you are using, "
+                    + "but unprotected. It is a trick used to get people to join the wrong "
+                    + "network and read their traffic.");
+                finding.advice = lang.pick("Controlla di essere collegato alla rete con la "
+                    + "password. Nel dubbio usa i dati mobili. Se è una rete che conosci, tocca "
+                    + "«È normale».",
+                    "Check that you are connected to the network with the password. When in "
+                    + "doubt, use mobile data. If it is a network you know, tap “It's "
+                    + "normal”.");
                 addWifiDetails(finding, net);
                 findings.add(finding);
             }
@@ -331,21 +523,49 @@ public class Verdict {
         return !input.networkName.isEmpty() && input.networkName.equals(net.ssid);
     }
 
-    public static String wifiName(RadioRules.WifiNet net) {
+    public static String wifiName(RadioRules.WifiNet net, Lang lang) {
         if (net.ssid.isEmpty()) {
-            return "Rete senza nome";
+            return lang.pick("Rete senza nome", "Unnamed network");
         }
         return net.ssid;
     }
 
-    private static void addWifiDetails(Finding finding, RadioRules.WifiNet net) {
-        finding.details.add("Segnale: " + net.rssi + " dBm, " + RadioRules.nearness(net.rssi));
-        finding.details.add("Protezione: " + RadioRules.security(net.capabilities));
+    private void addWifiDetails(Finding finding, RadioRules.WifiNet net) {
+        finding.details.add(lang.pick("Segnale: ", "Signal: ") + net.rssi + " dBm, "
+            + RadioRules.nearness(net.rssi, lang));
+        finding.details.add(lang.pick("Protezione: ", "Security: ")
+            + RadioRules.security(net.capabilities, lang));
         if (net.frequency > 0) {
-            finding.details.add("Banda " + RadioRules.band(net.frequency) + ", canale "
-                + RadioRules.channel(net.frequency));
+            finding.details.add(lang.pick("Banda ", "Band ") + RadioRules.band(net.frequency)
+                + lang.pick(", canale ", ", channel ") + RadioRules.channel(net.frequency));
         }
-        finding.details.add("Identificativo radio: " + net.bssid);
+        finding.details.add(lang.pick("Identificativo radio: ", "Radio identifier: ")
+            + net.bssid);
+        finding.technical = wifiLine(net, lang);
+    }
+
+    /** Dati di una rete in due righe, per la grafica tecnica. */
+    public static String wifiLine(RadioRules.WifiNet net, Lang lang) {
+        String line = net.rssi + lang.pick(" dBm · canale ", " dBm · channel ")
+            + RadioRules.channel(net.frequency) + " ("
+            + RadioRules.band(net.frequency) + ", " + net.width + " MHz)\n"
+            + RadioRules.security(net.capabilities, lang) + " · " + net.bssid;
+        if (net.maker != null) {
+            line = line + " · " + net.maker.name;
+        }
+        return line;
+    }
+
+    /** Dati di un dispositivo Bluetooth in due righe, per la grafica tecnica. */
+    public static String bleLine(RadioRules.BleDevice device, Lang lang) {
+        String line = device.rssi + " dBm · " + device.address;
+        if (device.tracker != null) {
+            line = line + "\n" + RadioRules.trackerType(device.tracker.type, lang) + " · "
+                + RadioRules.ownerText(device.tracker.state, lang);
+        } else if (!device.maker.isEmpty()) {
+            line = line + "\n" + device.maker;
+        }
+        return line;
     }
 
     // ---------------------------------------------------------------- Bluetooth
@@ -360,16 +580,26 @@ public class Verdict {
                 finding.source = Source.BLUETOOTH;
                 finding.level = Level.WARN;
                 finding.key = "ble:" + device.address;
-                finding.title = "Dispositivo Bluetooth con nome da telecamera";
-                finding.subtitle = device.name + " · " + RadioRules.nearness(device.rssi);
-                finding.what = "Qui vicino c'è un apparecchio Bluetooth il cui nome è tipico "
-                    + "di telecamere o registratori. Il Bluetooth arriva a pochi metri.";
-                finding.advice = "Spostati e guarda dove il segnale aumenta, poi fai il "
-                    + "controllo a vista. Se trovi l'apparecchio: " + ADVICE_PLACE + " "
-                    + ADVICE_MINE;
-                finding.details.add(device.nameReason);
-                finding.details.add("Segnale: " + device.rssi + " dBm");
-                finding.details.add("Indirizzo Bluetooth: " + device.address);
+                finding.title = lang.pick("Dispositivo Bluetooth con nome da telecamera",
+                    "Bluetooth device with a camera-like name");
+                sketch(finding, Symbol.MINI_CAMERA, device.title(lang),
+                    Advice.forRadioCamera(lang));
+                finding.type = lang.pick("Bluetooth da telecamera", "Camera-like Bluetooth");
+                finding.signal = finding.key;
+                finding.technical = bleLine(device, lang);
+                finding.subtitle = device.name + " · " + RadioRules.nearness(device.rssi, lang);
+                finding.what = lang.pick("Qui vicino c'è un apparecchio Bluetooth il cui nome è "
+                    + "tipico di telecamere o registratori. Il Bluetooth arriva a pochi metri.",
+                    "Close by there is a Bluetooth device whose name is typical of cameras or "
+                    + "recorders. Bluetooth only reaches a few metres.");
+                finding.advice = lang.pick("Spostati e guarda dove il segnale aumenta, poi fai "
+                    + "il controllo a vista. Se trovi l'apparecchio: ",
+                    "Move around and see where the signal grows, then do the visual check. If "
+                    + "you find the device: ") + advicePlace(lang) + " " + adviceMine(lang);
+                finding.details.add(device.nameReason(lang));
+                finding.details.add(lang.pick("Segnale: ", "Signal: ") + device.rssi + " dBm");
+                finding.details.add(lang.pick("Indirizzo Bluetooth: ", "Bluetooth address: ")
+                    + device.address);
                 findings.add(finding);
             }
         }
@@ -382,59 +612,93 @@ public class Verdict {
         }
         boolean following = RadioRules.TrackerLog.isFollowing(sighting);
         boolean lingering = RadioRules.TrackerLog.isLingering(sighting);
+        String type = RadioRules.trackerType(device.tracker.type, lang);
         Finding finding = new Finding();
         finding.source = Source.BLUETOOTH;
         finding.key = "ble:" + device.address;
-        finding.subtitle = device.tracker.type + " · " + RadioRules.nearness(device.rssi);
-        finding.details.add("Tipo: " + device.tracker.type);
-        finding.details.add("Stato: " + RadioRules.ownerText(device.tracker.state));
-        finding.details.add("Segnale: " + device.rssi + " dBm, "
-            + RadioRules.nearness(device.rssi) + " (stima indicativa)");
-        finding.details.add("Indirizzo Bluetooth: " + device.address);
+        finding.subtitle = type + " · " + RadioRules.nearness(device.rssi, lang);
+        sketch(finding, RadioRules.symbolOf(device), type, Advice.forTracker(following, lang));
+        finding.signal = finding.key;
+        finding.technical = bleLine(device, lang);
+        finding.details.add(lang.pick("Tipo: ", "Type: ") + type);
+        finding.details.add(lang.pick("Stato: ", "State: ")
+            + RadioRules.ownerText(device.tracker.state, lang));
+        finding.details.add(lang.pick("Segnale: ", "Signal: ") + device.rssi + " dBm, "
+            + RadioRules.nearness(device.rssi, lang)
+            + lang.pick(" (stima indicativa)", " (rough estimate)"));
+        finding.details.add(lang.pick("Indirizzo Bluetooth: ", "Bluetooth address: ")
+            + device.address);
         if (sighting != null) {
             long minutes = (sighting.lastSeen - sighting.firstSeen) / 60000L;
-            finding.details.add("Visto in " + sighting.places.size() + " luoghi diversi, "
-                + "nell'arco di " + minutes + " minuti");
+            finding.details.add(lang.pick("Visto in " + sighting.places.size()
+                + " luoghi diversi, nell'arco di " + minutes + " minuti",
+                "Seen in " + sighting.places.size() + " different places, over " + minutes
+                + " minutes"));
         }
         if (following && device.tracker.state == RadioRules.OwnerState.NEAR_OWNER) {
             finding.level = Level.WARN;
-            finding.title = "Un tracker si sposta insieme a te";
-            finding.what = "Lo stesso tracker è stato visto vicino a te in luoghi diversi, "
-                + "e dichiara di avere il proprietario accanto. Di solito è di una persona "
-                + "che viaggia con te.";
-            finding.advice = "Se sei in compagnia è normale: tocca «È mio». Se invece sei "
-                + "da solo, controlla borse, tasche e auto, e se temi che qualcuno ti segua "
-                + "chiama il 112.";
+            finding.title = lang.pick("Un tracker si sposta insieme a te",
+                "A tracker is moving along with you");
+            finding.what = lang.pick("Lo stesso tracker è stato visto vicino a te in luoghi "
+                + "diversi, e dichiara di avere il proprietario accanto. Di solito è di una "
+                + "persona che viaggia con te.",
+                "The same tracker has been seen near you in different places, and it says "
+                + "its owner is beside it. It usually belongs to someone travelling with "
+                + "you.");
+            finding.advice = lang.pick("Se sei in compagnia è normale: tocca «È mio». Se invece "
+                + "sei da solo, controlla borse, tasche e auto, e se temi che qualcuno ti segua "
+                + "chiama il 112.",
+                "If you are with someone this is normal: tap “It's mine”. If instead you are "
+                + "alone, check bags, pockets and car, and if you fear someone is following "
+                + "you call the emergency number (112 in Europe).");
         } else if (following) {
             finding.level = Level.ALERT;
-            finding.title = "Un tracker ti sta seguendo";
-            finding.what = "Lo stesso tracker è stato visto vicino a te in luoghi diversi. "
-                + "Qualcuno potrebbe usarlo per sapere dove vai.";
-            finding.advice = "Cercalo in borse, tasche, giacche e nell'auto. Se temi che "
-                + "qualcuno ti stia seguendo, chiama il 112 prima di toglierlo o spegnerlo: "
+            finding.title = lang.pick("Un tracker ti sta seguendo", "A tracker is following you");
+            finding.what = lang.pick("Lo stesso tracker è stato visto vicino a te in luoghi "
+                + "diversi. Qualcuno potrebbe usarlo per sapere dove vai.",
+                "The same tracker has been seen near you in different places. Someone could "
+                + "be using it to know where you go.");
+            finding.advice = lang.pick("Cercalo in borse, tasche, giacche e nell'auto. Se temi "
+                + "che qualcuno ti stia seguendo, chiama il 112 prima di toglierlo o spegnerlo: "
                 + "chi lo ha messo può accorgersi che lo hai trovato, e il tracker serve "
-                + "come prova. Non tornare a casa con il tracker addosso. " + ADVICE_MINE;
+                + "come prova. Non tornare a casa con il tracker addosso. ",
+                "Look for it in bags, pockets, jackets and in the car. If you fear someone is "
+                + "following you, call the emergency number (112 in Europe) before removing it "
+                + "or switching it off: whoever planted it may notice that you found it, and "
+                + "the tracker is evidence. Do not go home with the tracker on you. ")
+                + adviceMine(lang);
         } else if (device.tracker.state == RadioRules.OwnerState.SEPARATED) {
             finding.level = Level.WARN;
-            finding.title = "Tracker lontano dal suo proprietario";
+            finding.title = lang.pick("Tracker lontano dal suo proprietario",
+                "Tracker away from its owner");
             if (lingering) {
-                finding.title = "Un tracker senza proprietario resta vicino a te";
+                finding.title = lang.pick("Un tracker senza proprietario resta vicino a te",
+                    "A tracker without its owner is staying near you");
             }
-            finding.what = "Qui vicino c'è un tracker che non ha accanto il telefono del "
-                + "proprietario. Può essere un oggetto dimenticato da qualcuno, oppure "
-                + "essere stato messo apposta tra le tue cose.";
-            finding.advice = "Spostati in un altro posto e rifai il controllo: se lo ritrovo "
-                + "anche lì, ti avviso che ti sta seguendo. Intanto guarda in borse, tasche "
-                + "e auto. " + ADVICE_MINE;
+            finding.what = lang.pick("Qui vicino c'è un tracker che non ha accanto il telefono "
+                + "del proprietario. Può essere un oggetto dimenticato da qualcuno, oppure "
+                + "essere stato messo apposta tra le tue cose.",
+                "Close by there is a tracker that does not have its owner's phone beside it. "
+                + "It may be something someone forgot, or it may have been placed among your "
+                + "things on purpose.");
+            finding.advice = lang.pick("Spostati in un altro posto e rifai il controllo: se lo "
+                + "ritrovo anche lì, ti avviso che ti sta seguendo. Intanto guarda in borse, "
+                + "tasche e auto. ",
+                "Move to another place and run the check again: if I find it there too, I "
+                + "will warn you that it is following you. Meanwhile look in bags, pockets "
+                + "and car. ") + adviceMine(lang);
             // Un tracker smarrito appena incrociato non merita una notifica: solo se resta
             finding.notify = lingering;
         } else {
             finding.level = Level.CLEAR;
-            finding.title = "Tracker nei paraggi";
-            finding.what = "Un tracker con il proprietario vicino, o che non dichiara il "
-                + "suo stato. Di solito è di una persona che ti sta accanto.";
-            finding.advice = "Nessuna azione richiesta. Se lo rivedo in un altro luogo ti "
-                + "avviso.";
+            finding.title = lang.pick("Tracker nei paraggi", "Tracker nearby");
+            finding.what = lang.pick("Un tracker con il proprietario vicino, o che non dichiara "
+                + "il suo stato. Di solito è di una persona che ti sta accanto.",
+                "A tracker with its owner nearby, or one that does not declare its state. It "
+                + "usually belongs to someone next to you.");
+            finding.advice = lang.pick("Nessuna azione richiesta. Se lo rivedo in un altro "
+                + "luogo ti avviso.",
+                "No action needed. If I see it again in another place I will warn you.");
         }
         findings.add(finding);
     }
@@ -473,60 +737,87 @@ public class Verdict {
         boolean isolated = false;
         if (input.scan != null) {
             if (input.scan.cancelled) {
-                gaps.add("Il controllo della rete è stato interrotto prima della fine.");
+                gaps.add(lang.pick("Il controllo della rete è stato interrotto prima della "
+                    + "fine.", "The network check was stopped before the end."));
             }
             if (input.scan.isIsolationLikely()) {
                 isolated = true;
-                gaps.add("Questa rete nasconde i dispositivi gli uni agli altri: non posso "
-                    + "vedere che cosa c'è collegato.");
+                gaps.add(lang.pick("Questa rete nasconde i dispositivi gli uni agli altri: non "
+                    + "posso vedere che cosa c'è collegato.",
+                    "This network hides devices from one another: I cannot see what is "
+                    + "connected."));
             }
             if (input.scan.partial) {
-                gaps.add("La rete è molto grande: ho controllato solo la parte vicina al "
-                    + "tuo telefono (" + input.scan.scannedHosts + " indirizzi).");
+                gaps.add(lang.pick("La rete è molto grande: ho controllato solo la parte "
+                    + "vicina al tuo telefono (" + input.scan.scannedHosts + " indirizzi).",
+                    "The network is very large: I only checked the part close to your phone ("
+                    + input.scan.scannedHosts + " addresses)."));
             }
             if (!input.scan.macAvailable) {
-                gaps.add("Il telefono non lascia leggere gli indirizzi fisici dei "
-                    + "dispositivi: quelli del tutto silenziosi possono sfuggire.");
+                gaps.add(lang.pick("Il telefono non lascia leggere gli indirizzi fisici dei "
+                    + "dispositivi: quelli del tutto silenziosi possono sfuggire.",
+                    "The phone does not let me read the devices' hardware addresses: "
+                    + "completely silent ones may slip through."));
             }
         }
         String counted = countText();
         if (alerts > 0) {
             level = Level.ALERT;
-            headline = "Attenzione: trovato qualcosa di sospetto";
-            summary = firstActiveTitle() + ". Tocca la voce qui sotto per sapere cosa fare.";
+            headline = lang.pick("Attenzione: trovato qualcosa di sospetto",
+                "Warning: found something suspicious");
+            summary = firstActiveTitle() + lang.pick(". Tocca la voce qui sotto per sapere "
+                + "cosa fare.", ". Tap the item below to know what to do.");
+            brief = lang.pick("Tocca le voci in rosso: ti dico che cosa fare.",
+                "Tap the items in red: I will tell you what to do.");
         } else if (warnings > 0) {
             level = Level.WARN;
             if (warnings == 1) {
-                headline = "C'è una cosa da verificare";
+                headline = lang.pick("C'è una cosa da verificare", "There is one thing to check");
             } else {
-                headline = "Ci sono " + warnings + " cose da verificare";
+                headline = lang.pick("Ci sono " + warnings + " cose da verificare",
+                    "There are " + warnings + " things to check");
             }
-            summary = "Non è detto che siano pericolose: tocca ogni voce per capire che "
-                + "cos'è e che cosa fare.";
+            summary = lang.pick("Non è detto che siano pericolose: tocca ogni voce per capire "
+                + "che cos'è e che cosa fare.",
+                "They are not necessarily dangerous: tap each item to understand what it is "
+                + "and what to do.");
+            brief = lang.pick("Non è detto che siano pericolose: toccale per capire che cosa "
+                + "sono.", "They are not necessarily dangerous: tap them to see what they are.");
         } else if (input.scan == null || isolated || input.scan.cancelled) {
             level = Level.INCOMPLETE;
-            headline = "Controllo incompleto";
-            summary = "Non ho trovato sospetti, ma non ho potuto controllare tutto. "
-                + counted + " Fai anche il controllo a vista.";
+            headline = lang.pick("Controllo incompleto", "Incomplete check");
+            summary = lang.pick("Non ho trovato sospetti, ma non ho potuto controllare tutto. ",
+                "I found nothing suspicious, but I could not check everything. ")
+                + counted + lang.pick(" Fai anche il controllo a vista.",
+                " Do the visual check too.");
+            brief = lang.pick("Non ho potuto guardare tutto: controlla anche la stanza.",
+                "I could not look at everything: check the room too.");
         } else {
             level = Level.CLEAR;
-            headline = "Nessun sospetto trovato";
-            summary = counted + " Non significa che il posto sia sicuro: ciò che è spento, "
-                + "nascosto bene o su un'altra rete non si vede.";
+            headline = lang.pick("Nessun sospetto trovato", "Nothing suspicious found");
+            summary = counted + lang.pick(" Non significa che il posto sia sicuro: ciò che è "
+                + "spento, nascosto bene o su un'altra rete non si vede.",
+                " This does not mean the place is safe: what is switched off, well hidden or "
+                + "on another network cannot be seen.");
+            brief = lang.pick("Non è una garanzia: guarda anche la stanza.",
+                "This is no guarantee: look around the room too.");
         }
         if (unknownCount > 0 && level != Level.ALERT) {
             if (unknownCount == 1) {
-                summary = summary + " Un dispositivo non è stato identificato.";
+                summary = summary + lang.pick(" Un dispositivo non è stato identificato.",
+                    " One device was not identified.");
             } else {
-                summary = summary + " " + unknownCount
-                    + " dispositivi non sono stati identificati.";
+                summary = summary + " " + unknownCount + lang.pick(
+                    " dispositivi non sono stati identificati.", " devices were not identified.");
             }
         }
     }
 
     private String countText() {
-        return "Ho controllato " + deviceCount + " dispositivi in rete, " + networkCount
-            + " reti Wi-Fi e " + bluetoothCount + " dispositivi Bluetooth.";
+        return lang.pick("Ho controllato " + deviceCount + " dispositivi in rete, " + networkCount
+            + " reti Wi-Fi e " + bluetoothCount + " dispositivi Bluetooth.",
+            "I checked " + deviceCount + " devices on the network, " + networkCount
+            + " Wi-Fi networks and " + bluetoothCount + " Bluetooth devices.");
     }
 
     private String firstActiveTitle() {
@@ -590,12 +881,5 @@ public class Verdict {
             out.append(item);
         }
         return out.toString();
-    }
-
-    /** Elenco non modificabile dei limiti, per la schermata e per i collaudi. */
-    public static List<String> limits() {
-        List<String> all = new ArrayList<String>();
-        Collections.addAll(all, LIMITS);
-        return Collections.unmodifiableList(all);
     }
 }

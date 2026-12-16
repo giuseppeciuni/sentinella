@@ -40,6 +40,13 @@ public class RadioRules {
         public int frequency = 0;
         public String capabilities = "";
         public boolean connected = false;
+        /** Centro del canale in MHz, 0 se Android non lo dice; larghezza in MHz. */
+        public int center = 0;
+        public int width = 20;
+        /** Da quanti secondi il telefono ha sentito questa rete. */
+        public int age = 0;
+        /** Produttore del punto di accesso, oppure null. */
+        public Vendors.Maker maker = null;
         /** Motivo del sospetto "telecamera", oppure null. */
         public String cameraReason = null;
         /** Motivo del sospetto "rete gemella", oppure null. */
@@ -47,6 +54,37 @@ public class RadioRules {
 
         public boolean isSuspicious() {
             return cameraReason != null || twinReason != null;
+        }
+
+        /** Motivo del sospetto "telecamera" nella lingua chiesta, oppure null. */
+        public String cameraReason(Lang lang) {
+            if (cameraReason == null) {
+                return null;
+            }
+            String reason = suspiciousNetwork(ssid, bssid, lang);
+            if (reason == null && maker != null) {
+                reason = madeByCameraVendor(maker.name, lang);
+            }
+            if (reason == null) {
+                reason = cameraReason;
+            }
+            return reason;
+        }
+
+        /** Motivo del sospetto "rete gemella" nella lingua chiesta, oppure null. */
+        public String twinReason(Lang lang) {
+            if (twinReason == null) {
+                return null;
+            }
+            return twinText(lang);
+        }
+
+        /** Centro della banda occupata: per i canali larghi non coincide con la frequenza. */
+        public int middle() {
+            if (center > 0) {
+                return center;
+            }
+            return frequency;
         }
     }
 
@@ -57,8 +95,42 @@ public class RadioRules {
         public int rssi = -100;
         /** Tracker riconosciuto, oppure null. */
         public Tracker tracker = null;
-        /** Motivo del sospetto dovuto al nome, oppure null. */
+        /** Motivo del sospetto dovuto al nome o al produttore, oppure null. */
         public String nameReason = null;
+        /** Produttore dichiarato nell'annuncio, vuoto se non si sa. */
+        public String maker = "";
+        /** Quando è arrivato l'ultimo annuncio, in millisecondi dall'accensione. */
+        public long seenAt = 0;
+
+        /** Come chiamarlo davanti all'utente. */
+        public String title(Lang lang) {
+            if (!name.isEmpty()) {
+                return name;
+            }
+            if (tracker != null) {
+                return trackerType(tracker.type, lang);
+            }
+            if (!maker.isEmpty()) {
+                return lang.pick("Dispositivo " + maker, maker + " device");
+            }
+            return lang.pick("Bluetooth senza nome", "Unnamed Bluetooth");
+        }
+
+        /** Motivo del sospetto nella lingua chiesta, oppure null. */
+        public String nameReason(Lang lang) {
+            if (nameReason == null) {
+                return null;
+            }
+            String reason = suspiciousName(name, lang);
+            if (reason == null && !maker.isEmpty()) {
+                reason = lang.pick("Annuncio di " + maker + ", produttore di telecamere",
+                    "Advertised by " + maker + ", a camera maker");
+            }
+            if (reason == null) {
+                reason = nameReason;
+            }
+            return reason;
+        }
     }
 
     // Prefissi MAC registrati da produttori di videosorveglianza
@@ -84,10 +156,20 @@ public class RadioRules {
 
     private static final Map<String, String> VENDOR_BY_PREFIX = loadVendors();
 
+    // Codici dei produttori negli annunci Bluetooth (elenco pubblico del Bluetooth SIG)
+    private static final Map<Integer, String> BLE_MAKERS = loadBleMakers();
+    private static final Map<Integer, String> BLE_CAMERA_MAKERS = new HashMap<Integer, String>();
+
+    static {
+        BLE_CAMERA_MAKERS.put(0x0E25, "Hikvision");
+        BLE_CAMERA_MAKERS.put(0x0C19, "Arlo");
+        BLE_CAMERA_MAKERS.put(0x0870, "Wyze");
+    }
+
     // "camera" da sola non compare mai: in italiano indica anche una stanza d'albergo
     private static final String[] NAME_WORDS = {
         "ipcam", "ip_cam", "ip-cam", "ip cam", "wificam", "wifi_cam", "wifi-cam", "wifi cam",
-        "hdcam", "hdwifi", "netcam", "spycam", "minicam", "lookcam", "v380",
+        "hdcam", "hdwifi", "netcam", "spycam", "minicam", "lookcam", "v380", "tapo_cam",
         "esp32-cam", "esp32cam", "hikvision", "dahua", "reolink", "ezviz", "foscam"
     };
 
@@ -99,6 +181,37 @@ public class RadioRules {
             }
         }
         return vendors;
+    }
+
+    private static Map<Integer, String> loadBleMakers() {
+        Map<Integer, String> makers = new HashMap<Integer, String>();
+        makers.put(0x004C, "Apple");
+        makers.put(0x0075, "Samsung");
+        makers.put(0x0006, "Microsoft");
+        makers.put(0x00E0, "Google");
+        makers.put(0x0171, "Amazon");
+        makers.put(0x027D, "Huawei");
+        makers.put(0x038F, "Xiaomi");
+        makers.put(0x0157, "Amazfit");
+        makers.put(0x0087, "Garmin");
+        makers.put(0x012D, "Sony");
+        makers.put(0x00C4, "LG");
+        makers.put(0x009E, "Bose");
+        makers.put(0x0057, "JBL / Harman");
+        makers.put(0x00CC, "Beats");
+        makers.put(0x0103, "Bang & Olufsen");
+        makers.put(0x0494, "Sennheiser");
+        makers.put(0x05A7, "Sonos");
+        makers.put(0x01DA, "Logitech");
+        makers.put(0x0553, "Nintendo");
+        makers.put(0x0065, "HP");
+        makers.put(0x0040, "Epson");
+        makers.put(0x01A9, "Canon");
+        makers.put(0x060F, "Philips Hue");
+        makers.put(0x0BA9, "Shelly");
+        makers.put(0x07D0, "Tuya");
+        makers.put(0x02E5, "Espressif");
+        return makers;
     }
 
     // ---------------------------------------------------------------- MAC
@@ -129,20 +242,28 @@ public class RadioRules {
 
     /** Spiega perché un nome (Wi-Fi o Bluetooth) sembra quello di una telecamera, oppure null. */
     public static String suspiciousName(String name) {
+        return suspiciousName(name, Lang.IT);
+    }
+
+    /** Come sopra, nella lingua chiesta. */
+    public static String suspiciousName(String name, Lang lang) {
         if (name == null || name.isEmpty()) {
             return null;
         }
         // Identificativo P2P: lettere, sei o sette cifre, cinque lettere di controllo
         if (name.matches("[A-Z]{3,8}-?[0-9]{6,7}-?[A-Z]{5}")) {
-            return "Il nome ha il formato dei codici delle mini telecamere P2P";
+            return lang.pick("Il nome ha il formato dei codici delle mini telecamere P2P",
+                "The name has the format of P2P mini camera codes");
         }
         if (name.matches("MV[0-9]{8}")) {
-            return "Il nome ha il formato delle telecamere V380";
+            return lang.pick("Il nome ha il formato delle telecamere V380",
+                "The name has the format of V380 cameras");
         }
         String lower = name.toLowerCase(Locale.ROOT);
         for (String word : NAME_WORDS) {
             if (lower.contains(word)) {
-                return "Il nome contiene \"" + word + "\"";
+                return lang.pick("Il nome contiene \"" + word + "\"",
+                    "The name contains \"" + word + "\"");
             }
         }
         return null;
@@ -152,11 +273,28 @@ public class RadioRules {
 
     /** Spiega perché una rete sembra creata da una telecamera, oppure null. */
     public static String suspiciousNetwork(String ssid, String bssid) {
+        return suspiciousNetwork(ssid, bssid, Lang.IT);
+    }
+
+    /** Come sopra, nella lingua chiesta. */
+    public static String suspiciousNetwork(String ssid, String bssid, Lang lang) {
         String vendor = cameraVendor(bssid);
         if (vendor != null) {
-            return "È trasmessa da un apparecchio " + vendor + ", produttore di telecamere";
+            return madeByCameraVendor(vendor, lang);
         }
-        return suspiciousName(ssid);
+        return suspiciousName(ssid, lang);
+    }
+
+    private static String madeByCameraVendor(String vendor, Lang lang) {
+        return lang.pick("È trasmessa da un apparecchio " + vendor + ", produttore di telecamere",
+            "It is broadcast by a device from " + vendor + ", a camera maker");
+    }
+
+    private static String twinText(Lang lang) {
+        return lang.pick("Ha lo stesso nome di una rete protetta, ma questa è "
+            + "senza protezione: può essere una rete trappola che imita quella vera",
+            "It has the same name as a protected network, but this one is unprotected: it "
+            + "may be a trap network imitating the real one");
     }
 
     /** Grado di protezione: 0 nessuna, 1 molto debole, 2 debole, 3 buona, 4 ottima. */
@@ -183,7 +321,7 @@ public class RadioRules {
         return 0;
     }
 
-    public static String security(String capabilities) {
+    public static String security(String capabilities, Lang lang) {
         String text = capabilities;
         if (text == null) {
             text = "";
@@ -195,15 +333,15 @@ public class RadioRules {
             return "WPA2";
         }
         if (text.contains("WPA")) {
-            return "WPA (debole)";
+            return lang.pick("WPA (debole)", "WPA (weak)");
         }
         if (text.contains("WEP")) {
-            return "WEP (insicura)";
+            return lang.pick("WEP (insicura)", "WEP (insecure)");
         }
         if (text.contains("OWE")) {
-            return "Aperta ma cifrata";
+            return lang.pick("Aperta ma cifrata", "Open but encrypted");
         }
-        return "Aperta, senza password";
+        return lang.pick("Aperta, senza password", "Open, no password");
     }
 
     /**
@@ -214,6 +352,10 @@ public class RadioRules {
         Map<String, Integer> bestRank = new HashMap<String, Integer>();
         for (WifiNet net : networks) {
             net.cameraReason = suspiciousNetwork(net.ssid, net.bssid);
+            if (net.cameraReason == null && net.maker != null
+                    && net.maker.symbol == Symbol.CAMERA) {
+                net.cameraReason = madeByCameraVendor(net.maker.name, Lang.IT);
+            }
             net.twinReason = null;
             if (net.ssid.isEmpty()) {
                 continue;
@@ -231,8 +373,7 @@ public class RadioRules {
             }
             int rank = securityRank(net.capabilities);
             if (rank <= 1 && best >= 2) {
-                net.twinReason = "Ha lo stesso nome di una rete protetta, ma questa è "
-                    + "senza protezione: può essere una rete trappola che imita quella vera";
+                net.twinReason = twinText(Lang.IT);
             }
         }
         sortNetworks(networks);
@@ -287,18 +428,103 @@ public class RadioRules {
         return "6 GHz";
     }
 
-    /** Descrive il segnale a parole. La distanza è solo indicativa: muri e ostacoli la falsano. */
-    public static String nearness(int rssi) {
+    /** Simbolo di una rete: telecamera e trappola prima di tutto, poi se è senza password. */
+    public static Symbol symbolOf(WifiNet net) {
+        if (net.cameraReason != null) {
+            return Symbol.WIFI_CAMERA;
+        }
+        if (net.twinReason != null) {
+            return Symbol.WIFI_TRAP;
+        }
+        if (securityRank(net.capabilities) == 0) {
+            return Symbol.WIFI_OPEN;
+        }
+        return Symbol.WIFI;
+    }
+
+    /** Simbolo di un dispositivo Bluetooth: tracker, poi nome, poi produttore. */
+    public static Symbol symbolOf(BleDevice device) {
+        if (device.tracker != null) {
+            if (device.tracker.type.equals("AirPods")) {
+                return Symbol.HEADPHONES;
+            }
+            return Symbol.TRACKER;
+        }
+        if (device.nameReason != null) {
+            return Symbol.MINI_CAMERA;
+        }
+        List<Symbol> guesses = Names.guess(device.name + " " + device.maker);
+        if (!guesses.isEmpty()) {
+            return guesses.get(0);
+        }
+        if (device.maker.equals("Microsoft")) {
+            return Symbol.COMPUTER;
+        }
+        return Symbol.BLUETOOTH;
+    }
+
+    /** Segna il produttore dichiarato nell'annuncio; se fabbrica telecamere è un indizio. */
+    public static void applyMaker(BleDevice device, Collection<Integer> companyIds) {
+        for (Integer id : companyIds) {
+            String camera = BLE_CAMERA_MAKERS.get(id);
+            if (camera != null) {
+                device.maker = camera;
+                if (device.nameReason == null) {
+                    device.nameReason = "Annuncio di " + camera + ", produttore di telecamere";
+                }
+            } else if (device.maker.isEmpty() && BLE_MAKERS.containsKey(id)) {
+                device.maker = BLE_MAKERS.get(id);
+            }
+        }
+    }
+
+    /** Descrive il segnale con una o due parole, per i grafici. */
+    public static String nearnessShort(int rssi, Lang lang) {
         if (rssi >= -55) {
-            return "molto vicino (a pochi passi)";
+            return lang.pick("a pochi passi", "a few steps away");
         }
         if (rssi >= -70) {
-            return "vicino (probabilmente nella stessa stanza)";
+            return lang.pick("nella stanza", "in the room");
         }
         if (rssi >= -85) {
-            return "nei paraggi";
+            return lang.pick("nei paraggi", "nearby");
         }
-        return "lontano";
+        return lang.pick("lontano", "far away");
+    }
+
+    /** Descrive il segnale a parole. La distanza è solo indicativa: muri e ostacoli la falsano. */
+    public static String nearness(int rssi, Lang lang) {
+        if (rssi >= -55) {
+            return lang.pick("molto vicino (a pochi passi)", "very close (a few steps away)");
+        }
+        if (rssi >= -70) {
+            return lang.pick("vicino (probabilmente nella stessa stanza)",
+                "close (probably in the same room)");
+        }
+        if (rssi >= -85) {
+            return lang.pick("nei paraggi", "nearby");
+        }
+        return lang.pick("lontano", "far away");
+    }
+
+    /**
+     * Nome di un tipo di tracker nella lingua chiesta. I tipi sono salvati in italiano: qui
+     * si traducono solo quelli che non sono nomi di prodotto.
+     */
+    public static String trackerType(String type, Lang lang) {
+        if (!lang.isEnglish()) {
+            return type;
+        }
+        if (type.equals("Tracker della rete Apple")) {
+            return "Apple network tracker";
+        }
+        if (type.equals("Tracker della rete Google")) {
+            return "Google network tracker";
+        }
+        if (type.equals("Accessorio della rete Apple Dov'è")) {
+            return "Apple Find My network accessory";
+        }
+        return type;
     }
 
     // ---------------------------------------------------------------- Bluetooth
@@ -404,14 +630,15 @@ public class RadioRules {
         return device;
     }
 
-    public static String ownerText(OwnerState state) {
+    public static String ownerText(OwnerState state, Lang lang) {
         if (state == OwnerState.SEPARATED) {
-            return "lontano dal suo proprietario";
+            return lang.pick("lontano dal suo proprietario", "away from its owner");
         }
         if (state == OwnerState.NEAR_OWNER) {
-            return "il proprietario è nei paraggi";
+            return lang.pick("il proprietario è nei paraggi", "its owner is nearby");
         }
-        return "non dichiara se il proprietario è vicino";
+        return lang.pick("non dichiara se il proprietario è vicino",
+            "does not say whether its owner is near");
     }
 
     // ---------------------------------------------------------------- registro tracker

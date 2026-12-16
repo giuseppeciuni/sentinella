@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Comuni -->
+    <string name="app_name">Sentinella</string>
+
+    <!-- Azioni comuni -->
+    <string name="action_back">Indietro</string>
+    <string name="action_continue">Continua</string>
+    <string name="action_not_now">Non ora</string>
+    <string name="action_stop">Interrompi</string>
+    <string name="action_allow">Consenti</string>
+    <string name="action_clear">Cancella</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_retry">Riprova</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_proceed">Prosegui</string>
+
+    <!-- Menu laterale -->
+    <string name="menu_close">Chiudi il menu</string>
+    <string name="menu_open">Apri il menu</string>
+    <string name="menu_check">Controllo</string>
+    <string name="menu_devices">Dispositivi</string>
+    <string name="menu_waves">Onde</string>
+    <string name="menu_find">Trova un segnale</string>
+    <string name="menu_trackers">Tracker</string>
+    <string name="menu_guard">Controllo continuo</string>
+    <string name="menu_guide">Guida</string>
+    <string name="menu_settings">Impostazioni</string>
+
+    <!-- Grafica -->
+    <string name="mode_simple">Semplice</string>
+    <string name="mode_technical">Tecnica</string>
+
+    <!-- Pagina iniziale -->
+    <string name="home_check_failed">Il controllo non è riuscito. Riprova.</string>
+    <string name="home_already_running">C\'è già un controllo in corso</string>
+    <string name="home_stays_local">Tutto resta sul telefono: nessun dato esce dalla rete locale.</string>
+    <string name="home_checking">Sto controllando…</string>
+    <string name="home_checking_text">Può volerci circa un minuto. Puoi lasciare aperta l\'app.</string>
+    <string name="home_invite_title">Chi c\'è in questa stanza?</string>
+    <string name="home_invite_text">Cerco telecamere, microfoni e tracker, e ti mostro tutti i dispositivi collegati alla rete.</string>
+    <string name="home_check_room">Controlla questa stanza</string>
+    <string name="home_check">Controlla</string>
+    <string name="home_checked_at">Controllo di %1$s</string>
+    <string name="home_wave_caption">Più alta è l\'onda, più è vicino a te</string>
+    <string name="home_check_again">Controlla di nuovo</string>
+    <string name="home_network">Rete</string>
+    <string name="home_fact_name">Nome</string>
+    <string name="home_fact_this_phone">Questo telefono</string>
+    <string name="home_fact_checked">Indirizzi controllati</string>
+    <string name="home_fact_devices">Dispositivi</string>
+    <string name="home_fact_wifi">Reti Wi-Fi</string>
+    <string name="home_to_look_at">Da guardare</string>
+    <string name="home_gaps">Che cosa non ho potuto controllare</string>
+    <string name="home_tile_find">Ti guido fino alla sorgente</string>
+    <string name="home_tile_trackers">Qualcuno ti segue?</string>
+    <string name="home_tile_guide">Cerca a vista e limiti</string>
+    <string name="home_tools">Strumenti</string>
+
+    <!-- Rimedi a ciò che impedisce un controllo -->
+    <string name="fix_no_permission">Senza il permesso «Posizione» non posso leggere le reti Wi-Fi nei paraggi né cercare i tracker.</string>
+    <string name="fix_open_app_settings">Apri le impostazioni dell\'app</string>
+    <string name="fix_location_off">La posizione del telefono è spenta: Android non mi lascia vedere reti Wi-Fi e tracker.</string>
+    <string name="fix_turn_on_location">Accendi la posizione</string>
+    <string name="fix_bluetooth_off">Il Bluetooth è spento: non posso cercare i tracker.</string>
+    <string name="fix_turn_on_bluetooth">Accendi il Bluetooth</string>
+    <string name="fix_no_wifi">Non sei collegato a un Wi-Fi: non posso vedere i dispositivi in rete.</string>
+    <string name="fix_choose_wifi">Scegli una rete Wi-Fi</string>
+    <string name="fix_listen_permission">Per sentire reti e dispositivi Android richiede il permesso «Posizione». Sentinella non registra dove sei.</string>
+    <string name="fix_listen_location_off">La posizione del telefono è spenta: Android non mi lascia sentire reti e dispositivi.</string>
+    <string name="fix_listen_bluetooth_off">Il Bluetooth è spento: sento solo le reti Wi-Fi.</string>
+    <string name="fix_open_phone_settings">Apri le impostazioni del telefono</string>
+
+    <!-- Permessi -->
+    <string name="perm_title">Serve un permesso</string>
+    <string name="perm_location_why">Per leggere le reti Wi-Fi nei paraggi e cercare i tracker Bluetooth, Android richiede il permesso «Posizione». Sentinella non registra e non invia a nessuno dove ti trovi: tutto resta sul telefono.</string>
+
+    <!-- Dispositivi e scheda -->
+    <string name="dev_status_last_seen">ultima volta %1$s</string>
+    <string name="dev_status_quiet">non risponde dopo le %1$s</string>
+    <string name="dev_status_was_there">c\'era %1$s</string>
+    <string name="dev_status_online">in rete %1$s</string>
+    <string name="dev_heading_watch_count">Da guardare (%1$d)</string>
+    <string name="dev_heading_connected_count">Collegati a questa rete (%1$d)</string>
+    <string name="dev_all_and_history">Tutti i dispositivi e lo storico</string>
+    <string name="dev_your_network">la tua rete</string>
+    <string name="dev_not_checked_yet">Questa rete non è ancora stata controllata.</string>
+    <string name="dev_title">Dispositivi in rete</string>
+    <string name="dev_check_this_network">Controlla questa rete</string>
+    <string name="dev_subtitle">%1$s · %2$d in rete al controllo di %3$s</string>
+    <string name="dev_tab_list">Elenco</string>
+    <string name="dev_tab_movements">Chi va e viene</string>
+    <string name="dev_refresh_quick">Aggiorna in 10 secondi</string>
+    <string name="dev_not_recognisable">Senza il permesso «Posizione» non riconosco questa rete: lo storico non viene salvato.</string>
+    <string name="dev_group_watch">Da guardare</string>
+    <string name="dev_group_strangers">Non li conosci ancora</string>
+    <string name="dev_group_strangers_text">Di solito sono telefoni e computer di altre persone. Quando sai di chi sono, dai loro un nome.</string>
+    <string name="dev_group_known">Li conosci</string>
+    <string name="dev_group_away">Non in rete adesso</string>
+    <string name="dev_heading_count">%1$s (%2$d)</string>
+    <string name="dev_arrivals_departures">entrate %1$d · uscite %2$d</string>
+    <string name="dev_admin_page_of">Pagina di amministrazione di %1$s</string>
+    <string name="dev_i_know_it">Lo conosco</string>
+    <string name="dev_i_know_name">Conosco %1$s</string>
+    <string name="dev_gone">Questa voce non c\'è più nell\'ultimo controllo.</string>
+    <string name="dev_network_card">Scheda di rete %1$s</string>
+    <string name="dev_chip_known">Lo conosci</string>
+    <string name="dev_chip_mine">Segnato come tuo</string>
+    <string name="dev_chip_suspicious">Sospetto</string>
+    <string name="dev_chip_to_check">Da verificare</string>
+    <string name="dev_chip_unidentified">Non identificato</string>
+    <string name="dev_chip_recognised">Riconosciuto</string>
+    <string name="dev_admin_page">Pagina di amministrazione</string>
+    <string name="dev_show_video">Mostra il video</string>
+    <string name="dev_no_admin_page">Non offre una pagina di amministrazione: di solito si comanda solo dall\'app di chi l\'ha prodotto.</string>
+    <string name="dev_change_name">Cambia nome o tipo</string>
+    <string name="dev_same_wifi_needed">Per aprirla devi essere collegato allo stesso Wi-Fi</string>
+    <string name="dev_find_it">Trovalo</string>
+    <string name="dev_trust_normal">È normale, non segnalarlo più</string>
+    <string name="dev_trust_mine">È mio, non segnalarlo più</string>
+    <string name="dev_untrust">Ho cambiato idea: torna a segnalarlo</string>
+    <string name="dev_tracker_address_note">I tracker cambiano indirizzo: dopo un giorno circa potrei non riconoscerlo più come tuo.</string>
+    <string name="dev_what_to_do">Che cosa fare</string>
+    <string name="dev_guide_look">Guida: cerca a vista</string>
+    <string name="dev_presence_hint">Non sai qual è? Stacca una spina alla volta e prova: quando non risponde più, l\'hai trovato.</string>
+    <string name="dev_presence_ask">Risponde ancora?</string>
+    <string name="dev_presence_busy">Sto provando…</string>
+    <string name="dev_presence_wait">Aspetta la fine del controllo in corso</string>
+    <string name="dev_presence_here">Sì, risponde ancora.</string>
+    <string name="dev_presence_gone">Non risponde più: se hai appena staccato qualcosa, era quello.</string>
+    <string name="dev_presence_unsure">Non so dirlo con certezza: aspetta un minuto e riprova.</string>
+    <string name="dev_block_text">Nella pagina del router cerca l\'elenco dei dispositivi collegati e blocca questo indirizzo:\n\n%1$s\n\nServe la password del router: se non è tuo, chiedi a chi ti ospita.</string>
+    <string name="dev_block">Blocca dal router</string>
+    <string name="dev_open_router">Apri il router</string>
+    <string name="dev_show_details">Mostra i dettagli tecnici</string>
+    <string name="dev_details">Dettagli tecnici</string>
+
+    <!-- Dare un nome -->
+    <string name="name_title">Che cos\'è?</string>
+    <string name="name_text">Dagli un nome: lo riconoscerai sempre e non te lo segnalerò più.</string>
+    <string name="name_label">Nome</string>
+    <string name="name_hint">Per esempio: telefono di Anna</string>
+    <string name="name_type">Tipo</string>
+    <string name="name_save">Salva, lo conosco</string>
+    <string name="name_forget">Non lo conosco più</string>
+
+    <!-- Storico -->
+    <string name="history_nobody">Nessuno è entrato o uscito da quando controllo questa rete (%1$s).</string>
+    <string name="history_compare_note">Confronto un controllo con l\'altro: chi entra ed esce nel mezzo può sfuggirmi. I telefoni in risparmio energetico escono e rientrano spesso: è normale.</string>
+    <string name="history_clear">Cancella lo storico</string>
+    <string name="history_leaves">esce dalla rete</string>
+    <string name="history_joins">entra in rete</string>
+    <string name="history_clear_title">Cancellare lo storico?</string>
+    <string name="history_clear_text">Perdi entrate, uscite e dispositivi visti in «%1$s». I nomi che hai dato restano.</string>
+    <string name="history_guard_hint">Per sapere quando ognuno entra ed esce devo guardare la rete ogni pochi minuti.</string>
+    <string name="history_guard_activate">Attiva il controllo continuo</string>
+    <string name="history_title">Quando è in rete</string>
+    <string name="history_always">Sempre in rete, a ogni controllo.</string>
+    <string name="history_arrival_one">entrata</string>
+    <string name="history_arrival_many">entrate</string>
+    <string name="history_departure_one">uscita</string>
+    <string name="history_departure_many">uscite</string>
+    <string name="history_since">Controllo questa rete da %1$s, l\'ho guardata %2$d volte.</string>
+    <string name="history_legend_online">in rete</string>
+    <string name="history_legend_absent">assente</string>
+    <string name="history_legend_unwatched">non controllavo</string>
+    <string name="history_now">adesso</string>
+
+    <!-- Onde -->
+    <string name="wave_title">Onde intorno a te</string>
+    <string name="wave_connected_network">La rete a cui sei collegato</string>
+    <string name="wave_listening">Ascolto…</string>
+    <string name="wave_no_bluetooth">Adesso non posso sentire il Bluetooth.</string>
+    <string name="wave_no_wifi">Adesso non posso leggere le reti Wi-Fi.</string>
+    <string name="wave_no_signal">Nessun segnale in questo momento.</string>
+    <string name="wave_live">Dal vivo. Tocca un\'onda per sapere che cos\'è.</string>
+    <string name="wave_tap">Tocca un\'onda per sapere che cos\'è.</string>
+    <string name="wave_wifi_age">Wi-Fi aggiornato %1$d s fa: Android lo permette ogni mezzo minuto.</string>
+    <string name="wave_none">Nessun segnale</string>
+    <string name="wave_description">Onde di %1$d segnali. Il più forte è %2$s, %3$s</string>
+
+    <!-- Trova un segnale -->
+    <string name="find_choose_title">Che cosa vuoi trovare?</string>
+    <string name="find_choose_text">Scegli un segnale: ti guido fino a dove si trova.</string>
+    <string name="find_tab_closer">Avvicinati</string>
+    <string name="find_tab_direction">Da che parte?</string>
+    <string name="find_restart_turn">Ricomincia il giro</string>
+    <string name="find_nothing_heard">Non sento nulla in questo momento.</string>
+    <string name="find_looking">Cerco da dove arriva</string>
+    <string name="find_change">Cambia</string>
+    <string name="find_waiting">Aspetto il segnale…</string>
+    <string name="find_waiting_ble">Alcuni dispositivi si fanno sentire solo ogni paio di secondi.</string>
+    <string name="find_waiting_wifi">Le reti Wi-Fi si aggiornano ogni mezzo minuto: fermati in ogni punto.</string>
+    <string name="find_lost">Non lo sento più</string>
+    <string name="find_lost_text">È lontano, spento, oppure ha cambiato identità. Torna dove si sentiva.</string>
+    <string name="find_turn">Gira piano su te stesso</string>
+    <string name="find_turn_text">Tieni il telefono contro il petto: il tuo corpo fa da schermo. Fatto %1$d%%.</string>
+    <string name="find_same_everywhere">Uguale da tutte le parti</string>
+    <string name="find_same_everywhere_text">Sei molto vicino, oppure ci sono troppi riflessi. Spostati di qualche passo e ricomincia.</string>
+    <string name="find_follow_arrow">Vai dove punta la freccia</string>
+    <string name="find_follow_arrow_text">Da lì il segnale arriva più forte. Poi torna su «Avvicinati».</string>
+    <string name="find_now_it_is">Adesso è %1$s.</string>
+    <string name="find_closer">Ti stai avvicinando</string>
+    <string name="find_farther">Ti stai allontanando</string>
+    <string name="find_search_here">Cerca qui intorno</string>
+    <string name="find_strongest_spot">È il punto più forte finora.</string>
+    <string name="find_move_slowly">Muoviti piano</string>
+    <string name="find_tech_level">%1$d dBm · massimo %2$d dBm</string>
+    <string name="find_tech_compass">bussola %1$d° · spicchi %2$d/%3$d</string>
+    <string name="find_tech_source">sorgente a %1$d°</string>
+    <string name="find_strongest_so_far">il più forte finora</string>
+    <string name="find_last_half_minute">ultimo mezzo minuto</string>
+
+    <!-- Tracker -->
+    <string name="tracker_intro">AirTag, SmartTag, Tile, Chipolo, Pebblebee e gli altri che si annunciano via Bluetooth, entro qualche metro da te.</string>
+    <string name="tracker_search_now">Cerca tracker adesso</string>
+    <string name="tracker_no_bluetooth">Nell\'ultimo controllo non ho potuto usare il Bluetooth: servono Bluetooth acceso, posizione accesa e permesso «Posizione».</string>
+    <string name="tracker_found">Trovati nell\'ultima ricerca</string>
+    <string name="tracker_none">Nessun tracker trovato nell\'ultima ricerca. Un tracker può restare in silenzio per qualche istante: se hai un dubbio ripeti la ricerca.</string>
+    <string name="tracker_others">Altri dispositivi Bluetooth nei paraggi: %1$d (cuffie, orologi, telefoni, TV).</string>
+    <string name="tracker_following_title">Ti sta seguendo?</string>
+    <string name="tracker_following_text">Cerca qui. Poi spostati davvero, qualche centinaio di metri, e cerca di nuovo dopo almeno dieci minuti. Se ritrovo lo stesso tracker nei due posti, ti avviso.</string>
+    <string name="tracker_places">Riconosco i posti dalle reti Wi-Fi visibili. Dove non ce ne sono, per esempio in auto, dimmelo tu.</string>
+    <string name="tracker_moved">Sono in un altro posto</string>
+    <string name="tracker_moved_done">Segnato. Ora tocca «Cerca tracker adesso»</string>
+    <string name="tracker_limit">Limite: i tracker cambiano identità, circa ogni 15 minuti se il proprietario è vicino e ogni 24 ore se è lontano. Posso riconoscere nel tempo solo quelli lontani dal proprietario, che sono anche quelli usati per seguire qualcuno.</string>
+
+    <!-- Controllo continuo -->
+    <string name="guard_off_short">spento</string>
+    <string name="guard_on_short">attivo</string>
+    <string name="guard_off">Spento</string>
+    <string name="guard_on">Attivo</string>
+    <string name="guard_activate">Attiva</string>
+    <string name="guard_deactivate">Spegni</string>
+    <string name="guard_explain">Ogni 5-10 minuti guardo chi è entrato e chi è uscito dalla rete, anche a schermo spento, e cerco i tracker. Se arriva qualcosa di sospetto ti avviso.</string>
+    <string name="guard_fills_history">È ciò che riempie lo storico: senza, vedo i dispositivi solo quando tocchi «Controlla».</string>
+    <string name="guard_notifications_off">Le notifiche di Sentinella sono spente: non potrei avvisarti.</string>
+    <string name="guard_turn_on_notifications">Accendi le notifiche</string>
+    <string name="guard_no_permission">Manca il permesso «Posizione»: senza, non posso leggere il nome delle reti né cercare i tracker.</string>
+    <string name="guard_fixed_notification">Una notifica fissa resta visibile finché è attivo: è Android a richiederla. Alcuni telefoni chiudono le app per risparmiare batteria: se gli avvisi non arrivano, escludi Sentinella dal risparmio energetico.</string>
+    <string name="guard_usual_rule">Vale la regola di sempre: nessun avviso non vuol dire posto sicuro.</string>
+    <string name="guard_background_why">Per riconoscere la rete e cercare i tracker ad app chiusa, Android richiede il permesso «Consenti sempre» per la posizione. Sentinella non registra dove sei.</string>
+    <string name="guard_allow_always">Consenti sempre</string>
+    <string name="guard_background_hint">Se non compare nulla: Impostazioni, Autorizzazioni, Posizione, «Consenti sempre»</string>
+
+    <!-- Guida -->
+    <string name="guide_tab_look">Cerca a vista</string>
+    <string name="guide_tab_limits">Che cosa non vedo</string>
+    <string name="guide_look_intro">Ciò che è spento o registra su scheda in rete non compare: si trova solo guardando. Bastano cinque minuti.</string>
+    <string name="guide_limits_intro">Non posso dirti che un posto è sicuro, solo che cosa ho trovato. Ecco ciò che mi sfugge.</string>
+
+    <!-- Impostazioni -->
+    <string name="settings_language">Lingua</string>
+    <string name="settings_language_system">Sistema</string>
+    <string name="settings_language_note">Vale per le schermate, gli esiti e le notifiche. I dettagli tecnici già salvati restano nella lingua in cui sono stati scritti fino al prossimo controllo completo.</string>
+    <string name="settings_display">Grafica</string>
+    <string name="settings_display_note">Semplice: icone grandi e poche parole. Tecnica: indirizzi, porte, potenza del segnale e canali.</string>
+
+    <!-- Pagina di amministrazione -->
+    <string name="admin_reload">Ricarica la pagina</string>
+    <string name="admin_open_browser">Apri nel browser</string>
+    <string name="admin_notice">Questa è la pagina dell\'apparecchio. Entra solo se è tuo o se ti hanno dato la password: Sentinella non prova ad accedere.</string>
+    <string name="admin_no_browser">Su questo telefono non c\'è un browser</string>
+    <string name="admin_no_wifi_title">Non sei più collegato al Wi-Fi</string>
+    <string name="admin_no_wifi_text">Questa pagina si vede solo dalla rete in cui si trova l\'apparecchio.</string>
+    <string name="admin_no_webview_title">Qui non posso mostrare la pagina</string>
+    <string name="admin_no_webview_text">Su questo telefono manca Android System WebView, oppure si sta aggiornando. Puoi aprire la pagina nel browser.</string>
+    <string name="admin_external_blocked">Collegamento verso l\'esterno bloccato</string>
+    <string name="admin_elsewhere_title">La pagina porta altrove</string>
+    <string name="admin_elsewhere_text">L\'apparecchio rimanda a un sito esterno, e qui si aprono solo le pagine che stanno sull\'apparecchio.</string>
+    <string name="admin_certificate_title">Certificato non riconosciuto</string>
+    <string name="admin_certificate_text">Gli apparecchi di casa usano quasi sempre un certificato fatto in proprio: è normale, ma il telefono non può garantire chi c\'è dall\'altra parte. Se prosegui, non scrivere password che usi anche altrove.</string>
+    <string name="admin_password_title">Serve una password</string>
+    <string name="admin_password_text">La chiede l\'apparecchio. Entra solo se è tuo o se te l\'hanno data: non viene salvata.</string>
+    <string name="admin_password_wrong">Password non accettata</string>
+    <string name="admin_password_warning">Attenzione: dopo pochi errori alcuni apparecchi si bloccano per un po\'.</string>
+    <string name="admin_user">Nome utente</string>
+    <string name="admin_password">Password</string>
+    <string name="admin_enter">Entra</string>
+    <string name="admin_cipher_title">La pagina non si può aprire</string>
+    <string name="admin_cipher_text">L\'apparecchio risponde, ma usa una cifratura che Android non accetta: di solito è troppo vecchia.</string>
+    <string name="admin_silent_title">L\'apparecchio non risponde</string>
+    <string name="admin_silent_text">Può essere spento, o aver cambiato indirizzo: in questo caso ripeti il controllo della rete e riapri la pagina da lì.</string>
+    <string name="admin_crashed_title">La pagina si è bloccata</string>
+    <string name="admin_crashed_text">Era troppo pesante per il telefono, oppure scritta male.</string>
+
+    <!-- Notifiche -->
+    <string name="notif_waiting">In attesa di una rete Wi-Fi</string>
+    <string name="notif_channel_alert">Avvisi di sicurezza</string>
+    <string name="notif_channel_alert_text">Telecamere, microfoni, tracker e altri sospetti trovati</string>
+    <string name="notif_channel_status_text">Notifica fissa che tiene acceso il controllo continuo</string>
+    <string name="notif_checking">Sto controllando la rete %1$s</string>
+    <string name="notif_interrupted">Controllo interrotto: ripartirà al prossimo collegamento</string>
+    <string name="notif_failed">Controllo non riuscito: apri Sentinella e riprova</string>
+    <string name="notif_nearby">Nei paraggi</string>
+    <string name="notif_clear">%1$s: nessun sospetto trovato (non è una garanzia)</string>
+    <string name="notif_incomplete">%1$s: controllo incompleto, apri per i dettagli</string>
+    <string name="notif_to_check">%1$s: qualcosa da verificare, apri per i dettagli</string>
+    <string name="notif_found">%1$s: apri per vedere che cosa ho trovato</string>
+    <string name="notif_tap">Tocca per sapere che cosa fare.</string>
+    <string name="notif_and_more">E altre %1$d cose da guardare.</string>
+    <string name="notif_network">Rete %1$s.</string>
+    <string name="notif_active">Controllo continuo attivo</string>
+    <!-- Telecamera propria: flusso video -->
+    <string name="cam_title_setup">La tua telecamera</string>
+    <string name="cam_notice_setup">Solo per una telecamera tua. Inserisci l\'indirizzo e le credenziali che già conosci. Sentinella non prova password e non forza l\'accesso.</string>
+    <string name="cam_label_url">Indirizzo RTSP</string>
+    <string name="cam_label_user">Nome utente</string>
+    <string name="cam_label_password">Password</string>
+    <string name="cam_hint_url">rtsp://indirizzo:porta/percorso</string>
+    <string name="cam_hint_user">Facoltativo</string>
+    <string name="cam_hint_password">Facoltativa</string>
+    <string name="cam_text_usual_path">Ho messo il percorso consueto di %1$s. Cambia da un modello all\'altro: se il video non parte, cercalo nel manuale.</string>
+    <string name="cam_label_show_password">Mostra la password</string>
+    <string name="cam_label_hide_password">Nascondi la password</string>
+    <string name="cam_text_password_lost">Riscrivi la password: quella salvata non si legge più.</string>
+    <string name="cam_label_save">Salva e guarda</string>
+    <string name="cam_error_url">Scrivi un indirizzo come rtsp://192.168.1.64:554/percorso</string>
+    <string name="cam_label_edit">Modifica</string>
+    <!-- Ricerca dell'indirizzo con ONVIF -->
+    <string name="cam_label_onvif">Trova l\'indirizzo (ONVIF)</string>
+    <string name="cam_text_onvif_searching">Chiedo alla telecamera…</string>
+    <string name="cam_text_onvif_found">Indirizzo trovato: ora salva e guarda.</string>
+    <string name="cam_title_onvif_choose">Quale video vuoi vedere?</string>
+    <string name="cam_text_onvif_silent">La telecamera non risponde a ONVIF. Su molte marche va acceso dalle sue impostazioni. Puoi sempre scrivere l\'indirizzo a mano.</string>
+    <string name="cam_text_onvif_password_needed">La telecamera chiede le credenziali: scrivile qui sopra e riprova.</string>
+    <string name="cam_text_onvif_password_wrong">La telecamera non accetta queste credenziali. Alcune marche, per esempio Hikvision, vogliono un utente ONVIF a parte.</string>
+    <string name="cam_text_onvif_no_stream">La telecamera risponde, ma non indica nessun video.</string>
+    <!-- Video -->
+    <string name="cam_text_connecting">Collegamento in corso…</string>
+    <string name="cam_text_reconnecting">Collegamento perso, riprovo…</string>
+    <string name="cam_text_live">In diretta</string>
+    <string name="cam_text_frozen">Immagine ferma: non arriva più nulla</string>
+    <string name="cam_text_paused">In pausa: l\'immagine non è dal vivo</string>
+    <string name="cam_label_controls">Mostra o nascondi i comandi</string>
+    <string name="cam_label_pause">Ferma</string>
+    <string name="cam_label_resume">Riprendi</string>
+    <string name="cam_label_sound">Audio</string>
+    <string name="cam_label_sound_on">Accendi l\'audio</string>
+    <string name="cam_label_sound_off">Spegni l\'audio</string>
+    <string name="cam_label_full">Schermo intero</string>
+    <string name="cam_label_full_exit">Esci da schermo intero</string>
+    <!-- Altro lettore -->
+    <string name="cam_label_external">Apri in un altro lettore</string>
+    <string name="cam_title_external">Aprire in un altro lettore?</string>
+    <string name="cam_text_external">L\'app che scegli riceverà anche nome utente e password della telecamera.</string>
+    <string name="cam_label_external_open">Apri</string>
+    <string name="cam_text_no_external">Su questo telefono non c\'è un lettore per questo collegamento</string>
+    <!-- Dimenticare -->
+    <string name="cam_label_forget">Dimentica questa telecamera</string>
+    <string name="cam_title_forget">Dimentica questa telecamera?</string>
+    <string name="cam_text_forget">Cancello dal telefono l\'indirizzo e le credenziali di questa telecamera. Potrai reinserirli quando vuoi.</string>
+    <string name="cam_text_forgotten">Telecamera dimenticata</string>
+    <!-- Perché il video non parte -->
+    <string name="cam_title_no_wifi">Il telefono non è collegato al Wi-Fi</string>
+    <string name="cam_text_no_wifi">Questo video si vede solo dalla rete in cui si trova la telecamera.</string>
+    <string name="cam_title_bad_address">L\'indirizzo non è valido</string>
+    <string name="cam_text_bad_address">Deve avere questa forma: rtsp://indirizzo:porta/percorso.</string>
+    <string name="cam_title_not_local">Questo indirizzo porta su Internet</string>
+    <string name="cam_text_not_local">Sentinella mostra solo telecamere della rete a cui è collegato il telefono. Fuori da lì le credenziali viaggerebbero senza protezione.</string>
+    <string name="cam_title_silent">La telecamera non risponde</string>
+    <string name="cam_text_silent">Può essere spenta o avere cambiato indirizzo: in questo caso ripeti il controllo della rete e riapri il video dalla sua scheda.</string>
+    <string name="cam_title_refused">La telecamera c\'è, ma non trasmette su questa porta</string>
+    <string name="cam_text_refused">Il servizio RTSP è spento oppure usa un\'altra porta. Di solito si accende dalle impostazioni della telecamera.</string>
+    <string name="cam_title_not_rtsp">Su questa porta non c\'è un video</string>
+    <string name="cam_text_not_rtsp">Chi risponde non parla RTSP. Controlla la porta nell\'indirizzo: di solito è 554.</string>
+    <string name="cam_title_password_needed">Servono nome utente e password</string>
+    <string name="cam_text_password_needed">La telecamera li chiede. Scrivi quelli che usi nella sua app o nella sua pagina.</string>
+    <string name="cam_title_password_wrong">Credenziali non accettate</string>
+    <string name="cam_text_password_wrong">Ho provato una volta sola: dopo pochi errori alcune telecamere si bloccano per un po\'. Controlla nome utente e password.</string>
+    <string name="cam_title_forbidden">Questo utente non può vedere il video</string>
+    <string name="cam_text_forbidden">La telecamera riconosce le credenziali, ma non dà il permesso. Si cambia dalle sue impostazioni.</string>
+    <string name="cam_title_wrong_path">La telecamera non conosce questo percorso</string>
+    <string name="cam_text_wrong_path">La parte dell\'indirizzo dopo la porta cambia da marca a marca. Cercala nel manuale, oppure usa «Trova l\'indirizzo».</string>
+    <string name="cam_title_busy">La telecamera è occupata</string>
+    <string name="cam_text_busy">Molte telecamere reggono pochi collegamenti insieme. Chiudi le altre app che la stanno guardando e riprova.</string>
+    <string name="cam_title_no_video">La telecamera non manda il video</string>
+    <string name="cam_text_no_video">Risponde, ma le immagini non arrivano. Prova l\'altro flusso, spesso chiamato secondario, oppure riavvia la telecamera.</string>
+    <string name="cam_title_unsupported">Formato video non leggibile</string>
+    <string name="cam_text_unsupported">Sentinella non riesce a leggere il formato %1$s su questo telefono. Nelle impostazioni della telecamera scegli H.264, oppure usa un altro lettore.</string>
+    <string name="cam_title_lost">Il video si è interrotto</string>
+    <string name="cam_text_lost">La telecamera ha smesso di trasmettere, oppure il Wi-Fi qui è debole. I tentativi di riprendere non sono riusciti.</string>
+</resources>

@@ -9,6 +9,11 @@ public abstract class Context {
     public static final String BLUETOOTH_SERVICE = "bluetooth";
     public static final String LOCATION_SERVICE = "location";
     public static final String POWER_SERVICE = "power";
+    public static final String SENSOR_SERVICE = "sensor";
+    public static final String ALARM_SERVICE = "alarm";
+    public static final String ACCESSIBILITY_SERVICE = "accessibility";
+    public static final String AUDIO_SERVICE = "audio";
+    public static final String INPUT_METHOD_SERVICE = "input_method";
     public abstract Context getApplicationContext();
     public abstract Object getSystemService(String name);
     public abstract SharedPreferences getSharedPreferences(String name, int mode);
@@ -18,5 +23,11 @@ public abstract class Context {
     public abstract boolean stopService(Intent service);
     public abstract void startActivity(Intent intent);
     public abstract String getPackageName();
+    public String getString(int resId) { return ""; }
+    public String getString(int resId, Object... formatArgs) { return ""; }
     public abstract android.content.res.Resources getResources();
+    public Context createConfigurationContext(android.content.res.Configuration config) { return this; }
+    public abstract android.content.res.AssetManager getAssets();
+    public abstract java.io.File getFilesDir();
+    public final android.graphics.drawable.Drawable getDrawable(int id) { return null; }
 }

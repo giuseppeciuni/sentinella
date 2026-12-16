@@ -2,11 +2,13 @@
 // la sintassi e i tipi dei file dell'app su un PC. Non entra nell'APK.
 package android.app;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 public class Activity extends android.content.ContextWrapper {
     protected void onCreate(Bundle savedInstanceState) { }
     protected void onNewIntent(Intent intent) { }
+    public void onConfigurationChanged(Configuration newConfig) { }
     protected void onStart() { }
     protected void onStop() { }
     public void onBackPressed() { }
@@ -14,4 +16,15 @@ public class Activity extends android.content.ContextWrapper {
     public final void requestPermissions(String[] permissions, int requestCode) { }
     public boolean shouldShowRequestPermissionRationale(String permission) { return false; }
     public void setContentView(View view) { }
+    public android.view.Window getWindow() { return null; }
+    protected void onDestroy() { }
+    public android.content.Intent getIntent() { return null; }
+    public boolean isFinishing() { return false; }
+    public void finish() { }
+    public void setTitle(CharSequence title) { }
+    public final void runOnUiThread(Runnable action) { }
+    public void recreate() { }
+    public final void setVolumeControlStream(int streamType) { }
+    public void setRequestedOrientation(int requestedOrientation) { }
+    public boolean isInMultiWindowMode() { return false; }
 }

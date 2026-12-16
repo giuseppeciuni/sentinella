@@ -5,4 +5,6 @@ public class GradientDrawable extends Drawable {
     public void setColor(int argb) { }
     public void setCornerRadius(float radius) { }
     public void setStroke(int width, int color) { }
+    public static final int OVAL = 1;
+    public void setShape(int shape) { }
 }

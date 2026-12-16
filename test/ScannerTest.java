@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -11,7 +12,11 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.security.KeyStore;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -27,7 +32,8 @@ import javax.net.ssl.SSLContext;
 /**
  * Collaudo su PC, senza Android: avvia dispositivi finti su 127.0.0.x (server TCP e UDP)
  * e verifica che vengano trovati e classificati; poi controlla le regole Wi-Fi e Bluetooth,
- * i falsi allarmi, l'annullamento e le reti grandi.
+ * i falsi allarmi, l'annullamento, le reti grandi, il censimento e i conti dei grafici.
+ * Va avviato dalla cartella del progetto: legge la chiave e l'elenco dei produttori dell'app.
  * Uso: java -cp OUT com.ciunix.sentinella.ScannerTest [percorso del keystore]
  */
 public class ScannerTest {
@@ -53,10 +59,17 @@ public class ScannerTest {
         testTrackerLog();
         testParsers();
         testClassification();
+        testSymbols();
+        testVendors();
+        testAdminPages();
+        testCensus();
+        testKnownDevices();
+        testChartsAndTimes();
         testHostLists();
         testScan(keystore);
         testQuietNetwork();
         testVerdictTexts();
+        testEnglish();
         testCancellation();
         closeServers();
         System.out.println();
@@ -121,9 +134,10 @@ public class ScannerTest {
         check("Canale 5180", 36, RadioRules.channel(5180));
         check("Canale 6 GHz", 1, RadioRules.channel(5955));
         check("Banda 5 GHz", "5 GHz", RadioRules.band(5180));
-        check("WPA3", "WPA3", RadioRules.security("[RSN-SAE-CCMP][ESS]"));
-        check("WPA2", "WPA2", RadioRules.security("[WPA2-PSK-CCMP][ESS]"));
-        check("Aperta", "Aperta, senza password", RadioRules.security("[ESS]"));
+        check("WPA3", "WPA3", RadioRules.security("[RSN-SAE-CCMP][ESS]", Lang.IT));
+        check("WPA2", "WPA2", RadioRules.security("[WPA2-PSK-CCMP][ESS]", Lang.IT));
+        check("Aperta", "Aperta, senza password", RadioRules.security("[ESS]", Lang.IT));
+        check("Aperta, in inglese", "Open, no password", RadioRules.security("[ESS]", Lang.EN));
         check("Protezione nulla", 0, RadioRules.securityRank(null));
 
         List<RadioRules.WifiNet> networks = new ArrayList<RadioRules.WifiNet>();
@@ -155,8 +169,9 @@ public class ScannerTest {
         check("Sospette in cima, la più forte prima", "10:00:00:00:00:02", networks.get(0).bssid);
         check("Seconda sospetta", "10:00:00:00:00:06", networks.get(1).bssid);
         check("Poi per segnale", "10:00:00:00:00:05", networks.get(2).bssid);
-        check("Vicinanza forte", "molto vicino (a pochi passi)", RadioRules.nearness(-40));
-        check("Vicinanza debole", "lontano", RadioRules.nearness(-95));
+        check("Vicinanza forte", "molto vicino (a pochi passi)", RadioRules.nearness(-40, Lang.IT));
+        check("Vicinanza debole", "lontano", RadioRules.nearness(-95, Lang.IT));
+        check("Vicinanza debole, in inglese", "far away", RadioRules.nearness(-95, Lang.EN));
     }
 
     private static byte[] apple(int length, int status) {
@@ -480,6 +495,277 @@ public class ScannerTest {
         check("TV UPnP chiamata 'Camera da letto'", "MICROPHONE WARN", kindAndLevel(tv));
         check("Nome dalla scheda UPnP", "TV Camera da letto", tv.getName());
     }
+
+    // ---------------------------------------------------------------- simboli e produttori
+
+    private static Symbol symbolOfName(String name) {
+        NetworkScanner.Device device = new NetworkScanner.Device("192.168.1.65");
+        NetworkScanner.classifyName(device, name);
+        return device.getSymbol();
+    }
+
+    /** Risposta NetBIOS con due nomi: quello del gruppo di lavoro e quello del computer. */
+    private static byte[] netbiosAnswer(String group, String computer) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] header = {0x53, 0x4E, (byte) 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0};
+        out.write(header, 0, header.length);
+        byte[] question = ascii(" CKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+        out.write(question, 0, question.length);
+        // Fine del nome, tipo 0x21, classe, durata, lunghezza, quanti nomi seguono
+        byte[] fixed = {0, 0, 0x21, 0, 1, 0, 0, 0, 0, 0, 37, 2};
+        out.write(fixed, 0, fixed.length);
+        byte[] first = ascii(String.format("%-15s", group));
+        out.write(first, 0, first.length);
+        byte[] groupFlags = {0, (byte) 0x84, 0};
+        out.write(groupFlags, 0, groupFlags.length);
+        byte[] second = ascii(String.format("%-15s", computer));
+        out.write(second, 0, second.length);
+        byte[] computerFlags = {0, 0x04, 0};
+        out.write(computerFlags, 0, computerFlags.length);
+        return out.toByteArray();
+    }
+
+    private static void testSymbols() {
+        check("Simbolo di una telecamera P2P", Symbol.MINI_CAMERA,
+            udpDevice(new byte[] {(byte) 0xF1, 0x41, 0, 0}).getSymbol());
+        check("Simbolo di «iPhone di Anna»", Symbol.PHONE, symbolOfName("iPhone di Anna"));
+        check("«Galaxy Watch» è un orologio, non un telefono", Symbol.WATCH,
+            symbolOfName("Galaxy Watch"));
+        NetworkScanner.Device homeKit = udpDevice(mdnsAnswer("_hap._tcp", "Ingresso", "ci=17"));
+        check("Categoria HomeKit 17: telecamera", "CAMERA ALERT CAMERA",
+            kindAndLevel(homeKit) + " " + homeKit.getSymbol());
+        NetworkScanner.Device computer = udpDevice(netbiosAnswer("WORKGROUP", "PC-ANNA"));
+        check("Nome letto via NetBIOS, non quello del gruppo", "PC-ANNA COMPUTER",
+            computer.getName() + " " + computer.getSymbol());
+    }
+
+    private static void testVendors() throws Exception {
+        // Prefisso che sta solo nell'elenco dell'app: la tabella di RadioRules non lo conosce
+        String camera = "24:B1:05:00:00:01";
+        String random = "DA:A1:19:00:00:01";
+        Map<String, Vendors.Maker> makers;
+        try (Reader reader = Files.newBufferedReader(
+                Paths.get("app/src/main/assets/vendors.txt"), StandardCharsets.UTF_8)) {
+            makers = Vendors.find(Arrays.asList(camera, random), reader);
+        }
+        NetworkScanner.Device device = new NetworkScanner.Device("192.168.1.66");
+        NetworkScanner.applyMac(device, camera, makers.get(camera));
+        check("Elenco dei produttori: un MAC Hikvision è una telecamera", "Hikvision CAMERA ALERT",
+            device.vendor + " " + kindAndLevel(device));
+        check("Elenco dei produttori: un MAC casuale non è di nessuno", null, makers.get(random));
+    }
+
+    private static void testAdminPages() {
+        check("Pagina utilizzabile con 200 e 401, non con 404", "true true false",
+            NetworkScanner.isUsablePage("HTTP/1.1 200 OK\r\n\r\n") + " "
+            + NetworkScanner.isUsablePage("HTTP/1.0 401 Unauthorized\r\n\r\n") + " "
+            + NetworkScanner.isUsablePage("HTTP/1.1 404 Not Found\r\n\r\n"));
+        check("Pagina dichiarata dall'apparecchio", "http://192.168.1.9:8080/admin/",
+            NetworkScanner.presentationUrl("192.168.1.9", 8080,
+                "<presentationURL>/admin/</presentationURL>"));
+        check("Pagina dichiarata su un altro sito: rifiutata", "",
+            NetworkScanner.presentationUrl("192.168.1.9", 80,
+                "<presentationURL>http://192.168.1.9.example.com/</presentationURL>"));
+    }
+
+    // ---------------------------------------------------------------- censimento
+
+    private static final long START = 1765800000000L;
+    private static final long MINUTE = 60000L;
+    private static final String TV = "10:00:00:00:00:20";
+    private static final String PHONE = "10:00:00:00:00:30";
+
+    private static NetworkScanner.Device device(String ip, String mac) {
+        NetworkScanner.Device device = new NetworkScanner.Device(ip);
+        device.mac = mac;
+        return device;
+    }
+
+    private static NetworkScanner.Device tv() {
+        return device("192.168.1.20", TV);
+    }
+
+    private static NetworkScanner.Device phone() {
+        return device("192.168.1.30", PHONE);
+    }
+
+    /** Esito finto di un controllo: il router più i dispositivi indicati. */
+    private static NetworkScanner.Result present(NetworkScanner.Device... devices) {
+        NetworkScanner.Result scan = fakeScan(true);
+        scan.devices.addAll(Arrays.asList(devices));
+        for (int last = 1; last < 255; last++) {
+            scan.covered.add("192.168.1." + last);
+        }
+        return scan;
+    }
+
+    private static Census.Net visit(Census census, long minute, NetworkScanner.Result scan) {
+        return census.record("Casa | mare", "192.168.1.1", scan, true, START + minute * MINUTE);
+    }
+
+    /** Come si è mosso un dispositivo: "entrate 1, uscite 0, ONLINE". */
+    private static String moves(Census census, Census.Net net, String mac) {
+        Census.Entry entry = census.entry(net, "mac:" + mac);
+        return "entrate " + entry.arrivals + ", uscite " + entry.departures + ", "
+            + census.stateOf(net, entry);
+    }
+
+    private static void testCensus() {
+        System.out.println();
+        Census census = new Census();
+        Census.Net net = visit(census, 0, present(tv(), phone()));
+        check("Censimento: chi c'è al primo controllo non è entrato",
+            "entrate 0, uscite 0, ONLINE", moves(census, net, PHONE));
+        visit(census, 10, present(tv()));
+        check("Censimento: un controllo a vuoto non è un'uscita",
+            "entrate 0, uscite 0, QUIET", moves(census, net, PHONE));
+        visit(census, 20, present(tv()));
+        check("Censimento: due controlli a vuoto sono un'uscita",
+            "entrate 0, uscite 1, OFFLINE", moves(census, net, PHONE));
+        visit(census, 30, present(tv(), phone()));
+        check("Censimento: rientro contato",
+            "entrate 1, uscite 1, ONLINE", moves(census, net, PHONE));
+
+        // Due volte ciascuno: se contassero, il telefono risulterebbe uscito
+        for (int minute = 35; minute <= 40; minute = minute + 5) {
+            NetworkScanner.Result stopped = present(tv());
+            stopped.cancelled = true;
+            visit(census, minute, stopped);
+        }
+        check("Censimento: un controllo annullato non conta",
+            "entrate 1, uscite 1, ONLINE", moves(census, net, PHONE));
+        visit(census, 45, present());
+        visit(census, 50, present());
+        check("Censimento: se non risponde più nessuno il controllo non conta",
+            "entrate 1, uscite 1, ONLINE", moves(census, net, PHONE));
+
+        // Cinque ore senza controlli; poi il telefono salta una risposta e torna a rispondere
+        visit(census, 330, present(tv()));
+        String silent = moves(census, net, PHONE);
+        visit(census, 340, present(tv(), phone()));
+        check("Censimento: in un buco non si inventano entrate né uscite",
+            "entrate 1, uscite 1, OFFLINE; entrate 1, uscite 1, ONLINE; "
+            + "entrate 0, uscite 0, ONLINE",
+            silent + "; " + moves(census, net, PHONE) + "; " + moves(census, net, TV));
+        StringBuilder strip = new StringBuilder();
+        for (Census.Stretch stretch : census.timeline(net, census.entry(net, "mac:" + TV), START,
+                START + 340 * MINUTE)) {
+            strip.append(stretch.presence).append(' ')
+                .append((stretch.to - stretch.from) / MINUTE).append(' ');
+        }
+        check("Censimento: il buco si vede nella striscia", "PRESENT 30 UNWATCHED 300 PRESENT 10 ",
+            strip);
+
+        // Altro buco, e questa volta il telefono non c'è più: quando è uscito non si sa
+        visit(census, 640, present(tv()));
+        visit(census, 650, present(tv()));
+        check("Censimento: sparito in un buco, assente ma senza un'uscita inventata",
+            "entrate 1, uscite 1, OFFLINE", moves(census, net, PHONE));
+        StringBuilder moves = new StringBuilder();
+        for (Census.Event event : census.events(net, START)) {
+            moves.append(event.arrival).append(' ').append((event.time - START) / MINUTE)
+                .append(' ');
+        }
+        check("Censimento: solo i movimenti visti, il più recente per primo", "true 30 false 0 ",
+            moves);
+
+        census.setKnown("mac:" + PHONE, "Tablet | sala\ndi Anna", Symbol.PHONE);
+        Census copy = Census.parse(census.serialize());
+        check("Censimento: nomi difficili salvati e riletti", "Tablet | sala di Anna PHONE",
+            knownAs(copy, "mac:" + PHONE));
+        check("Censimento: salvato e riletto senza perdite", census.serialize(), copy.serialize());
+    }
+
+    private static String knownAs(Census census, String key) {
+        Census.Known known = census.knownFor(key);
+        if (known == null) {
+            return "sconosciuto";
+        }
+        return known.name + " " + known.symbol;
+    }
+
+    /** Senza MAC resta solo l'indirizzo, che il router può dare a un altro apparecchio. */
+    private static void testKnownDevices() {
+        Census census = new Census();
+        NetworkScanner.Device guest = device("192.168.1.40", "");
+        visit(census, 0, present(guest));
+        census.setKnown(guest.key, "Telefono di Anna", Symbol.PHONE);
+        NetworkScanner.Device same = device("192.168.1.40", "");
+        visit(census, 10, present(same));
+        check("Senza MAC: allo stesso indirizzo resta noto", "Telefono di Anna PHONE",
+            knownAs(census, same.key));
+
+        NetworkScanner.Device camera = device("192.168.1.40", "");
+        camera.addCamera("Trasmette video", 90);
+        Census.Net net = visit(census, 20, present(camera));
+        check("Senza MAC: una telecamera non eredita il «lo conosco»", "sconosciuto",
+            knownAs(census, camera.key));
+        NetworkScanner.Device silent = device("192.168.1.40", "");
+        visit(census, 30, present(silent));
+        check("Un indizio di telecamera resta al controllo dopo", "CAMERA ALERT sconosciuto",
+            kindAndLevel(silent) + " " + knownAs(census, silent.key));
+
+        census.clearHistory(net);
+        NetworkScanner.Device later = device("192.168.1.40", "");
+        later.addCamera("Trasmette video", 90);
+        visit(census, 40, present(later));
+        check("Nemmeno dopo aver cancellato lo storico", "sconosciuto",
+            knownAs(census, later.key));
+
+        // Dietro un ripetitore tutti mostrano lo stesso MAC: due schede, due giudizi
+        String repeater = "50:C7:BF:00:00:01";
+        Census shared = new Census();
+        NetworkScanner.Device phone = device("192.168.1.50", repeater);
+        visit(shared, 0, present(phone));
+        shared.setKnown(phone.key, "Telefono di Anna", Symbol.PHONE);
+        phone = device("192.168.1.50", repeater);
+        NetworkScanner.Device spy = device("192.168.1.51", repeater);
+        spy.addCamera("Trasmette video", 90);
+        visit(shared, 10, present(phone, spy));
+        check("Stesso MAC dietro un ripetitore: la telecamera non eredita il «lo conosco»",
+            "Telefono di Anna PHONE / sconosciuto",
+            knownAs(shared, phone.key) + " / " + knownAs(shared, spy.key));
+        Census reread = Census.parse(shared.serialize());
+        NetworkScanner.Device alone = device("192.168.1.51", repeater);
+        visit(reread, 20, present(alone));
+        check("Stesso MAC: anche da sola e dopo la rilettura resta una telecamera ignota",
+            "CAMERA ALERT sconosciuto", kindAndLevel(alone) + " " + knownAs(reread, alone.key));
+    }
+
+    // ---------------------------------------------------------------- grafici e date
+
+    private static void testChartsAndTimes() {
+        check("Onda: più forte è più alta", true, Waves.height(-45) > Waves.height(-75));
+        check("Onda: vertice al centro, zero ai bordi", "0.8 0.0 0.0",
+            Waves.parabola(40, 40, 10, 0.8) + " " + Waves.parabola(30, 40, 10, 0.8) + " "
+            + Waves.parabola(50, 40, 10, 0.8));
+
+        // Un giro completo, una lettura ogni dieci gradi
+        Finder east = new Finder();
+        Finder flat = new Finder();
+        for (int heading = 0; heading < 360; heading = heading + 10) {
+            double toward = Math.cos(Math.toRadians(heading - 90));
+            east.add(heading * 20L, (int) Math.round(-60 + 8 * toward), heading);
+            flat.add(heading * 20L, -60, heading);
+        }
+        check("Ricerca: segnale più forte a est", true, Math.abs(east.direction() - 90) <= 20);
+        check("Ricerca: segnale uguale ovunque, nessuna direzione", Double.NaN, flat.direction());
+
+        ZoneId rome = ZoneId.of("Europe/Rome");
+        long seen = ZonedDateTime.of(2026, 12, 14, 18, 22, 0, 0, rome).toInstant().toEpochMilli();
+        long now = ZonedDateTime.of(2026, 12, 15, 9, 5, 0, 0, rome).toInstant().toEpochMilli();
+        check("Data detta come la direbbe una persona", "ieri alle 18:22",
+            Times.moment(seen, now, rome, Lang.IT));
+        check("Data in inglese", "yesterday at 18:22", Times.moment(seen, now, rome, Lang.EN));
+        check("Giorno in inglese", "Monday 7",
+            Times.day(seen - 7 * 86400000L, now, rome, Lang.EN));
+        check("Giorno in italiano", "Lunedì 7",
+            Times.day(seen - 7 * 86400000L, now, rome, Lang.IT));
+        check("Durata in inglese", "2 days", Times.duration(2 * 86400000L, Lang.EN));
+        System.out.println();
+    }
+
+    // ---------------------------------------------------------------- reti
 
     private static void testHostLists() throws Exception {
         NetworkScanner.Result info = new NetworkScanner.Result();
@@ -833,7 +1119,7 @@ public class ScannerTest {
                         lastPercent[0] = Math.max(lastPercent[0], percent);
                     }
                 }
-            });
+            }, Lang.IT);
         long elapsed = System.currentTimeMillis() - start;
         System.out.println("     durata " + elapsed + " ms, dispositivi " + result.devices.size());
 
@@ -842,9 +1128,13 @@ public class ScannerTest {
         check("Indirizzi controllati", 253, result.scannedHosts);
         check("Il telefono non è in elenco", "assente", describe(result, "127.0.0.1"));
         check("Mini telecamera P2P", "CAMERA ALERT", describe(result, "127.0.0.10"));
+        check("Mini telecamera P2P: nessuna pagina da aprire", "",
+            find(result, "127.0.0.10").getAdminUrl());
         check("Telecamera ONVIF", "CAMERA ALERT", describe(result, "127.0.0.11"));
         check("Nome dichiarato via ONVIF", "IPC Demo", find(result, "127.0.0.11").getName());
         check("Telecamera riconosciuta dal server web", "CAMERA ALERT", describe(result, "127.0.0.12"));
+        check("La sua pagina di amministrazione", "http://127.0.0.12:8080/",
+            find(result, "127.0.0.12").getAdminUrl());
         check("Solo porta 37777: da verificare", "CAMERA WARN", describe(result, "127.0.0.13"));
         check("Altoparlante Google Cast", "MICROPHONE WARN", describe(result, "127.0.0.14"));
         check("Nome annunciato dall'altoparlante", "Salotto", find(result, "127.0.0.14").getName());
@@ -945,7 +1235,7 @@ public class ScannerTest {
             }
         });
         NetworkScanner.Result result = scanner.scan(InetAddress.getByName("127.0.2.1"), 24,
-            "127.0.2.254", null);
+            "127.0.2.254", null, Lang.IT);
         int flagged = 0;
         for (NetworkScanner.Device device : result.devices) {
             if (device.getLevel() != NetworkScanner.Level.NONE) {
@@ -1003,6 +1293,51 @@ public class ScannerTest {
         check(name + ": nessuna promessa di sicurezza", false, promises);
     }
 
+    /** Gli stessi esiti, chiesti in inglese: nessun testo deve restare in italiano. */
+    private static void testEnglish() {
+        System.out.println();
+        Verdict.Input input = baseInput();
+        input.lang = Lang.EN;
+        Verdict clear = Verdict.build(input);
+        check("Inglese: titolo", "Nothing suspicious found", clear.headline);
+        check("Inglese: dichiara che non è una garanzia", true,
+            clear.summary.contains("This does not mean the place is safe"));
+        check("Inglese: un non identificato dichiarato", true,
+            clear.summary.contains("One device was not identified"));
+        String all = clear.headline + clear.summary + clear.brief;
+        for (Verdict.Finding finding : clear.findings) {
+            all = all + finding.title + finding.type + finding.what + finding.advice;
+            for (Advice.Step step : finding.steps) {
+                all = all + step.title + step.text;
+            }
+        }
+        check("Inglese: nessuna parola italiana nell'esito", false,
+            all.contains("telecamera") || all.contains("Dispositivo") || all.contains(" è ")
+                || all.contains("rete"));
+        Verdict.Input nothing = new Verdict.Input();
+        nothing.lang = Lang.EN;
+        Verdict empty = Verdict.build(nothing);
+        check("Inglese: controllo incompleto", "Incomplete check", empty.headline);
+        check("Inglese: limiti dichiarati", true,
+            empty.gaps.toString().contains("Bluetooth was not checked"));
+        check("Inglese: simbolo", "Camera", Symbol.CAMERA.label(Lang.EN));
+        check("Inglese: ipotesi", "Maybe a phone", Symbol.PHONE.maybe(Lang.EN));
+        check("Italiano: simbolo", "Telecamera", Symbol.CAMERA.label(Lang.IT));
+        check("Inglese: voce «Altro» del selettore", "Other", Symbol.UNKNOWN.choice(Lang.EN));
+        check("Inglese: guida e limiti", true, Advice.lookAround(Lang.EN).size()
+            == Advice.lookAround(Lang.IT).size() && Advice.blindSpots(Lang.EN).get(0).title
+            .startsWith("Cameras"));
+        check("Inglese: nome sospetto", "The name contains \"ipcam\"",
+            RadioRules.suspiciousName("IPCAM-1234", Lang.EN));
+        check("Inglese: tipo di tracker", "Apple network tracker",
+            RadioRules.trackerType("Tracker della rete Apple", Lang.EN));
+        check("Lingua da codice", "EN IT IT", Lang.of("en-US") + " " + Lang.of("it") + " "
+            + Lang.of(null));
+        NetworkScanner.Device camera = withPorts(554);
+        check("Inglese: titolo del dispositivo", true,
+            camera.getTitle(Lang.EN).contains("camera"));
+    }
+
     private static void testVerdictTexts() {
         System.out.println();
         Verdict clear = Verdict.build(baseInput());
@@ -1013,8 +1348,8 @@ public class ScannerTest {
         check("Pulito: un non identificato dichiarato", true,
             clear.summary.contains("Un dispositivo non è stato identificato"));
         check("Pulito: nessun avviso da notificare", null, clear.alertTitle());
-        check("Limiti sempre presenti", true, Verdict.limits().size() >= 5);
-        check("Guida al controllo a vista presente", true, Verdict.GUIDE.length >= 6);
+        check("Limiti sempre presenti", true, Advice.blindSpots(Lang.IT).size() >= 5);
+        check("Guida al controllo a vista presente", true, Advice.lookAround(Lang.IT).size() >= 6);
 
         Verdict.Input isolated = baseInput();
         isolated.scan = fakeScan(true);
@@ -1136,7 +1471,7 @@ public class ScannerTest {
                 public void onProgress(int percent, String message) {
                     early.cancel();
                 }
-            });
+            }, Lang.IT);
         long elapsed = System.currentTimeMillis() - start;
         check("Annullamento immediato: dichiarato", true, result.cancelled);
         check("Annullamento immediato: rapido (" + elapsed + " ms)", true, elapsed < 3000);
@@ -1148,7 +1483,7 @@ public class ScannerTest {
             public void run() {
                 try {
                     holder[0] = late.scan(InetAddress.getByName("127.0.4.1"), 22,
-                        "127.0.4.254", null);
+                        "127.0.4.254", null, Lang.IT);
                 } catch (IOException error) {
                     holder[0] = null;
                 }

@@ -3,4 +3,9 @@
 package android.net;
 public abstract class Uri {
     public static Uri fromParts(String scheme, String ssp, String fragment) { return null; }
+    public static Uri parse(String uriString) { return null; }
+    public static String encode(String s) { return s; }
+    public static String encode(String s, String allow) { return s; }
+    public abstract String getScheme();
+    public abstract String getHost();
 }

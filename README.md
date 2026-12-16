@@ -5,30 +5,183 @@ possono violare la tua riservatezza. Tutto resta sul telefono: nessun account, n
 statistica, nessun server esterno. Le uniche connessioni sono le sonde verso i dispositivi
 della rete Wi-Fi a cui sei collegato.
 
-Stato: il motore di rilevamento è collaudato su PC (vedi "Collaudo"). L'APK **non è ancora
-stato compilato né provato su un telefono**.
+Stato: il motore è collaudato su PC (vedi "Collaudo") e le schermate sono state disegnate e
+controllate su PC con le librerie vere di Android. L'app **non è ancora stata provata su un
+telefono**.
+
+## Che cosa fa
+
+L'app ha due modalità, che si cambiano con un tocco:
+
+- **Semplice**: icone grandi, poche parole, un esito scritto come lo direbbe una persona.
+- **Tecnica**: indirizzi IP e MAC, porte, potenza in dBm, canali.
+
+Si naviga con il menu laterale. Una sola guida raccoglie "Cerca a vista" (come controllare
+la stanza con gli occhi) e "Che cosa non vedo" (i limiti, vedi sotto).
+
+### Scanner di rete
+
+Ogni dispositivo collegato alla rete Wi-Fi compare con icona, nome comprensibile, produttore
+e stato (in rete, uscito, sospetto, non identificato).
+
+- **Nome**: lo ricava da ciò che il dispositivo dichiara da solo, cioè mDNS, UPnP, NetBIOS,
+  il DNS del router e il titolo della pagina web. Se nessuna fonte risponde, usa la marca
+  ("Dispositivo Intel") o un'ipotesi dichiarata come tale ("Forse un telefono").
+- **Produttore**: dalle prime cifre dell'indirizzo MAC, con l'elenco IEEE che è dentro
+  l'app. Nessuna richiesta esce dal telefono. Un MAC generato a caso (privacy dei telefoni
+  moderni) non ha produttore.
+- **Controllo completo**: dura circa un minuto e interroga ogni dispositivo.
+- **Aggiornamento rapido**: circa 10 secondi. Dice chi c'è e chi se n'è andato e interroga
+  solo i dispositivi nuovi.
+
+### Storico
+
+Per ogni dispositivo l'app mostra quando è entrato e uscito dalla rete, quante volte, e una
+striscia per ogni giorno. La pagina "Chi va e viene" mette insieme tutti i dispositivi.
+
+Va letto con queste avvertenze:
+
+- Il telefono **non riceve avvisi** quando un dispositivo entra o esce. Lo capisce
+  confrontando un controllo con il precedente.
+- Un'uscita vale solo dopo **due controlli a vuoto**, o dopo un silenzio lungo.
+- Ciò che succede mentre non si controlla è segnato come **non controllato**. Non diventa
+  mai presenza né assenza.
+- I telefoni in risparmio energetico smettono di rispondere ogni tanto: escono e rientrano
+  spesso anche se sono sempre lì.
+
+Per uno storico vero serve il **Controllo continuo** (vedi sotto). Con soli controlli fatti
+a mano lo storico ha molti buchi.
+
+### Censimento: "Lo conosco"
+
+Su ogni dispositivo si può toccare **Lo conosco** e dargli un nome e un tipo. Da quel momento
+non viene più segnalato. Il censimento vale per **indirizzo MAC**: se un altro apparecchio
+prende lo stesso IP, non eredita il nome né la fiducia. Un MAC generato a caso può cambiare:
+in quel caso il dispositivo ricompare come nuovo.
+
+### Onde
+
+Ogni segnale Wi-Fi e Bluetooth è disegnato come una parabola con la concavità verso il
+basso: più il segnale è forte, più la parabola è alta. In modalità tecnica ogni rete sta sul
+suo canale, larga quanto la banda che occupa, con la scala in dBm.
+
+- Il Bluetooth si aggiorna **dal vivo**.
+- L'elenco delle reti Wi-Fi si aggiorna **ogni mezzo minuto circa**: è un limite di Android,
+  non dell'app. Fa eccezione la rete a cui sei collegato, il cui segnale il telefono conosce
+  sempre.
+- I dispositivi collegati al router **non hanno un'onda**: il telefono non può misurare il
+  loro segnale, ne vede solo l'indirizzo.
+
+### Trova un segnale
+
+Per raggiungere a piedi un dispositivo Bluetooth o una rete Wi-Fi:
+
+- **Avvicinati**: un'onda dal vivo, con il punto più forte raggiunto e l'andamento
+  dell'ultimo mezzo minuto. Se cresce, vai nella direzione giusta.
+- **Da che parte?**: ti giri su te stesso con il telefono sul petto. Il corpo fa da schermo
+  a ciò che arriva da dietro, e la bussola indica da dove il segnale è più forte.
+
+È una stima. Muri, mobili e riflessi la disturbano: ripeti la misura da due punti diversi.
+La bussola non richiede permessi.
+
+### Pagina di amministrazione
+
+Se un dispositivo ha una pagina web di gestione, l'app la apre al suo interno. Mini
+telecamere P2P di solito non ne hanno una.
+
+- L'app **non prova password**: se ti serve il login, lo scrivi tu.
+- La pagina può parlare **solo con quel dispositivo**.
+- Gira in un **processo separato** dall'app. Quando la chiudi, cookie e cache vengono
+  cancellati.
+
+### Flusso video
+
+Per una telecamera **che hai dichiarato tua** (con «Lo conosco») compare «Mostra il video».
+Inserisci tu l'indirizzo RTSP e, se servono, nome utente e password; l'app mostra il flusso al
+suo interno.
+
+- Vale **solo** per una telecamera tua, nella rete a cui è collegato il telefono. Un indirizzo
+  che porta su Internet viene rifiutato.
+- L'app **non prova password e non aggira l'autenticazione**: usa ciò che scrivi, una volta. Se
+  la telecamera rifiuta si ferma, e riprova solo se lo chiedi tu.
+- L'indirizzo si può trovare in tre modi: per le marche più diffuse l'app propone il percorso
+  consueto; «Trova l'indirizzo (ONVIF)» lo chiede alla telecamera, con le tue credenziali;
+  altrimenti lo scrivi a mano.
+- Se la telecamera **cambia indirizzo IP**, le credenziali la seguono: non vanno mai a chi ha
+  preso il suo posto.
+- Legge video **H.264 e H.265**, audio **AAC e G.711**. MJPEG no: in quel caso l'app offre di
+  aprire il flusso in un altro lettore, e avvisa che riceverà le credenziali.
+- L'audio parte spento. Il telefono di traverso, o l'apposito pulsante, mostra il video a
+  schermo intero.
+- Sopra il video c'è sempre scritto se è **in diretta, fermo o in pausa**. Se il collegamento
+  cade dopo che il video si è visto, l'app riprova da sola per meno di un minuto.
+- Quando il video non parte, l'app dice perché: password, percorso, porta, formato, telecamera
+  occupata o spenta.
+- La password si salva cifrata, con una chiave che resta nel Keystore del telefono. Tutto si
+  cancella con «Dimentica questa telecamera» o con «Non lo conosco più».
+
+### Come disattivare un apparecchio
+
+Per ogni sospetto l'app propone passi con disegni, in questo ordine di prudenza:
+
+1. fotografa l'apparecchio com'è;
+2. copri l'obiettivo;
+3. se è nascosto, chiama il 112;
+4. se è in vista, stacca la spina;
+5. avvisa chi ospita (albergo, padrone di casa).
+
+Se non sai quale spina sia, spegni un apparecchio e tocca **Risponde ancora?**: se sparisce
+dalla rete, è lui. Se hai accesso al router, **Blocca dal router** apre la pagina del router
+e ti dice quale indirizzo bloccare.
+
+L'app non tenta password e non disturba il segnale. Disturbare il segnale o provare
+password su apparecchi altrui è illegale. L'app non ti invita nemmeno a smontare
+l'apparecchio.
+
+### Controllo continuo
+
+Si attiva dall'app (prima si chiamava "Protezione automatica"). Un servizio:
+
+- controlla ogni rete Wi-Fi a cui il telefono si collega, anche senza Internet, e scarta i
+  risultati se la rete cambia a metà;
+- fa un **giro ogni 5-10 minuti**, anche a schermo spento: guarda chi è entrato e chi è
+  uscito, e riempie lo storico (a telefono fermo Android allunga da solo l'intervallo
+  fino a circa dieci minuti);
+- fa un **controllo completo ogni 3 ore** della stessa rete;
+- cerca i tracker Bluetooth ogni 15 minuti circa;
+- avvisa con una notifica solo se trova qualcosa di sospetto, e non ripete lo stesso avviso
+  per 12 ore;
+- riparte dopo il riavvio.
+
+Costa batteria. Alcuni telefoni chiudono le app in background: in quel caso escludi
+Sentinella dal risparmio energetico, altrimenti lo storico avrà buchi.
 
 ## Che cosa rileva
 
 | Dove | Che cosa | Come |
 |---|---|---|
-| Rete Wi-Fi | Telecamere IP, registratori NVR/DVR, videocitofoni | ONVIF (WS-Discovery), RTSP, porte Dahua 37777 / XMeye 34567 / Hikvision 8000 / Reolink 9000, intestazioni e titoli delle pagine web, certificato HTTPS, UPnP, mDNS, prefissi MAC dei produttori |
+| Rete Wi-Fi | Telecamere IP, registratori NVR/DVR, videocitofoni | ONVIF (WS-Discovery), RTSP, porte Dahua 37777 / XMeye 34567 / Hikvision 8000 / Reolink 9000, intestazioni e titoli delle pagine web, certificato HTTPS, UPnP, mDNS (anche telecamere HomeKit), servizio PSIA, produttore dal MAC (elenco IEEE, con molti produttori di telecamere) |
 | Rete Wi-Fi | Mini telecamere spia P2P | protocollo PPPP/CS2 (UDP 32108), in broadcast e a ogni indirizzo |
+| Rete Wi-Fi | Telefoni usati come telecamera | nomi e pagine di app come IP Webcam e DroidCam |
 | Rete Wi-Fi | Apparecchi con microfono: altoparlanti smart, assistenti vocali, smart TV, Chromecast, baby monitor | Google Cast, Sonos, AirPlay, Amazon, UPnP MediaRenderer, nomi dichiarati |
-| Rete Wi-Fi | Dispositivi smart di tipo non chiaro (Tuya, HomeKit, ESP) | porta 6668, mDNS, nomi |
+| Rete Wi-Fi | Dispositivi smart di tipo non chiaro (Tuya, HomeKit, Matter, ESP, Raspberry Pi), robot aspirapolvere | porta 6668, mDNS, nomi, produttore dal MAC |
 | Rete Wi-Fi | Apparecchi comandabili a distanza | Telnet, VNC, desktop remoto |
 | Rete Wi-Fi | Possibile intercettazione del traffico | più indirizzi con lo stesso MAC del router |
 | Rete Wi-Fi | Rete senza cifratura; rete "gemella" con lo stesso nome ma senza protezione | elenco delle reti |
 | Nei paraggi | Reti Wi-Fi create da telecamere | nome della rete, produttore del punto di accesso |
 | Bluetooth | AirTag e accessori Dov'è, AirPods, Google Find Hub, tracker DULT, Samsung SmartTag, Tile, Chipolo, Pebblebee | annunci Bluetooth LE |
-| Bluetooth | Dispositivi con nome tipico di telecamere | nome annunciato |
+| Bluetooth | Dispositivi con nome tipico di telecamere, o che si annunciano con il codice di un produttore di telecamere | nome e dati di produttore nell'annuncio |
 
 Ogni dispositivo della rete finisce in elenco. Quelli di cui non si capisce nulla sono
 mostrati come **non identificati**, non come innocui. Ogni segnalazione elenca gli indizi;
-una sola porta aperta dà "da verificare", non "telecamera".
+una sola porta aperta dà "da verificare", non "telecamera". Il nome con cui un apparecchio
+si presenta aiuta a capire che cos'è, ma non cancella mai un sospetto.
 
 L'app legge solo ciò che i dispositivi dichiarano da soli. Non prova password e non accede
-a nessun apparecchio.
+a nessun apparecchio: la pagina di amministrazione si apre solo se la apri tu.
+
+Tutto ciò che è stato capito di un apparecchio resta nel censimento: se a un controllo
+successivo una risposta si perde, una telecamera già riconosciuta resta tale.
 
 ## Che cosa NON può rilevare
 
@@ -43,6 +196,9 @@ L'esito migliore è "nessun sospetto trovato". Non significa che il posto sia si
   seguire solo un tracker lontano dal proprietario, per circa 24 ore.
 - Reti molto grandi (più di 1022 indirizzi): viene controllato solo il blocco del telefono.
 - Con una VPN in modalità "blocca le connessioni senza VPN" la scansione può fallire.
+- Il segnale dei dispositivi collegati al router: il telefono non può misurarlo, quindi
+  "Trova un segnale" funziona solo per reti Wi-Fi e dispositivi Bluetooth.
+- Ciò che accade quando nessun controllo è in corso: lo storico lo segna "non controllato".
 
 Per questo nell'app c'è sempre la guida al controllo a vista della stanza.
 
@@ -87,29 +243,63 @@ In alternativa: `adb install -r app-debug.apk`.
 |---|---|
 | Posizione (precisa) | Android la richiede per leggere reti Wi-Fi e annunci Bluetooth. L'app non usa il GPS e non registra dove sei. Deve essere accesa anche la posizione del telefono. |
 | Posizione "Consenti sempre" (facoltativo) | Cercare i tracker e leggere il nome della rete anche ad app chiusa. |
-| Bluetooth | Ascoltare gli annunci dei tracker. |
+| Bluetooth | Ascoltare gli annunci dei tracker e dei dispositivi vicini. |
 | Wi-Fi e rete | Conoscere la rete attuale ed elencare quelle nei paraggi. |
 | Internet | Aprire connessioni verso i dispositivi della rete locale. Nessun server esterno. |
-| Notifiche | Avvisarti quando la protezione automatica trova qualcosa. |
-| Servizio in primo piano, avvio al riavvio, wake lock | Protezione automatica. |
+| Notifiche | Avvisarti quando il controllo continuo trova qualcosa. |
+| Servizio in primo piano, avvio al riavvio, wake lock | Controllo continuo. |
 
-## Protezione automatica
-
-Si attiva dall'app. Un servizio controlla ogni rete Wi-Fi a cui il telefono si collega
-(anche senza Internet), non ripete il controllo della stessa rete per 30 minuti, scarta i
-risultati se la rete cambia a metà, e ogni 15 minuti circa cerca i tracker. Riparte dopo il
-riavvio. Alcuni telefoni chiudono le app in background: in quel caso escludi Sentinella
-dal risparmio energetico.
+La bussola (per "Da che parte?") non richiede alcun permesso.
 
 ## Scelte tecniche da conoscere
 
 - **targetSdk 29, voluto.** Da 30 Android impedisce di leggere gli indirizzi MAC dei
   vicini (`ip neigh`). Conseguenze: l'app non può andare sul Play Store e va installata a
   mano. Se nemmeno così i MAC sono leggibili, l'app lo dichiara e prosegue senza.
-- Solo framework Android e JDK: niente AndroidX, niente Kotlin, niente layout XML.
-- Sei file sorgente. Tre senza Android (`RadioRules`, `NetworkScanner`, `Verdict`),
-  collaudabili su PC; tre di collegamento ad Android (`Inspector`, `GuardService`,
-  `MainActivity`).
+- Solo framework Android e JDK: niente AndroidX, niente Kotlin, niente layout XML. Le pagine
+  sono disegnate dal codice; le icone sono disegni vettoriali in `res/drawable`.
+- **Traffico in chiaro permesso** (`usesCleartextTraffic`): quasi nessun apparecchio di casa
+  ha una pagina HTTPS valida, e senza questo la pagina di amministrazione non si aprirebbe.
+  Il traffico in chiaro resta nella rete locale.
+- **Safe Browsing e statistiche di WebView spenti.** Con Safe Browsing acceso, Google
+  riceverebbe l'indirizzo delle pagine aperte; le statistiche invierebbero dati d'uso.
+  L'app promette che nulla esce dal telefono, quindi sono disattivati.
+- **Censimento in un file privato dell'app** (`censimento.txt`, nella cartella interna),
+  scritto in modo atomico e **escluso dal backup** (`allowBackup="false"`). Se disinstalli
+  l'app, lo perdi.
+- **Elenco dei produttori** in `assets/vendors.txt`: letto sul telefono, mai scaricato.
+- **Client RTSP scritto per l'app**, al posto del lettore di Android (`MediaPlayer`). Quello
+  apre le connessioni in un processo di sistema: su un Wi-Fi senza Internet le manda sui dati
+  mobili. Inoltre non decodifica le password con caratteri speciali, non legge l'audio G.711 e
+  accumula qualche secondo di ritardo. Qui ogni connessione è legata al Wi-Fi e tutto passa
+  dentro una sola connessione TCP; ad Android resta la decodifica (`MediaCodec`).
+- **Credenziali della telecamera** nelle preferenze private, escluse dal backup. La password è
+  cifrata con una chiave del Keystore; se il Keystore del telefono è difettoso si salva in
+  chiaro, sempre lì.
+- Trentacinque file sorgente.
+  - Diciassette **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+    `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
+    `Lang`, e per il video `Link` (la rete da usare), `Login` (Basic e Digest), `Rtsp` (il
+    collegamento), `Rtp` (dai pacchetti ai fotogrammi), `Onvif` (la ricerca dell'indirizzo).
+  - Diciotto **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
+    `AdminActivity` (la pagina di amministrazione, in un processo a parte), `CameraActivity`,
+    `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la sua
+    configurazione e la password cifrata), `BleSession`, `LiveSignals`, `Compass`, `Locales`
+    (la lingua), `Ui`, `DevicePages`, `SignalPages`, `WaveView`, `FinderView`, `StripView`.
+
+## Lingua
+
+L'app è in italiano e in inglese. Di norma segue la lingua del telefono (italiano per tutte
+le lingue diverse dall'inglese); da **Impostazioni**, nel menu laterale, si sceglie fra
+Sistema, Italiano e English, e la scelta vale anche per esiti e notifiche.
+
+- I testi delle schermate stanno in `app/src/main/res/values/strings.xml` (italiano) e
+  `app/src/main/res/values-en/strings.xml` (inglese).
+- I testi del motore (esiti, consigli, indizi) non dipendono da Android: ogni classe riceve
+  un `Lang` e sceglie fra le due versioni, così si collaudano su PC in entrambe le lingue.
+- Gli indizi tecnici di un dispositivo già salvato restano nella lingua in cui sono stati
+  scritti fino al controllo completo successivo; titoli, spiegazioni e consigli cambiano
+  subito.
 
 ## Collaudo
 
@@ -118,19 +308,46 @@ Serve solo un JDK (11 o successivo):
 ```
 SRC=app/src/main/java/com/ciunix/sentinella
 javac --release 11 -Xlint:all -encoding UTF-8 -d /tmp/out \
-  $SRC/RadioRules.java $SRC/NetworkScanner.java $SRC/Verdict.java test/ScannerTest.java
+  $SRC/Lang.java $SRC/Symbol.java $SRC/Names.java $SRC/Vendors.java \
+  $SRC/RadioRules.java $SRC/NetworkScanner.java $SRC/Census.java $SRC/Times.java \
+  $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
+  $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Onvif.java \
+  test/*.java
 java -cp /tmp/out com.ciunix.sentinella.ScannerTest
+java -cp /tmp/out com.ciunix.sentinella.RtspTest
+java -cp /tmp/out com.ciunix.sentinella.OnvifTest
 ```
 
-Il collaudo avvia dispositivi finti su 127.0.0.x (server TCP e UDP) e verifica che vengano
+`RtspTest` e `OnvifTest` parlano con telecamere finte che ricalcolano per conto loro l'impronta
+delle credenziali e contano i tentativi. La ricostruzione dei fotogrammi è stata confrontata, bit
+per bit, con video veri impacchettati da ffmpeg e da GStreamer. La decodifica sul telefono, che
+dipende dal modello, resta da provare.
+
+`ScannerTest` avvia dispositivi finti su 127.0.0.x (server TCP e UDP) e verifica che vengano
 trovati e classificati; controlla poi regole Wi-Fi e Bluetooth, falsi allarmi (per esempio
 "Hotel Camera 101"), annullamento e reti grandi. Senza privilegi di amministratore salta i
 due controlli sulle porte 23 e 554.
 
 `test/stubs` contiene sagome minime delle classi Android: servono solo a far controllare a
-`javac` sintassi e tipi dei tre file Android, senza SDK. Non entrano nell'APK.
+`javac` sintassi e tipi dei file Android, senza SDK. Non entrano nell'APK.
 
 ```
 javac --release 11 -Xlint:all -encoding UTF-8 -d /tmp/outa \
   $(find test/stubs -name '*.java') app/src/main/java/com/ciunix/sentinella/*.java
 ```
+
+## Aggiornare l'elenco dei produttori
+
+`assets/vendors.txt` si genera con `tools/VendorList.java`. I dati vengono dall'**elenco
+pubblico IEEE** (MA-L, MA-M, MA-S) nella copia distribuita da systemd (`hwdb.d/20-OUI.hwdb`).
+Lo strumento accorcia i nomi e segna che cosa produce di solito ogni marca (telecamere,
+apparecchi smart, audio, TV e così via). Da riga di comando, con un JDK 11 o successivo:
+
+```
+curl -O https://raw.githubusercontent.com/systemd/systemd/main/hwdb.d/20-OUI.hwdb
+java tools/VendorList.java 20-OUI.hwdb app/src/main/assets/vendors.txt
+```
+
+Ogni riga del file prodotto ha un codice del tipo, il nome, una tabulazione e i prefissi. Le
+marche di videosorveglianza sono nella tabella `BRANDS` dello strumento: per riconoscerne
+una nuova si aggiunge lì e si rigenera il file.

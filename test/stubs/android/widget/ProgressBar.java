@@ -9,4 +9,5 @@ public class ProgressBar extends android.view.View {
     public void setMax(int max) { }
     public void setProgress(int progress) { }
     public void setProgressTintList(ColorStateList tint) { }
+    public void setIndeterminateTintList(ColorStateList tint) { }
 }

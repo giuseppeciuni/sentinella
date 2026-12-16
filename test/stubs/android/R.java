@@ -4,5 +4,6 @@ package android;
 public final class R {
     public static final class attr {
         public static final int progressBarStyleHorizontal = 16842872;
+        public static final int progressBarStyleLarge = 16842874;
     }
 }

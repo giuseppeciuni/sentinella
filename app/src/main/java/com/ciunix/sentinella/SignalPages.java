@@ -1,0 +1,749 @@
+package com.ciunix.sentinella;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Pagine dei segnali radio: onde dal vivo, ricerca a piedi di una sorgente, tracker.
+ * Mentre i segnali arrivano la pagina non viene ridisegnata per intero: si aggiornano solo il
+ * grafico e i testi, altrimenti non si riuscirebbe a toccare nulla.
+ */
+class SignalPages {
+
+    private static final long REBUILD_MS = 4000L;
+    private static final long FRAME_MS = 100L;
+    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+    private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+
+    private final MainActivity host;
+    private final Ui ui;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final LiveSignals live;
+    private final Compass compass;
+    private boolean listening = false;
+
+    // Onde
+    private List<RadioRules.WifiNet> networks = null;
+    private List<RadioRules.BleDevice> devices = null;
+    private boolean heard = false;
+    private Waves.Band band = Waves.Band.WIFI_2;
+    private String selected = "";
+    private WaveView chart;
+    private LinearLayout tabsBox;
+    private LinearLayout chosenBox;
+    private LinearLayout listBox;
+    private TextView freshness;
+    private final Map<String, TextView> listNotes = new HashMap<String, TextView>();
+    private String listSignature = "";
+    private long listTime = 0;
+    /** Ordine in cui le onde stanno nel grafico semplice. */
+    private List<String> order = new ArrayList<String>();
+
+    // Ricerca a piedi
+    private Finder finder = new Finder();
+    private String target = "";
+    private String targetName = "";
+    private Symbol targetSymbol = Symbol.UNKNOWN;
+    private boolean turning = false;
+    private FinderView finderView;
+    private TextView hint;
+    private TextView hintDetail;
+    private TextView technicalLine;
+    private ImageView hintIcon;
+
+    private final Runnable frame = new Runnable() {
+        @Override
+        public void run() {
+            if (listening && finderView != null) {
+                updateFinder();
+                handler.postDelayed(this, FRAME_MS);
+            }
+        }
+    };
+
+    SignalPages(MainActivity host, Ui ui) {
+        this.host = host;
+        this.ui = ui;
+        compass = new Compass(host);
+        live = new LiveSignals(host, new LiveSignals.Listener() {
+            @Override
+            public void onSignals(List<RadioRules.WifiNet> newNetworks,
+                                  List<RadioRules.BleDevice> newDevices) {
+                receive(newNetworks, newDevices);
+            }
+
+            @Override
+            public void onReading(int rssi) {
+                read(rssi);
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- ascolto
+
+    void startListening() {
+        if (!listening) {
+            listening = true;
+            live.follow(target);
+            live.start();
+            compass.start();
+        }
+        handler.removeCallbacks(frame);
+        handler.post(frame);
+    }
+
+    void stopListening() {
+        if (listening) {
+            listening = false;
+            live.stop();
+            compass.stop();
+            heard = false;
+        }
+        handler.removeCallbacks(frame);
+        chart = null;
+        finderView = null;
+    }
+
+    private void receive(List<RadioRules.WifiNet> newNetworks,
+                         List<RadioRules.BleDevice> newDevices) {
+        networks = newNetworks;
+        devices = newDevices;
+        boolean first = !heard;
+        heard = true;
+        if (chart != null) {
+            updateWaves(first);
+        } else if (MainActivity.PAGE_FIND.equals(host.currentPage()) && target.isEmpty()) {
+            updateChoices(first);
+        }
+    }
+
+    private void read(int rssi) {
+        long now = SystemClock.elapsedRealtime();
+        double heading = compass.heading();
+        if (turning && !Double.isNaN(heading)) {
+            finder.add(now, rssi, heading);
+        } else {
+            finder.add(now, rssi);
+        }
+    }
+
+    private String s(int id, Object... args) {
+        return host.getString(id, args);
+    }
+
+    /** Tutti i segnali sentiti adesso, i sospetti per primi. */
+    private List<Waves.Wave> allWaves() {
+        List<Waves.Wave> waves = new ArrayList<Waves.Wave>();
+        if (networks != null) {
+            for (RadioRules.WifiNet net : networks) {
+                waves.add(Waves.of(net, ui.lang));
+            }
+        }
+        if (devices != null) {
+            for (RadioRules.BleDevice device : devices) {
+                waves.add(Waves.of(device, ui.lang));
+            }
+        }
+        Waves.sort(waves);
+        return waves;
+    }
+
+    // ---------------------------------------------------------------- onde
+
+    void renderWaves() {
+        host.addTitle(s(R.string.wave_title), "");
+        host.addListeningFixes();
+        tabsBox = ui.column();
+        host.root().addView(tabsBox, ui.below(10));
+        LinearLayout panel = ui.night();
+        panel.setPadding(ui.dp(10), ui.dp(14), ui.dp(10), ui.dp(10));
+        chart = new WaveView(host, ui);
+        chart.setPicker(new WaveView.Picker() {
+            @Override
+            public void onPick(Waves.Wave wave) {
+                selected = wave.key;
+                updateWaves(true);
+            }
+        });
+        int height = 270;
+        if (isOnAxis()) {
+            panel.addView(chart, new LinearLayout.LayoutParams(MATCH, ui.dp(height)));
+        } else {
+            HorizontalScrollView slider = new HorizontalScrollView(host);
+            slider.setFillViewport(true);
+            slider.setHorizontalScrollBarEnabled(false);
+            slider.addView(chart, new ViewGroup.LayoutParams(WRAP, MATCH));
+            panel.addView(slider, new LinearLayout.LayoutParams(MATCH, ui.dp(height)));
+        }
+        host.root().addView(panel, ui.below(12));
+        chosenBox = ui.column();
+        host.root().addView(chosenBox, ui.below(0));
+        freshness = ui.label("", 14, Ui.SOFT, false);
+        host.root().addView(freshness, ui.below(12));
+        listBox = ui.column();
+        host.root().addView(listBox, ui.below(0));
+        listSignature = "";
+        updateWaves(true);
+    }
+
+    /** Nella grafica tecnica ogni rete sta sul suo canale; il Bluetooth lo cambia di continuo. */
+    private boolean isOnAxis() {
+        return host.isTechnical() && band != Waves.Band.BLUETOOTH;
+    }
+
+    private void renderBands() {
+        tabsBox.removeAllViews();
+        final List<Waves.Band> bands = new ArrayList<Waves.Band>();
+        List<String> names = new ArrayList<String>();
+        if (host.isTechnical()) {
+            bands.add(Waves.Band.WIFI_2);
+            bands.add(Waves.Band.WIFI_5);
+            if (hasSixGigahertz()) {
+                bands.add(Waves.Band.WIFI_6);
+            }
+            for (Waves.Band item : bands) {
+                names.add(item.label);
+            }
+        } else {
+            bands.add(Waves.Band.WIFI_2);
+            names.add("Wi-Fi");
+        }
+        bands.add(Waves.Band.BLUETOOTH);
+        names.add("Bluetooth");
+        int current = Math.max(0, bands.indexOf(band));
+        if (!host.isTechnical() && band != Waves.Band.BLUETOOTH) {
+            current = 0;
+        }
+        int[] icons = null;
+        if (bands.size() == 2) {
+            icons = new int[] {R.drawable.ic_wifi, R.drawable.ic_bluetooth};
+        }
+        tabsBox.addView(ui.segments(icons, names.toArray(new String[0]), current, false,
+            new Ui.Choice() {
+                @Override
+                public void onChosen(int index) {
+                    band = bands.get(index);
+                    selected = "";
+                    host.render();
+                }
+            }));
+    }
+
+    private boolean hasSixGigahertz() {
+        if (networks != null) {
+            for (RadioRules.WifiNet net : networks) {
+                if (Waves.bandOf(net) == Waves.Band.WIFI_6) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isShown(Waves.Wave wave) {
+        if (band == Waves.Band.BLUETOOTH || wave.band == Waves.Band.BLUETOOTH) {
+            return wave.band == band;
+        }
+        return !host.isTechnical() || wave.band == band;
+    }
+
+    /** full: vero se è cambiata la scelta dell'utente, e non solo il segnale. */
+    private void updateWaves(boolean full) {
+        List<Waves.Wave> waves = new ArrayList<Waves.Wave>();
+        for (Waves.Wave wave : allWaves()) {
+            if (isShown(wave)) {
+                waves.add(wave);
+            }
+        }
+        if (full) {
+            renderBands();
+        }
+        Waves.Wave chosen = null;
+        for (Waves.Wave wave : waves) {
+            if (wave.key.equals(selected)) {
+                chosen = wave;
+            }
+        }
+        if (chosen == null && !waves.isEmpty()) {
+            chosen = waves.get(0);
+            selected = chosen.key;
+        }
+        if (isOnAxis()) {
+            chart.showOnAxis(waves, Waves.axisFor(band, waves));
+        } else {
+            chart.showSide(stable(waves), false);
+        }
+        chart.select(selected);
+        renderChosen(chosen);
+        renderFreshness(waves);
+        updateList(waves, full);
+    }
+
+    /** Nel grafico semplice le onde tengono il posto: se si scambiassero non si toccherebbero. */
+    private List<Waves.Wave> stable(List<Waves.Wave> waves) {
+        Map<String, Waves.Wave> byKey = new HashMap<String, Waves.Wave>();
+        for (Waves.Wave wave : waves) {
+            byKey.put(wave.key, wave);
+        }
+        List<Waves.Wave> ordered = new ArrayList<Waves.Wave>();
+        List<String> kept = new ArrayList<String>();
+        for (String key : order) {
+            if (byKey.containsKey(key)) {
+                ordered.add(byKey.remove(key));
+                kept.add(key);
+            }
+        }
+        for (Waves.Wave wave : waves) {
+            if (byKey.containsKey(wave.key)) {
+                // I sospetti nuovi vanno davanti a tutti, gli altri in coda
+                if (Waves.isFlagged(wave)) {
+                    ordered.add(0, wave);
+                    kept.add(0, wave.key);
+                } else {
+                    ordered.add(wave);
+                    kept.add(wave.key);
+                }
+            }
+        }
+        order = kept;
+        return ordered;
+    }
+
+    private void renderChosen(final Waves.Wave wave) {
+        chosenBox.removeAllViews();
+        if (wave == null) {
+            return;
+        }
+        LinearLayout box = ui.card();
+        LinearLayout line = ui.line();
+        line.addView(waveBadge(wave, 50));
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(wave.label, 18, Ui.TEXT, true), 2));
+        String about = RadioRules.nearness(wave.rssi, ui.lang);
+        if (wave.tone == Waves.Tone.OWN) {
+            about = s(R.string.wave_connected_network) + " · " + about;
+        } else if (!wave.symbol.label(ui.lang).equals(wave.label)) {
+            about = wave.symbol.label(ui.lang) + " · " + about;
+        }
+        texts.addView(ui.label(about, 15, Ui.SOFT, false));
+        if (host.isTechnical()) {
+            texts.addView(ui.mono(wave.technical, 12, Ui.SOFT), ui.below(4));
+        }
+        line.addView(texts, ui.rest(12));
+        box.addView(line);
+        box.addView(ui.primary(R.drawable.ic_search, s(R.string.dev_find_it),
+            new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openFinder(wave.key, wave.label, wave.symbol);
+            }
+        }), ui.below(12));
+        chosenBox.addView(box, ui.below(12));
+    }
+
+    private FrameLayout waveBadge(Waves.Wave wave, int sizeDp) {
+        int ink = Ui.NEUTRAL;
+        String mark = "";
+        if (wave.tone == Waves.Tone.ALERT) {
+            ink = Ui.ALERT;
+            mark = "!";
+        } else if (wave.tone == Waves.Tone.WARN) {
+            ink = Ui.WARN;
+        } else if (wave.tone == Waves.Tone.OWN) {
+            ink = Ui.BRAND;
+        }
+        return ui.badge(Ui.drawableOf(wave.symbol), ink, Ui.tintOf(ink), sizeDp, mark);
+    }
+
+    private void renderFreshness(List<Waves.Wave> waves) {
+        String text;
+        if (!heard) {
+            text = s(R.string.wave_listening);
+        } else if (band == Waves.Band.BLUETOOTH && devices == null) {
+            text = s(R.string.wave_no_bluetooth);
+        } else if (band != Waves.Band.BLUETOOTH && networks == null) {
+            text = s(R.string.wave_no_wifi);
+        } else if (waves.isEmpty()) {
+            text = s(R.string.wave_no_signal);
+        } else if (band == Waves.Band.BLUETOOTH) {
+            text = s(R.string.wave_live);
+        } else {
+            int age = Integer.MAX_VALUE;
+            for (RadioRules.WifiNet net : networks) {
+                if (!net.connected) {
+                    age = Math.min(age, net.age);
+                }
+            }
+            text = s(R.string.wave_tap);
+            if (age != Integer.MAX_VALUE) {
+                text = text + " " + s(R.string.wave_wifi_age, age);
+            }
+        }
+        freshness.setText(text);
+    }
+
+    private void updateList(List<Waves.Wave> waves, boolean full) {
+        long now = SystemClock.elapsedRealtime();
+        StringBuilder signature = new StringBuilder(selected);
+        for (Waves.Wave wave : waves) {
+            signature.append(wave.key);
+        }
+        boolean changed = !signature.toString().equals(listSignature);
+        if (!full && (!changed || now - listTime < REBUILD_MS)) {
+            for (Waves.Wave wave : waves) {
+                TextView note = listNotes.get(wave.key);
+                if (note != null) {
+                    note.setText(noteOf(wave));
+                }
+            }
+            return;
+        }
+        listSignature = signature.toString();
+        listTime = now;
+        listBox.removeAllViews();
+        listNotes.clear();
+        for (final Waves.Wave wave : waves) {
+            LinearLayout row = signalRow(wave, Ui.CARD, Ui.TEXT, Ui.SOFT);
+            ui.makeButton(row, wave.label, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    selected = wave.key;
+                    updateWaves(true);
+                }
+            });
+            listBox.addView(row, ui.below(8));
+        }
+    }
+
+    private String noteOf(Waves.Wave wave) {
+        if (host.isTechnical()) {
+            return wave.technical;
+        }
+        return RadioRules.nearnessShort(wave.rssi, ui.lang);
+    }
+
+    private LinearLayout signalRow(Waves.Wave wave, int back, int ink, int soft) {
+        LinearLayout row = ui.line();
+        row.setBackground(ui.pressable(ui.rounded(back, 18)));
+        row.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        row.addView(waveBadge(wave, 44));
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(wave.label, 16, ink, true), 1));
+        TextView note = ui.label(noteOf(wave), 14, soft, false);
+        if (host.isTechnical()) {
+            note = ui.mono(noteOf(wave), 12, soft);
+        }
+        texts.addView(note);
+        listNotes.put(wave.key, note);
+        row.addView(texts, ui.rest(12));
+        return row;
+    }
+
+    // ---------------------------------------------------------------- ricerca a piedi
+
+    /** Torna alla scelta del segnale da cercare. */
+    void chooseTarget() {
+        target = "";
+    }
+
+    void setTarget(String signal, String name, Symbol symbol) {
+        target = signal;
+        targetName = name;
+        targetSymbol = symbol;
+        turning = false;
+        finder = new Finder();
+        live.follow(signal);
+    }
+
+    void renderFinder() {
+        finderView = null;
+        if (target.isEmpty()) {
+            TextView title = ui.label(s(R.string.find_choose_title), 27, Ui.NIGHT_TEXT, true);
+            host.root().addView(title, ui.below(4));
+            host.root().addView(ui.label(s(R.string.find_choose_text), 16,
+                Ui.NIGHT_SOFT, false), ui.below(4));
+            host.addListeningFixes();
+            listBox = ui.column();
+            host.root().addView(listBox, ui.below(8));
+            updateChoices(true);
+            return;
+        }
+        addTargetCard();
+        if (compass.isAvailable()) {
+            int current = 0;
+            if (turning) {
+                current = 1;
+            }
+            host.root().addView(ui.segments(
+                new int[] {R.drawable.ic_waves, R.drawable.ic_scan},
+                new String[] {s(R.string.find_tab_closer), s(R.string.find_tab_direction)}, current,
+                true, new Ui.Choice() {
+                    @Override
+                    public void onChosen(int index) {
+                        turning = index == 1;
+                        finder.restartTurn();
+                        host.render();
+                    }
+                }), ui.below(12));
+        }
+        finderView = new FinderView(host, ui);
+        host.root().addView(finderView, ui.below(16));
+        LinearLayout line = ui.line();
+        hintIcon = ui.icon(R.drawable.ic_search, Ui.MINT, 30);
+        line.addView(hintIcon);
+        hint = ui.label("", 22, Ui.NIGHT_TEXT, true);
+        hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        line.addView(hint, ui.rest(12));
+        host.root().addView(line, ui.below(14));
+        hintDetail = ui.label("", 16, Ui.NIGHT_SOFT, false);
+        host.root().addView(hintDetail, ui.below(6));
+        technicalLine = ui.mono("", 13, Ui.NIGHT_SOFT);
+        if (host.isTechnical()) {
+            host.root().addView(technicalLine, ui.below(12));
+        }
+        if (turning) {
+            host.root().addView(ui.button(R.drawable.ic_refresh, s(R.string.find_restart_turn),
+                Ui.NIGHT_RAISED, Ui.NIGHT_TEXT, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        finder.restartTurn();
+                    }
+                }), ui.below(18));
+        }
+        updateFinder();
+    }
+
+    private void updateChoices(boolean full) {
+        List<Waves.Wave> waves = allWaves();
+        long now = SystemClock.elapsedRealtime();
+        if (!full && now - listTime < REBUILD_MS) {
+            return;
+        }
+        listTime = now;
+        listBox.removeAllViews();
+        listNotes.clear();
+        if (waves.isEmpty()) {
+            String text = s(R.string.wave_listening);
+            if (heard) {
+                text = s(R.string.find_nothing_heard);
+            }
+            listBox.addView(ui.label(text, 17, Ui.NIGHT_TEXT, false), ui.below(16));
+        }
+        for (final Waves.Wave wave : waves) {
+            LinearLayout row = signalRow(wave, Ui.NIGHT_RAISED, Ui.NIGHT_TEXT, Ui.NIGHT_SOFT);
+            ui.makeButton(row, wave.label, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    setTarget(wave.key, wave.label, wave.symbol);
+                    host.render();
+                }
+            });
+            listBox.addView(row, ui.below(8));
+        }
+    }
+
+    private void addTargetCard() {
+        LinearLayout card = ui.line();
+        card.setBackground(ui.rounded(Ui.NIGHT_RAISED, 20));
+        card.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        card.addView(ui.badge(Ui.drawableOf(targetSymbol), Ui.MINT, Ui.NIGHT, 46, ""));
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(targetName, 17, Ui.NIGHT_TEXT, true), 1));
+        texts.addView(ui.label(s(R.string.find_looking), 14, Ui.NIGHT_SOFT, false));
+        card.addView(texts, ui.rest(12));
+        card.addView(ui.chipButton(0, s(R.string.find_change), Ui.NIGHT, Ui.MINT,
+            new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                chooseTarget();
+                host.render();
+            }
+        }), ui.beside(8));
+        host.root().addView(card, ui.below(4));
+    }
+
+    private void updateFinder() {
+        long now = SystemClock.elapsedRealtime();
+        double heading = compass.heading();
+        finderView.show(finder, heading, turning);
+        int icon = R.drawable.ic_search;
+        float rotation = 0;
+        String text;
+        String detail;
+        if (!finder.hasSignal()) {
+            text = s(R.string.find_waiting);
+            detail = s(R.string.find_waiting_ble);
+            if (target.startsWith("wifi:")) {
+                detail = s(R.string.find_waiting_wifi);
+            }
+        } else if (finder.isLost(now) && target.startsWith("ble:")) {
+            text = s(R.string.find_lost);
+            detail = s(R.string.find_lost_text);
+        } else if (turning) {
+            double direction = finder.direction();
+            if (!finder.isTurnComplete()) {
+                text = s(R.string.find_turn);
+                detail = s(R.string.find_turn_text,
+                    finder.measuredSectors() * 100 / Finder.SECTORS);
+            } else if (Double.isNaN(direction)) {
+                text = s(R.string.find_same_everywhere);
+                detail = s(R.string.find_same_everywhere_text);
+            } else {
+                text = s(R.string.find_follow_arrow);
+                detail = s(R.string.find_follow_arrow_text);
+            }
+        } else {
+            Finder.Trend trend = finder.trend(now);
+            detail = s(R.string.find_now_it_is,
+                RadioRules.nearness((int) Math.round(finder.level()), ui.lang));
+            if (trend == Finder.Trend.CLOSER) {
+                text = s(R.string.find_closer);
+                icon = R.drawable.ic_back;
+                rotation = 90;
+            } else if (trend == Finder.Trend.FARTHER) {
+                text = s(R.string.find_farther);
+                icon = R.drawable.ic_back;
+                rotation = -90;
+            } else if (finder.strongest() - finder.level() < 3 && finder.level() > -60) {
+                text = s(R.string.find_search_here);
+                detail = detail + " " + s(R.string.find_strongest_spot);
+            } else {
+                text = s(R.string.find_move_slowly);
+            }
+        }
+        if (!text.contentEquals(hint.getText())) {
+            hint.setText(text);
+            hintIcon.setImageResource(icon);
+            hintIcon.setRotation(rotation);
+        }
+        if (!detail.contentEquals(hintDetail.getText())) {
+            hintDetail.setText(detail);
+        }
+        if (host.isTechnical()) {
+            technicalLine.setText(technicalText(heading));
+        }
+    }
+
+    private String technicalText(double heading) {
+        String text = target.substring(target.indexOf(':') + 1);
+        if (finder.hasSignal()) {
+            text = text + "\n" + s(R.string.find_tech_level, Math.round(finder.level()),
+                Math.round(finder.strongest()));
+        }
+        if (turning && !Double.isNaN(heading)) {
+            text = text + "\n" + s(R.string.find_tech_compass, Math.round(heading),
+                finder.measuredSectors(), Finder.SECTORS);
+            double direction = finder.direction();
+            if (!Double.isNaN(direction)) {
+                text = text + " · " + s(R.string.find_tech_source, Math.round(direction));
+            }
+        }
+        return text;
+    }
+
+    // ---------------------------------------------------------------- tracker
+
+    void renderTrackers() {
+        host.addTitle(s(R.string.menu_trackers), s(R.string.tracker_intro));
+        if (Inspector.isRunning()) {
+            host.addProgress();
+        } else {
+            host.root().addView(ui.primary(R.drawable.ic_scan, s(R.string.tracker_search_now),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.startCheck(Inspector.MODE_TRACKERS);
+                    }
+                }), ui.below(12));
+        }
+        Inspector.Outcome outcome = Inspector.getLastOutcome();
+        if (outcome != null && outcome.input.bluetooth != null) {
+            addTrackerList(outcome);
+        } else if (outcome != null) {
+            host.root().addView(ui.label(s(R.string.tracker_no_bluetooth), 16, Ui.TEXT, false),
+                ui.below(14));
+        }
+        addFollowHelp();
+    }
+
+    private void addTrackerList(Inspector.Outcome outcome) {
+        int shown = 0;
+        for (final Verdict.Finding finding : outcome.verdict.findings) {
+            if (finding.source != Verdict.Source.BLUETOOTH) {
+                continue;
+            }
+            if (shown == 0) {
+                host.addHeading(s(R.string.tracker_found));
+            }
+            shown = shown + 1;
+            LinearLayout texts = ui.column();
+            texts.addView(ui.lines(ui.label(finding.name, 17, Ui.TEXT, true), 1));
+            texts.addView(ui.label(finding.title, 14, Ui.SOFT, false));
+            if (host.isTechnical()) {
+                texts.addView(ui.mono(finding.technical, 12, Ui.SOFT), ui.below(4));
+            }
+            LinearLayout find = ui.chipButton(0, s(R.string.dev_find_it), Ui.BRAND_TINT, Ui.BRAND,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.openFinder(finding.signal, finding.name, finding.symbol);
+                    }
+                });
+            LinearLayout row = ui.actionRow(ui.badge(finding, 50), texts, find, Ui.CARD);
+            ui.makeButton(row, finding.name + ", " + finding.title, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openDetail(finding.key);
+                }
+            });
+            host.root().addView(row, ui.below(10));
+        }
+        int others = 0;
+        for (RadioRules.BleDevice device : outcome.input.bluetooth) {
+            if (device.tracker == null && device.nameReason == null) {
+                others = others + 1;
+            }
+        }
+        if (shown == 0) {
+            host.root().addView(ui.label(s(R.string.tracker_none), 16, Ui.TEXT, false),
+                ui.below(14));
+        }
+        host.root().addView(ui.label(s(R.string.tracker_others, others), 15, Ui.SOFT, false),
+            ui.below(12));
+    }
+
+    private void addFollowHelp() {
+        LinearLayout box = ui.card();
+        LinearLayout line = ui.line();
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.addView(ui.badge(R.drawable.ic_move, Ui.BRAND, Ui.BRAND_TINT, 46, ""));
+        line.addView(ui.label(s(R.string.tracker_following_title), 18, Ui.TEXT, true), ui.rest(12));
+        box.addView(line);
+        box.addView(ui.label(s(R.string.tracker_following_text), 16, Ui.TEXT, false), ui.below(10));
+        box.addView(ui.label(s(R.string.tracker_places), 15, Ui.SOFT, false), ui.below(8));
+        box.addView(ui.secondary(R.drawable.ic_move, s(R.string.tracker_moved),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    Inspector.markMoved(host);
+                    host.toast(s(R.string.tracker_moved_done));
+                }
+            }), ui.below(12));
+        box.addView(ui.label(s(R.string.tracker_limit), 14, Ui.SOFT, false), ui.below(12));
+        host.root().addView(box, ui.below(18));
+    }
+}

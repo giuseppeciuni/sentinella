@@ -1,0 +1,1042 @@
+package com.ciunix.sentinella;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.text.InputType;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Pagine dei dispositivi di rete: elenco, chi va e chi viene, scheda con storico, e la pagina
+ * in cui l'utente dice "lo conosco". L'elenco viene dal censimento: si vede anche prima di un
+ * nuovo controllo e comprende chi adesso non è in rete.
+ */
+class DevicePages {
+
+    private static final long FRESH_MS = 20L * 60L * 1000L;
+    private static final int HISTORY_DAYS = 7;
+    private static final int HOME_TILES = 9;
+    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+    private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+
+    /** Un dispositivo con la sua scheda e il suo stato. */
+    private static class Item {
+        Verdict.Finding finding;
+        Census.Entry entry;
+        Census.State state;
+    }
+
+    private final MainActivity host;
+    private final Ui ui;
+    private String detailKey = "";
+    private boolean detailsOpen = false;
+    private int listTab = 0;
+    private String presenceKey = "";
+    private String presenceText = "";
+    private boolean presenceBusy = false;
+    private Symbol draftSymbol = Symbol.UNKNOWN;
+
+    DevicePages(MainActivity host, Ui ui) {
+        this.host = host;
+        this.ui = ui;
+    }
+
+    private String s(int id, Object... args) {
+        return host.getString(id, args);
+    }
+
+    /** Un giorno dentro una frase: in italiano va in minuscolo, in inglese resta com'è. */
+    private String inSentence(String day) {
+        if (ui.lang.isEnglish() && day.matches(".*[0-9]")) {
+            return day;
+        }
+        return day.toLowerCase();
+    }
+
+    void setDetail(String key) {
+        detailKey = key;
+        detailsOpen = false;
+    }
+
+    // ---------------------------------------------------------------- dati
+
+    private List<Item> items(Census.Net net) {
+        Census census = Inspector.census(host);
+        List<Item> items = new ArrayList<Item>();
+        for (Census.Entry entry : census.entries(net)) {
+            Item item = new Item();
+            item.entry = entry;
+            item.finding = Verdict.describe(entry.device, entry.key, census.knownFor(entry.key),
+                ui.lang);
+            item.state = census.stateOf(net, entry);
+            items.add(item);
+        }
+        Collections.sort(items, new Comparator<Item>() {
+            @Override
+            public int compare(Item first, Item second) {
+                int byRank = Integer.compare(rank(first.finding), rank(second.finding));
+                if (byRank != 0) {
+                    return byRank;
+                }
+                return Long.compare(second.entry.lastSeen, first.entry.lastSeen);
+            }
+        });
+        return items;
+    }
+
+    /** Ordine di interesse: sospetti, da verificare, ignoti, riconosciuti, già noti. */
+    private static int rank(Verdict.Finding finding) {
+        if (finding.isActive() && finding.level == Verdict.Level.ALERT) {
+            return 0;
+        }
+        if (finding.isActive()) {
+            return 1;
+        }
+        if (finding.trusted) {
+            return 4;
+        }
+        if (!finding.identified) {
+            return 2;
+        }
+        return 3;
+    }
+
+    int countOnline(Census.Net net) {
+        int count = 0;
+        Census census = Inspector.census(host);
+        for (Census.Entry entry : census.entries(net)) {
+            if (census.stateOf(net, entry) == Census.State.ONLINE) {
+                count = count + 1;
+            }
+        }
+        return count;
+    }
+
+    /** Frasi senza genere: vanno bene per un telefono e per una telecamera. */
+    private String statusText(Census.Net net, Census.Entry entry, Census.State state) {
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        if (state == Census.State.OFFLINE) {
+            return s(R.string.dev_status_last_seen, Times.moment(entry.lastSeen, now, zone,
+                ui.lang));
+        }
+        if (state == Census.State.QUIET) {
+            return s(R.string.dev_status_quiet, Times.clock(entry.lastSeen, zone));
+        }
+        if (now - net.lastCheck > FRESH_MS) {
+            return s(R.string.dev_status_was_there, Times.moment(net.lastCheck, now, zone,
+                ui.lang));
+        }
+        return s(R.string.dev_status_online, Times.since(entry.presentSince(), now, zone, ui.lang));
+    }
+
+    // ---------------------------------------------------------------- pagina iniziale
+
+    /** Nella grafica semplice: prima ciò che va guardato, poi tutti gli altri, come icone. */
+    void addHomeGrid(Inspector.Outcome outcome) {
+        Census.Net net = Inspector.shownNet(host);
+        List<LinearLayout> watch = new ArrayList<LinearLayout>();
+        List<LinearLayout> others = new ArrayList<LinearLayout>();
+        if (net != null) {
+            for (Item item : items(net)) {
+                if (item.state == Census.State.OFFLINE) {
+                    continue;
+                }
+                LinearLayout tile = deviceTile(item.finding, statusText(net, item.entry,
+                    item.state), item.state == Census.State.ONLINE);
+                if (item.finding.isActive()) {
+                    watch.add(tile);
+                } else {
+                    others.add(tile);
+                }
+            }
+        }
+        if (outcome != null) {
+            for (Verdict.Finding finding : outcome.verdict.findings) {
+                if (finding.isActive() && finding.source != Verdict.Source.DEVICE) {
+                    watch.add(deviceTile(finding, signalStatus(finding), true));
+                }
+            }
+        }
+        if (!watch.isEmpty()) {
+            host.addHeading(s(R.string.dev_heading_watch_count, watch.size()));
+            host.addGrid(watch.toArray(new LinearLayout[0]), host.columns(3, 5));
+        }
+        if (!others.isEmpty()) {
+            host.addHeading(s(R.string.dev_heading_connected_count, others.size()));
+            List<LinearLayout> shown = others.subList(0, Math.min(HOME_TILES, others.size()));
+            host.addGrid(shown.toArray(new LinearLayout[0]), host.columns(3, 5));
+        }
+        if (net != null) {
+            host.root().addView(ui.secondary(R.drawable.ic_devices,
+                s(R.string.dev_all_and_history), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.open(MainActivity.PAGE_DEVICES);
+                    }
+                }), ui.below(12));
+        }
+    }
+
+    private String signalStatus(Verdict.Finding finding) {
+        if (finding.source == Verdict.Source.NETWORK) {
+            return s(R.string.dev_your_network);
+        }
+        if (ui.lang.isEnglish()) {
+            // In inglese i nomi come "Wi-Fi" e "Bluetooth" tengono la maiuscola
+            return finding.type;
+        }
+        return finding.type.toLowerCase();
+    }
+
+    private LinearLayout deviceTile(final Verdict.Finding finding, String status,
+                                    boolean online) {
+        LinearLayout box = ui.column();
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setBackground(ui.pressable(ui.rounded(Ui.CARD, 20)));
+        box.setPadding(ui.dp(6), ui.dp(14), ui.dp(6), ui.dp(12));
+        box.addView(ui.badge(finding, 54));
+        TextView name = ui.lines(ui.label(finding.name, 14, Ui.TEXT, true), 2);
+        name.setGravity(Gravity.CENTER);
+        box.addView(name, ui.below(8));
+        TextView state = ui.lines(ui.label(status, 12, Ui.SOFT, false), 2);
+        state.setGravity(Gravity.CENTER);
+        box.addView(state, ui.below(2));
+        ui.makeButton(box, finding.name + ", " + finding.type + ", " + status,
+            detailListener(finding.key));
+        return box;
+    }
+
+    private View.OnClickListener detailListener(final String key) {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openDetail(key);
+            }
+        };
+    }
+
+    // ---------------------------------------------------------------- elenco
+
+    void renderDevices() {
+        Census.Net net = Inspector.shownNet(host);
+        if (net == null) {
+            host.addTitle(s(R.string.dev_title), s(R.string.dev_not_checked_yet));
+            addCheckButton(s(R.string.dev_check_this_network), Inspector.MODE_FULL);
+            return;
+        }
+        host.addTitle(s(R.string.dev_title), s(R.string.dev_subtitle, net.name, countOnline(net),
+            Times.moment(net.lastCheck, System.currentTimeMillis(), ZoneId.systemDefault(),
+                ui.lang)));
+        host.root().addView(ui.segments(new int[] {R.drawable.ic_devices, R.drawable.ic_clock},
+            new String[] {s(R.string.dev_tab_list), s(R.string.dev_tab_movements)}, listTab, false,
+            new Ui.Choice() {
+                @Override
+                public void onChosen(int index) {
+                    listTab = index;
+                    host.render();
+                }
+            }), ui.below(12));
+        addCheckButton(s(R.string.dev_refresh_quick), Inspector.MODE_QUICK);
+        if (listTab == 0) {
+            addGroups(net);
+        } else {
+            addMovements(net);
+        }
+        if (!net.recognisable) {
+            addNote(s(R.string.dev_not_recognisable));
+        }
+    }
+
+    private void addCheckButton(String text, final int mode) {
+        if (Inspector.isRunning()) {
+            host.addProgress();
+            return;
+        }
+        host.root().addView(ui.primary(R.drawable.ic_refresh, text, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.startCheck(mode);
+            }
+        }), ui.below(12));
+    }
+
+    private void addNote(String text) {
+        host.root().addView(ui.label(text, 15, Ui.SOFT, false), ui.below(14));
+    }
+
+    private void addGroups(Census.Net net) {
+        List<Item> watch = new ArrayList<Item>();
+        List<Item> strangers = new ArrayList<Item>();
+        List<Item> known = new ArrayList<Item>();
+        List<Item> away = new ArrayList<Item>();
+        for (Item item : items(net)) {
+            if (item.state == Census.State.OFFLINE) {
+                away.add(item);
+            } else if (item.finding.isActive()) {
+                watch.add(item);
+            } else if (item.finding.trusted) {
+                known.add(item);
+            } else {
+                strangers.add(item);
+            }
+        }
+        addGroup(net, s(R.string.dev_group_watch), "", watch);
+        addGroup(net, s(R.string.dev_group_strangers), s(R.string.dev_group_strangers_text),
+            strangers);
+        addGroup(net, s(R.string.dev_group_known), "", known);
+        addGroup(net, s(R.string.dev_group_away), "", away);
+    }
+
+    private void addGroup(Census.Net net, String title, String text, List<Item> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        host.addHeading(s(R.string.dev_heading_count, title, items.size()));
+        if (!text.isEmpty()) {
+            host.root().addView(ui.label(text, 15, Ui.SOFT, false), ui.below(2));
+        }
+        for (Item item : items) {
+            addRow(item.finding, net, item.entry);
+        }
+    }
+
+    /** Riga di un dispositivo o di un'altra voce; net ed entry null se non è nel censimento. */
+    void addRow(final Verdict.Finding finding, Census.Net net, Census.Entry entry) {
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(finding.name, 17, Ui.TEXT, true), 2));
+        if (!finding.name.startsWith(finding.type)) {
+            texts.addView(ui.label(finding.type, 15, Ui.SOFT, false));
+        }
+        String status = "";
+        if (entry != null) {
+            Census.State state = Inspector.census(host).stateOf(net, entry);
+            status = statusText(net, entry, state);
+            texts.addView(ui.status(status, state == Census.State.ONLINE, 14), ui.below(1));
+        }
+        if (host.isTechnical()) {
+            String technical = finding.technical;
+            if (entry != null) {
+                technical = technical + "\n" + s(R.string.dev_arrivals_departures, entry.arrivals,
+                    entry.departures);
+            }
+            texts.addView(ui.mono(technical, 12, Ui.SOFT), ui.below(4));
+        }
+        LinearLayout box = ui.actionRow(ui.badge(finding, 50), texts, rowAction(finding),
+            Ui.CARD);
+        ui.makeButton(box, finding.name + ", " + finding.type + ", " + status,
+            detailListener(finding.key));
+        host.root().addView(box, ui.below(10));
+    }
+
+    /** In fondo alla riga: pagina di amministrazione per i tecnici, "lo conosco" per tutti. */
+    private View rowAction(Verdict.Finding finding) {
+        if (finding.device == null) {
+            return null;
+        }
+        if (host.isTechnical()) {
+            if (finding.device.getAdminUrl().isEmpty()) {
+                return null;
+            }
+            LinearLayout gear = ui.chipButton(R.drawable.ic_gear, "", Ui.BRAND_TINT, Ui.BRAND,
+                adminListener(finding, finding.device.getAdminUrl()));
+            gear.setContentDescription(s(R.string.dev_admin_page_of, finding.name));
+            return gear;
+        }
+        if (finding.trusted) {
+            return null;
+        }
+        LinearLayout chip = ui.chipButton(0, s(R.string.dev_i_know_it), Ui.BRAND_TINT, Ui.BRAND,
+            nameListener(finding));
+        chip.setContentDescription(s(R.string.dev_i_know_name, finding.name));
+        return chip;
+    }
+
+    // ---------------------------------------------------------------- chi va e chi viene
+
+    private void addMovements(final Census.Net net) {
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        Census census = Inspector.census(host);
+        List<Census.Event> events = census.events(net, Times.midnight(now, HISTORY_DAYS, zone));
+        if (events.isEmpty()) {
+            addNote(s(R.string.history_nobody, Times.moment(net.firstCheck, now, zone, ui.lang)));
+        }
+        String day = "";
+        LinearLayout box = null;
+        for (Census.Event event : events) {
+            String eventDay = Times.day(event.time, now, zone, ui.lang);
+            if (!eventDay.equals(day)) {
+                day = eventDay;
+                host.addHeading(day);
+                box = ui.card();
+                host.root().addView(box, ui.below(8));
+            }
+            addMovement(box, event, Verdict.describe(event.entry.device, event.entry.key,
+                census.knownFor(event.entry.key), ui.lang), zone);
+        }
+        addGuardHint();
+        addNote(s(R.string.history_compare_note));
+        host.root().addView(ui.button(R.drawable.ic_trash, s(R.string.history_clear), Ui.ALERT_TINT,
+            Ui.ALERT, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    confirmClear(net);
+                }
+            }), ui.below(20));
+    }
+
+    private void addMovement(LinearLayout box, Census.Event event, Verdict.Finding finding,
+                             ZoneId zone) {
+        LinearLayout line = ui.line();
+        line.setMinimumHeight(ui.dp(48));
+        line.setBackground(ui.pressable(ui.rounded(Ui.CARD, 12)));
+        line.addView(ui.mono(Times.clock(event.time, zone), 14, Ui.SOFT));
+        // La stessa freccia, girata: a destra entra, a sinistra esce
+        int ink = Ui.NEUTRAL;
+        String verb = s(R.string.history_leaves);
+        if (event.arrival) {
+            ink = Ui.ONLINE;
+            verb = s(R.string.history_joins);
+        }
+        ImageView arrow = ui.icon(R.drawable.ic_back, ink, 22);
+        if (event.arrival) {
+            arrow.setRotation(180);
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22));
+        params.leftMargin = ui.dp(10);
+        line.addView(arrow, params);
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(finding.name, 16, Ui.TEXT, true), 1));
+        texts.addView(ui.label(verb, 14, Ui.SOFT, false));
+        line.addView(texts, ui.rest(10));
+        ui.makeButton(line, finding.name + " " + verb, detailListener(finding.key));
+        box.addView(line, ui.below(2));
+    }
+
+    private void confirmClear(final Census.Net net) {
+        new AlertDialog.Builder(host)
+            .setTitle(s(R.string.history_clear_title))
+            .setMessage(s(R.string.history_clear_text, net.name))
+            .setPositiveButton(s(R.string.action_clear), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    Inspector.clearHistory(host, net);
+                    host.render();
+                }
+            })
+            .setNegativeButton(s(R.string.action_cancel), null)
+            .show();
+    }
+
+    /** Senza controllo continuo lo storico è fatto di pochi istanti: offro di accenderlo. */
+    private void addGuardHint() {
+        if (GuardService.isEnabled(host)) {
+            return;
+        }
+        LinearLayout box = ui.card();
+        LinearLayout line = ui.line();
+        line.addView(ui.badge(R.drawable.ic_guard, Ui.BRAND, Ui.BRAND_TINT, 46, ""));
+        line.addView(ui.label(s(R.string.history_guard_hint), 16, Ui.TEXT, false), ui.rest(12));
+        box.addView(line);
+        box.addView(ui.secondary(R.drawable.ic_power, s(R.string.history_guard_activate),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.setGuard(true);
+                }
+            }), ui.below(12));
+        host.root().addView(box, ui.below(14));
+    }
+
+    // ---------------------------------------------------------------- scheda
+
+    void renderDetail() {
+        Census census = Inspector.census(host);
+        Census.Net net = Inspector.shownNet(host);
+        Census.Entry entry = null;
+        if (net != null) {
+            entry = census.entry(net, detailKey);
+        }
+        Verdict.Finding finding = null;
+        if (entry != null) {
+            finding = Verdict.describe(entry.device, entry.key, census.knownFor(entry.key),
+                ui.lang);
+        } else {
+            finding = lastFinding(detailKey);
+        }
+        if (finding == null) {
+            host.root().addView(ui.label(s(R.string.dev_gone), 17,
+                Ui.TEXT, false), ui.below(16));
+            return;
+        }
+        addPortrait(finding, net, entry);
+        if (finding.device != null) {
+            addDeviceActions(finding);
+        } else {
+            addSignalActions(finding);
+        }
+        addWhatToDo(finding, net);
+        if (entry != null) {
+            addHistory(net, entry);
+        }
+        addDetails(finding);
+    }
+
+    private static Verdict.Finding lastFinding(String key) {
+        Inspector.Outcome outcome = Inspector.getLastOutcome();
+        if (outcome != null) {
+            for (Verdict.Finding finding : outcome.verdict.findings) {
+                if (finding.key.equals(key)) {
+                    return finding;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void addPortrait(Verdict.Finding finding, Census.Net net, Census.Entry entry) {
+        LinearLayout box = ui.card();
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(ui.dp(16), ui.dp(22), ui.dp(16), ui.dp(20));
+        box.addView(ui.badge(finding, 96));
+        TextView name = ui.label(finding.name, 24, Ui.TEXT, true);
+        name.setGravity(Gravity.CENTER);
+        box.addView(name, ui.below(12));
+        String type = finding.type;
+        if (finding.name.startsWith(type)) {
+            type = "";
+        }
+        if (finding.device != null && !finding.device.vendor.isEmpty()
+                && !finding.name.contains(finding.device.vendor)) {
+            if (type.isEmpty()) {
+                type = s(R.string.dev_network_card, finding.device.vendor);
+            } else {
+                type = type + " · " + finding.device.vendor;
+            }
+        }
+        if (!type.isEmpty()) {
+            TextView kind = ui.label(type, 16, Ui.SOFT, false);
+            kind.setGravity(Gravity.CENTER);
+            box.addView(kind, ui.below(2));
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(WRAP, WRAP);
+        params.topMargin = ui.dp(10);
+        box.addView(ui.chip(chipText(finding), Ui.inkOf(finding)), params);
+        if (entry != null) {
+            Census.State state = Inspector.census(host).stateOf(net, entry);
+            box.addView(ui.status(statusText(net, entry, state), state == Census.State.ONLINE,
+                15), params);
+        }
+        host.root().addView(box, ui.below(4));
+    }
+
+    private String chipText(Verdict.Finding finding) {
+        if (finding.trusted) {
+            if (finding.device != null) {
+                return s(R.string.dev_chip_known);
+            }
+            return s(R.string.dev_chip_mine);
+        }
+        if (finding.level == Verdict.Level.ALERT) {
+            return s(R.string.dev_chip_suspicious);
+        }
+        if (finding.level == Verdict.Level.WARN) {
+            return s(R.string.dev_chip_to_check);
+        }
+        if (!finding.identified) {
+            return s(R.string.dev_chip_unidentified);
+        }
+        return s(R.string.dev_chip_recognised);
+    }
+
+    private void addDeviceActions(final Verdict.Finding finding) {
+        // Il flusso video solo per una telecamera che l'utente ha dichiarato propria:
+        // l'indirizzo e le credenziali li mette lui, Sentinella non prova mai password
+        if (isOwnCamera(finding)) {
+            host.root().addView(ui.primary(R.drawable.ic_camera, s(R.string.dev_show_video),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        CameraActivity.open(host, finding.key, finding.name, finding.device);
+                    }
+                }), ui.below(12));
+        }
+        List<NetworkScanner.WebPage> pages = finding.device.getPages();
+        if (!pages.isEmpty()) {
+            host.root().addView(ui.primary(R.drawable.ic_gear, s(R.string.dev_admin_page),
+                adminListener(finding, pages.get(0).url)), ui.below(12));
+        } else if (finding.isActive()) {
+            LinearLayout box = ui.card();
+            LinearLayout line = ui.line();
+            line.addView(ui.badge(R.drawable.ic_gear, Ui.NEUTRAL, Ui.NEUTRAL_TINT, 44, ""));
+            line.addView(ui.label(s(R.string.dev_no_admin_page), 15, Ui.SOFT, false), ui.rest(12));
+            box.addView(line);
+            host.root().addView(box, ui.below(12));
+        }
+        if (host.isTechnical()) {
+            for (int index = 1; index < pages.size(); index++) {
+                host.root().addView(ui.secondary(R.drawable.ic_external, pages.get(index).url,
+                    adminListener(finding, pages.get(index).url)), ui.below(8));
+            }
+        }
+        int icon = R.drawable.ic_pen_label;
+        String text = s(R.string.dev_i_know_it);
+        if (finding.trusted) {
+            icon = R.drawable.ic_edit;
+            text = s(R.string.dev_change_name);
+        }
+        host.root().addView(ui.secondary(icon, text, nameListener(finding)), ui.below(10));
+    }
+
+    /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
+    private static boolean isOwnCamera(Verdict.Finding finding) {
+        return finding.device != null && finding.trusted && finding.symbol.isCamera();
+    }
+
+    private View.OnClickListener adminListener(final Verdict.Finding finding, final String url) {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (Inspector.currentNetworkKey(host) == null) {
+                    host.toast(s(R.string.dev_same_wifi_needed));
+                } else {
+                    AdminActivity.open(host, finding.name, finding.device.ip, url);
+                }
+            }
+        };
+    }
+
+    /** Reti, tracker e rischi: si possono cercare a piedi oppure accettare. */
+    private void addSignalActions(final Verdict.Finding finding) {
+        if (!finding.signal.isEmpty()) {
+            host.root().addView(ui.primary(R.drawable.ic_search, s(R.string.dev_find_it),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.openFinder(finding.signal, finding.name, finding.symbol);
+                    }
+                }), ui.below(12));
+        }
+        boolean ownable = finding.source == Verdict.Source.BLUETOOTH
+            || finding.key.startsWith("wifi:");
+        String text = s(R.string.dev_trust_normal);
+        if (ownable) {
+            text = s(R.string.dev_trust_mine);
+        }
+        if (finding.trusted) {
+            text = s(R.string.dev_untrust);
+        }
+        final boolean newValue = !finding.trusted;
+        host.root().addView(ui.secondary(R.drawable.ic_check, text, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Inspector.setTrusted(host, finding.key, newValue);
+                host.render();
+            }
+        }), ui.below(10));
+        if (finding.source == Verdict.Source.BLUETOOTH && !finding.trusted) {
+            addNote(s(R.string.dev_tracker_address_note));
+        }
+    }
+
+    private void addWhatToDo(final Verdict.Finding finding, Census.Net net) {
+        if (!finding.what.isEmpty()) {
+            addNote(finding.what);
+        }
+        boolean useful = !finding.trusted && !finding.steps.isEmpty();
+        if (!useful) {
+            return;
+        }
+        host.addHeading(s(R.string.dev_what_to_do));
+        LinearLayout box = ui.card();
+        host.addSteps(box, finding.steps, Ui.inkOf(finding));
+        if (finding.device != null) {
+            addPresenceTest(box, finding);
+            addRouterBlock(box, finding, net);
+        }
+        host.root().addView(box, ui.below(8));
+        if (finding.isActive()) {
+            host.root().addView(ui.secondary(R.drawable.ic_torch, s(R.string.dev_guide_look),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.openLookAround();
+                    }
+                }), ui.below(10));
+        }
+    }
+
+    /** Prova della spina: stacco una presa e guardo se l'apparecchio sparisce dalla rete. */
+    private void addPresenceTest(LinearLayout box, final Verdict.Finding finding) {
+        boolean mine = presenceKey.equals(finding.key);
+        box.addView(ui.label(s(R.string.dev_presence_hint), 15, Ui.SOFT, false), ui.below(18));
+        String text = s(R.string.dev_presence_ask);
+        if (mine && presenceBusy) {
+            text = s(R.string.dev_presence_busy);
+        }
+        box.addView(ui.secondary(R.drawable.ic_scan, text, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                testPresence(finding);
+            }
+        }), ui.below(10));
+        if (mine && !presenceText.isEmpty()) {
+            TextView answer = ui.label(presenceText, 17, Ui.TEXT, true);
+            answer.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            box.addView(answer, ui.below(10));
+        }
+    }
+
+    private void testPresence(final Verdict.Finding finding) {
+        if (presenceBusy || Inspector.isRunning()) {
+            host.toast(s(R.string.dev_presence_wait));
+            return;
+        }
+        presenceKey = finding.key;
+        presenceText = "";
+        presenceBusy = true;
+        host.render();
+        Inspector.checkPresence(host, finding.device, new Inspector.PresenceWatcher() {
+            @Override
+            public void onPresence(NetworkScanner.Presence presence) {
+                presenceBusy = false;
+                if (presence == NetworkScanner.Presence.HERE) {
+                    presenceText = s(R.string.dev_presence_here);
+                } else if (presence == NetworkScanner.Presence.GONE) {
+                    presenceText = s(R.string.dev_presence_gone);
+                } else {
+                    presenceText = s(R.string.dev_presence_unsure);
+                }
+                if (MainActivity.PAGE_DETAIL.equals(host.currentPage())) {
+                    host.render();
+                }
+            }
+        });
+    }
+
+    /** Chi ha accesso al router può togliere un apparecchio dalla rete senza nemmeno toccarlo. */
+    private void addRouterBlock(LinearLayout box, final Verdict.Finding finding,
+                                Census.Net net) {
+        if (net == null || !finding.isActive() || finding.device.gateway) {
+            return;
+        }
+        for (final Item item : items(net)) {
+            if (item.entry.device.gateway && !item.entry.device.getAdminUrl().isEmpty()) {
+                box.addView(ui.secondary(R.drawable.ic_block, s(R.string.dev_block),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            explainBlock(finding, item.finding);
+                        }
+                    }), ui.below(10));
+                return;
+            }
+        }
+    }
+
+    private void explainBlock(Verdict.Finding finding, final Verdict.Finding router) {
+        String address = finding.device.mac;
+        if (address.isEmpty()) {
+            address = finding.device.ip;
+        }
+        new AlertDialog.Builder(host)
+            .setTitle(s(R.string.dev_block))
+            .setMessage(s(R.string.dev_block_text, address))
+            .setPositiveButton(s(R.string.dev_open_router), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    adminListener(router, router.device.getAdminUrl()).onClick(null);
+                }
+            })
+            .setNegativeButton(s(R.string.action_cancel), null)
+            .show();
+    }
+
+    // ---------------------------------------------------------------- storico
+
+    private void addHistory(Census.Net net, Census.Entry entry) {
+        host.addHeading(s(R.string.history_title));
+        LinearLayout box = ui.card();
+        boolean here = Inspector.census(host).stateOf(net, entry) == Census.State.ONLINE;
+        if (here && entry.arrivals + entry.departures == 0) {
+            box.addView(ui.label(s(R.string.history_always), 17, Ui.TEXT, true));
+        } else {
+            LinearLayout numbers = ui.line();
+            numbers.addView(number(entry.arrivals, s(R.string.history_arrival_one),
+                s(R.string.history_arrival_many)), ui.rest(0));
+            numbers.addView(number(entry.departures, s(R.string.history_departure_one),
+                s(R.string.history_departure_many)), ui.rest(10));
+            box.addView(numbers);
+        }
+        long now = System.currentTimeMillis();
+        box.addView(ui.label(s(R.string.history_since, inSentence(Times.day(net.firstCheck, now,
+            ZoneId.systemDefault(), ui.lang)), net.checks),
+            14, Ui.SOFT, false), ui.below(8));
+        addDays(box, net, entry);
+        addSessions(box, net, entry);
+        host.root().addView(box, ui.below(8));
+        addGuardHint();
+    }
+
+    private LinearLayout number(int value, String one, String many) {
+        LinearLayout box = ui.column();
+        box.setBackground(ui.rounded(Ui.PAGE, 16));
+        box.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
+        box.addView(ui.label(String.valueOf(value), 30, Ui.TEXT, true));
+        String name = many;
+        if (value == 1) {
+            name = one;
+        }
+        box.addView(ui.label(name, 15, Ui.SOFT, false));
+        return box;
+    }
+
+    /** Una striscia per ogni giorno in cui ho controllato la rete. */
+    private void addDays(LinearLayout box, Census.Net net, Census.Entry entry) {
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        Census census = Inspector.census(host);
+        int nameWidth = ui.dp(86);
+        for (int day = HISTORY_DAYS - 1; day >= 0; day--) {
+            long from = Times.midnight(now, day, zone);
+            long to = Times.midnight(now, day - 1, zone);
+            List<Census.Stretch> line = census.timeline(net, entry, from, Math.min(to, now));
+            boolean watched = false;
+            for (Census.Stretch stretch : line) {
+                watched = watched || stretch.presence != Census.Presence.UNWATCHED;
+            }
+            if (watched) {
+                LinearLayout row = ui.line();
+                row.addView(ui.lines(ui.label(Times.day(from, now, zone, ui.lang), 14, Ui.SOFT,
+                    false),
+                    1), new LinearLayout.LayoutParams(nameWidth, WRAP));
+                StripView strip = new StripView(host, ui, line, from, to);
+                row.addView(strip, new LinearLayout.LayoutParams(0, ui.dp(20), 1.0f));
+                box.addView(row, ui.below(8));
+            }
+        }
+        LinearLayout hours = ui.line();
+        hours.addView(new View(host), new LinearLayout.LayoutParams(nameWidth, 1));
+        String[] marks = {"0", "6", "12", "18", "24"};
+        for (int index = 0; index < marks.length; index++) {
+            TextView mark = ui.label(marks[index], 12, Ui.SOFT, false);
+            hours.addView(mark);
+            if (index < marks.length - 1) {
+                hours.addView(new View(host), new LinearLayout.LayoutParams(0, 1, 1.0f));
+            }
+        }
+        box.addView(hours, ui.below(4));
+        LinearLayout legend = ui.line();
+        addLegend(legend, Ui.BRAND, 12, s(R.string.history_legend_online), 0);
+        addLegend(legend, Ui.NEUTRAL_TINT, 12, s(R.string.history_legend_absent), 14);
+        addLegend(legend, Ui.LINE, 2, s(R.string.history_legend_unwatched), 14);
+        box.addView(legend, ui.below(8));
+    }
+
+    private void addLegend(LinearLayout box, int color, int heightDp, String text, int leftDp) {
+        View sample = new View(host);
+        sample.setBackground(ui.rounded(color, 3));
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(ui.dp(16), ui.dp(heightDp));
+        params.leftMargin = ui.dp(leftDp);
+        box.addView(sample, params);
+        box.addView(ui.label(text, 13, Ui.SOFT, false), ui.beside(6));
+    }
+
+    /** Gli ultimi periodi in rete, a parole. */
+    private void addSessions(LinearLayout box, Census.Net net, Census.Entry entry) {
+        int max = 3;
+        if (host.isTechnical()) {
+            max = 20;
+        }
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        boolean online = Inspector.census(host).stateOf(net, entry) == Census.State.ONLINE;
+        int last = entry.sessions.size() - 1;
+        for (int index = last; index >= 0 && index > last - max; index--) {
+            Census.Session session = entry.sessions.get(index);
+            String day = Times.day(session.start, now, zone, ui.lang);
+            String end = Times.clock(session.end, zone);
+            if (!Times.day(session.end, now, zone, ui.lang).equals(day)) {
+                end = inSentence(Times.day(session.end, now, zone, ui.lang)) + " " + end;
+            }
+            if (index == last && online && now - session.end < FRESH_MS) {
+                end = s(R.string.history_now);
+            }
+            String text = day + ", " + Times.clock(session.start, zone) + " – " + end;
+            LinearLayout line = ui.line();
+            line.addView(ui.label(text, 15, Ui.TEXT, false), ui.rest(0));
+            if (session.end > session.start) {
+                line.addView(ui.label(Times.duration(session.end - session.start, ui.lang), 14,
+                    Ui.SOFT,
+                    false), ui.beside(8));
+            }
+            box.addView(line, ui.below(8));
+        }
+    }
+
+    private void addDetails(Verdict.Finding finding) {
+        if (finding.details.isEmpty()) {
+            return;
+        }
+        if (!detailsOpen && !host.isTechnical()) {
+            host.root().addView(ui.secondary(R.drawable.ic_technical, s(R.string.dev_show_details),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        detailsOpen = true;
+                        host.render();
+                    }
+                }), ui.below(16));
+            return;
+        }
+        host.addHeading(s(R.string.dev_details));
+        LinearLayout box = ui.card();
+        for (int index = 0; index < finding.details.size(); index++) {
+            TextView line = ui.label(finding.details.get(index), 15, Ui.TEXT, false);
+            line.setTextIsSelectable(true);
+            int gap = 8;
+            if (index == 0) {
+                gap = 0;
+            }
+            box.addView(line, ui.below(gap));
+        }
+        host.root().addView(box, ui.below(8));
+    }
+
+    // ---------------------------------------------------------------- "lo conosco"
+
+    private View.OnClickListener nameListener(final Verdict.Finding finding) {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                detailKey = finding.key;
+                draftSymbol = finding.symbol;
+                host.open(MainActivity.PAGE_NAME);
+            }
+        };
+    }
+
+    void renderName() {
+        final Census census = Inspector.census(host);
+        final Census.Known known = census.knownFor(detailKey);
+        String name = "";
+        if (known != null) {
+            name = known.name;
+        } else {
+            Census.Net net = Inspector.shownNet(host);
+            if (net != null && census.entry(net, detailKey) != null) {
+                name = census.entry(net, detailKey).device.getName();
+            }
+        }
+        host.addTitle(s(R.string.name_title), s(R.string.name_text));
+        LinearLayout box = ui.card();
+        TextView label = ui.label(s(R.string.name_label), 16, Ui.TEXT, true);
+        box.addView(label);
+        final EditText field = new EditText(host);
+        field.setId(View.generateViewId());
+        label.setLabelFor(field.getId());
+        field.setText(name);
+        field.setHint(s(R.string.name_hint));
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        field.setTextColor(Ui.TEXT);
+        field.setHintTextColor(0xFF6B7A75);
+        box.addView(field, ui.below(4));
+        box.addView(ui.label(s(R.string.name_type), 16, Ui.TEXT, true), ui.below(16));
+        LinearLayout grid = ui.column();
+        fillChoices(grid);
+        box.addView(grid, ui.below(6));
+        host.root().addView(box, ui.below(14));
+        host.root().addView(ui.primary(R.drawable.ic_check, s(R.string.name_save),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    Inspector.setKnown(host, detailKey, field.getText().toString(), draftSymbol);
+                    close(field);
+                }
+            }), ui.below(14));
+        if (known != null) {
+            host.root().addView(ui.button(R.drawable.ic_close, s(R.string.name_forget),
+                Ui.ALERT_TINT, Ui.ALERT, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        Inspector.forget(host, detailKey);
+                        close(field);
+                    }
+                }), ui.below(10));
+        }
+    }
+
+    private void close(EditText field) {
+        InputMethodManager keyboard =
+            (InputMethodManager) host.getSystemService(Context.INPUT_METHOD_SERVICE);
+        keyboard.hideSoftInputFromWindow(field.getWindowToken(), 0);
+        host.onBackPressed();
+    }
+
+    /** Ridisegna solo la griglia: il testo che l'utente sta scrivendo non va toccato. */
+    private void fillChoices(final LinearLayout grid) {
+        grid.removeAllViews();
+        Symbol[] choices = Symbol.choices();
+        int perRow = host.columns(3, 5);
+        LinearLayout line = null;
+        for (int index = 0; index < choices.length; index++) {
+            if (index % perRow == 0) {
+                line = ui.line();
+                grid.addView(line, ui.below(8));
+            }
+            final Symbol symbol = choices[index];
+            int ink = Ui.TEXT;
+            int back = Ui.PAGE;
+            if (symbol == draftSymbol) {
+                ink = Ui.WHITE;
+                back = Ui.BRAND;
+            }
+            LinearLayout item = ui.column();
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(10));
+            item.setBackground(ui.pressable(ui.rounded(back, 16)));
+            item.addView(ui.icon(Ui.drawableOf(symbol), ink, 30));
+            String name = symbol.choice(ui.lang);
+            TextView text = ui.lines(ui.label(name, 13, ink, false), 2);
+            text.setGravity(Gravity.CENTER);
+            item.addView(text, ui.below(4));
+            item.setSelected(symbol == draftSymbol);
+            ui.makeButton(item, name, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    draftSymbol = symbol;
+                    fillChoices(grid);
+                }
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, MATCH, 1.0f);
+            if (index % perRow > 0) {
+                params.leftMargin = ui.dp(8);
+            }
+            line.addView(item, params);
+        }
+        // Le caselle vuote tengono allineata l'ultima riga
+        for (int index = choices.length; index % perRow != 0; index++) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, 1, 1.0f);
+            params.leftMargin = ui.dp(8);
+            line.addView(new View(host), params);
+        }
+    }
+}

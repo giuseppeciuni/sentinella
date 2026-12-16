@@ -7,6 +7,7 @@ public class LinearLayout extends android.view.ViewGroup {
     public static final int VERTICAL = 1;
     public static class LayoutParams extends android.view.ViewGroup.MarginLayoutParams {
         public float weight;
+        public int gravity;
         public LayoutParams(int width, int height) { super(width, height); }
         public LayoutParams(int width, int height, float weight) { super(width, height); }
     }

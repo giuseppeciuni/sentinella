@@ -13,6 +13,7 @@ public interface SharedPreferences {
         Editor putString(String key, String value);
         Editor putLong(String key, long value);
         Editor putStringSet(String key, Set<String> values);
+        Editor remove(String key);
         void apply();
     }
 }
