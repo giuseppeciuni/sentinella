@@ -1,5 +1,8 @@
 package com.ciunix.sentinella;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -18,6 +21,7 @@ public class GuideTest {
         testChapters();
         testPromises();
         testIndex();
+        testBook();
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failures);
         if (failures > 0) {
@@ -152,5 +156,25 @@ public class GuideTest {
             }
         }
         check("«Se trovi qualcosa» dice del 112", true, call);
+    }
+
+    /** Le pagine della guida su GitHub dicono ciò che dice l'app. */
+    private static void testBook() {
+        System.out.println();
+        for (Lang lang : Lang.values()) {
+            String written = "";
+            try {
+                written = new String(Files.readAllBytes(GuideBook.path(lang)),
+                    StandardCharsets.UTF_8);
+            } catch (IOException missing) {
+                written = "";
+            }
+            boolean same = written.equals(GuideBook.write(lang));
+            if (!same) {
+                System.out.println("     " + GuideBook.path(lang) + " non segue la classe Guide: "
+                    + "rigenerala dalla cartella del progetto con " + GuideBook.HOW);
+            }
+            check("La guida su GitHub segue Guide: " + GuideBook.path(lang), true, same);
+        }
     }
 }

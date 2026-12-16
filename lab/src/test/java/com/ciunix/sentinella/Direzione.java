@@ -62,4 +62,10 @@ public class Direzione {
         for (int i = 0; i < 4; i++) scans.granted(now - 30000);
         turn(); a.render(); Shot.take(a, "d5-limite", true);
     }
+    /** La stessa freccia in inglese, per le pagine pubbliche (docs/immagini). */
+    @Test @Config(qualifiers = "en-w380dp-h800dp-xhdpi") public void inglese() throws Exception {
+        open();
+        turn(); stop(0, -70); stop(90, -60); stop(180, -66); stop(270, -72);
+        heading(270); a.render(); Shot.take(a, "de4-direzione", true);
+    }
 }

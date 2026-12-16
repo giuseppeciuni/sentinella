@@ -1,0 +1,548 @@
+[English](../en/manual.md) · **Italiano**
+
+# Manuale di Sentinella
+
+Ogni pagina e ogni funzione dell'app, sezione per sezione. Per installarla e per che cosa fare se
+trovi qualcosa parti dal [README](../../README.it.md); i passi da seguire con l'app in mano sono
+nella [guida](guida.md); come è fatta dentro, come si compila e come si prova è in
+[sviluppo](../sviluppo.md).
+
+## Indice
+
+1. [Come è fatta l'app](#come-è-fatta-lapp)
+2. [Controllo](#controllo)
+3. [Il radar e le onde](#il-radar-e-le-onde)
+4. [Wi-Fi](#wi-fi)
+5. [Bluetooth](#bluetooth)
+6. [Tracker](#tracker)
+7. [Stanza](#stanza)
+8. [Localizza](#localizza)
+9. [La scheda di ogni cosa](#la-scheda-di-ogni-cosa)
+10. [Controllo continuo](#controllo-continuo)
+11. [Suoni](#suoni)
+12. [Impostazioni e lingua](#impostazioni-e-lingua)
+13. [Che cosa rileva](#che-cosa-rileva)
+14. [Che cosa non può rilevare](#che-cosa-non-può-rilevare)
+
+I permessi e il loro perché sono nel README, alla voce
+[Permessi](../../README.it.md#permessi-a-che-cosa-servono).
+
+## Come è fatta l'app
+
+L'app ha due aspetti, che si cambiano con un tocco (l'icona in alto in ogni pagina, o
+Impostazioni):
+
+- **Semplice**: icone grandi, poche parole, un esito scritto come lo direbbe una persona.
+- **Tecnica**: indirizzi IP e MAC, porte, potenza in dBm, canali.
+
+Una barra laterale scura, sempre a sinistra, porta a sei sezioni, una per mezzo: **Controllo**,
+**Wi-Fi**, **Bluetooth**, **Tracker**, **Stanza**, **Guida**; in fondo **Impostazioni**.
+Sull'icona di ogni sezione c'è il numero delle cose da guardare, rosso se c'è un sospetto, ambra se
+è da verificare. Il pulsante in cima la apre larga, con i nomi per esteso, la rete, il controllo
+continuo e Semplice/Tecnica. Sugli schermi stretti, o con caratteri molto grandi, la barra stretta
+sparisce e si apre dal pulsante in alto a sinistra. Ogni cosa trovata sta in una sezione sola,
+quindi i numeri non contano due volte la stessa cosa.
+
+Ogni riga ha a destra un pulsante tondo **Localizza**; toccando la riga si apre la
+[scheda](#la-scheda-di-ogni-cosa) della cosa.
+
+La **Guida** raccoglie le spiegazioni e i tutorial in dieci capitoli, primo «Se trovi qualcosa»;
+il **?** in alto in ogni pagina apre il capitolo di quella pagina. Nelle pagine restano solo le
+poche righe che, tolte, ingannerebbero o metterebbero a rischio: l'esito non dice mai «sicuro»,
+davanti a una telecamera c'è «Non toccarla: fotografala e coprila», prima dei lampi c'è l'avviso.
+
+## Controllo
+
+In cima l'esito, con le parole del motore, e un radar piccolo con ciò che ha visto l'ultimo
+controllo; sotto, una scheda per ogni sezione con il suo numero e i primi nomi; ciò che non ho
+potuto controllare, con il modo di rimediare (Wi-Fi, Bluetooth, posizione, permesso «Posizione»);
+il [controllo continuo](#controllo-continuo).
+
+L'esito migliore è «Nessun sospetto trovato», o «Nessun sospetto trovato, ma il controllo è
+incompleto» se qualcosa non si è potuto guardare. Non vuol dire mai che il posto sia sicuro.
+
+Quando un controllo avviato da te trova qualcosa da guardare l'app suona due note; se non c'è nulla
+tace (vedi [Suoni](#suoni)).
+
+## Il radar e le onde
+
+In cima a ogni sezione c'è un radar scuro, dal vivo. Al centro ci sei tu; la distanza dal centro è
+la forza del segnale, sulle stesse quattro fasce delle parole: «a pochi passi», «nella stanza»,
+«nei paraggi», «lontano» (nella grafica tecnica da -55, -70 e -85 dBm). Mai metri: la forza dipende
+anche da muri, corpi e antenne.
+
+- **Il radar dice quanto è vicino, non da che parte**: un telefono non sa da dove arriva un
+  segnale finché non ti giri. Per questo non c'è bussola né lancetta che gira, solo un impulso che
+  si allarga, e la posizione di un punto lungo il cerchio non vuol dire nulla: serve solo a non
+  sovrapporre i punti e a lasciarli fermi mentre i segnali cambiano. La direzione si cerca in
+  [Localizza](#localizza).
+- **I dispositivi collegati al router il telefono non li sente**: Android sente solo il router.
+  Stanno sul bordo, vuoti, «distanza non misurabile». Si avvicinano solo se l'app capisce che lo
+  stesso apparecchio trasmette anche un suo segnale Bluetooth o Wi-Fi (stesso indirizzo salvo
+  l'ultima cifra, o il suo indirizzo nel nome della rete). A volte l'abbinamento è solo
+  **probabile** (un nome uguale e raro), e «Localizza» lo dice.
+- **Colori**: rosso e ambra, da guardare; verde, tuo o conosciuto; grigio, il resto. Il colore non
+  è mai da solo: il disegno porta anche un segno («!» o la spunta).
+- **Onde**: nelle sezioni Wi-Fi (reti vicine) e Bluetooth due tasti nell'angolo passano dal radar
+  alle onde: ogni segnale è una parabola, più alta quanto più è forte; nella grafica tecnica ogni
+  rete sta sul suo canale, larga quanto la banda che occupa, con la scala in dBm.
+- Il Bluetooth si aggiorna **dal vivo** (alcuni apparecchi si fanno sentire solo ogni paio di
+  secondi); le reti Wi-Fi **ogni mezzo minuto circa**: è un limite di Android, che concede quattro
+  ricerche ogni due minuti. Fa eccezione la rete a cui sei collegato, che si rilegge ogni 3 secondi
+  circa.
+- L'ascolto è uno solo per tutte le pagine e si ferma quando l'app non si vede.
+
+## Wi-Fi
+
+Tre schede: **In rete**, **Reti vicine**, **Movimenti**.
+
+### In rete
+
+Ogni dispositivo collegato alla rete Wi-Fi compare con icona, nome comprensibile, produttore e
+stato (in rete, uscito, sospetto, non identificato), prima quelli da guardare.
+
+- **Nome**: lo ricava da ciò che il dispositivo dichiara da solo, cioè mDNS, UPnP, NetBIOS, il DNS
+  del router e il titolo della pagina web. Se nessuna fonte risponde, usa la marca («Dispositivo
+  Intel») o un'ipotesi dichiarata come tale («Forse un telefono»). Il nome lo sceglie chi ha
+  installato l'apparecchio: aiuta a capire che cos'è, ma non cancella mai un sospetto.
+- **Produttore**: dalle prime cifre dell'indirizzo MAC, con l'elenco pubblico IEEE che è dentro
+  l'app. Nessuna richiesta esce dal telefono. Un MAC generato a caso (la privacy dei telefoni
+  moderni) non ha produttore.
+- **Controllo completo**: dura circa un minuto e interroga ogni dispositivo.
+- **Aggiornamento rapido** («Aggiorna in 10 secondi»): dice chi c'è e chi se n'è andato e
+  interroga solo i dispositivi nuovi.
+- **Non li conosci ancora**: di solito telefoni e computer di altre persone. Quelli di cui non si
+  capisce nulla sono mostrati come **non identificati**, non come innocui.
+
+### «Lo conosco»
+
+Su ogni dispositivo si può toccare **Lo conosco** e dargli un nome e un tipo. Da quel momento non
+viene più segnalato («È normale» o «È mio, non segnalarlo più»; si torna indietro con «Ho cambiato
+idea» o «Non lo conosco più»). Il censimento vale per **indirizzo MAC**: se un altro apparecchio
+prende lo stesso IP, non eredita il nome né la fiducia. Un MAC generato a caso può cambiare: in
+quel caso il dispositivo ricompare come nuovo. Il censimento resta in un file privato dell'app,
+escluso dai backup: se disinstalli l'app, lo perdi.
+
+Tutto ciò che è stato capito di un apparecchio resta nel censimento: se a un controllo successivo
+una risposta si perde, una telecamera già riconosciuta resta tale.
+
+### Aperto verso Internet
+
+Nel controllo completo l'app chiede al router, con UPnP e **in sola lettura**, quali porte lascia
+aperte verso Internet e verso quale apparecchio. È il router a dirlo: da Internet l'app non prova.
+
+- Viene segnalato, anche se è tuo, ciò che può riprendere, ascoltare o custodire file, e ciò che
+  non si riesce a riconoscere; su qualunque apparecchio, una porta che di solito serve a un video,
+  a una pagina di amministrazione o a un comando a distanza. Le porte che aprono da sole console,
+  chiamate e scambi di file sono solo elencate.
+- Se il router sta a sua volta dietro un'altra rete, le aperture sono elencate senza avviso: da
+  Internet di solito non ci si arriva.
+- Se il router nasconde una parte dell'elenco, o non lo mostra, l'app lo dice: non sa se ci sono
+  porte aperte.
+- Se il router dichiara spento il filtro IPv6, un apparecchio con un indirizzo IPv6 pubblico si
+  può raggiungere da Internet anche senza porte aperte, e l'app lo segnala.
+- Oltre a trovare il router e leggerne la scheda, l'app può fargli solo quattro domande, tutte di
+  lettura, e nessun comando: non è in grado di cambiarlo.
+- Se il router tace, o se l'elenco è vuoto, **non vuol dire che da fuori nessuno possa guardare**.
+  Molti router hanno la funzione spenta, le porte aperte a mano possono mancare, e molte telecamere
+  si collegano da sole al servizio di chi le produce.
+
+### Pagina di amministrazione
+
+Se un dispositivo ha una pagina web di gestione, l'app la apre al suo interno, solo se la apri tu.
+Le mini telecamere P2P di solito non ne hanno una: si comandano dall'app di chi le produce.
+
+- L'app **non prova password**: se serve il login, lo scrivi tu. Entra solo se l'apparecchio è
+  tuo o se te l'hanno data.
+- La pagina può parlare **solo con quel dispositivo**: se rimanda a un sito esterno, l'app non lo
+  apre. Serve che il telefono sia sullo stesso Wi-Fi.
+- Gira in un **processo separato** dall'app. Quando la chiudi, cookie e cache vengono cancellati.
+
+### Blocca dal router
+
+Se hai accesso al router, **Blocca dal router** apre la pagina del router e ti dice quale indirizzo
+cercare nell'elenco dei dispositivi collegati. Se il router non è tuo, chiedi a chi ti ospita.
+
+### Il video di una telecamera tua
+
+Per una telecamera **che hai dichiarato tua** (con «Lo conosco») compare **Mostra il video**.
+Inserisci tu l'indirizzo RTSP e, se servono, nome utente e password; l'app mostra il flusso al suo
+interno.
+
+- Vale **solo** per una telecamera tua, nella rete a cui è collegato il telefono. Un indirizzo che
+  porta su Internet viene rifiutato.
+- L'app **non prova password e non aggira l'autenticazione**: usa ciò che scrivi, una volta. Se la
+  telecamera rifiuta si ferma, e riprova solo se lo chiedi tu.
+- L'indirizzo si può trovare in tre modi: per le marche più diffuse l'app propone il percorso
+  consueto; «Trova l'indirizzo (ONVIF)» lo chiede alla telecamera, con le tue credenziali;
+  altrimenti lo scrivi a mano.
+- Se la telecamera **cambia indirizzo IP**, le credenziali la seguono: non vanno mai a chi ha preso
+  il suo posto.
+- Legge video **H.264 e H.265**, audio **AAC e G.711**. MJPEG no: in quel caso l'app offre di aprire
+  il flusso in un altro lettore, e avvisa che riceverà le credenziali.
+- L'audio parte spento. Il telefono di traverso, o l'apposito pulsante, mostra il video a schermo
+  intero.
+- Sopra il video c'è sempre scritto se è **in diretta, fermo o in pausa**. Se il collegamento cade
+  dopo che il video si è visto, l'app riprova da sola per circa un minuto.
+- Quando il video non parte, l'app dice perché: password, percorso, porta, formato, telecamera
+  occupata o spenta.
+- La password si salva cifrata, con una chiave che resta nel Keystore del telefono; se il Keystore
+  del telefono è difettoso si salva in chiaro, sempre nella memoria privata dell'app. Tutto si
+  cancella con «Dimentica questa telecamera» o con «Non lo conosco più».
+
+### Reti vicine
+
+Le reti Wi-Fi intorno, anche quelle a cui il telefono non è collegato, sul radar o come onde.
+L'app riconosce le reti create da telecamere (dal nome o dal produttore dell'apparecchio che la
+trasmette), le reti senza cifratura o con una cifratura ormai inutile, e le reti «trappola»: una
+rete aperta con lo stesso nome di una protetta, o un apparecchio che si finge il router.
+
+### Movimenti
+
+Per ogni dispositivo l'app mostra quando è entrato e uscito dalla rete, quante volte, e una
+striscia per ogni giorno; la scheda Movimenti mette insieme tutti i dispositivi. Va letto con
+queste avvertenze:
+
+- Il telefono **non riceve avvisi** quando un dispositivo entra o esce. Lo capisce confrontando un
+  controllo con il precedente.
+- Un'uscita vale solo dopo **due controlli a vuoto** e almeno 2 minuti, o dopo 20 minuti di
+  silenzio.
+- Ciò che succede mentre non si controlla (fra due controlli a più di 45 minuti l'uno dall'altro) è
+  segnato come **«non controllavo»**. Non diventa mai presenza né assenza.
+- I telefoni in risparmio energetico smettono di rispondere ogni tanto: escono e rientrano spesso
+  anche se sono sempre lì.
+
+Per uno storico vero serve il [controllo continuo](#controllo-continuo): con soli controlli fatti a
+mano lo storico ha molti buchi. **Cancella lo storico** toglie entrate, uscite e dispositivi visti
+in quella rete; i nomi che hai dato restano.
+
+## Bluetooth
+
+Gli apparecchi Bluetooth che non sono tracker (cuffie, orologi, telefoni, TV), sentiti dal vivo
+mentre sono abbastanza vicini, prima quelli da guardare: chi ha un nome tipico di una telecamera o
+si annuncia con il codice di un produttore di telecamere. È un indizio: il nome lo sceglie chi ha
+installato l'apparecchio. Se sente un tracker, l'app rimanda alla sezione Tracker. Servono
+Bluetooth acceso, posizione accesa e il permesso «Posizione»; con il Bluetooth spento l'app sente
+solo le reti Wi-Fi.
+
+Ogni apparecchio ha la sua [scheda](#la-scheda-di-ogni-cosa), con «Localizza», «Accoppia» e
+«Informazioni tecniche».
+
+## Tracker
+
+- **Cerca tracker adesso**: ascolta gli annunci Bluetooth di AirTag e accessori Dov'è, AirPods,
+  Google Find Hub e tracker che seguono lo standard DULT, Samsung SmartTag, Tile, Chipolo,
+  Pebblebee. Un tracker può restare in silenzio per qualche istante: se hai un dubbio, ripeti.
+- **Chi potrebbe seguirti** sta in cima. Per capirlo cerca qui, poi spostati davvero, qualche
+  centinaio di metri, e cerca di nuovo dopo almeno dieci minuti: se lo trova in tutti e due i
+  posti, avvisa.
+- **Sono in un altro posto**: l'app riconosce i posti dalle reti Wi-Fi visibili; dove non ce ne
+  sono, per esempio in auto, glielo dici tu.
+- I tracker cambiano identità: circa ogni 15 minuti se il proprietario è vicino, ogni 24 ore se è
+  lontano. Con il tempo si riconoscono solo quelli lontani dal proprietario, che sono anche quelli
+  usati per seguire qualcuno. «È mio» dura circa un giorno, poi il tuo tracker cambia indirizzo.
+- Con il controllo continuo l'app cerca i tracker da sola ogni 15 minuti circa.
+
+### Far suonare un tracker
+
+Un tracker trovato si può far suonare anche se non è tuo: è la funzione contro gli inseguimenti
+che i produttori offrono a chiunque, senza account. L'app usa solo quella: si collega al tracker
+via Bluetooth solo quando tocchi **Fallo suonare** e confermi.
+
+| Tracker | Si può far suonare? |
+|---|---|
+| AirTag, accessori Apple Dov'è, AirPods | Sì, se il proprietario è lontano |
+| Google Find Hub e gli altri che seguono lo standard DULT | Sì, se il proprietario è lontano; chi non lo dichiara può rifiutare |
+| Samsung SmartTag, Tile, Chipolo con la sua app | No: solo il proprietario, o l'app del produttore |
+
+Suona per mezzo minuto al massimo; alcuni non confermano mai, e allora conviene continuare ad
+ascoltare. Di solito un tracker rifiuta se il proprietario è vicino o lo era da poco: riprova fra
+mezz'ora. Il silenzio non prova nulla: l'altoparlante può essere stato coperto, rotto o scollegato.
+Il suono lo sente anche chi ti sta intorno, compreso chi l'ha messo, e l'app lo ricorda prima di
+avviarlo: se temi qualcuno, prima vai dove c'è altra gente.
+
+## Stanza
+
+In questa sezione: **Cerca un obiettivo**, il **controllo guidato** con il suo stato, **Guarda da
+vicino** (lente e foto per un particolare sospetto), il radar di ciò che trasmette abbastanza forte
+da essere in questa stanza, i resoconti.
+
+### Cerca un obiettivo
+
+Serve per le telecamere che in rete non si vedono: spente, con scheda di memoria, con una SIM. Un
+obiettivo rimanda la luce verso chi la manda; la torcia sta accanto alla fotocamera, quindi un
+obiettivo compare come un puntino brillante.
+
+- Si sceglie la luce: **lampeggiante** (circa due lampi al secondo, solo a telefono fermo: distingue
+  meglio i riflessi) o **fissa**. Chi soffre di epilessia fotosensibile, o non sopporta i lampi,
+  sceglie la luce fissa; vale anche per chi è nella stanza con te. Con la luce fissa vengono
+  segnate anche lampade e spie.
+- Abbassa le luci: la torcia deve essere la luce più forte.
+- Si usa **un oggetto alla volta, da mezzo metro**: si sta fermi tre secondi, poi ci si sposta di
+  lato di una decina di centimetri. Un obiettivo piccolo rimanda la luce solo dentro un cono
+  stretto: girare su sé stessi non serve.
+- Finché il telefono si muove la torcia resta accesa. Quando si ferma lampeggia poche volte, e
+  l'app confronta le immagini con e senza luce: così scarta lampade e spie, che brillano anche da
+  sole.
+- Ogni puntino segnato è **un riflesso da controllare**, non una telecamera: anche viti, vetri e
+  plastiche lucide riflettono. Un obiettivo è piccolo, rotondo, liscio, di vetro scuro; il riflesso
+  resta fermo e si spegne se ti allontani. Una vite ha un taglio o una croce. Su una superficie
+  lucida il riflesso scivola mentre ti muovi.
+- Un tondo ingrandisce quattro volte il primo riflesso fermo, preso dallo stesso fotogramma: si
+  vede subito se è un vetrino rotondo o il taglio di una vite. **Guarda da vicino** ingrandisce,
+  spiega le differenze e fotografa.
+- **Può non vedere gli obiettivi più piccoli**, per esempio quelli nascosti in un caricabatterie, e
+  quelli coperti, dietro un vetro scuro, girati altrove o in mezzo a tanti puntini chiari, come una
+  stoffa a pallini. Nelle prove pubblicate, app e rilevatori di telecamere nascoste ne lasciano
+  sfuggire molte ([UCL, SOUPS 2026](https://www.usenix.org/system/files/soups2026-polamarasetty.pdf),
+  [EFF, 2026](https://www.eff.org/deeplinks/2026/12/we-tested-20-apps-claim-find-hidden-cameras-they-were-confusing-often-unreliable)).
+  Aiuta a guardare meglio, non sostituisce gli occhi.
+- Se la torcia si spegne da sola, il telefono è caldo o ha poca batteria.
+- Le immagini restano sullo schermo. Si salvano solo le foto che scatti tu e le immagini che salvi
+  con **Salva immagine** (il fotogramma con i cerchi numerati, sotto ogni punto ingrandito, la data
+  e l'ora), e finiscono nel controllo guidato.
+- Nella grafica tecnica, **Registra una prova** ripete il confronto e salva per al massimo cinque
+  secondi i grigi della parte centrale dell'immagine (fino a 1280×960), con ciò che ne ha detto il
+  motore e la tua risposta («c'è un obiettivo vero?»), in uno zip di al massimo 28 MB nella memoria
+  dell'app; restano le ultime dieci. Può mostrare la stanza. Lascia il telefono solo se la condividi
+  o la salvi in una cartella. Serve a migliorare il motore: come la si rifà girare su un computer è
+  in [sviluppo](../sviluppo.md).
+
+Senza torcia o fotocamera: al buio tieni una torcia accanto all'occhio, un obiettivo brilla come un
+puntino. Al buio la fotocamera frontale può mostrare le luci violacee di alcune telecamere notturne.
+
+### Controllo guidato
+
+Accompagna nella stanza in dieci punti, con le prese e il soffitto fra i primi perché chi cerca da
+solo spesso li salta. Per ogni punto dice che cosa guardare e perché; tu rispondi «Niente di
+strano», «C'è qualcosa» o «Salta», con una nota e le foto che vuoi. Al punto della rete risponde il
+telefono, con l'esito del suo controllo. Bastano circa dieci minuti.
+
+- Alla fine, chiuso il controllo (da lì non si cambia più), c'è un **resoconto in PDF** da tenere o
+  da mandare a chi ospita, alla piattaforma o alla polizia: che cosa è stato guardato, che cosa si è
+  visto, che cosa è rimasto fuori. Contiene gli indizi sui soli apparecchi sospetti: gli altri
+  possono essere di altre persone, e se ne dice solo il numero.
+- Nel PDF ci sono copie ridotte delle foto. Sotto ognuna ci sono l'ora e l'impronta SHA-256
+  dell'originale; gli originali, con lo stesso numero, si possono condividere a parte e valgono di
+  più come prova.
+- Il resoconto **non dimostra** che nel posto non ci siano telecamere o microfoni, e lo dice.
+- Foto e controlli stanno nella memoria privata dell'app, non nella galleria. Escono solo verso
+  l'app che scegli per condividerli, o nella cartella che scegli per salvare il PDF.
+- **Cancella** un controllo toglie dal telefono risposte, note, foto e PDF; ciò che hai già
+  condiviso o salvato altrove resta dov'è.
+
+## Localizza
+
+Una pagina a tutto schermo per una cosa sola, costruita su un radar grande. Si apre dal pulsante
+tondo accanto a ogni nome, da sotto il radar o dalla scheda.
+
+Se il telefono sente il suo segnale (Bluetooth o rete Wi-Fi):
+
+- **Avvicinati**: la cosa è un anello alla sua distanza («è su questo cerchio»), con il punto più
+  forte raggiunto e l'andamento. Se cresce, vai nella direzione giusta. Un beep accelera e sale di
+  tono, come un sensore di parcheggio, e si ferma se il segnale si perde.
+- **Da che parte?**: ti giri piano su te stesso con il telefono sul petto. Il corpo fa da schermo a
+  ciò che arriva da dietro, e sul radar compaiono uno spicchio e una freccia che seguono il
+  telefono. Se è uguale da tutte le parti, forse sei a un passo dalla sorgente o ci sono troppi
+  riflessi: spostati di qualche passo.
+
+È una stima. Muri, mobili e riflessi la disturbano: ripeti la misura da due punti diversi. La
+bussola non richiede permessi; se non risponde, disegna un otto nell'aria con il telefono, lontano
+da oggetti di metallo.
+
+Per una rete Wi-Fi il giro si fa **a tappe**: l'app dice quando fermarti e quando girarti, e fra
+quanti secondi arriva la prossima misura. Sono quattro tappe, circa mezzo minuto, perché Android
+concede quattro ricerche ogni due minuti; sei per la rete a cui il telefono è collegato, che si
+legge ogni tre secondi.
+
+Per avvicinarsi a una rete a cui il telefono **non** è collegato le ricerche si spendono dove ti
+fermi: l'accelerometro (nessun permesso) capisce quando, dopo qualche passo, stai fermo per circa
+un secondo e mezzo, e solo allora l'app misura. Ogni misura si confronta con quella di prima: sotto
+i 4 dB è rumore («Come prima»), fra 4 e 8 dB è solo «forse», oltre è «più forte» o «più debole».
+Con una sola ricerca per punto, a parità di distanza, le variazioni del segnale portano una
+differenza di almeno 4 dB quasi una volta su due. C'è anche «Misura adesso»; senza accelerometro si
+misura a tempo.
+
+Per Bluetooth e rete collegata il livello è la **mediana** delle letture degli ultimi 3 secondi
+(almeno tre), e «ti stai avvicinando» viene dalla **pendenza mediana** (Theil-Sen) su almeno
+quattro letture: 4 dB lungo la finestra. Parole, radar e beep usano lo stesso livello. Sono scelti
+su una simulazione (300 camminate da 90 s a 1 m/s verso e via dalla sorgente, fading di Rice K=3 dB
+per ciascuno dei tre canali, ombra del corpo 6 dB): con annunci ogni 0,2-0,5 s il ritardo medio
+scende da 3,7 a 1,1 s e il tempo in cui si dice la direzione sbagliata dal 29% al 6-12%; ogni
+secondo da 3,4 a 1,7 s e dal 27% al 16%. Con letture ogni 2-3 s nessun metodo fa miracoli: la
+pendenza aspetta più a lungo (circa 4 s) ma sbaglia molto meno (dal 22% al 7% per la rete
+collegata). Per le parole sulla distanza il 5 GHz conta 6 dB in più: alla stessa distanza arriva
+più debole del 2,4 GHz.
+
+### Un dispositivo che il telefono non sente
+
+Un dispositivo collegato al router si cerca **per esclusione**: mentre la pagina è aperta l'app gli
+chiede di continuo, una domanda alla volta, se risponde ancora, e il radar pulsa a ogni risposta;
+tu stacchi una spina alla volta, senza smontare nulla. Quando smette di rispondere l'app lo dice e
+suona: era quella. Lo dice solo dopo due silenzi di fila, e solo se prima rispondeva; una risposta
+incerta non conta (i telefoni in risparmio energetico saltano qualche risposta: aspetta un minuto e
+riprova). Serve che il telefono sia collegato alla stessa rete, e non chiede nulla mentre un
+controllo è in corso. Se nel frattempo compare un segnale proprio dell'apparecchio, propone di
+seguire quello. Alla fine rimetti tutto com'era, salvo ciò che non ti convince.
+
+## La scheda di ogni cosa
+
+> Questa parte descrive funzioni che si stanno scrivendo ora per la versione che segue la
+> 3.0-prova: nomi e particolari possono ancora cambiare.
+
+Toccando **qualunque** riga si apre la scheda di quella cosa: un dispositivo della rete, un
+apparecchio Bluetooth, una rete, un tracker, sentito dal vivo o trovato da un controllo. Contiene,
+per quanto si applica e in quest'ordine: **Localizza**; che cosa fare se è sospetto; **Accoppia**
+(apparecchi Bluetooth che non sono tracker); **Fallo suonare** (tracker); le altre azioni
+(«Lo conosco», pagina di amministrazione, video, blocco dal router); **Informazioni tecniche**,
+sempre.
+
+### Informazioni tecniche
+
+Una pagina a sé, sempre al livello esperto qualunque aspetto tu abbia scelto: gruppi di nome e
+valore in carattere a spaziatura fissa, selezionabili, con **Copia tutto** in cima. I valori che
+cambiano, come il segnale, si aggiornano mentre la pagina è aperta. Nulla è nascosto perché
+difficile; ogni valore che si spiega in tre parole ha la sua spiegazione («WPA2-PSK, chiave
+condivisa»). Per la rete a cui è collegato il telefono ci sono anche velocità, indirizzi IPv4 e
+IPv6, gateway, DNS, DHCP, MTU, standard Wi-Fi, portale di accesso, rete a consumo.
+
+Per un apparecchio Bluetooth, **Chiedi all'apparecchio** si collega solo se lo tocchi tu, legge
+soltanto i dati standard aperti a tutti (nome, aspetto, informazioni del dispositivo, livello della
+batteria) e degli altri servizi elenca solo il nome; non legge altro (potrebbero essere dati di
+salute di qualcuno), non scrive nulla, si ferma se l'apparecchio chiede un accoppiamento o una
+password, e si scollega dopo pochi secondi, perché mentre è collegato il suo proprietario potrebbe
+non riuscire a usarlo.
+
+Nulla di tutto questo si salva sul telefono oltre a ciò che si salva già, e nulla esce se non lo
+copi o lo condividi tu.
+
+### Porte e protocolli
+
+Sulla scheda di un dispositivo della rete: quali porte sono aperte e che cosa ci parla davvero,
+mostrato man mano che arriva.
+
+- Prima le porte note, circa cento: qualche secondo.
+- Poi, solo se lo scegli tu, dopo un avviso, **tutte** (da 1 a 65535): alcuni minuti, e certi
+  apparecchi economici possono bloccarsi. Fallo solo su un apparecchio tuo o del posto in cui stai.
+- Per ogni porta aperta: numero, protocollo, come è stato riconosciuto («dalla risposta» o solo
+  «dal numero»), versione o messaggio di presentazione, versione TLS e certificato.
+- Per riconoscere un protocollo l'app fa solo domande innocue: aspetta che l'apparecchio parli per
+  primo, chiede la pagina principale di un server web, saluta in TLS, chiede le opzioni RTSP, e per
+  pochi servizi UDP fa la domanda pubblica che li descrive (DNS, NTP, mDNS, SSDP, nome NetBIOS,
+  WS-Discovery, CoAP). Mai un accesso, nemmeno vuoto.
+
+### Percorso
+
+La strada dal telefono a un dispositivo della rete (come un traceroute): ogni passaggio con
+indirizzo, tempo e, se l'app lo conosce, il nome che gli hai dato; e in parole che cosa vuol dire:
+«È nella stessa rete: nessun altro apparecchio in mezzo», «C'è un altro router in mezzo», «Non
+risponde: non si può dire». Funziona solo verso indirizzi della rete locale trovati dall'app,
+**mai verso Internet**: l'app promette che nulla esce dalla rete locale.
+
+### Accoppia
+
+Per un apparecchio Bluetooth che non è un tracker, **Accoppia** chiede ad Android di accoppiarlo
+con il telefono. Prima l'app spiega che cosa vuol dire; poi è Android a mostrare la sua finestra e a
+chiedere gli eventuali codici. L'app non prova mai un codice, non accoppia da sola, non ripete la
+richiesta, e non lo propone mai per un tracker.
+
+## Controllo continuo
+
+Si attiva in **Controllo** (o in Impostazioni). Un servizio:
+
+- controlla ogni rete Wi-Fi a cui il telefono si collega, anche senza Internet, e scarta i
+  risultati se la rete cambia a metà;
+- fa un **giro ogni 5-10 minuti**, anche a schermo spento: guarda chi è entrato e chi è uscito, e
+  riempie lo storico (a telefono fermo Android allunga da solo l'intervallo fino a circa dieci
+  minuti);
+- fa un **controllo completo ogni 3 ore** della stessa rete;
+- cerca i tracker Bluetooth ogni 15 minuti circa;
+- con **Solo sospetti** avvisa con una notifica solo se trova qualcosa da guardare, e non ripete lo
+  stesso avviso per 12 ore;
+- con **Anche i nuovi** avvisa anche per ogni dispositivo mai visto prima in quella rete, salvo
+  quelli che conosci, con una notifica a parte che si può silenziare da sola. Un telefono che cambia
+  indirizzo può risultare nuovo più di una volta;
+- riparte dopo il riavvio.
+
+Servono il permesso «Posizione» con **Consenti sempre** (se non compare: Impostazioni,
+Autorizzazioni, Posizione) e le notifiche accese; mentre è attivo resta una notifica fissa, perché
+Android la richiede. Costa batteria. Alcuni telefoni chiudono le app in background: in quel caso
+escludi Sentinella dal risparmio energetico, altrimenti lo storico avrà buchi. Nessun avviso non
+vuol dire posto sicuro.
+
+## Suoni
+
+Per chi guarda la stanza e non lo schermo, l'app fa brevi beep: due note quando un controllo
+avviato da te trova qualcosa da guardare (nessun suono se non c'è nulla: il silenzio non vuol dire
+«tutto a posto»), un beep quando «Cerca un obiettivo» segna un riflesso nuovo, la guida di
+«Localizza», e il suono di quando, per esclusione, l'apparecchio smette di rispondere.
+
+- Sono accesi di norma; si spengono in Impostazioni o con l'altoparlante nelle pagine che li usano.
+- Con il telefono in silenzioso o in vibrazione, e durante una chiamata, tacciono comunque.
+- Il volume è quello di musica e video, e non fermano la musica.
+- Un beep lo sente anche chi è vicino, o chi ascolta la stanza.
+- Il suono delle notifiche, come quelle del controllo continuo, si cambia nelle impostazioni di
+  Android.
+
+## Impostazioni e lingua
+
+In **Impostazioni**, in fondo alla barra laterale: Semplice o Tecnica, la lingua, i suoni, le
+notifiche, il controllo continuo e il numero di versione.
+
+L'app è in italiano e in inglese. Di norma segue la lingua del telefono (italiano per tutte le
+lingue diverse dall'inglese); si sceglie fra **Sistema**, **Italiano** ed **English**, e la scelta
+vale anche per esiti e notifiche. Gli indizi tecnici di un dispositivo già salvato restano nella
+lingua in cui sono stati scritti fino al controllo completo successivo; titoli, spiegazioni e
+consigli cambiano subito.
+
+## Che cosa rileva
+
+| Dove | Che cosa | Come |
+|---|---|---|
+| Rete Wi-Fi | Telecamere IP, registratori NVR/DVR, videocitofoni | ONVIF (WS-Discovery), RTSP, porte Dahua 37777 / XMeye 34567 / Hikvision 8000 / Reolink 9000, intestazioni e titoli delle pagine web, certificato HTTPS, UPnP, mDNS (anche telecamere HomeKit), servizio PSIA, produttore dal MAC (elenco IEEE, con molti produttori di telecamere) |
+| Rete Wi-Fi | Mini telecamere spia P2P | protocollo PPPP/CS2 (UDP 32108), in broadcast e a ogni indirizzo |
+| Rete Wi-Fi | Telefoni usati come telecamera | nomi e pagine di app come IP Webcam e DroidCam |
+| Rete Wi-Fi | Apparecchi con microfono: altoparlanti smart, assistenti vocali, smart TV, Chromecast, baby monitor | Google Cast, Sonos, AirPlay, Amazon, UPnP MediaRenderer, nomi dichiarati |
+| Rete Wi-Fi | Dispositivi smart di tipo non chiaro (Tuya, HomeKit, Matter, ESP, Raspberry Pi), robot aspirapolvere | porta 6668, mDNS, nomi, produttore dal MAC |
+| Rete Wi-Fi | Apparecchi comandabili a distanza | Telnet, VNC, desktop remoto |
+| Rete Wi-Fi | Possibile intercettazione del traffico | più indirizzi con lo stesso MAC del router |
+| Rete Wi-Fi | Rete senza cifratura; rete «gemella» con lo stesso nome ma senza protezione | elenco delle reti |
+| Router | Apparecchi raggiungibili da Internet | porte dichiarate via UPnP, in sola lettura |
+| Nella stanza | Riflessi che possono venire da un obiettivo | torcia e fotocamera |
+| Nei paraggi | Reti Wi-Fi create da telecamere | nome della rete, produttore del punto di accesso |
+| Bluetooth | AirTag e accessori Dov'è, AirPods, Google Find Hub, tracker DULT, Samsung SmartTag, Tile, Chipolo, Pebblebee | annunci Bluetooth LE |
+| Bluetooth | Dispositivi con nome tipico di telecamere, o che si annunciano con il codice di un produttore di telecamere | nome e dati di produttore nell'annuncio |
+
+Ogni dispositivo della rete finisce in elenco. Quelli di cui non si capisce nulla sono mostrati
+come **non identificati**, non come innocui. Ogni segnalazione elenca gli indizi; una sola porta
+aperta dà «da verificare», non «telecamera». Il nome con cui un apparecchio si presenta aiuta a
+capire che cos'è, ma non cancella mai un sospetto.
+
+L'app legge solo ciò che i dispositivi dichiarano da soli. Non prova password e non accede a nessun
+apparecchio: la pagina di amministrazione si apre solo se la apri tu. Gli unici comandi che manda a
+un apparecchio altrui sono far suonare un tracker (e smettere), quando tocchi tu il pulsante, e,
+se lo chiedi tu, la richiesta di accoppiamento di Android.
+
+## Che cosa non può rilevare
+
+L'esito migliore è «Nessun sospetto trovato». Non significa che il posto sia sicuro.
+
+- Telecamere e registratori spenti, o che registrano su scheda di memoria senza rete: in rete non
+  compaiono. «Cerca un obiettivo» può trovarne il riflesso, ma non sempre.
+- Apparecchi collegati con una SIM, a un'altra rete Wi-Fi o a una VLAN separata: come sopra.
+- Dispositivi su reti che isolano i client (frequente in alberghi e locali): l'app lo dichiara come
+  «controllo incompleto».
+- Microfoni e registratori senza radio.
+- Tracker vicini al proprietario nel tempo: cambiano indirizzo ogni 15 minuti circa. Si può
+  seguire solo un tracker lontano dal proprietario, per circa 24 ore.
+- Reti molto grandi (più di 1022 indirizzi): viene controllato solo il blocco del telefono, e
+  l'esito lo dice.
+- Con una VPN in modalità «blocca le connessioni senza VPN» la scansione può fallire.
+- Il segnale dei dispositivi collegati al router: il telefono non può misurarlo. Sul radar stanno
+  sul bordo, e «Localizza» li cerca per esclusione, a meno che lo stesso apparecchio trasmetta un
+  suo segnale; l'abbinamento a volte è solo probabile.
+- Da che parte arriva un segnale: il radar lo dice solo in «Localizza», dopo che ti sei girato.
+- Ciò che accade quando nessun controllo è in corso: lo storico lo segna «non controllavo».
+
+Per questo nell'app c'è sempre la sezione Stanza, e nella guida il capitolo
+[Che cosa non vedo](guida.md#che-cosa-non-vedo).

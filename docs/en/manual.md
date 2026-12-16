@@ -1,0 +1,542 @@
+**English** · [Italiano](../it/manuale.md)
+
+# Sentinella manual
+
+Every page and function of the app, section by section. To install it, and for what to do if you
+find something, start from the [README](../../README.md); the steps to follow with the app in your
+hand are in the [guide](guide.md); how it is built and tested is in
+[development](development.md).
+
+## Contents
+
+1. [How the app is laid out](#how-the-app-is-laid-out)
+2. [Check](#check)
+3. [The radar and the waves](#the-radar-and-the-waves)
+4. [Wi-Fi](#wi-fi)
+5. [Bluetooth](#bluetooth)
+6. [Trackers](#trackers)
+7. [Room](#room)
+8. [Locate](#locate)
+9. [The card of every thing](#the-card-of-every-thing)
+10. [Continuous check](#continuous-check)
+11. [Sounds](#sounds)
+12. [Settings and language](#settings-and-language)
+13. [What it detects](#what-it-detects)
+14. [What it cannot detect](#what-it-cannot-detect)
+
+The permissions and why each is needed are in the README, under
+[Permissions](../../README.md#permissions-and-why).
+
+## How the app is laid out
+
+The app has two views, switched with one tap (the icon at the top of every page, or Settings):
+
+- **Simple**: big icons, few words, an outcome written the way a person would say it.
+- **Technical**: IP and MAC addresses, ports, signal strength in dBm, channels.
+
+A dark side bar, always on the left, leads to six sections, one per means of searching: **Check**,
+**Wi-Fi**, **Bluetooth**, **Trackers**, **Room**, **Guide**; at the bottom, **Settings**. Each
+section's icon carries the number of things to look at, red if something is suspicious, amber if
+it is to be checked. The button at the top opens the bar wide, with full names, the network, the
+continuous check and Simple/Technical. On narrow screens, or with very large text, the narrow bar
+disappears and opens from the button at the top left. Every thing found belongs to one section
+only, so the numbers never count the same thing twice.
+
+Every row has a round **Locate** button on its right; tapping the row opens the
+[card](#the-card-of-every-thing) of that thing.
+
+The **Guide** holds the explanations and tutorials in ten chapters, “If you find something” first;
+the **?** at the top of every page opens the chapter for that page. The pages keep only the few
+lines that, if removed, would mislead or put someone at risk: the outcome never says “safe”, a
+camera comes with “Do not touch it: photograph it and cover it”, and the flashes come with their
+warning.
+
+## Check
+
+At the top, the outcome in the engine's words and a small radar with what the last check saw;
+below, a card for each section with its number and the first names; what could not be checked,
+with how to fix it (Wi-Fi, Bluetooth, location, the “Location” permission); the
+[continuous check](#continuous-check).
+
+The best outcome is “Nothing suspicious found”, or “Nothing suspicious found, but the check is
+incomplete” when something could not be looked at. It never means the place is safe.
+
+When a check you started finds something to look at, the app plays two notes; if there is
+nothing, it stays quiet (see [Sounds](#sounds)).
+
+## The radar and the waves
+
+At the top of every section there is a dark, live radar. You are at the centre; the distance from
+the centre is the strength of the signal, on the same four rings as the words: “a few steps
+away”, “in the room”, “nearby”, “far away” (in the technical view from -55, -70 and -85 dBm).
+Never metres: strength also depends on walls, bodies and antennas.
+
+- **The radar tells how close, not which way**: a phone does not know where a signal comes from
+  until you turn around. That is why there is no compass and no sweeping hand, only a widening
+  pulse, and where a dot sits along its ring means nothing: it only keeps dots apart and still
+  while signals change. The direction is found in [Locate](#locate).
+- **The phone cannot hear devices connected to the router**: Android only hears the router. They
+  sit hollow on the rim, “distance cannot be measured”. They move inwards only if the app works out
+  that the same device also sends a Bluetooth or Wi-Fi signal of its own (the same address but for
+  the last digit, or its address in the network name). Sometimes the match is only **probable**
+  (an identical, rare name), and Locate says so.
+- **Colours**: red and amber, to look at; green, yours or known; grey, the rest. Colour is never
+  alone: the icon also carries a mark (“!” or a tick).
+- **Waves**: in the Wi-Fi (nearby networks) and Bluetooth sections, two buttons in the corner
+  switch from the radar to waves: each signal is a curve, taller the stronger it is; in the
+  technical view each network sits on its channel, as wide as the band it uses, with a dBm scale.
+- Bluetooth updates **live** (some devices only make themselves heard every couple of seconds);
+  Wi-Fi networks **about every half minute**: Android allows four scans every two minutes. The
+  network the phone is connected to is the exception, read again every 3 seconds or so.
+- There is one listener for all pages, and it stops when the app is not on screen.
+
+## Wi-Fi
+
+Three tabs: **Connected**, **Nearby**, **Activity**.
+
+### Connected
+
+Every device connected to the Wi-Fi network appears with an icon, a readable name, its maker and
+its state (on the network, gone, suspicious, unidentified), those to look at first.
+
+- **Name**: taken from what the device declares by itself, that is mDNS, UPnP, NetBIOS, the
+  router's DNS and the title of its web page. If no source answers, the app uses the brand
+  (“Intel device”) or a guess labelled as such (“Maybe a phone”). The name is chosen by whoever
+  set the device up: it helps tell what it is, but it never removes a suspicion.
+- **Maker**: from the first digits of the MAC address, using the public IEEE list built into the
+  app. No request leaves the phone. A randomly generated MAC (the privacy feature of modern
+  phones) has no maker.
+- **Full check**: takes about a minute and asks every device.
+- **Quick refresh** (“Refresh in 10 seconds”): tells who is there and who left, and asks only the
+  new devices.
+- **You do not know them yet**: usually other people's phones and computers. Devices the app
+  cannot make sense of are shown as **unidentified**, not as harmless.
+
+### “I know it”
+
+On any device you can tap **I know it** and give it a name and a type. From then on it is no
+longer reported (“It's normal” or “It's mine, stop reporting it”; undo with “I changed my mind”
+or “I no longer know it”). This census goes by **MAC address**: if another device takes the same
+IP, it inherits neither the name nor the trust. A random MAC may change: the device then shows up
+as new. The census lives in a private file of the app, excluded from backups: if you uninstall
+the app, it is gone.
+
+Whatever was understood about a device stays in the census: if an answer is lost in a later check,
+a camera already recognised stays a camera.
+
+### Open to the Internet
+
+During the full check the app asks the router, through UPnP and **read-only**, which ports it
+leaves open to the Internet and towards which device. The router says so: the app does not try
+from the Internet.
+
+- It reports, even if it is yours, anything that can film, listen or store files, and anything it
+  cannot recognise; on any device, a port usually used for video, an administration page or remote
+  control. Ports that consoles, calls and file sharing open by themselves are only listed.
+- If the router itself sits behind another network, openings are listed without a warning: they
+  are usually not reachable from the Internet.
+- If the router hides part of the list, or does not show it, the app says so: it does not know
+  whether ports are open.
+- If the router declares its IPv6 filter off, a device with a public IPv6 address can be reached
+  from the Internet even with no open ports, and the app reports it.
+- Besides finding the router and reading its description, the app can ask it only four questions,
+  all of them reading, and no commands: it is unable to change it.
+- If the router is silent, or the list is empty, **that does not mean nobody can watch from
+  outside**. Many routers have the feature off, ports opened by hand may be missing, and many
+  cameras connect by themselves to their maker's service.
+
+### Administration page
+
+If a device has a web management page, the app opens it inside itself, only when you open it.
+Mini P2P cameras usually have none: they are run from their maker's app.
+
+- The app **never tries passwords**: if a login is needed, you type it. Go in only if the device
+  is yours or you were given access.
+- The page can talk **only to that device**: if it redirects to an outside site, the app does not
+  open it. The phone must be on the same Wi-Fi.
+- It runs in a **separate process** from the app. When you close it, cookies and cache are
+  deleted.
+
+### Block from the router
+
+If you have access to the router, **Block from the router** opens the router's page and tells you
+which address to look for in the list of connected devices. If the router is not yours, ask your
+host.
+
+### Video from your own camera
+
+For a camera **you have marked as yours** (with “I know it”), **Show the video** appears. You enter
+the RTSP address and, if needed, user name and password; the app shows the stream inside itself.
+
+- It works **only** for a camera of yours, on the network the phone is connected to. An address
+  that leads to the Internet is refused.
+- The app **does not try passwords or bypass authentication**: it uses what you type, once. If the
+  camera refuses, it stops, and tries again only if you ask.
+- There are three ways to find the address: for the most common brands the app suggests the usual
+  path; “Find the address (ONVIF)” asks the camera, with your credentials; otherwise you type it.
+- If the camera **changes IP address**, the credentials follow it: they never go to whoever took
+  its place.
+- It plays **H.264 and H.265** video and **AAC and G.711** audio. Not MJPEG: in that case the app
+  offers to open the stream in another player, and warns that it will receive the credentials.
+- Sound starts off. Turning the phone sideways, or the button, shows the video full screen.
+- Above the video it always says whether it is **live, frozen or paused**. If the connection drops
+  after the video was showing, the app retries by itself for about a minute.
+- When the video does not start, the app says why: password, path, port, format, camera busy or
+  off.
+- The password is saved encrypted, with a key that stays in the phone's Keystore; if the phone's
+  Keystore is faulty it is saved unencrypted, still in the app's private storage. Everything is
+  deleted with “Forget this camera” or “I no longer know it”.
+
+### Nearby
+
+The Wi-Fi networks around you, including those the phone is not connected to, on the radar or as
+waves. The app recognises networks created by cameras (by their name or by the maker of the device
+broadcasting them), networks with no encryption or encryption that is now useless, and “trap”
+networks: an open network with the same name as a protected one, or a device posing as the router.
+
+### Activity
+
+For every device the app shows when it joined and left the network, how many times, and a strip
+for each day; the Activity tab puts all devices together. Read it with these caveats:
+
+- The phone **gets no notice** when a device joins or leaves. It works it out by comparing one
+  check with the previous one.
+- A departure counts only after **two empty checks** and at least 2 minutes, or after 20 minutes
+  of silence.
+- Whatever happens while nobody is checking (between two checks more than 45 minutes apart) is
+  marked **“I was not checking”**. It never becomes present or absent.
+- Phones saving power stop answering now and then: they leave and come back often even though they
+  never moved.
+
+A real history needs the [continuous check](#continuous-check): with manual checks only, the
+history has many gaps. **Clear the history** removes arrivals, departures and devices seen on that
+network; the names you gave stay.
+
+## Bluetooth
+
+Bluetooth devices that are not trackers (headphones, watches, phones, TVs), heard live while they
+are close enough, those to look at first: a typical camera name, or a camera maker's code in the
+announcement. It is a clue: the name is chosen by whoever set the device up. If the app hears a
+tracker, it points you to the Trackers section. It needs Bluetooth on, location on and the
+“Location” permission; with Bluetooth off the app only hears Wi-Fi networks.
+
+Every device has its [card](#the-card-of-every-thing), with Locate, Pair and Technical
+information.
+
+## Trackers
+
+- **Search for trackers now**: listens for the Bluetooth announcements of AirTags and Find My
+  accessories, AirPods, Google Find Hub and trackers following the DULT standard, Samsung
+  SmartTag, Tile, Chipolo, Pebblebee. A tracker can stay silent for a moment: if in doubt, search
+  again.
+- **Trackers that might follow you** come first. To tell, search here, then really move, a few
+  hundred metres, and search again after at least ten minutes: if the app finds it in both places,
+  it warns you.
+- **I am in another place**: the app recognises places by the visible Wi-Fi networks; where there
+  are none, in a car for example, you tell it.
+- Trackers change identity: about every 15 minutes when their owner is near, every 24 hours when
+  far. Over time the app recognises only those away from their owner, which are also the ones used
+  to follow someone. “It's mine” lasts about a day; then your tracker changes address.
+- With the continuous check the app searches for trackers on its own about every 15 minutes.
+
+### Making a tracker ring
+
+A tracker you found can be made to ring even if it is not yours: it is the anti-stalking feature
+makers offer to everyone, with no account. The app uses only that: it connects to the tracker over
+Bluetooth only when you tap **Make it ring** and confirm.
+
+| Tracker | Can it be made to ring? |
+|---|---|
+| AirTag, Apple Find My accessories, AirPods | Yes, if the owner is away |
+| Google Find Hub and others following the DULT standard | Yes, if the owner is away; those that do not say may refuse |
+| Samsung SmartTag, Tile, Chipolo with its own app | No: only the owner, or the maker's app |
+
+It rings for half a minute at most; some never confirm, so keep listening. A tracker usually
+refuses if its owner is near or was until recently: try again in half an hour. Silence proves
+nothing: the speaker may be covered, broken or disconnected. People around you hear the sound too,
+including whoever planted it, and the app reminds you before it starts: if you fear someone, first
+go where there are other people.
+
+## Room
+
+This section has **Find a lens**, the **guided check** with its progress, **Look closely**
+(magnifier and photo for a suspicious detail), the radar of what transmits strongly enough to be in
+this room, and the reports.
+
+### Find a lens
+
+For cameras that do not show up on the network: off, recording to a memory card, with a SIM. A
+lens sends light back towards its source; the torch sits next to the camera, so a lens shows up as
+a bright little dot.
+
+- Choose the light: **Flashing light** (about two flashes a second, only while the phone is still:
+  it tells glints apart better) or **Steady light**. People with photosensitive epilepsy, or who
+  cannot bear flashes, choose steady light; this applies to whoever is in the room with you too.
+  With steady light, lamps and indicator lights are marked as well.
+- Dim the lights: the torch must be the brightest light.
+- Work on **one object at a time, from half a metre**: hold still for three seconds, then move
+  sideways by ten centimetres or so. A small lens sends light back only within a narrow cone:
+  turning on the spot does not help.
+- While the phone moves, the torch stays on. When it stops, the torch flashes a few times and the
+  app compares the pictures with and without light: that rules out lamps and indicator lights,
+  which shine by themselves.
+- Every marked dot is **a glint to check**, not a camera: screws, glass and shiny plastic reflect
+  too. A lens is small, round, smooth, dark glass; its glint stays put and goes out if you move
+  away. A screw has a slot or a cross. On a shiny surface the glint slides as you move.
+- A circle magnifies four times the first steady glint, taken from the same frame: you see at once
+  whether it is round glass or the slot of a screw. **Look closely** magnifies, explains the
+  differences and takes a photo.
+- **It can miss the smallest lenses**, for example those hidden in a charger, and those covered,
+  behind dark glass, facing away or among many bright dots, such as a polka-dot fabric. In
+  published tests, hidden-camera apps and detectors miss many of them
+  ([UCL, SOUPS 2026](https://www.usenix.org/system/files/soups2026-polamarasetty.pdf),
+  [EFF, 2026](https://www.eff.org/deeplinks/2026/12/we-tested-20-apps-claim-find-hidden-cameras-they-were-confusing-often-unreliable)).
+  It helps you look better; it does not replace your eyes.
+- If the torch goes off by itself, the phone is hot or low on battery.
+- Pictures stay on the screen. Only the photos you take and the pictures you keep with **Save
+  picture** (the frame with numbered circles, each magnified spot below it, date and time) are
+  saved, and they go into the guided check.
+- In the technical view, **Record a trial** repeats the comparison and saves, for at most five
+  seconds, the greyscale centre of the picture (up to 1280×960), with what the engine made of it
+  and your answer (“is there a real lens?”), in a zip of at most 28 MB in the app's storage; the
+  last ten are kept. It may show the room. It leaves the phone only if you share it or save it to a
+  folder. It is used to improve the engine: how to replay it on a computer is in
+  [development](development.md).
+
+With no torch or camera: in the dark, hold a torch next to your eye; a lens shines like a dot. In
+the dark the front camera may show the purplish lights of some night cameras.
+
+### Guided check
+
+Takes you through the room in ten stops, with sockets and the ceiling among the first because
+people searching alone often skip them. For each stop it says what to look at and why; you answer
+“Nothing strange”, “There is something” or “Skip”, with a note and any photos you like. At the
+network stop the phone answers, with the outcome of its check. About ten minutes are enough.
+
+- At the end, once the check is closed (after that it can no longer change), there is a **PDF
+  report** to keep or send to your host, the platform or the police: what was looked at, what was
+  seen, what was left out. It holds the clues about suspicious devices only: the others may belong
+  to other people, and only their number is given.
+- The PDF holds reduced copies of the photos. Under each are the time and the SHA-256 fingerprint
+  of the original; the originals, with the same number, can be shared separately and are worth more
+  as evidence.
+- The report **does not prove** there are no cameras or microphones in the place, and it says so.
+- Photos and checks stay in the app's private storage, not in the gallery. They leave only towards
+  the app you choose to share them with, or the folder you choose to save the PDF in.
+- **Delete** removes a check's answers, notes, photos and PDF from the phone; what you already
+  shared or saved elsewhere stays where it is.
+
+## Locate
+
+A full-screen page for one thing, built around a large radar. It opens from the round button next
+to every name, from under the radar or from the card.
+
+If the phone can hear its signal (Bluetooth or a Wi-Fi network):
+
+- **Get closer**: the thing is a ring at its distance (“it is on this circle”), with the strongest
+  spot reached and the trend. If it grows, you are going the right way. A beep speeds up and rises
+  in pitch, like a parking sensor, and stops if the signal is lost.
+- **Which way?**: turn slowly on the spot with the phone against your chest. Your body shields what
+  comes from behind, and a sector and an arrow following the phone appear on the radar. If it is
+  the same on every side, you may be a step from the source or there are too many reflections:
+  move a few steps.
+
+It is an estimate. Walls, furniture and reflections disturb it: repeat the measurement from two
+different spots. The compass needs no permission; if it does not respond, draw a figure of eight in
+the air with the phone, away from metal objects.
+
+For a Wi-Fi network the turn is done **in stops**: the app tells you when to stop and when to
+turn, and how many seconds until the next reading. Four stops, about half a minute, because
+Android allows four scans every two minutes; six for the network the phone is connected to, which
+is read every three seconds.
+
+To get closer to a network the phone is **not** connected to, scans are spent where you stop: the
+accelerometer (no permission) notices when, after a few steps, you hold still for about a second
+and a half, and only then does the app measure. Each reading is compared with the previous one:
+under 4 dB it is noise (“Same as before”), between 4 and 8 dB only “maybe”, beyond that “stronger”
+or “weaker”. With one scan per spot, at the same distance, signal fading alone brings a difference
+of at least 4 dB almost one time in two. There is also “Measure now”; without an accelerometer it
+measures on a timer.
+
+For Bluetooth and the connected network the level is the **median** of the readings of the last 3
+seconds (at least three), and “you are getting closer” comes from the **median slope** (Theil-Sen)
+over at least four readings: 4 dB across the window. Words, radar and beep use the same level.
+These were chosen on a simulation (300 walks of 90 s at 1 m/s towards and away from the source,
+Rice fading K=3 dB on each of the three channels, 6 dB body shadow): with announcements every
+0.2-0.5 s the average delay drops from 3.7 to 1.1 s and the time spent showing the wrong direction
+from 29% to 6-12%; with one every second, from 3.4 to 1.7 s and from 27% to 16%. With readings
+every 2-3 s no method works miracles: the slope waits longer (about 4 s) but is wrong much less
+often (from 22% to 7% for the connected network). For the distance words, 5 GHz counts 6 dB more:
+at the same distance it arrives weaker than 2.4 GHz.
+
+### A device the phone cannot hear
+
+A device connected to the router is found **by elimination**: while the page is open the app keeps
+asking it, one question at a time, whether it still answers, and the radar pulses at each answer;
+you unplug one thing at a time, without taking anything apart. When it stops answering the app
+says so and plays a sound: that was the one. It says so only after two silences in a row, and only
+if the device answered before; an uncertain answer does not count (phones saving power skip some
+answers: wait a minute and try again). The phone must be on the same network, and nothing is asked
+while a check is running. If a signal of the device's own turns up meanwhile, the app offers to
+follow that. At the end, put everything back, except what does not convince you.
+
+## The card of every thing
+
+> This part describes functions being written now for the version after 3.0-prova: names and
+> details may still change.
+
+Tapping **any** row opens the card of that thing: a device on the network, a Bluetooth device, a
+network, a tracker, heard live or found by a check. It holds, where they apply and in this order:
+**Locate**; what to do if it is suspicious; **Pair** (Bluetooth devices that are not trackers);
+**Make it ring** (trackers); the other actions (“I know it”, administration page, video, block
+from the router); **Technical information**, always.
+
+### Technical information
+
+A page of its own, always at expert level whichever view you chose: groups of names and values in
+a fixed-width font, selectable, with **Copy all** at the top. Values that change, such as the
+signal, update while the page is open. Nothing is hidden for being hard; every value that can be
+explained in three words gets its explanation (“WPA2-PSK, shared key”). For the network the phone
+is connected to there are also speed, IPv4 and IPv6 addresses, gateway, DNS, DHCP, MTU, Wi-Fi
+standard, captive portal and metered connection.
+
+For a Bluetooth device, **Ask the device** connects only when you tap it, reads only the standard
+details open to everybody (name, appearance, device information, battery level) and lists other
+services by name only; it reads nothing else (it might be someone's health data), writes nothing,
+stops if the device asks for pairing or a password, and disconnects after a few seconds, because
+while it is connected its owner may be unable to use it.
+
+None of this is saved on the phone beyond what is saved already, and nothing leaves it unless you
+copy or share it.
+
+### Ports and protocols
+
+On the card of a device on the network: which ports are open and what really speaks there, shown
+as it arrives.
+
+- First the well-known ports, about a hundred: a few seconds.
+- Then, only if you choose it, after a warning, **all of them** (1 to 65535): several minutes, and
+  some cheap devices may stall. Do it only on a device of yours or of the place where you are
+  staying.
+- For each open port: number, protocol, how it was recognised (“from the answer” or only “from
+  the number”), version or greeting, TLS version and certificate.
+- To recognise a protocol the app asks only harmless questions: it waits for the device to speak
+  first, asks a web server for its main page, says hello in TLS, asks for the RTSP options, and for
+  a few UDP services asks the public question that describes them (DNS, NTP, mDNS, SSDP, NetBIOS
+  name, WS-Discovery, CoAP). Never a login, not even an empty one.
+
+### Route
+
+The path from the phone to a device on the network (like a traceroute): each hop with its address,
+time and, when the app knows it, the name you gave it; and in words what it means: “It is on the
+same network: no other device in between”, “There is another router in between”, “It does not
+answer: cannot tell”. It works only towards local network addresses found by the app, **never
+towards the Internet**: the app promises that nothing leaves the local network.
+
+### Pair
+
+For a Bluetooth device that is not a tracker, **Pair** asks Android to pair it with the phone.
+First the app explains what that means; then Android shows its own window and asks for any codes.
+The app never tries a code, never pairs by itself, never repeats the request, and never offers it
+for a tracker.
+
+## Continuous check
+
+Turned on in **Check** (or from Settings). A service:
+
+- checks every Wi-Fi network the phone connects to, even without Internet, and drops the results if
+  the network changes halfway;
+- makes **a round every 5-10 minutes**, even with the screen off: it looks at who joined and who
+  left, and fills the history (with the phone still, Android stretches the interval by itself to
+  about ten minutes);
+- runs **a full check every 3 hours** on the same network;
+- searches for Bluetooth trackers about every 15 minutes;
+- with **Suspicious only**, sends a notification only when it finds something to look at, and does
+  not repeat the same alert for 12 hours;
+- with **New ones too**, also warns about every device never seen before on that network, except
+  those you know, with a separate notification that can be silenced on its own. A phone that
+  changes address may look new more than once;
+- starts again after a reboot.
+
+It needs the “Location” permission set to **Allow all the time** (if it does not show: Settings,
+Permissions, Location) and notifications on; while it runs a fixed notification stays visible,
+because Android requires it. It costs battery. Some phones close background apps: if so, exclude
+Sentinella from battery saving, or the history will have gaps. No alert does not mean a safe place.
+
+## Sounds
+
+For people looking at the room rather than the screen, the app makes short beeps: two notes when a
+check you started finds something to look at (no sound if there is nothing: silence does not mean
+“all clear”), a beep when Find a lens marks a new glint, the guidance of Locate, and the sound when,
+during elimination, the device stops answering.
+
+- They are on by default; turn them off in Settings or with the speaker button on the pages that
+  use them.
+- With the phone on silent or vibrate, and during a call, they stay quiet anyway.
+- The volume is the music and video volume, and they do not stop your music.
+- People nearby hear a beep too, or whoever is listening to the room.
+- The sound of notifications, such as those of the continuous check, is changed in Android's
+  settings.
+
+## Settings and language
+
+In **Settings**, at the bottom of the side bar: Simple or Technical, language, sounds,
+notifications, the continuous check and the version number.
+
+The app is in English and Italian. By default it follows the phone's language (Italian for every
+language other than English); you can choose **System**, **Italiano** or **English**, and the
+choice applies to outcomes and notifications too. Technical clues of a device already saved stay in
+the language they were written in until the next full check; titles, explanations and advice
+change at once.
+
+## What it detects
+
+| Where | What | How |
+|---|---|---|
+| Wi-Fi network | IP cameras, NVR/DVR recorders, video doorbells | ONVIF (WS-Discovery), RTSP, Dahua 37777 / XMeye 34567 / Hikvision 8000 / Reolink 9000 ports, web page headers and titles, HTTPS certificate, UPnP, mDNS (HomeKit cameras too), PSIA service, maker from the MAC (IEEE list, with many camera makers) |
+| Wi-Fi network | Mini P2P spy cameras | PPPP/CS2 protocol (UDP 32108), broadcast and to every address |
+| Wi-Fi network | Phones used as cameras | names and pages of apps such as IP Webcam and DroidCam |
+| Wi-Fi network | Devices with a microphone: smart speakers, voice assistants, smart TVs, Chromecast, baby monitors | Google Cast, Sonos, AirPlay, Amazon, UPnP MediaRenderer, declared names |
+| Wi-Fi network | Smart devices of unclear kind (Tuya, HomeKit, Matter, ESP, Raspberry Pi), robot vacuums | port 6668, mDNS, names, maker from the MAC |
+| Wi-Fi network | Remotely controllable devices | Telnet, VNC, remote desktop |
+| Wi-Fi network | Possible traffic interception | several addresses with the router's MAC |
+| Wi-Fi network | Unencrypted network; a “twin” network with the same name but no protection | list of networks |
+| Router | Devices reachable from the Internet | ports declared through UPnP, read-only |
+| In the room | Glints that may come from a lens | torch and camera |
+| Nearby | Wi-Fi networks created by cameras | network name, maker of the access point |
+| Bluetooth | AirTags and Find My accessories, AirPods, Google Find Hub, DULT trackers, Samsung SmartTag, Tile, Chipolo, Pebblebee | Bluetooth LE announcements |
+| Bluetooth | Devices with a typical camera name, or announcing a camera maker's code | name and maker data in the announcement |
+
+Every device on the network ends up in the list. Those the app cannot make sense of are shown as
+**unidentified**, not as harmless. Every report lists its clues; a single open port gives “to be
+checked”, not “camera”. The name a device presents helps tell what it is, but never removes a
+suspicion.
+
+The app reads only what devices declare by themselves. It tries no passwords and gets into no
+device: the administration page opens only if you open it. The only commands it sends to someone
+else's device are making a tracker ring (and stop), when you tap the button, and, if you ask,
+Android's pairing request.
+
+## What it cannot detect
+
+The best outcome is “Nothing suspicious found”. It does not mean the place is safe.
+
+- Cameras and recorders that are off, or record to a memory card with no network: they do not show
+  up on the network. Find a lens may catch their glint, but not always.
+- Devices connected through a SIM, to another Wi-Fi network or to a separate VLAN: same as above.
+- Devices on networks that isolate clients (common in hotels and venues): the app reports an
+  “incomplete check”.
+- Microphones and recorders with no radio.
+- Trackers near their owner, over time: they change address about every 15 minutes. Only a tracker
+  away from its owner can be followed, for about 24 hours.
+- Very large networks (more than 1022 addresses): only the phone's own block is checked, and the
+  outcome says so.
+- With a VPN set to “block connections without VPN”, the network check may fail.
+- The signal of devices connected to the router: the phone cannot measure it. On the radar they sit
+  on the rim, and Locate finds them by elimination, unless the same device sends a signal of its
+  own; the match is sometimes only probable.
+- Which way a signal comes from: the radar says so only in Locate, after you have turned around.
+- What happens when no check is running: the history marks it “I was not checking”.
+
+That is why the app always has the Room section, and the guide the chapter
+[What I cannot see](guide.md#what-i-cannot-see).
