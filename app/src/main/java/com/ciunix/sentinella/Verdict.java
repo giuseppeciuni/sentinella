@@ -964,16 +964,23 @@ public class Verdict {
             level = Level.WARN;
             if (warnings == 1) {
                 headline = lang.pick("C'è una cosa da verificare", "There is one thing to check");
+                summary = lang.pick("Non è detto che sia pericolosa: toccala per capire che "
+                    + "cos'è e che cosa fare.",
+                    "It is not necessarily dangerous: tap it to understand what it is and what "
+                    + "to do.");
+                brief = lang.pick("Non è detto che sia pericolosa: toccala per capire che cos'è.",
+                    "It is not necessarily dangerous: tap it to see what it is.");
             } else {
                 headline = lang.pick("Ci sono " + warnings + " cose da verificare",
                     "There are " + warnings + " things to check");
+                summary = lang.pick("Non è detto che siano pericolose: tocca ogni voce per "
+                    + "capire che cos'è e che cosa fare.",
+                    "They are not necessarily dangerous: tap each item to understand what it is "
+                    + "and what to do.");
+                brief = lang.pick("Non è detto che siano pericolose: toccale per capire che cosa "
+                    + "sono.",
+                    "They are not necessarily dangerous: tap them to see what they are.");
             }
-            summary = lang.pick("Non è detto che siano pericolose: tocca ogni voce per capire "
-                + "che cos'è e che cosa fare.",
-                "They are not necessarily dangerous: tap each item to understand what it is "
-                + "and what to do.");
-            brief = lang.pick("Non è detto che siano pericolose: toccale per capire che cosa "
-                + "sono.", "They are not necessarily dangerous: tap them to see what they are.");
         } else if (input.scan == null || isolated || input.scan.cancelled) {
             level = Level.INCOMPLETE;
             headline = lang.pick("Controllo incompleto", "Incomplete check");
