@@ -246,11 +246,11 @@
     <string name="lens_step_object">Un oggetto alla volta, da mezzo metro</string>
     <string name="lens_step_object_text">Prese, caricabatterie, sveglie, rilevatori di fumo, cornici: tutto ciò che è rivolto verso il letto, la doccia e il posto dove ti cambi.</string>
     <string name="lens_step_still">Tieni fermo il telefono, poi spostati di lato</string>
-    <string name="lens_step_still_text">Due secondi per punto, poi una decina di centimetri più in là: un obiettivo rimanda la luce solo da certe angolazioni.</string>
+    <string name="lens_step_still_text">Tre secondi per punto, poi una decina di centimetri più in là: un obiettivo rimanda la luce solo da certe angolazioni.</string>
     <string name="lens_step_circle">Dove compare un cerchio, guarda da vicino</string>
     <string name="lens_step_circle_text">Riflettono anche viti, vetri e spie luminose: a decidere sei tu.</string>
     <string name="lens_limit">Che cosa può sfuggirmi</string>
-    <string name="lens_limit_text">Gli obiettivi più piccoli, per esempio quelli nascosti in un caricabatterie, e quelli coperti, dietro un vetro scuro o rivolti altrove. Nessun cerchio non vuol dire nessuna telecamera.</string>
+    <string name="lens_limit_text">Gli obiettivi più piccoli, per esempio quelli nascosti in un caricabatterie, e quelli coperti, dietro un vetro scuro, rivolti altrove o in mezzo a tanti puntini chiari. Nessun cerchio non vuol dire nessuna telecamera.</string>
     <string name="lens_privacy">Le immagini restano sullo schermo: non salvo e non invio nulla. Sul telefono restano solo le foto che scatti tu.</string>
     <!-- Scelta della luce -->
     <string name="lens_light">Che luce uso?</string>
@@ -272,7 +272,7 @@
     <string name="lens_starting">Preparo la fotocamera…</string>
     <string name="lens_starting_text">Un momento, misuro la luce.</string>
     <string name="lens_hold">Tieni fermo il telefono</string>
-    <string name="lens_hold_text">Inquadra un oggetto solo, da circa mezzo metro, per due secondi.</string>
+    <string name="lens_hold_text">Inquadra un oggetto solo, da circa mezzo metro, per tre secondi.</string>
     <string name="lens_checking">Resta così</string>
     <string name="lens_checking_blink">Confronto le immagini con e senza luce.</string>
     <string name="lens_checking_steady">Guardo quali riflessi restano al loro posto.</string>

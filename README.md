@@ -93,16 +93,17 @@ Serve per le telecamere che in rete non si vedono: spente, con scheda di memoria
 obiettivo rimanda la luce verso chi la manda; la torcia sta accanto alla fotocamera, quindi un
 obiettivo compare come un puntino brillante.
 
-- Si usa **un oggetto alla volta, da mezzo metro**: si sta fermi un paio di secondi, poi ci si
-  sposta di lato di una decina di centimetri. Un obiettivo piccolo rimanda la luce solo dentro
-  un cono stretto: girare su sé stessi non serve.
+- Si usa **un oggetto alla volta, da mezzo metro**: si sta fermi tre secondi, poi ci si sposta di
+  lato di una decina di centimetri. Un obiettivo piccolo rimanda la luce solo dentro un cono
+  stretto: girare su sé stessi non serve.
 - Finché il telefono si muove la torcia resta accesa. Quando si ferma lampeggia poche volte, e
   l'app confronta le immagini con e senza luce: così scarta lampade e spie, che brillano anche da
   sole.
 - Ogni puntino segnato è **un riflesso da controllare**, non una telecamera: anche viti, vetri e
   plastiche lucide riflettono. «Guarda da vicino» ingrandisce, spiega le differenze e fotografa.
 - **Può non vedere gli obiettivi più piccoli**, per esempio quelli nascosti in un caricabatterie, e
-  quelli coperti, dietro un vetro scuro o girati altrove. Nelle prove pubblicate, app e
+  quelli coperti, dietro un vetro scuro, girati altrove o in mezzo a tanti puntini chiari, come
+  una stoffa a pallini. Nelle prove pubblicate, app e
   rilevatori di telecamere nascoste ne lasciano sfuggire molte ([UCL, SOUPS 2026](https://www.usenix.org/system/files/soups2026-polamarasetty.pdf),
   [EFF, 2026](https://www.eff.org/deeplinks/2026/12/we-tested-20-apps-claim-find-hidden-cameras-they-were-confusing-often-unreliable)).
   Aiuta a guardare meglio, non sostituisce gli occhi.
@@ -200,9 +201,9 @@ l'apparecchio.
 
 ### Far suonare un tracker
 
-Un tracker trovato si può far suonare anche se non è tuo: è la funzione contro gli inseguimenti che i
-produttori offrono a chiunque, senza account. L'app usa solo quella: si collega al tracker via
-Bluetooth solo quando tocchi «Fallo suonare» e confermi.
+Un tracker trovato si può far suonare anche se non è tuo: è la funzione contro gli inseguimenti
+che i produttori offrono a chiunque, senza account. L'app usa solo quella: si collega al tracker
+via Bluetooth solo quando tocchi «Fallo suonare» e confermi.
 
 | Tracker | Si può far suonare? |
 |---|---|
@@ -365,14 +366,14 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
   senza comprimerle: un resoconto con qualche foto peserebbe decine di megabyte. Qui ogni JPEG
   entra così com'è, una foto alla volta in memoria, con l'Helvetica che ogni lettore di PDF ha
   già (i caratteri che non copre diventano "?"). E, senza Android, si collauda su PC.
-- Cinquantasei file sorgente.
-  - Ventitré **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Cinquantanove file sorgente.
+  - Ventisei **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
     `Lang`; per il video `Link` (la rete da usare), `Login` (Basic e Digest), `Rtsp` (il
     collegamento), `Rtp` (dai pacchetti ai fotogrammi), `Onvif` (la ricerca dell'indirizzo);
     `Xml` (le risposte di telecamere e router), `Gateway` (le domande al router), `Chime` (il
-    suono dei tracker), `Glints` (i riflessi degli obiettivi), `RoomCheck` (il controllo guidato
-    e il testo del resoconto), `Pdf`.
+    suono dei tracker), `Glints` con `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi
+    degli obiettivi), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`.
   - Trentatré **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
     `AdminActivity` (la pagina di amministrazione, in un processo a parte), `CameraActivity`,
     `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la sua
