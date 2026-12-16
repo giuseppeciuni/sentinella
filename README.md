@@ -114,7 +114,7 @@ suo interno.
 - L'audio parte spento. Il telefono di traverso, o l'apposito pulsante, mostra il video a
   schermo intero.
 - Sopra il video c'è sempre scritto se è **in diretta, fermo o in pausa**. Se il collegamento
-  cade dopo che il video si è visto, l'app riprova da sola per meno di un minuto.
+  cade dopo che il video si è visto, l'app riprova da sola per circa un minuto.
 - Quando il video non parte, l'app dice perché: password, percorso, porta, formato, telecamera
   occupata o spenta.
 - La password si salva cifrata, con una chiave che resta nel Keystore del telefono. Tutto si

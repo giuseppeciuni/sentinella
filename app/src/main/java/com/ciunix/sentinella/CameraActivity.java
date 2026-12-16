@@ -92,6 +92,11 @@ public class CameraActivity extends Activity {
     private boolean paused = false;
     /** Vero dopo un errore: si riprova solo se lo chiede l'utente. */
     private boolean failed = false;
+    /** Ultimo errore, null se il video andava: serve a chi torna dalle modifiche senza salvare. */
+    private Rtsp.Problem lastProblem = null;
+    private String lastDetail = "";
+    /** Vero se lo schermo intero l'ha chiesto l'utente, e non la posizione del telefono. */
+    private boolean fullAsked = false;
     private boolean soundAvailable = false;
     private boolean soundOn = false;
     private boolean live = false;
@@ -198,11 +203,15 @@ public class CameraActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (watching && isFullScreen() && !isInMultiWindowMode()) {
+        if (watching && fullAsked) {
             setFullScreen(false);
         } else if (!watching && canWatch()) {
-            // Arrivo dal video: Indietro annulla le modifiche e ci torna
+            // Arrivo dal video: Indietro annulla le modifiche e ci torna. Se la telecamera
+            // aveva rifiutato le credenziali non le si ripetono: si torna alla spiegazione
             showVideo();
+            if (lastProblem != null) {
+                showProblem(lastProblem, lastDetail);
+            }
         } else {
             super.onBackPressed();
         }
@@ -410,6 +419,7 @@ public class CameraActivity extends Activity {
             login = address.login;
         }
         Streams.save(this, deviceKey, new Streams.Config(address.text(), login, ip));
+        lastProblem = null;
         InputMethodManager keyboard =
             (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         keyboard.hideSoftInputFromWindow(urlField.getWindowToken(), 0);
@@ -614,6 +624,7 @@ public class CameraActivity extends Activity {
     /** Lascia il video e rimette a posto ciò che valeva solo lì. */
     private void leaveVideo() {
         watching = false;
+        fullAsked = false;
         stopPlayer();
         main.removeCallbacksAndMessages(null);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
@@ -837,6 +848,7 @@ public class CameraActivity extends Activity {
     private void resume() {
         paused = false;
         failed = false;
+        lastProblem = null;
         hidePanel();
         fillButtons();
         tellState(s(R.string.cam_text_connecting), Ui.NIGHT_SOFT);
@@ -882,6 +894,7 @@ public class CameraActivity extends Activity {
     }
 
     private void setFullScreen(boolean full) {
+        fullAsked = full;
         if (full) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         } else {
@@ -905,6 +918,8 @@ public class CameraActivity extends Activity {
     /** Spiega che cosa non va e che cosa si può fare. Da qui si riparte solo con un tocco. */
     private void showProblem(Rtsp.Problem problem, String detail) {
         failed = true;
+        lastProblem = problem;
+        lastDetail = detail;
         stopPlayer();
         waiting.setVisibility(View.GONE);
         stateBox.setVisibility(View.GONE);
