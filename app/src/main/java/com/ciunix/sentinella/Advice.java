@@ -140,9 +140,9 @@ public class Advice {
                 "If they do not transmit, they do not show up on the network. “Find a lens” may "
                 + "catch their reflection, but not always."),
             step(Sign.CELLULAR, lang, "Apparecchi con una SIM o su un'altra rete",
-                "Restano invisibili: controllo solo la rete Wi-Fi a cui sei collegato.",
+                "Restano invisibili: controllo solo la rete Wi-Fi a cui è collegato il telefono.",
                 "Devices with a SIM or on another network",
-                "They stay invisible: I only check the Wi-Fi network you are connected to."),
+                "They stay invisible: I only check the Wi-Fi network the phone is connected to."),
             step(Sign.DEVICES, lang, "Reti che isolano i dispositivi",
                 "In molti alberghi e locali ogni telefono vede solo il router.",
                 "Networks that isolate devices",
@@ -278,10 +278,24 @@ public class Advice {
                 "Banca, acquisti e password: oppure usa una VPN.",
                 "Use mobile data for sensitive things",
                 "Banking, shopping and passwords: or use a VPN."),
-            step(Sign.WIFI, lang, "Controlla a che rete sei collegato",
+            step(Sign.WIFI, lang, "Controlla a che rete è collegato il telefono",
                 "Scegli quella con la password, chiedendo il nome esatto a chi ti ospita.",
-                "Check which network you are connected to",
+                "Check which network the phone is connected to",
                 "Choose the one with the password, asking your host for its exact name."));
+    }
+
+    private static Step closeOpening(Lang lang) {
+        return step(Sign.WIFI, lang, "Togli l'apertura nelle impostazioni del router",
+            "Nella pagina del router cancella questa voce: di solito sta sotto «UPnP» o «Port "
+            + "forwarding». Se il router non è tuo, chiedilo a chi lo gestisce.",
+            "Remove the opening in the router's settings",
+            "In the router's page delete this entry: it is usually under “UPnP” or “Port "
+            + "forwarding”. If the router is not yours, ask whoever manages it.");
+    }
+
+    /** Passi quando il router lascia raggiungere da Internet questo stesso telefono. */
+    public static List<Step> forExposedPhone(Lang lang) {
+        return list(closeOpening(lang));
     }
 
     /**
@@ -289,12 +303,7 @@ public class Advice {
      * detto di conoscerlo, quindi non c'è nulla da documentare o da chiedere a chi ospita.
      */
     public static List<Step> forExposed(boolean known, boolean camera, Lang lang) {
-        Step close = step(Sign.WIFI, lang, "Chiudi la porta dal router",
-            "Nella pagina del router togli questa voce: di solito sta sotto «UPnP» o «Port "
-            + "forwarding». Se il router non è tuo, chiedilo a chi lo gestisce.",
-            "Close the port from the router",
-            "In the router's page remove this entry: it is usually under “UPnP” or “Port "
-            + "forwarding”. If the router is not yours, ask whoever manages it.");
+        Step close = closeOpening(lang);
         Step password = step(Sign.ADMIN, lang, "Se l'apparecchio è tuo, cambia la password",
             "Quella di fabbrica la conoscono tutti. Installa anche gli aggiornamenti.",
             "If the device is yours, change its password",

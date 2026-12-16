@@ -574,9 +574,13 @@ public class Verdict {
         finding.level = Level.WARN;
         // Con le porte nella chiave, «È normale» non vale più se se ne apre un'altra
         finding.key = "risk:exposed|" + place + "|" + Gateway.signature(exposure.openings);
+        List<Advice.Step> steps = Advice.forExposed(owner.trusted, owner.symbol.isCamera(), lang);
+        if (isPhone(exposure.address, input)) {
+            // Cambiare la password di un telefono non chiude nulla
+            steps = Advice.forExposedPhone(lang);
+        }
         sketch(finding, owner.symbol, owner.name + lang.pick(": raggiungibile da Internet",
-            ": reachable from the Internet"),
-            Advice.forExposed(owner.trusted, owner.symbol.isCamera(), lang));
+            ": reachable from the Internet"), steps);
         finding.title = finding.name;
         finding.type = owner.type;
         finding.guess = owner.guess;
@@ -694,10 +698,10 @@ public class Verdict {
                     "Nearby there is a network with the same name as the one you are using, "
                     + "but unprotected. It is a trick used to get people to join the wrong "
                     + "network and read their traffic.");
-                finding.advice = lang.pick("Controlla di essere collegato alla rete con la "
-                    + "password. Nel dubbio usa i dati mobili. Se è una rete che conosci, tocca "
-                    + "«È normale».",
-                    "Check that you are connected to the network with the password. When in "
+                finding.advice = lang.pick("Controlla che il telefono sia collegato alla rete "
+                    + "con la password. Nel dubbio usa i dati mobili. Se è una rete che conosci, "
+                    + "tocca «È normale».",
+                    "Check that the phone is connected to the network with the password. When in "
                     + "doubt, use mobile data. If it is a network you know, tap “It's "
                     + "normal”.");
                 addWifiDetails(finding, net);

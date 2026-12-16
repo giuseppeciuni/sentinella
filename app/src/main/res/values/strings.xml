@@ -69,7 +69,7 @@
     <string name="fix_turn_on_location">Accendi la posizione</string>
     <string name="fix_bluetooth_off">Il Bluetooth è spento: non posso cercare i tracker.</string>
     <string name="fix_turn_on_bluetooth">Accendi il Bluetooth</string>
-    <string name="fix_no_wifi">Non sei collegato a un Wi-Fi: non posso vedere i dispositivi in rete.</string>
+    <string name="fix_no_wifi">Il telefono non è collegato a un Wi-Fi: non posso vedere i dispositivi in rete.</string>
     <string name="fix_choose_wifi">Scegli una rete Wi-Fi</string>
     <string name="fix_listen_permission">Per sentire reti e dispositivi Android richiede il permesso «Posizione». Sentinella non registra dove sei.</string>
     <string name="fix_listen_location_off">La posizione del telefono è spenta: Android non mi lascia sentire reti e dispositivi.</string>
@@ -119,7 +119,7 @@
     <string name="dev_show_video">Mostra il video</string>
     <string name="dev_no_admin_page">Non offre una pagina di amministrazione: di solito si comanda solo dall\'app di chi l\'ha prodotto.</string>
     <string name="dev_change_name">Cambia nome o tipo</string>
-    <string name="dev_same_wifi_needed">Per aprirla devi essere collegato allo stesso Wi-Fi</string>
+    <string name="dev_same_wifi_needed">Per aprirla il telefono deve essere sullo stesso Wi-Fi</string>
     <string name="dev_find_it">Trovalo</string>
     <string name="dev_trust_normal">È normale, non segnalarlo più</string>
     <string name="dev_trust_mine">È mio, non segnalarlo più</string>
@@ -145,6 +145,7 @@
     <string name="ports_title">Aperto verso Internet</string>
     <string name="ports_open">Il router lascia passare chi arriva da fuori</string>
     <string name="ports_open_text">È il router a dirlo: da Internet non ho provato.</string>
+    <string name="ports_all_off">Il router dichiara solo aperture spente</string>
     <string name="ports_reach">Si può raggiungere: %1$s</string>
     <string name="ports_off">Apertura dichiarata spenta</string>
     <string name="ports_none">Il router non dichiara porte aperte</string>
@@ -194,7 +195,7 @@
 
     <!-- Onde -->
     <string name="wave_title">Onde intorno a te</string>
-    <string name="wave_connected_network">La rete a cui sei collegato</string>
+    <string name="wave_connected_network">La rete a cui è collegato il telefono</string>
     <string name="wave_listening">Ascolto…</string>
     <string name="wave_no_bluetooth">Adesso non posso sentire il Bluetooth.</string>
     <string name="wave_no_wifi">Adesso non posso leggere le reti Wi-Fi.</string>
@@ -222,7 +223,7 @@
     <string name="find_turn">Gira piano su te stesso</string>
     <string name="find_turn_text">Tieni il telefono contro il petto: il tuo corpo fa da schermo. Fatto %1$d%%.</string>
     <string name="find_same_everywhere">Uguale da tutte le parti</string>
-    <string name="find_same_everywhere_text">Sei molto vicino, oppure ci sono troppi riflessi. Spostati di qualche passo e ricomincia.</string>
+    <string name="find_same_everywhere_text">Forse sei a un passo dalla sorgente, oppure ci sono troppi riflessi. Spostati di qualche passo e ricomincia.</string>
     <string name="find_follow_arrow">Vai dove punta la freccia</string>
     <string name="find_follow_arrow_text">Da lì il segnale arriva più forte. Poi torna su «Avvicinati».</string>
     <string name="find_now_it_is">Adesso è %1$s.</string>
@@ -351,9 +352,9 @@
     <string name="ring_confirm_text">Lo sentirà chiunque sia qui vicino, anche chi l\'ha messo.\n\nSe temi qualcuno, prima vai in un posto con altre persone e chiama il 112.\n\nQuando lo trovi, fotografalo prima di toccarlo.</string>
     <string name="ring_confirm_maybe">Questo tracker non dichiara se il suo proprietario è vicino: potrebbe rifiutare.</string>
     <string name="ring_searching">Lo cerco…</string>
-    <string name="ring_searching_text">Aspetto che si faccia sentire: può volerci qualche secondo.</string>
+    <string name="ring_searching_text">Aspetto il suo segnale: può volerci qualche secondo.</string>
     <string name="ring_connecting">Mi collego…</string>
-    <string name="ring_connecting_text">L\'ho sentito. Resta dove sei ancora per qualche secondo.</string>
+    <string name="ring_connecting_text">Ho trovato il suo segnale. Resta dove sei ancora per qualche secondo.</string>
     <string name="ring_now">Sta suonando</string>
     <string name="ring_now_text">Lo conferma il tracker. Segui il suono: dura al massimo mezzo minuto.</string>
     <string name="ring_sent">Ho mandato il comando: ascolta</string>
@@ -372,11 +373,11 @@
     <string name="ring_refused">Il tracker ha rifiutato</string>
     <string name="ring_refused_text">Probabilmente il suo proprietario è qui vicino, o lo era fino a poco fa. Se non sai di chi è e non ti senti al sicuro, vai dove ci sono altre persone e chiama il 112. Altrimenti riprova fra mezz\'ora.</string>
     <string name="ring_closed">Non si fa suonare da altri</string>
-    <string name="ring_closed_text">Questo tracker non offre la funzione aperta a tutti. Cercalo seguendo il segnale.</string>
-    <string name="ring_not_found">Non lo sento</string>
-    <string name="ring_not_found_text">È troppo lontano, oppure ha cambiato identità. Avvicinati e riprova; se non basta, cerca di nuovo i tracker.</string>
+    <string name="ring_closed_text">Questo tracker non offre a tutti la funzione per farlo suonare. Cercalo seguendo il segnale.</string>
+    <string name="ring_not_found">Non trovo il suo segnale</string>
+    <string name="ring_not_found_text">Forse è troppo lontano, oppure ha cambiato identità. Avvicinati e riprova; se non basta, cerca di nuovo i tracker.</string>
     <string name="ring_silent">Non risponde</string>
-    <string name="ring_silent_text">L\'ho sentito, ma il collegamento non riesce. Avvicinati e riprova.</string>
+    <string name="ring_silent_text">Ricevo il suo segnale, ma non riesco a collegarmi. Avvicinati e riprova.</string>
     <string name="ring_busy">Il Bluetooth del telefono non sembra pronto</string>
     <string name="ring_busy_text">Aspetta mezzo minuto e riprova. Se non basta, spegnilo e riaccendilo.</string>
     <string name="ring_unavailable">Non posso usare il Bluetooth</string>
@@ -482,7 +483,7 @@
     <string name="admin_open_browser">Apri nel browser</string>
     <string name="admin_notice">Questa è la pagina dell\'apparecchio. Entra solo se è tuo o se ti hanno dato la password: Sentinella non prova ad accedere.</string>
     <string name="admin_no_browser">Su questo telefono non c\'è un browser</string>
-    <string name="admin_no_wifi_title">Non sei più collegato al Wi-Fi</string>
+    <string name="admin_no_wifi_title">Il telefono non è più collegato al Wi-Fi</string>
     <string name="admin_no_wifi_text">Questa pagina si vede solo dalla rete in cui si trova l\'apparecchio.</string>
     <string name="admin_no_webview_title">Qui non posso mostrare la pagina</string>
     <string name="admin_no_webview_text">Su questo telefono manca Android System WebView, oppure si sta aggiornando. Puoi aprire la pagina nel browser.</string>

@@ -494,7 +494,12 @@ class DevicePages {
         Gateway.Report report = outcome.input.gateway;
         String title = s(R.string.ports_silent);
         String text = s(R.string.ports_silent_text);
-        if (report.outcome == Gateway.Outcome.OPEN) {
+        if (report.outcome == Gateway.Outcome.OPEN && Gateway.ports(report.openings, ui.lang)
+                .isEmpty()) {
+            // Voci dichiarate, ma tutte spente: dire che il router lascia passare sarebbe falso
+            title = s(R.string.ports_all_off);
+            text = s(R.string.ports_none_text);
+        } else if (report.outcome == Gateway.Outcome.OPEN) {
             title = s(R.string.ports_open);
             text = s(R.string.ports_open_text) + " " + Gateway.caveat(report.reach, ui.lang);
         } else if (report.outcome == Gateway.Outcome.EMPTY) {

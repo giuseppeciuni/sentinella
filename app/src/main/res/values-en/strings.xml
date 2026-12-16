@@ -55,7 +55,7 @@
     <string name="home_fact_wifi">Wi-Fi networks</string>
     <string name="home_to_look_at">To look at</string>
     <string name="home_gaps">What I could not check</string>
-    <string name="home_tile_lens">Even of cameras that are off</string>
+    <string name="home_tile_lens">Even on cameras that are off</string>
     <string name="home_tile_room">With photos and a report</string>
     <string name="home_tile_find">I guide you to the source</string>
     <string name="home_tile_trackers">Is someone following you?</string>
@@ -69,7 +69,7 @@
     <string name="fix_turn_on_location">Turn on location</string>
     <string name="fix_bluetooth_off">Bluetooth is off: I cannot look for trackers.</string>
     <string name="fix_turn_on_bluetooth">Turn on Bluetooth</string>
-    <string name="fix_no_wifi">You are not connected to a Wi-Fi: I cannot see the devices on the network.</string>
+    <string name="fix_no_wifi">The phone is not connected to a Wi-Fi: I cannot see the devices on the network.</string>
     <string name="fix_choose_wifi">Choose a Wi-Fi network</string>
     <string name="fix_listen_permission">To hear networks and devices, Android requires the “Location” permission. Sentinella does not record where you are.</string>
     <string name="fix_listen_location_off">The phone\'s location is off: Android does not let me hear networks and devices.</string>
@@ -119,7 +119,7 @@
     <string name="dev_show_video">Show the video</string>
     <string name="dev_no_admin_page">It offers no administration page: it is usually controlled only from its maker\'s app.</string>
     <string name="dev_change_name">Change name or type</string>
-    <string name="dev_same_wifi_needed">To open it you must be connected to the same Wi-Fi</string>
+    <string name="dev_same_wifi_needed">To open it the phone must be on the same Wi-Fi</string>
     <string name="dev_find_it">Find it</string>
     <string name="dev_trust_normal">It\'s normal, stop reporting it</string>
     <string name="dev_trust_mine">It\'s mine, stop reporting it</string>
@@ -145,6 +145,7 @@
     <string name="ports_title">Open to the Internet</string>
     <string name="ports_open">The router lets connections from outside through</string>
     <string name="ports_open_text">That is what the router says: I did not try from the Internet.</string>
+    <string name="ports_all_off">The router declares only openings that are off</string>
     <string name="ports_reach">Can be reached: %1$s</string>
     <string name="ports_off">Opening declared off</string>
     <string name="ports_none">The router declares no open ports</string>
@@ -194,7 +195,7 @@
 
     <!-- Onde -->
     <string name="wave_title">Waves around you</string>
-    <string name="wave_connected_network">The network you are connected to</string>
+    <string name="wave_connected_network">The network the phone is connected to</string>
     <string name="wave_listening">Listening…</string>
     <string name="wave_no_bluetooth">Right now I cannot hear Bluetooth.</string>
     <string name="wave_no_wifi">Right now I cannot read the Wi-Fi networks.</string>
@@ -222,7 +223,7 @@
     <string name="find_turn">Turn slowly on the spot</string>
     <string name="find_turn_text">Hold the phone against your chest: your body acts as a shield. Done %1$d%%.</string>
     <string name="find_same_everywhere">The same in every direction</string>
-    <string name="find_same_everywhere_text">You are very close, or there are too many reflections. Move a few steps and start again.</string>
+    <string name="find_same_everywhere_text">You may be a step away from the source, or there are too many reflections. Move a few steps and start again.</string>
     <string name="find_follow_arrow">Go where the arrow points</string>
     <string name="find_follow_arrow_text">The signal comes in stronger from there. Then go back to “Get closer”.</string>
     <string name="find_now_it_is">Right now it is %1$s.</string>
@@ -257,7 +258,7 @@
     <string name="lens_light_blink">Flashing light</string>
     <string name="lens_light_blink_text">I can tell reflections from lamps better. About two flashes a second, only while you hold the phone still.</string>
     <string name="lens_light_steady">Steady light</string>
-    <string name="lens_light_steady_text">For people with photosensitive epilepsy or bothered by flashes. I mark lamps and indicator lights too.</string>
+    <string name="lens_light_steady_text">For people with photosensitive epilepsy or who are bothered by flashes. I also mark lamps and indicator lights.</string>
     <!-- Dopo una ricerca -->
     <string name="lens_last_none">Nothing suspicious in what you framed. A camera can still be there: pointing elsewhere, covered or too small.</string>
     <string name="lens_last_marked">I marked some reflections to check: look at them closely, one by one.</string>
@@ -286,10 +287,10 @@
     <string name="lens_bright">There is too much light</string>
     <string name="lens_bright_text">Turn off the lamps or close the curtains: the torch must be the strongest light.</string>
     <string name="lens_dark">The light does not reach</string>
-    <string name="lens_dark_text">Come to about half a metre, and check that the torch is on and not covered by a finger.</string>
+    <string name="lens_dark_text">Get within about half a metre, and check that the torch is on and not covered by a finger.</string>
     <string name="lens_close">Move back a little</string>
     <string name="lens_close_text">The surface is dazzling: stay at about half a metre.</string>
-    <string name="lens_blank">The camera only sends black</string>
+    <string name="lens_blank">The camera shows only black</string>
     <string name="lens_blank_text">Camera access may be off in the phone\'s quick settings, or something is covering the camera.</string>
     <string name="lens_tech">%1$d×%2$d · %3$d fps · light %4$d dark %5$d · motion %6$.2f</string>
     <string name="lens_tech_focus">· focus %1$.2f m</string>
@@ -351,9 +352,9 @@
     <string name="ring_confirm_text">Anyone nearby will hear it, including whoever put it there.\n\nIf you are afraid of someone, first go somewhere with other people and call the emergency number (112 in Europe).\n\nWhen you find it, photograph it before touching it.</string>
     <string name="ring_confirm_maybe">This tracker does not say whether its owner is near: it may refuse.</string>
     <string name="ring_searching">Looking for it…</string>
-    <string name="ring_searching_text">I am waiting for it to make itself heard: it may take a few seconds.</string>
+    <string name="ring_searching_text">Waiting for its signal: it may take a few seconds.</string>
     <string name="ring_connecting">Connecting…</string>
-    <string name="ring_connecting_text">I heard it. Stay where you are for a few more seconds.</string>
+    <string name="ring_connecting_text">I found its signal. Stay where you are for a few more seconds.</string>
     <string name="ring_now">It is ringing</string>
     <string name="ring_now_text">The tracker confirms it. Follow the sound: it lasts half a minute at most.</string>
     <string name="ring_sent">I sent the command: listen</string>
@@ -372,11 +373,11 @@
     <string name="ring_refused">The tracker refused</string>
     <string name="ring_refused_text">Its owner is probably nearby, or was until a short time ago. If you do not know whose it is and do not feel safe, go where there are other people and call the emergency number (112 in Europe). Otherwise try again in half an hour.</string>
     <string name="ring_closed">It does not ring for others</string>
-    <string name="ring_closed_text">This tracker does not offer the function open to everyone. Look for it by following the signal.</string>
-    <string name="ring_not_found">I cannot hear it</string>
-    <string name="ring_not_found_text">It is too far away, or it has changed identity. Get closer and try again; if that is not enough, search for trackers again.</string>
+    <string name="ring_closed_text">This tracker does not let everyone make it ring. Look for it by following the signal.</string>
+    <string name="ring_not_found">I cannot find its signal</string>
+    <string name="ring_not_found_text">It may be too far away, or it has changed identity. Get closer and try again; if that is not enough, search for trackers again.</string>
     <string name="ring_silent">It does not answer</string>
-    <string name="ring_silent_text">I heard it, but the connection does not work. Get closer and try again.</string>
+    <string name="ring_silent_text">I can pick up its signal, but I cannot connect to it. Get closer and try again.</string>
     <string name="ring_busy">The phone\'s Bluetooth does not seem ready</string>
     <string name="ring_busy_text">Wait half a minute and try again. If that is not enough, turn it off and on again.</string>
     <string name="ring_unavailable">I cannot use Bluetooth</string>
@@ -399,7 +400,7 @@
     <string name="room_step">%1$d of %2$d</string>
     <string name="room_check_network">Check the network</string>
     <string name="room_meanwhile">Go on meanwhile</string>
-    <string name="room_tap_suspect">Tap an item to know what it is and what to do.</string>
+    <string name="room_tap_suspect">Tap an item to find out what it is and what to do.</string>
     <string name="room_photo">Take a photo</string>
     <string name="room_photo_name">Photo %1$d</string>
     <string name="room_photo_delete">Delete photo %1$d</string>
@@ -412,7 +413,7 @@
     <string name="room_change">Change the answer</string>
     <string name="room_all_stops">All the stops</string>
     <string name="room_to_end">Go to the end</string>
-    <string name="room_end_complete">You have finished the round</string>
+    <string name="room_end_complete">You have reached the end</string>
     <string name="room_end_early">Do you want to stop here?</string>
     <string name="room_end_text">To complete or correct something, tap a stop in the list. Once closed, the check can no longer be changed, and you can prepare the PDF.</string>
     <string name="room_close">Close and go to the report</string>
@@ -482,7 +483,7 @@
     <string name="admin_open_browser">Open in the browser</string>
     <string name="admin_notice">This is the device\'s own page. Only log in if it is yours or you were given the password: Sentinella does not try to log in.</string>
     <string name="admin_no_browser">There is no browser on this phone</string>
-    <string name="admin_no_wifi_title">You are no longer connected to the Wi-Fi</string>
+    <string name="admin_no_wifi_title">The phone is no longer connected to the Wi-Fi</string>
     <string name="admin_no_wifi_text">This page can only be seen from the network the device is on.</string>
     <string name="admin_no_webview_title">I cannot show the page here</string>
     <string name="admin_no_webview_text">Android System WebView is missing on this phone, or it is updating. You can open the page in the browser.</string>

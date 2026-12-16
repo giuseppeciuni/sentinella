@@ -3,11 +3,14 @@
 App Android che controlla il posto in cui ti trovi e ti dice se ha trovato apparecchi che
 possono violare la tua riservatezza. Tutto resta sul telefono: nessun account, nessuna
 statistica, nessun server esterno. Le uniche connessioni sono le sonde verso i dispositivi
-della rete Wi-Fi a cui sei collegato.
+della rete Wi-Fi a cui è collegato il telefono, router compreso, e il collegamento Bluetooth a un
+tracker quando chiedi tu di farlo suonare.
 
-Stato: il motore è collaudato su PC (vedi "Collaudo") e le schermate sono state disegnate e
-controllate su PC con le librerie vere di Android. L'app **non è ancora stata provata su un
-telefono**.
+Stato: il motore è collaudato su PC (vedi "Collaudo"), con dispositivi, router e telecamere
+finti. L'app intera si compila con le librerie di Android 15, e le schermate sono state
+disegnate e controllate su PC con Robolectric, che però non ha fotocamera, torcia né
+collegamenti Bluetooth: la ricerca degli obiettivi e il suono dei tracker sono collaudati solo
+nelle loro regole. L'app **non è ancora stata provata su un telefono**.
 
 ## Che cosa fa
 
@@ -91,43 +94,52 @@ obiettivo rimanda la luce verso chi la manda; la torcia sta accanto alla fotocam
 obiettivo compare come un puntino brillante.
 
 - Si usa **un oggetto alla volta, da mezzo metro**: si sta fermi un paio di secondi, poi ci si
-  sposta di lato di una decina di centimetri. Un obiettivo piccolo rimanda la luce solo entro
-  pochi gradi: girare su sé stessi non serve.
+  sposta di lato di una decina di centimetri. Un obiettivo piccolo rimanda la luce solo dentro
+  un cono stretto: girare su sé stessi non serve.
 - Finché il telefono si muove la torcia resta accesa. Quando si ferma lampeggia poche volte, e
   l'app confronta le immagini con e senza luce: così scarta lampade e spie, che brillano anche da
   sole.
 - Ogni puntino segnato è **un riflesso da controllare**, non una telecamera: anche viti, vetri e
   plastiche lucide riflettono. «Guarda da vicino» ingrandisce, spiega le differenze e fotografa.
 - **Può non vedere gli obiettivi più piccoli**, per esempio quelli nascosti in un caricabatterie, e
-  quelli coperti, dietro un vetro scuro o girati altrove. Nelle prove pubblicate gli strumenti di
-  questo tipo ne mancano molti ([UCL, SOUPS 2026](https://www.usenix.org/system/files/soups2026-polamarasetty.pdf),
+  quelli coperti, dietro un vetro scuro o girati altrove. Nelle prove pubblicate, app e
+  rilevatori di telecamere nascoste ne lasciano sfuggire molte ([UCL, SOUPS 2026](https://www.usenix.org/system/files/soups2026-polamarasetty.pdf),
   [EFF, 2026](https://www.eff.org/deeplinks/2026/12/we-tested-20-apps-claim-find-hidden-cameras-they-were-confusing-often-unreliable)).
   Aiuta a guardare meglio, non sostituisce gli occhi.
 - I lampi sono al massimo due al secondo. Chi soffre di epilessia fotosensibile, o non li
   sopporta, sceglie la **luce fissa**: allora vengono segnate anche lampade e spie.
-- Le immagini restano sullo schermo. Si salvano solo le foto che scatti tu.
+- Le immagini restano sullo schermo. Si salvano solo le foto che scatti tu, e finiscono nel
+  controllo guidato.
 
 ### Controllo guidato
 
 Accompagna nella stanza in dieci punti, con le prese e il soffitto fra i primi perché chi cerca da
 solo spesso li salta. Per ogni punto dice che cosa guardare; tu rispondi «Niente di strano», «C'è
-qualcosa» o «Salta», con una nota e le foto che vuoi.
+qualcosa» o «Salta», con una nota e le foto che vuoi. Al punto della rete risponde il telefono,
+con l'esito del suo controllo.
 
 - Alla fine c'è un **resoconto in PDF** da tenere o da mandare a chi ospita, alla piattaforma o alla
   polizia: che cosa è stato guardato, che cosa si è visto, che cosa è rimasto fuori. Contiene gli
-  indizi sui soli apparecchi sospetti: gli altri sono di altre persone, e se ne dice solo il numero.
+  indizi sui soli apparecchi sospetti: gli altri possono essere di altre persone, e se ne dice solo
+  il numero.
 - Sotto ogni foto ci sono l'ora e l'impronta SHA-256 dell'originale, che si può condividere a parte.
 - Il resoconto **non dimostra** che nel posto non ci siano telecamere o microfoni, e lo dice.
-- Foto e controlli stanno nella memoria privata dell'app, non nella galleria. Li riceve solo l'app
-  che scegli per condividerli.
+- Foto e controlli stanno nella memoria privata dell'app, non nella galleria. Escono solo verso
+  l'app che scegli per condividerli, o nella cartella che scegli per salvare il PDF.
 
 ### Aperto verso Internet
 
 Nel controllo completo l'app chiede al router, con UPnP e **in sola lettura**, quali porte lascia
-aperte verso Internet e verso chi. Una telecamera raggiungibile da fuori viene segnalata, anche se è
-tua; le porte aperte da una console o da una chiamata sono solo elencate.
+aperte verso Internet e verso quale apparecchio. È il router a dirlo: da Internet l'app non prova.
 
-- L'app può mandare al router quattro domande e nessun comando: non è in grado di cambiarlo.
+- Viene segnalato, anche se è tuo, ciò che può riprendere, ascoltare o custodire file, e ciò che
+  non si riesce a riconoscere; su qualunque apparecchio, una porta che di solito serve a un video,
+  a una pagina di amministrazione o a un comando a distanza. Le porte che aprono da sole console,
+  chiamate e scambi di file sono solo elencate.
+- Se il router sta a sua volta dietro un'altra rete, le aperture sono elencate senza avviso: da
+  Internet di solito non ci si arriva.
+- Oltre a trovare il router e leggerne la scheda, l'app può fargli solo quattro domande, tutte di
+  lettura, e nessun comando: non è in grado di cambiarlo.
 - Se il router tace, o se l'elenco è vuoto, **non vuol dire che da fuori nessuno possa guardare**.
   Molti router hanno la funzione spenta, le porte aperte a mano possono mancare, e molte telecamere
   si collegano da sole al servizio di chi le produce.
@@ -189,12 +201,13 @@ l'apparecchio.
 ### Far suonare un tracker
 
 Un tracker trovato si può far suonare anche se non è tuo: è la funzione contro gli inseguimenti che i
-produttori offrono a chiunque, senza account. L'app usa solo quella.
+produttori offrono a chiunque, senza account. L'app usa solo quella: si collega al tracker via
+Bluetooth solo quando tocchi «Fallo suonare» e confermi.
 
 | Tracker | Si può far suonare? |
 |---|---|
-| AirTag, accessori Apple Dov'è, AirPods lontani dal proprietario | Sì |
-| Google Find Hub e gli altri che seguono lo standard DULT | Sì, se il proprietario è lontano |
+| AirTag, accessori Apple Dov'è, AirPods | Sì, se il proprietario è lontano |
+| Google Find Hub e gli altri che seguono lo standard DULT | Sì, se il proprietario è lontano; chi non lo dichiara può rifiutare |
 | Samsung SmartTag, Tile, Chipolo con la sua app | No: solo il proprietario, o l'app del produttore |
 
 Di solito un tracker rifiuta se il proprietario è vicino o lo era da poco. Il silenzio non prova
@@ -246,8 +259,9 @@ una sola porta aperta dà "da verificare", non "telecamera". Il nome con cui un 
 si presenta aiuta a capire che cos'è, ma non cancella mai un sospetto.
 
 L'app legge solo ciò che i dispositivi dichiarano da soli. Non prova password e non accede
-a nessun apparecchio: la pagina di amministrazione si apre solo se la apri tu. L'unica cosa che
-chiede a un apparecchio altrui è il suono di un tracker, quando tocchi tu il pulsante.
+a nessun apparecchio: la pagina di amministrazione si apre solo se la apri tu. L'unico comando
+che manda a un apparecchio altrui è far suonare un tracker (e smettere), quando tocchi tu il
+pulsante.
 
 Tutto ciò che è stato capito di un apparecchio resta nel censimento: se a un controllo
 successivo una risposta si perde, una telecamera già riconosciuta resta tale.
@@ -313,7 +327,7 @@ In alternativa: `adb install -r app-debug.apk`.
 |---|---|
 | Posizione (precisa) | Android la richiede per leggere reti Wi-Fi e annunci Bluetooth. L'app non usa il GPS e non registra dove sei. Deve essere accesa anche la posizione del telefono. |
 | Posizione "Consenti sempre" (facoltativo) | Cercare i tracker e leggere il nome della rete anche ad app chiusa. |
-| Bluetooth | Ascoltare gli annunci dei tracker e dei dispositivi vicini. |
+| Bluetooth | Ascoltare gli annunci dei tracker e dei dispositivi vicini. Collegarsi a un tracker, solo per farlo suonare quando lo chiedi tu. |
 | Wi-Fi e rete | Conoscere la rete attuale ed elencare quelle nei paraggi. |
 | Internet | Aprire connessioni verso i dispositivi della rete locale. Nessun server esterno. |
 | Notifiche | Avvisarti quando il controllo continuo trova qualcosa. |
@@ -347,16 +361,27 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
 - **Credenziali della telecamera** nelle preferenze private, escluse dal backup. La password è
   cifrata con una chiave del Keystore; se il Keystore del telefono è difettoso si salva in
   chiaro, sempre lì.
-- Trentacinque file sorgente.
-  - Diciassette **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- **PDF scritto dall'app** (`Pdf`), al posto del `PdfDocument` di Android. Quello salva le foto
+  senza comprimerle: un resoconto con qualche foto peserebbe decine di megabyte. Qui ogni JPEG
+  entra così com'è, una foto alla volta in memoria, con l'Helvetica che ogni lettore di PDF ha
+  già (i caratteri che non copre diventano "?"). E, senza Android, si collauda su PC.
+- Cinquantasei file sorgente.
+  - Ventitré **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
-    `Lang`, e per il video `Link` (la rete da usare), `Login` (Basic e Digest), `Rtsp` (il
-    collegamento), `Rtp` (dai pacchetti ai fotogrammi), `Onvif` (la ricerca dell'indirizzo).
-  - Diciotto **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
+    `Lang`; per il video `Link` (la rete da usare), `Login` (Basic e Digest), `Rtsp` (il
+    collegamento), `Rtp` (dai pacchetti ai fotogrammi), `Onvif` (la ricerca dell'indirizzo);
+    `Xml` (le risposte di telecamere e router), `Gateway` (le domande al router), `Chime` (il
+    suono dei tracker), `Glints` (i riflessi degli obiettivi), `RoomCheck` (il controllo guidato
+    e il testo del resoconto), `Pdf`.
+  - Trentatré **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
     `AdminActivity` (la pagina di amministrazione, in un processo a parte), `CameraActivity`,
     `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la sua
     configurazione e la password cifrata), `BleSession`, `LiveSignals`, `Compass`, `Locales`
-    (la lingua), `Ui`, `DevicePages`, `SignalPages`, `WaveView`, `FinderView`, `StripView`.
+    (la lingua), `Ui`, `DevicePages`, `SignalPages`, `WaveView`, `FinderView`, `StripView`;
+    `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`, `LensJob`, `LensSpecs` e
+    `GlintView` (la ricerca degli obiettivi: fotocamera, torcia, sguardo da vicino); `Ringer` e
+    `RingPanel` (far suonare un tracker); `RoomPages`, `RoomParts`, `RoomStore`, `Report`,
+    `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua condivisione).
 
 ## Lingua
 
@@ -382,11 +407,15 @@ javac --release 11 -Xlint:all -encoding UTF-8 -d /tmp/out \
   $SRC/Lang.java $SRC/Symbol.java $SRC/Names.java $SRC/Vendors.java \
   $SRC/RadioRules.java $SRC/NetworkScanner.java $SRC/Census.java $SRC/Times.java \
   $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
-  $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Onvif.java \
-  test/*.java
+  $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Xml.java \
+  $SRC/Onvif.java $SRC/Gateway.java $SRC/Chime.java $SRC/RoomCheck.java $SRC/Pdf.java \
+  $SRC/Glints*.java test/*.java
 java -cp /tmp/out com.ciunix.sentinella.ScannerTest
 java -cp /tmp/out com.ciunix.sentinella.RtspTest
 java -cp /tmp/out com.ciunix.sentinella.OnvifTest
+java -cp /tmp/out com.ciunix.sentinella.GatewayTest
+java -cp /tmp/out com.ciunix.sentinella.RoomTest
+java -cp /tmp/out com.ciunix.sentinella.GlintsTest
 ```
 
 `RtspTest` e `OnvifTest` parlano con telecamere finte che ricalcolano per conto loro l'impronta
@@ -397,7 +426,20 @@ dipende dal modello, resta da provare.
 `ScannerTest` avvia dispositivi finti su 127.0.0.x (server TCP e UDP) e verifica che vengano
 trovati e classificati; controlla poi regole Wi-Fi e Bluetooth, falsi allarmi (per esempio
 "Hotel Camera 101"), annullamento e reti grandi. Senza privilegi di amministratore salta i
-due controlli sulle porte 23 e 554.
+due controlli sulle porte 23 e 554. Controlla anche le regole per far suonare un tracker, gli
+avvisi per i dispositivi nuovi e quali porte aperte meritano un avviso.
+
+`GatewayTest` avvia router finti su 127.0.0.x, ognuno con un difetto di quelli veri: elenchi che
+non finiscono, voci nascoste, risposte da chi non è il router. Ogni router segna le domande che
+riceve, e il collaudo verifica che siano solo di lettura.
+
+`RoomTest` controlla il controllo guidato: salvataggio e rilettura, anche di un file rovinato,
+conti, che cosa entra nel resoconto e che cosa no, e la struttura del PDF, con le foto intatte.
+
+`GlintsTest` mette il motore dei riflessi davanti a una stanza simulata, con la torcia che
+risponde in ritardo: un obiettivo va segnato anche con la mano che trema, lampade, spie che
+lampeggiano da sole e riflessi lunghi o larghi no; la torcia non si riaccende mai prima di mezzo
+secondo, e con la luce fissa non si spegne mai.
 
 `test/stubs` contiene sagome minime delle classi Android: servono solo a far controllare a
 `javac` sintassi e tipi dei file Android, senza SDK. Non entrano nell'APK.

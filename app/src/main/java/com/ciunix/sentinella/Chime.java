@@ -120,10 +120,9 @@ public class Chime {
         }
         if (tracker.type.equals("Tile")) {
             return lang.pick("Un Tile suona solo per il suo proprietario. L'app Tile può dirti se "
-                + "ce n'è uno che si sposta con te: la funzione è «Scan and Secure» e non chiede "
-                + "un account.",
+                + "ce n'è uno che si sposta con te: la funzione è «Scan and Secure».",
                 "A Tile only rings for its owner. The Tile app can tell you whether one is moving "
-                + "along with you: the function is “Scan and Secure” and needs no account.");
+                + "along with you: the function is “Scan and Secure”.");
         }
         if (tracker.type.equals("Chipolo")) {
             return lang.pick("Questo Chipolo usa la rete del suo produttore: suona solo per il "
@@ -133,9 +132,9 @@ public class Chime {
         }
         if (tracker.state == RadioRules.OwnerState.NEAR_OWNER) {
             return lang.pick("Adesso dichiara di avere vicino il suo proprietario, e così non "
-                + "suona per gli altri. Può accettare dopo circa mezz'ora di distanza.",
-                "Right now it says its owner is nearby, and then it does not ring for others. It "
-                + "may accept after about half an hour apart.");
+                + "suona per gli altri. Può accettare quando ne resta lontano per circa mezz'ora.",
+                "Right now it says its owner is nearby, so it does not ring for others. It may "
+                + "accept once it has been away from its owner for about half an hour.");
         }
         return lang.pick("Questo tracker non dichiara una funzione per farlo suonare aperta a "
             + "tutti.", "This tracker does not declare a ring function open to everyone.");

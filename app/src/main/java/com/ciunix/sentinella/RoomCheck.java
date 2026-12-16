@@ -433,30 +433,25 @@ public class RoomCheck {
 
     /** Che cosa fare se la persona ha trovato qualcosa a questo punto. */
     public static List<Advice.Step> whatToDo(Stop stop, Lang lang) {
+        if (stop != Stop.BELONGINGS) {
+            // L'oggetto è già lì davanti: gli stessi passi di un obiettivo trovato con la torcia
+            return Advice.forLens(lang);
+        }
         List<Advice.Step> steps = new ArrayList<Advice.Step>();
-        if (stop == Stop.BELONGINGS) {
-            steps.add(new Advice.Step(Advice.Sign.PHOTO,
-                lang.pick("Fotografalo prima di toccarlo", "Photograph it before touching it"),
-                lang.pick("Con il punto in cui si trova: può servire come prova.",
-                    "Along with the spot where it is: it may serve as evidence.")));
-            steps.add(new Advice.Step(Advice.Sign.CALL,
-                lang.pick("Temi che qualcuno ti segua? Chiama il 112", "Afraid someone is "
-                    + "following you? Call the emergency number (112 in Europe)"),
-                lang.pick("Prima di toglierlo o spegnerlo: chi l'ha messo può accorgersi che "
-                    + "l'hai trovato.", "Before removing it or switching it off: whoever planted "
-                    + "it may notice that you found it.")));
-            steps.add(new Advice.Step(Advice.Sign.WALK,
-                lang.pick("Non portarlo a casa con te", "Do not take it home with you"),
-                lang.pick("Vai in un posto con altre persone.",
-                    "Go somewhere with other people around.")));
-            return steps;
-        }
-        for (Advice.Step step : Advice.forRadioCamera(lang)) {
-            // Non serve cercare da dove arriva il segnale: l'oggetto è già lì davanti
-            if (step.sign != Advice.Sign.WALK) {
-                steps.add(step);
-            }
-        }
+        steps.add(new Advice.Step(Advice.Sign.PHOTO,
+            lang.pick("Fotografalo prima di toccarlo", "Photograph it before touching it"),
+            lang.pick("Con il punto in cui si trova: può servire come prova.",
+                "Along with the spot where it is: it may serve as evidence.")));
+        steps.add(new Advice.Step(Advice.Sign.CALL,
+            lang.pick("Temi che qualcuno ti segua? Chiama il 112", "Afraid someone is "
+                + "following you? Call the emergency number (112 in Europe)"),
+            lang.pick("Prima di toglierlo o spegnerlo: chi l'ha messo può accorgersi che "
+                + "l'hai trovato.", "Before removing it or switching it off: whoever planted "
+                + "it may notice that you found it.")));
+        steps.add(new Advice.Step(Advice.Sign.WALK,
+            lang.pick("Non portarlo a casa con te", "Do not take it home with you"),
+            lang.pick("Vai in un posto con altre persone.",
+                "Go somewhere with other people around.")));
         return steps;
     }
 
