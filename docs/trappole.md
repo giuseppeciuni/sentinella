@@ -1,0 +1,290 @@
+# Trappole: ciò che è stato imparato a fatica
+
+Ogni voce: **la tentazione** → perché si rompe → che cosa fare invece. Fra parentesi il file in cui
+vive la regola: prima di cambiarla leggi il commento che c'è lì. Le sezioni seguono la tabella del
+punto 6 di `AGENTS.md`. Le fonti dei fatti tecnici (documenti Android, RFC, bozze IETF, codice
+AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `docs/collaudo.md`).
+
+## Scanner di rete
+
+- **Chiamare `bindProcessToNetwork` per aprire una connessione verso la rete locale** → lega
+  tutto il processo: un controllo che parte o finisce sposta sotto i piedi le connessioni degli
+  altri (il video, il router). Lo usano solo lo scanner e "Risponde ancora?" in `Inspector`
+  (sotto `SCAN_LOCK`) e `AdminActivity`, che vive in un processo suo. Tutto il resto passa da un
+  `Link` (`Inspector.wifiLink`), che lega al Wi-Fi una connessione per volta. (`Inspector`)
+- **Usare il nome dichiarato per togliere un sospetto** ("si chiama iPhone di Anna, quindi è un
+  telefono") → il nome lo sceglie chi ha installato l'apparecchio. `Names.guess` può solo
+  aggiungere indizi; il tipo `CAMERA` vince su tutti gli altri in `Device.getKind`.
+  (`Names`, `NetworkScanner`)
+- **Dare "telecamera" per una porta aperta** → una porta è un indizio. In `applyPortHints` la
+  554 da sola vale 30 punti: "Possibile telecamera, da verificare" (`CAMERA_POSSIBLE` 25), non
+  "Probabile" (`CAMERA_LIKELY` 60). Le porte deboli (8554 vale 20; 8000, 9000, 8899 valgono 10)
+  sommate non passano `WEAK_CAP` 20, quindi da sole non fanno una telecamera. (`NetworkScanner`)
+- **Aggiungere la parola "camera" fra quelle che indicano una telecamera** → in italiano è anche
+  la stanza d'albergo: "Hotel Camera 101" diventerebbe un allarme. `CAMERA_WORDS` e
+  `RadioRules.NAME_WORDS` usano solo parole composte ("ip camera", "netcam"...); `ScannerTest`
+  controlla "Hotel Camera 101". (`NetworkScanner`, `RadioRules`)
+- **Mostrare come innocuo ciò che non si capisce** → resta "non identificato", e l'esito lo conta.
+  (`Verdict`)
+- **Usare un testo arrivato dalla rete così com'è** (nome, titolo di pagina, SSID) → può essere
+  lunghissimo o contenere caratteri di controllo. Passa da `NetworkScanner.clean(testo, massimo)`.
+- **Scandire tutta una rete grande** → oltre `MAX_HOSTS` 1022 indirizzi si guarda solo il blocco
+  del telefono e l'esito lo dice. (`NetworkScanner`)
+
+## Censimento
+
+- **Riconoscere un apparecchio dall'IP** → il router dà lo stesso IP a un altro: una telecamera
+  erediterebbe il «Lo conosco» della TV. L'identità è il MAC (`mac:AA:BB:...`); l'IP serve solo se
+  il MAC manca, e solo se il tipo non cambia (`Census.match`, `compatible`).
+- **Credere che un MAC sia un apparecchio** → dietro certi ripetitori tutti hanno il MAC del
+  ripetitore. Quando due IP hanno lo stesso MAC la chiave diventa `mac:...@ip` (`noteSharedMacs`,
+  `macKey`). (`Census`)
+- **Segnare uscito chi non ha risposto una volta** → i telefoni in risparmio saltano risposte.
+  Esce solo dopo due controlli a vuoto e almeno 2 minuti, oppure dopo 20 minuti di silenzio
+  (`Entry.unseen`, `LEAVE_MIN_MS`, `LEAVE_SURE_MS`). (`Census`)
+- **Riempire i buchi fra due controlli** → fra due controlli lontani più di 45 minuti (`GAP_MS`)
+  non si sa nulla: il periodo è "non controllato", mai presenza né assenza (`Presence.UNWATCHED`).
+- **Trarre conclusioni da un controllo annullato o "sordo"** → se all'improvviso non risponde
+  nessuno è il telefono che non sente (rete che isola i client): `record` riconosce chi vede ma non
+  registra uscite (`isDeaf`, `scan.cancelled`).
+- **Salvare altri dati sotto la chiave di un apparecchio e dimenticarsene** → la chiave cambia
+  quando il MAC diventa leggibile o diventa condiviso (`adopt`). `Inspector.recordCensus` chiama
+  `takeRenamed()` e sposta le credenziali con `Streams.rename`: chi aggiunge dati per chiave deve
+  spostarli lì, nello stesso giro. (`Census`, `Inspector`, `Streams`)
+- **Cambiare il formato di `censimento.txt` senza pensarci** → è il dato più prezioso della
+  persona. Righe con campi separati da `|`, caratteri speciali protetti in `write`, righe rovinate
+  saltate in `parse`. Aggiungi campi in fondo alle righe, mai in mezzo, e chiedi prima.
+
+## Controllo continuo
+
+- **Togliere la notifica di allarme quando un giro non trova nulla** → un giro incompleto o un
+  apparecchio che ha saltato una risposta farebbero sparire un sospetto vero. Si cancella solo se
+  l'esito è proprio `Verdict.Level.CLEAR`, e solo allora si dimentica la firma.
+  (`GuardService.report`)
+- **Prendere per buona una risposta muta del router in un giro di sfondo** → l'avviso «raggiungibile
+  da Internet» sparirebbe e al giro dopo tornerebbe come nuovo. Nei giri di sfondo `SILENT` e
+  `REFUSED` non sostituiscono la risposta di prima della stessa rete; solo un controllo fatto a mano
+  può farlo. (`Inspector.askRouter`)
+- **Chiedere al router a ogni giro** → solo `MODE_FULL` chiede; i giri rapidi e quelli dei soli
+  tracker riportano la risposta di prima se la rete è la stessa (`lastAnswer`, `lastAnswerKey`).
+  Senza, l'avviso comparirebbe e sparirebbe. (`Inspector.doCheck`)
+- **Annunciare i dispositivi nuovi confrontando con l'ultimo controllo e basta** → un giro
+  annullato ripeterebbe i nomi di prima. `Census.newcomers(net, start)` dà solo chi è comparso nel
+  controllo cominciato a `start` o dopo; mai al primo controllo di una rete, mai i conosciuti, il
+  router o il telefono stesso. (`GuardService.reportNew`)
+- **Fare un giro mentre un tracker suona** → collegato, il tracker tace e il giro non lo troverebbe,
+  e la ricerca Bluetooth disturberebbe il collegamento: `patrol` salta se `Ringer.isBusy()`.
+- **Scrivere i testi delle notifiche con il contesto del servizio** → il servizio può essere nato
+  prima di un cambio di lingua. Usa `text(id)` di `GuardService`, che avvolge ogni volta con
+  `Locales.wrap`.
+- **Usare un timer interno per i giri** → a schermo spento il processore dorme. La sveglia è
+  `AlarmManager.setAndAllowWhileIdle` (ogni 5 minuti, Android allunga fino a circa 10), con un
+  wake lock preso appena arriva.
+
+## Router
+
+- **Aggiungere un'azione SOAP "solo per leggere meglio"** → le azioni possibili sono l'`enum Action`
+  con quattro letture: `GetGenericPortMappingEntry`, `GetExternalIPAddress`, `GetStatusInfo`,
+  `GetFirewallStatus`. `GetSpecificPortMappingEntry` sembra una lettura ma su router che passano
+  dal NAT dell'operatore apre una porta per un minuto (RFC 6970, 5.7). Ogni `Add`, `Delete`, `Set`,
+  `Request`, `Force` cambia il router. `GatewayTest` controlla che i router finti non ricevano
+  altro. (`Gateway`)
+- **Seguire un indirizzo dato dal router** → chiunque nella rete può rispondere alla ricerca SSDP
+  fingendosi router. Contano solo risposte dall'IP del router; LOCATION, URLBase e controlURL devono
+  essere `http` sullo stesso indirizzo letterale, altrimenti si ignorano; niente redirect.
+- **Fermarsi al primo errore 606** → 606 nasconde una voce sola, dopo possono essercene altre: si
+  prosegue (al massimo 16 di fila, `MAX_HIDDEN`). Un errore alla prima voce è "il router non lascia
+  leggere" (`REFUSED`), non "elenco vuoto"; dopo la prima voce qualunque errore chiude l'elenco.
+- **Leggere il silenzio come "tutto chiuso"** → su molti router la funzione è spenta di fabbrica, le
+  aperture fatte a mano possono mancare e molte telecamere passano dal servizio del produttore
+  senza aprire porte. I cinque esiti (`SILENT`, `REFUSED`, `PARTIAL`, `EMPTY`, `OPEN`) restano
+  distinti e nessuno dice "sicuro".
+- **Usare la descrizione di un'apertura per capire che cos'è l'apparecchio** → la scrive qualunque
+  apparecchio della rete: si mostra pulita, non decide nulla.
+- **Chiedere l'indirizzo esterno a ogni servizio** → `GetExternalIPAddress` si chiede solo a un
+  servizio con un'apertura accesa (`readReach`): sugli altri, dietro il NAT dell'operatore, potrebbe
+  aprire una porta di prova (RFC 6970, 4.2). L'indirizzo non si conserva.
+
+## Tracker
+
+- **Aggiungere un comando "utile" a un tracker** → solo la funzione di suono aperta a chi non è il
+  proprietario (DULT, Dov'è FD44, AirTag di prima generazione). Niente comandi del proprietario,
+  niente richiesta d'identità, niente Pebblebee FA25. Mai suonare da soli o più volte. (`Chime`)
+- **Scegliere il protocollo dall'annuncio** → conta che cosa offre il tracker dopo il
+  collegamento (`Chime.functions`): un AirTag di seconda generazione si annuncia come un
+  accessorio qualunque.
+- **Dire "sta suonando" quando la scrittura è confermata** → una scrittura accettata non è un
+  suono: il tracker può poi rifiutare. `RINGING` solo dopo la risposta `0x0000` o `0x0001`;
+  `0xFFFF` è il rifiuto (di solito il proprietario è vicino); gli altri codici vogliono dire "non ho
+  capito" e si prova la funzione dopo (`MISUNDERSTOOD`). Una risposta corta o strana vale
+  `UNCLEAR`, mai sì. Per un AirTag di prima generazione la chiusura dopo il comando è la fine
+  normale. (`Chime.read`, `Ringer`)
+- **Scrivere il comando subito dopo aver acceso le risposte** → il client è occupato e la scrittura
+  viene rifiutata: si scrive in `onDescriptorWrite`. Ordine: ricerca fresca (l'oggetto
+  `BluetoothDevice` del `ScanResult` porta il tipo di indirizzo), fine ricerca, `connectGatt(...,
+  false, ..., TRANSPORT_LE)`, 300 ms (zero per gli AirTag, che chiudono in fretta),
+  `discoverServices`, descrittore 0x2902, comando, risposta. (`Ringer`)
+- **Chiudere con `close()` subito, o in più punti** → fino ad Android 12 un `close()` subito dopo
+  la richiesta non ferma il collegamento. Tutto finisce in `end()`, che passa da `release()` una
+  volta sola: `disconnect()`, poi `close()` dopo 500 ms. Si riprova solo se nessun comando è
+  partito e l'errore è venuto presto.
+- **Promettere il silenzio verso chi ha messo il tracker** → il suono lo sente chiunque sia vicino:
+  la conferma lo dice ogni volta. E se non si sente nulla non prova niente.
+- **Gestire i messaggi Bluetooth sul thread che li consegna** → arrivano su thread diversi, tardi o
+  due volte. `Ringer` li rimette in fila sul suo `HandlerThread` e scarta chi arriva dopo la fine.
+
+## Trova un segnale
+
+- **Aspettare una lettura Wi-Fi nuova ogni secondo** → per una rete non collegata il valore nuovo
+  arriva solo con una ricerca, e Android ne concede quattro ogni due minuti all'app in primo piano
+  (`Finder.Scans`, `LiveSignals.WIFI_SCAN_MS` 30 s). La rete collegata si rilegge ogni 3 s circa
+  (`RSSI_POLL_MS`). Il primo rapporto dal telefono vero era "il giro non fa nulla" proprio per
+  questo.
+- **Spendere le ricerche a tempo** → si spendono dove la persona si ferma: `Finder.Steps`
+  dall'accelerometro (qualche passo, poi fermi da un secondo). Da Android 11
+  `isScanThrottleEnabled()` dice se il limite è stato tolto nelle opzioni sviluppatore.
+- **Annunciare "più forte" per 2-3 dB** → con una ricerca per punto, sotto 4 dB è rumore («Come
+  prima»), fra 4 e 8 è solo «forse» (`SAME_DB`, `SURE_DB`).
+- **Usare l'ultimo valore o una media semplice** → i riflessi e i tre canali Bluetooth fanno buchi
+  di 10 dB. Livello = mediana degli ultimi 3 s (almeno 3 letture), andamento = pendenza mediana
+  (Theil-Sen) su almeno 4. Parole, onda e beep usano lo stesso livello. (`Finder`)
+- **Far suonare il beep su una lettura vecchia** → suggerirebbe una vicinanza falsa: silenzio se il
+  segnale è perso o vecchio.
+
+## Video
+
+- **Usare `MediaPlayer` o `VideoView`** → apre le connessioni in un processo di sistema, fuori dal
+  Wi-Fi scelto (su una rete senza Internet le manda sui dati mobili), sbaglia le password con
+  caratteri speciali, non legge G.711. C'è un client RTSP scritto qui (`Rtsp`, `Rtp`), che passa
+  tutto in una connessione TCP; ad Android resta `MediaCodec`. (`CameraPlayer`)
+- **Riprovare con le stesse credenziali dopo un rifiuto** → sarebbe un tentativo di password e può
+  bloccare la telecamera. Si usano una volta; al rifiuto ci si ferma finché la persona non chiede.
+  (`Rtsp`, `Onvif`, `Login`)
+- **Mandare le credenziali dove punta l'indirizzo scritto** → solo a indirizzi della rete locale
+  (`Rtsp.connect`: `isLocal` o `Link.isNear`). Se la telecamera cambia IP, le credenziali la seguono
+  per MAC (`Streams.Config.movedTo`): al vecchio IP può esserci un apparecchio altrui.
+- **Negare la funzione se il Keystore non va** → alcuni telefoni hanno un Keystore difettoso: lì la
+  password si salva in chiaro nelle preferenze private (prefisso `p`), cifrata altrimenti (prefisso
+  `c`). `Vault.open` restituisce null se non si legge più: si richiede alla persona. (`Vault`)
+- **Scrivere nel log** in `Streams`, `Vault`, `Login`, `Rtsp`, `Onvif` → ci passano le password.
+
+## Fotocamera e torcia
+
+- **Scrivere un percorso diverso per i telefoni buoni** (esposizione manuale, raffiche di
+  richieste) → sui telefoni LEGACY l'esposizione manuale spegne la torcia, e ogni percorso in più è
+  un percorso mai provato. Le richieste sono le stesse per tutti: `CONTROL_AE_MODE_ON`, torcia
+  `FLASH_MODE_TORCH`/`OFF`, compensazione -2 stop, stabilizzazione spenta. (`LensJob.dress`,
+  `LensSearch.prepare`)
+- **Lasciare libera l'esposizione durante il confronto** → la torcia cambierebbe l'esposizione e i
+  puntini con lei. Mentre `Glints.checking()` è vero: `CONTROL_AE_LOCK` e `CONTROL_AWB_LOCK` se ci
+  sono, fuoco fermato con un solo `AF_TRIGGER_START` (in una richiesta singola: ripetuto,
+  ricomincerebbe a ogni immagine) e `CANCEL` alla fine. (`LensJob.update`, `holdFocus`)
+- **Accendere la torcia appena lo chiede il motore** → due accensioni a meno di 400 ms vanno
+  spaziate, qualunque cosa chieda `Glints` (che già tiene 505 ms): `LensJob.TORCH_GAP_MS`, misurato
+  su `LensCamera.lastTorch`, comune a ricerca e sguardo da vicino. Per questo, cambiando pagina, la
+  torcia può restare spenta per un attimo: è giusto.
+- **Riusare un uso della fotocamera** → ogni avvio è un `LensJob` nuovo, usato una volta. Gli
+  avvisi tardivi di Android restano legati al loro e dopo `stop()` non arrivano alla pagina
+  (`Notice`, `dropped`). (`LensJob`, `LensCamera`)
+- **Chiudere nell'ordine che viene** → prima di Android 9 `session.close()` e poi `device.close()`,
+  altrimenti si blocca; le Surface e l'`ImageReader` sono libere solo dopo `onClosed`
+  (`awaitRelease`, al massimo 2 s). Mai `abortCaptures()`: blocca vari telefoni. (`LensJob.close`)
+- **Credere al primo `onCameraAvailable`** → appena registrato, l'`AvailabilityCallback` racconta
+  lo stato di adesso, che può essere quello vecchio: conta solo un «libera» dopo un «occupata», e
+  solo se dura un secondo (`FreeWatch`).
+- **Ignorare un'immagine arrivata dopo la fine** → va presa e chiusa lo stesso, altrimenti la coda
+  dell'`ImageReader` si blocca (`LensSearch.onImageAvailable`). Le righe dei grigi hanno uno
+  `stride`: si copiano riga per riga (`copyRows`).
+- **Fidarsi che la torcia sia accesa perché è stata chiesta** → si spegne da sola per calore o
+  batteria. `watchTorch` crede a «spenta» solo se il telefono prima ha detto «accesa». E alcuni
+  Xiaomi la spengono dopo una foto: `LensSpecs.dropsTorch`.
+- **Scrivere la foto direttamente col nome finale** → un file a metà finirebbe nel controllo
+  guidato. `LensCloseUp.save`: nome `foto-<millisecondi>.tmp`, poi rinomina in `.jpg`. Alcuni
+  Samsung mettono byte prima del JPEG vero: si cerca il secondo `FFD8`.
+- **Tenere le foto in un campo dell'Activity fino alla fine** → Android può chiudere sia
+  `LensActivity` sia `MainActivity` mentre la fotocamera è aperta. `setResult` si aggiorna dopo ogni
+  foto con tutti i nomi (`RESULT_PHOTOS`); `MainActivity` ricorda `PAGE_ROOM` in
+  `onSaveInstanceState`.
+
+## Motore dei riflessi
+
+- **Pensare che il motore guardi immagini e basta** → è un anello chiuso: dopo ogni immagine
+  (`add`) chi chiama accende o spegne la torcia come dice `torch()`. Il ritardo con cui la luce
+  cambia davvero (1-15 immagini, diverso per telefono) si misura dalle immagini, mai supposto.
+  Durante `checking()` l'esposizione va bloccata. (`Glints`)
+- **Confrontare prima di togliere ciò che brilla da sé** → lampade, spie e sveglie accese
+  sembravano più forti dell'obiettivo e lo nascondevano. Il buio di poco prima esclude ciò che
+  brilla da solo prima di ogni confronto (commit bf2a2a8). (`Glints`, `GlintsSpots`)
+- **Ordinare i segni per numero di viste** → viti e superfici bombate brillano da ogni posto e
+  vincevano; un obiettivo entrato nel cono restava quinto e spariva. Oltre i quattro segni
+  (`MAX_MARKS`) restano i più forti, e `hasMore()` dice che ce n'erano altri (798f952).
+- **Credere ai numeri di un simulatore** → sul simulatore dell'autore l'84% degli obiettivi
+  visibili (almeno 2,5 px) è segnato al primo confronto; sulle scene di un simulatore indipendente
+  mai usate per regolare (`main` dal seme 1200) meno della metà: 28-31 obiettivi su 76. Campo più
+  stretto, soglie più basse e prove sommate non hanno aiutato. Mai regolare su un simulatore solo,
+  e tieni da parte scene che nessuno ha usato per regolare. Il passo dopo sono prove vere:
+  `tools/ProvaRiflessi.java` (vedi `docs/ricette.md`).
+- **Cambiare il contratto pubblico di `Glints`** (metodi, `Hint`, `Mark`) → lo usano `LensSearch`,
+  `LensRecorder`, `GlintView`, `LensActivity`, `Trial` e `tools/ProvaRiflessi.java`: si può
+  aggiungere, non cambiare.
+- **Chiamare "telecamera" un cerchio** → è "un riflesso da controllare": anche viti, vetri e spie
+  riflettono, e nessun cerchio non vuol dire nessun obiettivo.
+
+## Controllo guidato
+
+- **Usare `PdfDocument` di Android** → salva le foto non compresse: decine di MB. `Pdf` mette ogni
+  JPEG così com'è, una foto alla volta in memoria, Helvetica WinAnsi (i caratteri che non copre
+  diventano "?": niente emoji né lettere non latine nei testi del resoconto). (`Pdf`, `Report`)
+- **Servire un file "in più" da `ReportProvider`** → esistono solo tre forme:
+  `resoconti/<inizio>/<nome>.pdf`, `foto/<inizio>/<file>.jpg/<nome>.jpg`, `prove/prova-<n>.zip`.
+  Tutto il resto, `controllo.txt` compreso, si rifiuta; il percorso canonico deve essere proprio
+  quello (niente `..` né collegamenti). Solo lettura, non esportato, permesso per un file solo.
+- **Dare alle foto un nome qualunque** → `RoomCheck.isPhoto` accetta solo
+  `[A-Za-z0-9][A-Za-z0-9._-]{0,79}` che finisce in `.jpg`: un altro nome non entra nel controllo
+  né nel provider.
+- **Salvare alla fine** → si salva a ogni cambiamento (`RoomStore.save`, scrittura atomica): mentre
+  la fotocamera è aperta Android può chiudere `MainActivity` e crearne un'altra. Si riparte da ciò
+  che è su file, non dai campi.
+- **Creare un controllo quando la fotocamera chiede la cartella** → `photoFolder()` senza
+  controllo in corso dà `stanze/sciolte`; il controllo nasce solo quando arriva una foto
+  (`addPhotos`), nel punto «Al buio» segnato «C'è qualcosa», e lo si dice.
+- **Ridisegnare la pagina dopo aver salvato una nota** → si perderebbero cursore e tastiera mentre
+  la persona scrive. `render()` può arrivare in ogni momento: `RoomPages` rimette il cursore dove
+  era; chi scrive salva senza ridisegnare.
+- **Mettere nel resoconto tutti gli apparecchi della rete** → gli altri possono essere di altre
+  persone: entrano solo i sospetti, degli altri solo il numero. (`RoomCheck`)
+
+## Suoni
+
+- **Suonare quando un controllo finisce senza nulla** → il silenzio non deve sembrare "tutto a
+  posto" e un suono di fine sì. Due note (`found()`) solo se `verdict.activeCount() > 0`, solo per
+  un controllo avviato dalla persona e solo con l'app visibile; mai per i giri del controllo
+  continuo, che ha le sue notifiche. (`MainActivity`)
+- **Usare i suoni di sistema o chiedere il focus audio** → il volume di sistema su molti telefoni è
+  quasi muto, e il focus fermerebbe la musica o la chiamata. `Beeper` usa `USAGE_MEDIA` (volume
+  della musica), nessun focus.
+- **Suonare col telefono in silenzioso** → vince il telefono: niente suono se la suoneria non è
+  normale o c'è una chiamata (`Beeper.mayPlay`). Un beep lo sente anche chi è vicino.
+- **Creare un `AudioTrack` per beep** → uno solo, statico, riscritto a ogni suono; se il telefono lo
+  rifiuta l'app resta muta e va avanti. `release()` in `onDestroy`.
+
+## Schermate
+
+- **Credere che una pagina venga disegnata una volta** → `MainActivity.render()` ridisegna tutta la
+  pagina corrente a ogni cambiamento: fine di un controllo, rotazione, lingua. Non tenere stato
+  nelle View. Le pagine dei segnali dal vivo (`PAGE_WAVES`, `PAGE_FIND`) e quella del nome
+  (`PAGE_NAME`) non si ridisegnano a fine controllo: lì si aggiornano solo grafico e testi.
+- **Provare solo su uno schermo largo** → deve restare usabile a 330 dp con caratteri a 1.3.
+  `Ui.isCramped()` (sotto 320 dp divisi per la scala dei caratteri) fa impilare i pezzi.
+- **Pulsanti piccoli o senza nome** → bersagli di almeno 48 dp; un pulsante solo icona ha una
+  descrizione che dice che cosa fa (`Ui.iconButton`, `Ui.makeButton`). Un testo che cambia da solo
+  sta in una live region (`setAccessibilityLiveRegion`).
+- **Colori a caso** → due ambienti: "carta" (chiaro, `Ui.PAGE`, `CARD`, `TEXT`...) per leggere;
+  "notte" (`Ui.night()`, `NIGHT_*`, `MINT`) per ciò che è dal vivo e per «Cerca un obiettivo».
+- **Una Activity nuova senza la lingua scelta** → ogni Activity e il servizio chiamano
+  `Locales.wrap` in `attachBaseContext`; i testi del motore usano `ui.lang` / `Locales.lang`.
+- **Passare dati alla pagina web con campi statici** → `AdminActivity` gira nel processo
+  `:pagina`: i campi statici di `Inspector` lì sono un'altra copia. Si passa tutto negli extra
+  dell'Intent.
+- **Aprire una pagina chiesta da un Intent esterno** → `MainActivity` è esportata (avvio): da un
+  Intent apre solo `PAGE_DEVICES`, che non fa nulla da sé (`addRequested`).

@@ -454,6 +454,13 @@ Sistema, Italiano e English, e la scelta vale anche per esiti e notifiche.
   scritti fino al controllo completo successivo; titoli, spiegazioni e consigli cambiano
   subito.
 
+## Per chi continua il lavoro
+
+Le regole, i comandi e lo stato del progetto sono in `AGENTS.md` (anche per gli assistenti di
+programmazione; `CLAUDE.md` lo richiama). In `docs/`: `mappa.md` dice chi fa che cosa e dove
+finiscono i dati, `trappole.md` gli errori già fatti per ogni area, `ricette.md` i passi per i
+lavori comuni, `collaudo.md` come si prova senza telefono e che cosa resta da provare con uno.
+
 ## Collaudo
 
 Serve solo un JDK (11 o successivo):
