@@ -242,7 +242,7 @@
     <string name="lens_title">Cerca un obiettivo</string>
     <string name="lens_how">Un obiettivo rimanda la luce verso chi la manda: illuminato dalla torcia brilla come un puntino. Funziona anche con le telecamere spente o che registrano su una scheda.</string>
     <string name="lens_step_dark">Abbassa le luci</string>
-    <string name="lens_step_dark_text">La torcia deve essere la luce più forte. Una luce debole può restare accesa.</string>
+    <string name="lens_step_dark_text">La torcia deve essere la luce più forte: una debole può restare accesa. Copri sveglie e spie luminose.</string>
     <string name="lens_step_object">Un oggetto alla volta, da mezzo metro</string>
     <string name="lens_step_object_text">Prese, caricabatterie, sveglie, rilevatori di fumo, cornici: tutto ciò che è rivolto verso il letto, la doccia e il posto dove ti cambi.</string>
     <string name="lens_step_still">Tieni fermo il telefono, poi spostati di lato</string>
@@ -260,7 +260,7 @@
     <string name="lens_light_steady">Luce fissa</string>
     <string name="lens_light_steady_text">Per chi ha l\'epilessia fotosensibile o non sopporta i lampi. Segno anche lampade e spie luminose.</string>
     <!-- Dopo una ricerca -->
-    <string name="lens_last_none">Nulla di sospetto in ciò che hai inquadrato. Una telecamera può esserci lo stesso: rivolta altrove, coperta o troppo piccola.</string>
+    <string name="lens_last_none">Nulla di sospetto in ciò che hai inquadrato. Una telecamera può esserci lo stesso: rivolta altrove, coperta, troppo piccola o vicina a luci accese.</string>
     <string name="lens_last_marked">Ho segnato dei riflessi da controllare: guardali da vicino, uno per uno.</string>
     <string name="lens_resume_blink">Cerca ancora, con la luce che lampeggia</string>
     <string name="lens_resume_steady">Cerca ancora, con la luce fissa</string>
@@ -277,7 +277,7 @@
     <string name="lens_checking_blink">Confronto le immagini con e senza luce.</string>
     <string name="lens_checking_steady">Guardo quali riflessi restano al loro posto.</string>
     <string name="lens_move">Spostati di lato</string>
-    <string name="lens_move_text">Qui nessun riflesso da segnare. Bastano dieci centimetri; dopo qualche punto, cambia oggetto.</string>
+    <string name="lens_move_text">Da qui non vedo riflessi. Bastano dieci centimetri più in là; dopo qualche punto, cambia oggetto.</string>
     <string name="lens_check">Guarda dentro il cerchio</string>
     <string name="lens_check_text">Può essere un obiettivo, ma anche una vite, un vetro o una spia luminosa.</string>
     <string name="lens_check_twice">Il riflesso resta lì anche da un altro punto: guardalo da vicino.</string>
