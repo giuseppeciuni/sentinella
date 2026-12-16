@@ -27,4 +27,10 @@ public class Activity extends android.content.ContextWrapper {
     public final void setVolumeControlStream(int streamType) { }
     public void setRequestedOrientation(int requestedOrientation) { }
     public boolean isInMultiWindowMode() { return false; }
+    protected void onSaveInstanceState(Bundle outState) { }
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) { }
+    public void startActivityForResult(Intent intent, int requestCode) { }
+    public static final int RESULT_OK = -1;
+    protected void onPause() { }
+    public final void setResult(int resultCode, Intent data) { }
 }

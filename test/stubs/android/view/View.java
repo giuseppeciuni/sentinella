@@ -72,4 +72,21 @@ public class View {
     public static final int IMPORTANT_FOR_ACCESSIBILITY_AUTO = 0;
     public static final int IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS = 8;
     public void setImportantForAutofill(int mode) { }
+    public static final int IMPORTANT_FOR_AUTOFILL_NO = 2;
+    public interface OnFocusChangeListener { void onFocusChange(View v, boolean hasFocus); }
+    public void setOnFocusChangeListener(OnFocusChangeListener l) { }
+    public boolean hasFocus() { return false; }
+    public boolean isShown() { return false; }
+    public final ViewParent getParent() { return null; }
+    public boolean post(Runnable action) { return false; }
+    public void setKeepScreenOn(boolean keepScreenOn) { }
+    public int getWindowVisibility() { return 0; }
+    protected void onWindowVisibilityChanged(int visibility) { }
+    public void setClipToOutline(boolean clipToOutline) { }
+    public boolean requestRectangleOnScreen(android.graphics.Rect rectangle) { return false; }
+    public void setEnabled(boolean enabled) { }
+    public final void measure(int widthMeasureSpec, int heightMeasureSpec) { }
+    public final int getMeasuredHeight() { return 0; }
+    public ViewGroup.LayoutParams getLayoutParams() { return null; }
+    public boolean performHapticFeedback(int feedbackConstant) { return false; }
 }

@@ -5,4 +5,5 @@ public class Build {
     public static class VERSION {
         public static final int SDK_INT = Integer.parseInt("35");
     }
+    public static final String MODEL = null;
 }

@@ -8,6 +8,7 @@ public interface SurfaceHolder {
         void surfaceDestroyed(SurfaceHolder holder);
     }
     void addCallback(Callback callback);
+    void setFixedSize(int width, int height);
     Surface getSurface();
     void removeCallback(Callback callback);
 }

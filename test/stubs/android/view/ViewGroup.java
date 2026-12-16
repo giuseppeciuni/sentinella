@@ -16,6 +16,7 @@ public abstract class ViewGroup extends View {
         public int rightMargin;
         public int bottomMargin;
         public MarginLayoutParams(int width, int height) { super(width, height); }
+        public void setMargins(int left, int top, int right, int bottom) { }
     }
     public ViewGroup(Context context) { super(context); }
     public void addView(View child) { }

@@ -30,4 +30,9 @@ public abstract class Context {
     public abstract android.content.res.AssetManager getAssets();
     public abstract java.io.File getFilesDir();
     public final android.graphics.drawable.Drawable getDrawable(int id) { return null; }
+    public abstract java.io.File getCacheDir();
+    public abstract ContentResolver getContentResolver();
+    public static final String CAMERA_SERVICE = "camera";
+    public static final String DISPLAY_SERVICE = "display";
+    public final CharSequence getText(int resId) { return null; }
 }

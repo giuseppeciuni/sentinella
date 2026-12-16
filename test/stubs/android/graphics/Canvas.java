@@ -11,4 +11,5 @@ public class Canvas {
     public void drawRect(float left, float top, float right, float bottom, Paint paint) { }
     public void drawRoundRect(float left, float top, float right, float bottom, float rx, float ry, Paint paint) { }
     public void drawText(String text, float x, float y, Paint paint) { }
+    public void drawBitmap(Bitmap bitmap, Matrix matrix, Paint paint) { }
 }

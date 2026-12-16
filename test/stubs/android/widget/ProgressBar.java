@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.util.AttributeSet;
 public class ProgressBar extends android.view.View {
+    public ProgressBar(Context context) { super(context); }
     public ProgressBar(Context context, AttributeSet attrs, int defStyleAttr) { super(context); }
     public void setMax(int max) { }
     public void setProgress(int progress) { }

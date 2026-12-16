@@ -8,4 +8,5 @@ public class InputType {
     public static final int TYPE_TEXT_VARIATION_PASSWORD = 128;
     public static final int TYPE_TEXT_VARIATION_URI = 16;
     public static final int TYPE_TEXT_VARIATION_VISIBLE_PASSWORD = 144;
+    public static final int TYPE_TEXT_FLAG_MULTI_LINE = 131072;
 }

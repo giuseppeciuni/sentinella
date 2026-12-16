@@ -3,6 +3,7 @@
 package android.graphics;
 public class Paint {
     public static final int ANTI_ALIAS_FLAG = 1;
+    public static final int FILTER_BITMAP_FLAG = 2;
     public enum Style { FILL, STROKE, FILL_AND_STROKE }
     public enum Join { MITER, ROUND, BEVEL }
     public enum Align { LEFT, CENTER, RIGHT }
@@ -17,4 +18,5 @@ public class Paint {
     public void setTextSize(float textSize) { }
     public void setTextAlign(Align align) { }
     public float measureText(String text) { return 0; }
+    public ColorFilter setColorFilter(ColorFilter filter) { return filter; }
 }

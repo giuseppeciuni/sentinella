@@ -24,4 +24,10 @@ public class TextView extends android.view.View {
     public final void setHintTextColor(int color) { }
     public void setImeOptions(int imeOptions) { }
     public void setError(CharSequence error) { }
+    public void setTextSize(float size) { }
+    public int getSelectionEnd() { return 0; }
+    public int length() { return 0; }
+    public void setFilters(android.text.InputFilter[] filters) { }
+    public void addTextChangedListener(android.text.TextWatcher watcher) { }
+    public void setMinLines(int minLines) { }
 }

@@ -3,4 +3,6 @@
 package android.bluetooth;
 public final class BluetoothDevice {
     public String getAddress() { return null; }
+    public static final int TRANSPORT_LE = 2;
+    public BluetoothGatt connectGatt(android.content.Context context, boolean autoConnect, BluetoothGattCallback callback, int transport) { return null; }
 }
