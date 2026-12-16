@@ -738,6 +738,18 @@
     <!-- 3.0 controllo, fine -->
 
     <!-- 3.0 wifi -->
+    <string name="wifi_network_state">%1$d online · checked %2$s</string>
+    <string name="wifi_group_yours">Yours</string>
+    <string name="wifi_group_away">Not here now</string>
+    <string name="wifi_fold_open">tap to open</string>
+    <string name="wifi_fold_close">tap to close</string>
+    <string name="wifi_tools">The router</string>
+    <string name="wifi_nearby_heading">Networks heard</string>
+    <string name="wifi_nearby_age">Readings from %1$d s ago</string>
+    <string name="wifi_net_connected">the phone is connected here</string>
+    <string name="wifi_net_yours">marked as yours</string>
+    <string name="wifi_net_gone">not heard now</string>
+    <string name="wifi_card_dont_touch">Do not touch it: photograph it and cover it.</string>
     <!-- 3.0 wifi, fine -->
 
     <!-- 3.0 radio -->

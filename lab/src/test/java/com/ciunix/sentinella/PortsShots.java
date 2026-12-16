@@ -61,6 +61,11 @@ public class PortsShots {
     /** Fotografa la pagina dei dispositivi e dice dove comincia la scheda, per ritagliarla. */
     void card(String name) throws Exception {
         a.goTo(Section.WIFI);
+        // Dalla 3.0 è una riga con l'esito, che si apre sul posto
+        View row = Aiuti.descritta(a.getWindow().getDecorView(), a.getString(R.string.ports_title));
+        assertNotNull(row);
+        // Aperta, la scheda elenca chi si raggiunge da fuori o dice che cosa il router non ha detto
+        if (!Boolean.TRUE.equals(Fake.get(DevicePages.class, "portsOpen", Fake.get(MainActivity.class, "devicePages", a)))) row.performClick();
         Shot.take(a, name, true);
         View heading = Aiuti.testo(a.getWindow().getDecorView(), a.getString(R.string.ports_title));
         assertNotNull(heading);

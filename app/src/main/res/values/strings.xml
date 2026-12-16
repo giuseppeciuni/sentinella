@@ -738,6 +738,18 @@
     <!-- 3.0 controllo, fine -->
 
     <!-- 3.0 wifi -->
+    <string name="wifi_network_state">%1$d in rete · controllata %2$s</string>
+    <string name="wifi_group_yours">I tuoi</string>
+    <string name="wifi_group_away">Adesso non ci sono</string>
+    <string name="wifi_fold_open">tocca per aprire</string>
+    <string name="wifi_fold_close">tocca per chiudere</string>
+    <string name="wifi_tools">Il router</string>
+    <string name="wifi_nearby_heading">Reti sentite</string>
+    <string name="wifi_nearby_age">Letture di %1$d s fa</string>
+    <string name="wifi_net_connected">il telefono è collegato qui</string>
+    <string name="wifi_net_yours">segnata come tua</string>
+    <string name="wifi_net_gone">adesso non si sente</string>
+    <string name="wifi_card_dont_touch">Non toccarla: fotografala e coprila.</string>
     <!-- 3.0 wifi, fine -->
 
     <!-- 3.0 radio -->

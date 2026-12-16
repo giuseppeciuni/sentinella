@@ -18,7 +18,9 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Pagine dei dispositivi di rete: elenco, chi va e chi viene, scheda con storico, e la pagina
@@ -43,9 +45,9 @@ class DevicePages {
     private final Ui ui;
     private String detailKey = "";
     private boolean detailsOpen = false;
-    private String presenceKey = "";
-    private String presenceText = "";
-    private boolean presenceBusy = false;
+    /** «Adesso non ci sono» e «Aperto verso Internet»: chiusi finché non si toccano. */
+    private boolean awayOpen = false;
+    private boolean portsOpen = false;
     private Symbol draftSymbol = Symbol.UNKNOWN;
     private final RingPanel ring;
     /** Ultimo tracker mostrato. */
@@ -188,29 +190,59 @@ class DevicePages {
     /** Chi è in rete, a gruppi: prima ciò che va guardato. */
     void renderOnline() {
         Census.Net net = Inspector.shownNet(host);
+        addNetworkCard(net);
         if (net == null) {
-            addNote(s(R.string.dev_not_checked_yet));
-            addCheckButton(s(R.string.dev_check_this_network), Inspector.MODE_FULL);
             return;
         }
-        addCheckButton(s(R.string.dev_refresh_quick), Inspector.MODE_QUICK);
-        addNote(s(R.string.dev_subtitle, net.name, countOnline(net), Times.moment(net.lastCheck,
-            System.currentTimeMillis(), ZoneId.systemDefault(), ui.lang)));
-        addOthers();
         addGroups(net);
         addExposures(net);
-        if (!net.recognisable) {
-            addNote(s(R.string.dev_not_recognisable));
-        }
     }
 
-    /** Rischi della rete e reti vicine sospette: non sono dispositivi, ma vanno guardati qui. */
-    private void addOthers() {
-        for (Verdict.Finding finding : host.overview().watch(Section.WIFI)) {
-            if (finding.source != Verdict.Source.DEVICE) {
-                addRow(finding, null, null);
-            }
+    /** La rete in poche parole e l'unica azione della pagina: «Aggiorna». */
+    private void addNetworkCard(Census.Net net) {
+        LinearLayout box = ui.card();
+        LinearLayout line = ui.line();
+        line.addView(ui.badge(R.drawable.ic_wifi, Ui.BRAND, Ui.BRAND_TINT, 44, ""));
+        LinearLayout texts = ui.column();
+        if (net == null) {
+            texts.addView(ui.label(s(R.string.dev_not_checked_yet), 16, Ui.TEXT, true));
+        } else {
+            texts.addView(ui.lines(ui.label(net.name, 17, Ui.TEXT, true), 2));
+            texts.addView(ui.label(s(R.string.wifi_network_state, countOnline(net),
+                Times.moment(net.lastCheck, System.currentTimeMillis(), ZoneId.systemDefault(),
+                ui.lang)), 14, Ui.SOFT, false), ui.below(1));
         }
+        line.addView(texts, ui.rest(12));
+        box.addView(line);
+        if (net != null && !net.recognisable) {
+            box.addView(ui.label(s(R.string.dev_not_recognisable), 14, Ui.SOFT, false),
+                ui.below(10));
+        }
+        if (Inspector.isRunning()) {
+            host.addProgressBar(box, Ui.SOFT, 0);
+            box.addView(ui.button(R.drawable.ic_close, s(R.string.action_stop), Ui.ALERT_TINT,
+                Ui.ALERT, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        Inspector.cancel();
+                    }
+                }), ui.below(12));
+        } else {
+            String text = s(R.string.dev_refresh_quick);
+            int mode = Inspector.MODE_QUICK;
+            if (net == null) {
+                text = s(R.string.dev_check_this_network);
+                mode = Inspector.MODE_FULL;
+            }
+            final int chosen = mode;
+            box.addView(ui.primary(R.drawable.ic_refresh, text, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.startCheck(chosen);
+                }
+            }), ui.below(12));
+        }
+        host.root().addView(box, ui.below(12));
     }
 
     /** Chi va e chi viene. */
@@ -223,57 +255,93 @@ class DevicePages {
         addMovements(net);
     }
 
-    private void addCheckButton(String text, final int mode) {
-        if (Inspector.isRunning()) {
-            host.addProgress();
-            return;
-        }
-        host.root().addView(ui.primary(R.drawable.ic_refresh, text, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                host.startCheck(mode);
-            }
-        }), ui.below(12));
-    }
-
     private void addNote(String text) {
         host.root().addView(ui.label(text, 15, Ui.SOFT, false), ui.below(14));
     }
 
     private void addGroups(Census.Net net) {
-        List<Item> watch = new ArrayList<Item>();
         List<Item> strangers = new ArrayList<Item>();
         List<Item> known = new ArrayList<Item>();
         List<Item> away = new ArrayList<Item>();
+        Map<String, Item> online = new HashMap<String, Item>();
         for (Item item : items(net)) {
             if (item.state == Census.State.OFFLINE) {
                 away.add(item);
             } else if (item.finding.isActive()) {
-                watch.add(item);
+                online.put(item.finding.key, item);
             } else if (item.finding.trusted) {
                 known.add(item);
             } else {
                 strangers.add(item);
             }
         }
-        addGroup(net, s(R.string.dev_group_watch), "", watch);
-        addGroup(net, s(R.string.dev_group_strangers), s(R.string.dev_group_strangers_text),
-            strangers);
-        addGroup(net, s(R.string.dev_group_known), "", known);
-        addGroup(net, s(R.string.dev_group_away), "", away);
+        // Da guardare: tutto ciò che la barra conta per il Wi-Fi, dispositivi, rischi e reti
+        List<Verdict.Finding> watch = host.overview().watch(Section.WIFI);
+        if (!watch.isEmpty()) {
+            host.addHeading(s(R.string.dev_heading_count, s(R.string.dev_group_watch),
+                watch.size()));
+            for (Verdict.Finding finding : watch) {
+                Item item = online.get(finding.key);
+                if (item != null) {
+                    addRow(item.finding, net, item.entry);
+                } else {
+                    addRow(finding, null, null);
+                }
+            }
+        }
+        addGroup(net, s(R.string.dev_group_strangers), strangers);
+        addGroup(net, s(R.string.wifi_group_yours), known);
+        addAway(net, away);
     }
 
-    private void addGroup(Census.Net net, String title, String text, List<Item> items) {
+    private void addGroup(Census.Net net, String title, List<Item> items) {
         if (items.isEmpty()) {
             return;
         }
         host.addHeading(s(R.string.dev_heading_count, title, items.size()));
-        if (!text.isEmpty()) {
-            host.root().addView(ui.label(text, 15, Ui.SOFT, false), ui.below(2));
-        }
         for (Item item : items) {
             addRow(item.finding, net, item.entry);
         }
+    }
+
+    /** Chi adesso non c'è: piegato, si apre con un tocco. */
+    private void addAway(Census.Net net, List<Item> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        String title = s(R.string.dev_heading_count, s(R.string.wifi_group_away), items.size());
+        host.root().addView(fold(title, awayOpen, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                awayOpen = !awayOpen;
+                host.render();
+            }
+        }), ui.below(18));
+        if (awayOpen) {
+            for (Item item : items) {
+                addRow(item.finding, net, item.entry);
+            }
+        }
+    }
+
+    /** Intestazione che apre e chiude ciò che sta sotto. */
+    private LinearLayout fold(String title, boolean open, View.OnClickListener listener) {
+        LinearLayout line = ui.line();
+        line.setMinimumHeight(ui.dp(48));
+        line.setBackground(ui.pressable(ui.rounded(Ui.PAGE, 14)));
+        line.addView(ui.label(title, 16, Ui.SOFT, true), ui.rest(0));
+        ImageView chevron = ui.icon(R.drawable.ic_chevron, Ui.SOFT, 22);
+        chevron.setRotation(90);
+        if (open) {
+            chevron.setRotation(270);
+        }
+        line.addView(chevron);
+        String said = title + ", " + s(R.string.wifi_fold_open);
+        if (open) {
+            said = title + ", " + s(R.string.wifi_fold_close);
+        }
+        ui.makeButton(line, said, listener);
+        return line;
     }
 
     /** Riga di un dispositivo o di un'altra voce; net ed entry null se non è nel censimento. */
@@ -281,16 +349,16 @@ class DevicePages {
         LinearLayout texts = ui.column();
         texts.addView(ui.lines(ui.label(finding.name, 17, Ui.TEXT, true), 2));
         if (!finding.name.startsWith(finding.type)) {
-            texts.addView(ui.label(finding.type, 15, Ui.SOFT, false));
+            texts.addView(ui.lines(ui.label(finding.type, 14, Ui.SOFT, false), 2));
         }
         String status = "";
+        boolean fresh = false;
         if (entry != null) {
             Census.State state = Inspector.census(host).stateOf(net, entry);
             status = statusText(net, entry, state);
-            texts.addView(ui.status(status, state == Census.State.ONLINE, 14), ui.below(1));
-            if (isNew(finding, net, entry)) {
-                // Su una riga sua: accanto al nome lo spazio lo prende «Lo conosco»
-                texts.addView(newMark(), newMarkParams(4));
+            texts.addView(ui.status(status, state == Census.State.ONLINE, 14), ui.below(2));
+            fresh = isNew(finding, net, entry);
+            if (fresh) {
                 status = status + ", " + s(R.string.dev_new_said);
             }
         }
@@ -302,34 +370,66 @@ class DevicePages {
             }
             texts.addView(ui.mono(technical, 12, Ui.SOFT), ui.below(4));
         }
-        LinearLayout box = ui.actionRow(ui.badge(finding, 50), texts, rowAction(finding),
-            Ui.CARD);
-        ui.makeButton(box, finding.name + ", " + finding.type + ", " + status,
-            detailListener(finding.key));
-        host.root().addView(box, ui.below(10));
+        LinearLayout marks = rowMarks(finding, fresh);
+        if (marks.getChildCount() > 0) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(WRAP, WRAP);
+            params.topMargin = ui.dp(6);
+            texts.addView(marks, params);
+        }
+        View.OnClickListener locate = null;
+        if (finding.device != null || !finding.signal.isEmpty()) {
+            locate = new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openLocate(finding);
+                }
+            };
+        }
+        View.OnClickListener open = null;
+        if (!finding.key.isEmpty()) {
+            open = detailListener(finding.key);
+        }
+        String said = finding.name + ", " + finding.type;
+        if (!status.isEmpty()) {
+            said = said + ", " + status;
+        }
+        host.root().addView(host.rows().row(ui.badge(finding, 48), texts, finding.name, said,
+            open, locate), ui.below(10));
     }
 
-    /** In fondo alla riga: pagina di amministrazione per i tecnici, "lo conosco" per tutti. */
-    private View rowAction(Verdict.Finding finding) {
-        if (finding.device == null) {
-            return null;
+    /** Sotto il nome: «Nuovo», e «Lo conosco» a un tocco; nella grafica tecnica l'ingranaggio. */
+    private LinearLayout rowMarks(Verdict.Finding finding, boolean fresh) {
+        LinearLayout marks = ui.line();
+        if (fresh) {
+            marks.addView(newMark());
         }
-        if (host.isTechnical()) {
-            if (finding.device.getAdminUrl().isEmpty()) {
-                return null;
-            }
-            LinearLayout gear = ui.chipButton(R.drawable.ic_gear, "", Ui.BRAND_TINT, Ui.BRAND,
+        if (finding.device == null) {
+            return marks;
+        }
+        if (!finding.trusted) {
+            LinearLayout chip = smallChip(0, s(R.string.dev_i_know_it), nameListener(finding));
+            chip.setContentDescription(s(R.string.dev_i_know_name, finding.name));
+            addMark(marks, chip);
+        }
+        if (host.isTechnical() && !finding.device.getAdminUrl().isEmpty()) {
+            LinearLayout gear = smallChip(R.drawable.ic_gear, "",
                 adminListener(finding, finding.device.getAdminUrl()));
             gear.setContentDescription(s(R.string.dev_admin_page_of, finding.name));
-            return gear;
+            addMark(marks, gear);
         }
-        if (finding.trusted) {
-            return null;
+        return marks;
+    }
+
+    private void addMark(LinearLayout marks, View mark) {
+        int gap = 0;
+        if (marks.getChildCount() > 0) {
+            gap = 8;
         }
-        LinearLayout chip = ui.chipButton(0, s(R.string.dev_i_know_it), Ui.BRAND_TINT, Ui.BRAND,
-            nameListener(finding));
-        chip.setContentDescription(s(R.string.dev_i_know_name, finding.name));
-        return chip;
+        marks.addView(mark, ui.beside(gap));
+    }
+
+    private LinearLayout smallChip(int drawable, String text, View.OnClickListener listener) {
+        return ui.chipButton(drawable, text, Ui.BRAND_TINT, Ui.BRAND, listener);
     }
 
     // ---------------------------------------------------------------- chi va e chi viene
@@ -350,47 +450,53 @@ class DevicePages {
                 day = eventDay;
                 host.addHeading(day);
                 box = ui.card();
+                box.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
                 host.root().addView(box, ui.below(8));
             }
             addMovement(box, event, Verdict.describe(event.entry.device, event.entry.key,
                 census.knownFor(event.entry.key), ui.lang), zone);
         }
         addGuardHint();
-        addNote(s(R.string.history_compare_note));
         host.root().addView(ui.button(R.drawable.ic_trash, s(R.string.history_clear), Ui.ALERT_TINT,
             Ui.ALERT, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     confirmClear(net);
                 }
-            }), ui.below(20));
+            }), ui.below(22));
     }
 
+    /** Ora, chi è, e se entra o esce: la freccia e il verbo hanno lo stesso colore. */
     private void addMovement(LinearLayout box, Census.Event event, Verdict.Finding finding,
                              ZoneId zone) {
         LinearLayout line = ui.line();
-        line.setMinimumHeight(ui.dp(48));
-        line.setBackground(ui.pressable(ui.rounded(Ui.CARD, 12)));
+        line.setMinimumHeight(ui.dp(56));
+        line.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4));
+        line.setBackground(ui.pressable(ui.rounded(Ui.CARD, 14)));
         line.addView(ui.mono(Times.clock(event.time, zone), 14, Ui.SOFT));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36));
+        size.leftMargin = ui.dp(10);
+        line.addView(ui.badge(finding, 36), size);
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(finding.name, 16, Ui.TEXT, true), 1));
         // La stessa freccia, girata: a destra entra, a sinistra esce
-        int ink = Ui.NEUTRAL;
+        int ink = Ui.SOFT;
         String verb = s(R.string.history_leaves);
         if (event.arrival) {
             ink = Ui.ONLINE;
             verb = s(R.string.history_joins);
         }
-        ImageView arrow = ui.icon(R.drawable.ic_back, ink, 22);
+        LinearLayout how = ui.line();
+        ImageView arrow = ui.icon(R.drawable.ic_back, ink, 16);
         if (event.arrival) {
             arrow.setRotation(180);
         }
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22));
-        params.leftMargin = ui.dp(10);
-        line.addView(arrow, params);
-        LinearLayout texts = ui.column();
-        texts.addView(ui.lines(ui.label(finding.name, 16, Ui.TEXT, true), 1));
-        texts.addView(ui.label(verb, 14, Ui.SOFT, false));
+        how.addView(arrow);
+        how.addView(ui.label(verb, 14, ink, event.arrival), ui.beside(4));
+        texts.addView(how);
         line.addView(texts, ui.rest(10));
-        ui.makeButton(line, finding.name + " " + verb, detailListener(finding.key));
+        ui.makeButton(line, Times.clock(event.time, zone) + ", " + finding.name + " " + verb,
+            detailListener(finding.key));
         box.addView(line, ui.below(2));
     }
 
@@ -441,7 +547,10 @@ class DevicePages {
         return null;
     }
 
-    /** Le porte che il router dice aperte, e che cosa la sua risposta non dimostra. */
+    /**
+     * Le porte che il router dice aperte, e che cosa la sua risposta non dimostra: una riga con
+     * l'esito, che si apre sul posto.
+     */
     private void addExposures(Census.Net net) {
         Inspector.Outcome outcome = answered(net);
         if (outcome == null) {
@@ -468,12 +577,37 @@ class DevicePages {
             title = s(R.string.ports_refused);
             text = s(R.string.ports_refused_text);
         }
-        host.addHeading(s(R.string.ports_title));
+        host.addHeading(s(R.string.wifi_tools));
         LinearLayout box = ui.card();
+        box.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         LinearLayout line = ui.line();
+        line.setMinimumHeight(ui.dp(48));
         line.addView(ui.badge(R.drawable.ic_globe, Ui.NEUTRAL, Ui.NEUTRAL_TINT, 44, ""));
-        line.addView(ui.label(title, 17, Ui.TEXT, true), ui.rest(12));
+        LinearLayout texts = ui.column();
+        texts.addView(ui.label(s(R.string.ports_title), 17, Ui.TEXT, true));
+        texts.addView(ui.label(title, 14, Ui.SOFT, false), ui.below(1));
+        line.addView(texts, ui.rest(12));
+        ImageView chevron = ui.icon(R.drawable.ic_chevron, Ui.SOFT, 22);
+        chevron.setRotation(90);
+        String said = s(R.string.ports_title) + ", " + title + ", " + s(R.string.wifi_fold_open);
+        if (portsOpen) {
+            chevron.setRotation(270);
+            said = s(R.string.ports_title) + ", " + title + ", " + s(R.string.wifi_fold_close);
+        }
+        line.addView(chevron, ui.beside(8));
+        ui.makeButton(line, said, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                portsOpen = !portsOpen;
+                host.render();
+            }
+        });
+        line.setBackground(ui.pressable(ui.rounded(Ui.CARD, 14)));
         box.addView(line);
+        host.root().addView(box, ui.below(8));
+        if (!portsOpen) {
+            return;
+        }
         addSoft(box, text);
         for (Verdict.Exposure exposure : outcome.verdict.exposures) {
             box.addView(exposureRow(exposure), ui.below(10));
@@ -489,7 +623,6 @@ class DevicePages {
         }
         addSoft(box, s(R.string.ports_asked, Times.moment(report.time, System.currentTimeMillis(),
             ZoneId.systemDefault(), ui.lang)));
-        host.root().addView(box, ui.below(8));
     }
 
     private void addSoft(LinearLayout box, String text) {
@@ -546,6 +679,10 @@ class DevicePages {
 
     // ---------------------------------------------------------------- scheda
 
+    /**
+     * La scheda di una cosa trovata, dispositivo, rete o tracker: chi è e il suo stato in alto,
+     * piccoli, perché le azioni si vedano senza scorrere; storia e dettagli sotto.
+     */
     void renderDetail() {
         Census census = Inspector.census(host);
         Census.Net net = Inspector.shownNet(host);
@@ -570,16 +707,16 @@ class DevicePages {
             return;
         }
         addPortrait(finding, net, entry);
+        addLocate(finding);
+        addWhatToDo(finding);
         if (finding.device != null) {
-            addDeviceActions(finding);
+            addDeviceActions(finding, net);
         } else {
             addSignalActions(finding);
         }
+        addAbout(finding);
         if (entry != null) {
             addExposure(finding, net);
-        }
-        addWhatToDo(finding, net);
-        if (entry != null) {
             addHistory(net, entry);
         }
         addDetails(finding);
@@ -597,14 +734,14 @@ class DevicePages {
         return null;
     }
 
+    /** Chi è, in una riga: disegno, nome, tipo, giudizio e stato. */
     private void addPortrait(Verdict.Finding finding, Census.Net net, Census.Entry entry) {
         LinearLayout box = ui.card();
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(ui.dp(16), ui.dp(22), ui.dp(16), ui.dp(20));
-        box.addView(ui.badge(finding, 96));
-        TextView name = ui.label(finding.name, 24, Ui.TEXT, true);
-        name.setGravity(Gravity.CENTER);
-        box.addView(name, ui.below(12));
+        LinearLayout line = ui.line();
+        line.setGravity(Gravity.TOP);
+        line.addView(ui.badge(finding, 64));
+        LinearLayout texts = ui.column();
+        texts.addView(ui.label(finding.name, 22, Ui.TEXT, true));
         String type = finding.type;
         if (finding.name.startsWith(type)) {
             type = "";
@@ -618,23 +755,25 @@ class DevicePages {
             }
         }
         if (!type.isEmpty()) {
-            TextView kind = ui.label(type, 16, Ui.SOFT, false);
-            kind.setGravity(Gravity.CENTER);
-            box.addView(kind, ui.below(2));
+            texts.addView(ui.label(type, 15, Ui.SOFT, false), ui.below(2));
+        }
+        LinearLayout marks = ui.line();
+        marks.addView(ui.chip(chipText(finding), Ui.inkOf(finding)));
+        if (entry != null && isNew(finding, net, entry)) {
+            TextView mark = newMark();
+            mark.setContentDescription(s(R.string.dev_new) + ", " + s(R.string.dev_new_said));
+            marks.addView(mark, ui.beside(8));
         }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(WRAP, WRAP);
-        params.topMargin = ui.dp(10);
-        box.addView(ui.chip(chipText(finding), Ui.inkOf(finding)), params);
+        params.topMargin = ui.dp(8);
+        texts.addView(marks, params);
         if (entry != null) {
             Census.State state = Inspector.census(host).stateOf(net, entry);
-            box.addView(ui.status(statusText(net, entry, state), state == Census.State.ONLINE,
-                15), params);
-            if (isNew(finding, net, entry)) {
-                TextView mark = newMark();
-                mark.setContentDescription(s(R.string.dev_new) + ", " + s(R.string.dev_new_said));
-                box.addView(mark, newMarkParams(10));
-            }
+            texts.addView(ui.status(statusText(net, entry, state), state == Census.State.ONLINE,
+                14), ui.below(8));
         }
+        line.addView(texts, ui.rest(14));
+        box.addView(line);
         host.root().addView(box, ui.below(4));
     }
 
@@ -649,12 +788,6 @@ class DevicePages {
         mark.setTextSize(13);
         mark.setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2));
         return mark;
-    }
-
-    private LinearLayout.LayoutParams newMarkParams(int topDp) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(WRAP, WRAP);
-        params.topMargin = ui.dp(topDp);
-        return params;
     }
 
     private String chipText(Verdict.Finding finding) {
@@ -676,35 +809,88 @@ class DevicePages {
         return s(R.string.dev_chip_recognised);
     }
 
-    private void addDeviceActions(final Verdict.Finding finding) {
+    /**
+     * Prima azione: «Localizza». Un dispositivo di rete si cerca sempre, per esclusione se non
+     * ha un segnale suo; il resto solo se ha un segnale da seguire.
+     */
+    private void addLocate(final Verdict.Finding finding) {
+        if (finding.device == null && finding.signal.isEmpty()) {
+            return;
+        }
+        host.root().addView(ui.primary(R.drawable.ic_locate, s(R.string.locate_action),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openLocate(finding);
+                }
+            }), ui.below(12));
+    }
+
+    /** Per ciò che è sospetto: che cosa fare, nella guida; davanti a una telecamera, una riga. */
+    private void addWhatToDo(final Verdict.Finding finding) {
+        if (finding.trusted || finding.steps.isEmpty()) {
+            return;
+        }
+        if (finding.isActive() && isCamera(finding)) {
+            LinearLayout line = ui.line();
+            line.setBackground(ui.rounded(Ui.ALERT_TINT, 18));
+            line.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+            line.addView(ui.icon(R.drawable.ic_alert, Ui.ALERT, 24));
+            line.addView(ui.label(s(R.string.wifi_card_dont_touch), 16, Ui.ALERT, true),
+                ui.rest(12));
+            host.root().addView(line, ui.below(12));
+        }
+        int ink = Ui.inkOf(finding);
+        if (!finding.isActive()) {
+            ink = Ui.BRAND;
+        }
+        host.root().addView(ui.button(R.drawable.ic_checklist, s(R.string.dev_what_to_do),
+            Ui.tintOf(ink), ink, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openSteps(finding);
+                }
+            }), ui.below(10));
+    }
+
+    private static boolean isCamera(Verdict.Finding finding) {
+        return finding.symbol.isCamera() || finding.symbol == Symbol.WIFI_CAMERA;
+    }
+
+    /** Azione secondaria, in una riga compatta. */
+    private void addAction(int drawable, String text, View.OnClickListener listener) {
+        View chevron = null;
+        if (!ui.isCramped()) {
+            chevron = ui.icon(R.drawable.ic_chevron, Ui.SOFT, 20);
+        }
+        LinearLayout row = ui.actionRow(ui.badge(drawable, Ui.BRAND, Ui.BRAND_TINT, 40, ""),
+            ui.label(text, 16, Ui.TEXT, true), chevron, Ui.CARD);
+        row.setMinimumHeight(ui.dp(56));
+        ui.makeButton(row, text, listener);
+        host.root().addView(row, ui.below(8));
+    }
+
+    /** Una riga che dice qualcosa di questa cosa, senza azione. */
+    private void addFact(int drawable, String text) {
+        LinearLayout line = ui.line();
+        line.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        line.setBackground(ui.rounded(Ui.CARD, 18));
+        line.addView(ui.badge(drawable, Ui.NEUTRAL, Ui.NEUTRAL_TINT, 40, ""));
+        line.addView(ui.label(text, 15, Ui.SOFT, false), ui.rest(12));
+        host.root().addView(line, ui.below(8));
+    }
+
+    private void addDeviceActions(final Verdict.Finding finding, Census.Net net) {
         // Il flusso video solo per una telecamera che l'utente ha dichiarato propria:
         // l'indirizzo e le credenziali li mette lui, Sentinella non prova mai password
         if (isOwnCamera(finding)) {
-            host.root().addView(ui.primary(R.drawable.ic_camera, s(R.string.dev_show_video),
+            addAction(R.drawable.ic_camera, s(R.string.dev_show_video),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         CameraActivity.open(host, finding.key, finding.name, finding.device);
                     }
-                }), ui.below(12));
-        }
-        List<NetworkScanner.WebPage> pages = finding.device.getPages();
-        if (!pages.isEmpty()) {
-            host.root().addView(ui.primary(R.drawable.ic_gear, s(R.string.dev_admin_page),
-                adminListener(finding, pages.get(0).url)), ui.below(12));
-        } else if (finding.isActive()) {
-            LinearLayout box = ui.card();
-            LinearLayout line = ui.line();
-            line.addView(ui.badge(R.drawable.ic_gear, Ui.NEUTRAL, Ui.NEUTRAL_TINT, 44, ""));
-            line.addView(ui.label(s(R.string.dev_no_admin_page), 15, Ui.SOFT, false), ui.rest(12));
-            box.addView(line);
-            host.root().addView(box, ui.below(12));
-        }
-        if (host.isTechnical()) {
-            for (int index = 1; index < pages.size(); index++) {
-                host.root().addView(ui.secondary(R.drawable.ic_external, pages.get(index).url,
-                    adminListener(finding, pages.get(index).url)), ui.below(8));
-            }
+                });
         }
         int icon = R.drawable.ic_pen_label;
         String text = s(R.string.dev_i_know_it);
@@ -712,164 +898,45 @@ class DevicePages {
             icon = R.drawable.ic_edit;
             text = s(R.string.dev_change_name);
         }
-        host.root().addView(ui.secondary(icon, text, nameListener(finding)), ui.below(10));
-    }
-
-    /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
-    private static boolean isOwnCamera(Verdict.Finding finding) {
-        return finding.device != null && finding.trusted && finding.symbol.isCamera();
-    }
-
-    private View.OnClickListener adminListener(final Verdict.Finding finding, final String url) {
-        return new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (Inspector.currentNetworkKey(host) == null) {
-                    host.toast(s(R.string.dev_same_wifi_needed));
-                } else {
-                    AdminActivity.open(host, finding.name, finding.device.ip, url);
+        addAction(icon, text, nameListener(finding));
+        List<NetworkScanner.WebPage> pages = finding.device.getPages();
+        if (!pages.isEmpty()) {
+            addAction(R.drawable.ic_gear, s(R.string.dev_admin_page),
+                adminListener(finding, pages.get(0).url));
+        } else if (finding.isActive()) {
+            addFact(R.drawable.ic_gear, s(R.string.dev_no_admin_page));
+        }
+        if (host.isTechnical()) {
+            for (int index = 1; index < pages.size(); index++) {
+                addAction(R.drawable.ic_external, pages.get(index).url,
+                    adminListener(finding, pages.get(index).url));
+            }
+        }
+        if (finding.isActive() && isCamera(finding)) {
+            addAction(R.drawable.ic_lens, s(R.string.dev_find_lens), new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openLens(false);
                 }
-            }
-        };
-    }
-
-    /** Reti, tracker e rischi: si possono cercare a piedi oppure accettare. */
-    private void addSignalActions(final Verdict.Finding finding) {
-        if (!finding.signal.isEmpty()) {
-            host.root().addView(ui.primary(R.drawable.ic_search, s(R.string.dev_find_it),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        host.openLocate(finding);
-                    }
-                }), ui.below(12));
+            });
         }
-        if (finding.source == Verdict.Source.BLUETOOTH) {
-            shownTracker = finding;
-            ring.addTo(finding.key);
-        }
-        boolean ownable = finding.source == Verdict.Source.BLUETOOTH
-            || finding.key.startsWith("wifi:");
-        String text = s(R.string.dev_trust_normal);
-        if (ownable) {
-            text = s(R.string.dev_trust_mine);
-        }
-        if (finding.trusted) {
-            text = s(R.string.dev_untrust);
-        }
-        final boolean newValue = !finding.trusted;
-        host.root().addView(ui.secondary(R.drawable.ic_check, text, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Inspector.setTrusted(host, finding.key, newValue);
-                host.render();
-            }
-        }), ui.below(10));
-        if (finding.source == Verdict.Source.BLUETOOTH && !finding.trusted) {
-            addNote(s(R.string.dev_tracker_address_note));
-        }
-    }
-
-    private void addWhatToDo(final Verdict.Finding finding, Census.Net net) {
-        if (!finding.what.isEmpty()) {
-            addNote(finding.what);
-        }
-        boolean useful = !finding.trusted && !finding.steps.isEmpty();
-        if (!useful) {
-            return;
-        }
-        host.addHeading(s(R.string.dev_what_to_do));
-        LinearLayout box = ui.card();
-        host.addSteps(box, finding.steps, Ui.inkOf(finding));
-        if (finding.device != null) {
-            addPresenceTest(box, finding);
-            addRouterBlock(box, finding, net);
-        }
-        host.root().addView(box, ui.below(8));
-        if (finding.isActive() && (finding.symbol.isCamera()
-                || finding.symbol == Symbol.WIFI_CAMERA)) {
-            host.root().addView(ui.primary(R.drawable.ic_lens, s(R.string.dev_find_lens),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        host.openLens(false);
-                    }
-                }), ui.below(10));
-        }
-        if (finding.isActive()) {
-            host.root().addView(ui.secondary(R.drawable.ic_torch, s(R.string.dev_guide_look),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        host.openGuide(Guide.Topic.LOOK);
-                    }
-                }), ui.below(10));
-        }
-    }
-
-    /** Prova della spina: stacco una presa e guardo se l'apparecchio sparisce dalla rete. */
-    private void addPresenceTest(LinearLayout box, final Verdict.Finding finding) {
-        boolean mine = presenceKey.equals(finding.key);
-        box.addView(ui.label(s(R.string.dev_presence_hint), 15, Ui.SOFT, false), ui.below(18));
-        String text = s(R.string.dev_presence_ask);
-        if (mine && presenceBusy) {
-            text = s(R.string.dev_presence_busy);
-        }
-        box.addView(ui.secondary(R.drawable.ic_scan, text, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                testPresence(finding);
-            }
-        }), ui.below(10));
-        if (mine && !presenceText.isEmpty()) {
-            TextView answer = ui.label(presenceText, 17, Ui.TEXT, true);
-            answer.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-            box.addView(answer, ui.below(10));
-        }
-    }
-
-    private void testPresence(final Verdict.Finding finding) {
-        if (presenceBusy || Inspector.isRunning()) {
-            host.toast(s(R.string.dev_presence_wait));
-            return;
-        }
-        presenceKey = finding.key;
-        presenceText = "";
-        presenceBusy = true;
-        host.render();
-        Inspector.checkPresence(host, finding.device, new Inspector.PresenceWatcher() {
-            @Override
-            public void onPresence(NetworkScanner.Presence presence) {
-                presenceBusy = false;
-                if (presence == NetworkScanner.Presence.HERE) {
-                    presenceText = s(R.string.dev_presence_here);
-                } else if (presence == NetworkScanner.Presence.GONE) {
-                    presenceText = s(R.string.dev_presence_gone);
-                } else {
-                    presenceText = s(R.string.dev_presence_unsure);
-                }
-                if (MainActivity.PAGE_DETAIL.equals(host.currentPage())) {
-                    host.render();
-                }
-            }
-        });
+        addRouterBlock(finding, net);
     }
 
     /** Chi ha accesso al router può togliere un apparecchio dalla rete senza nemmeno toccarlo. */
-    private void addRouterBlock(LinearLayout box, final Verdict.Finding finding,
-                                Census.Net net) {
+    private void addRouterBlock(final Verdict.Finding finding, Census.Net net) {
         if (net == null || !finding.isActive() || finding.device.gateway) {
             return;
         }
         for (final Item item : items(net)) {
             if (item.entry.device.gateway && !item.entry.device.getAdminUrl().isEmpty()) {
-                box.addView(ui.secondary(R.drawable.ic_block, s(R.string.dev_block),
+                addAction(R.drawable.ic_block, s(R.string.dev_block),
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
                             explainBlock(finding, item.finding);
                         }
-                    }), ui.below(10));
+                    });
                 return;
             }
         }
@@ -891,6 +958,62 @@ class DevicePages {
             })
             .setNegativeButton(s(R.string.action_cancel), null)
             .show();
+    }
+
+    /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
+    private static boolean isOwnCamera(Verdict.Finding finding) {
+        return finding.device != null && finding.trusted && finding.symbol.isCamera();
+    }
+
+    private View.OnClickListener adminListener(final Verdict.Finding finding, final String url) {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (Inspector.currentNetworkKey(host) == null) {
+                    host.toast(s(R.string.dev_same_wifi_needed));
+                } else {
+                    AdminActivity.open(host, finding.name, finding.device.ip, url);
+                }
+            }
+        };
+    }
+
+    /** Reti, tracker e rischi: si possono far suonare (i tracker) oppure accettare. */
+    private void addSignalActions(final Verdict.Finding finding) {
+        if (finding.source == Verdict.Source.BLUETOOTH) {
+            shownTracker = finding;
+            ring.addTo(finding.key);
+        }
+        boolean ownable = finding.source == Verdict.Source.BLUETOOTH
+            || finding.key.startsWith("wifi:");
+        String text = s(R.string.dev_trust_normal);
+        if (ownable) {
+            text = s(R.string.dev_trust_mine);
+        }
+        if (finding.trusted) {
+            text = s(R.string.dev_untrust);
+        }
+        final boolean newValue = !finding.trusted;
+        addAction(R.drawable.ic_check, text, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Inspector.setTrusted(host, finding.key, newValue);
+                host.render();
+            }
+        });
+        if (finding.source == Verdict.Source.BLUETOOTH && !finding.trusted) {
+            addNote(s(R.string.dev_tracker_address_note));
+        }
+    }
+
+    /** Che cosa dice di sé, se non è ancora a posto: una frase su questa cosa. */
+    private void addAbout(Verdict.Finding finding) {
+        if (finding.what.isEmpty() || finding.trusted) {
+            return;
+        }
+        if (finding.isActive() || !finding.identified) {
+            addNote(finding.what);
+        }
     }
 
     // ---------------------------------------------------------------- storico

@@ -770,6 +770,18 @@ public final class R {
         public static final int wave_title = 2130969201;
         public static final int wave_wifi_age = 2130969202;
         public static final int wifi_tab_movements = 2130969203;
+        public static final int wifi_network_state = 2131035112;
+        public static final int wifi_group_yours = 2131035113;
+        public static final int wifi_group_away = 2131035114;
+        public static final int wifi_fold_open = 2131035115;
+        public static final int wifi_fold_close = 2131035116;
+        public static final int wifi_tools = 2131035117;
+        public static final int wifi_nearby_heading = 2131035118;
+        public static final int wifi_nearby_age = 2131035119;
+        public static final int wifi_net_connected = 2131035120;
+        public static final int wifi_net_yours = 2131035121;
+        public static final int wifi_net_gone = 2131035122;
+        public static final int wifi_card_dont_touch = 2131035123;
         public static final int wifi_tab_nearby = 2130969204;
         public static final int wifi_tab_online = 2130969205;
     }
