@@ -5,6 +5,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -43,6 +44,11 @@ class BluetoothPages implements Signals.Listener {
     private final Map<String, Entry> entries = new HashMap<String, Entry>();
     private final List<String> lookOrder = new ArrayList<String>();
     private final List<String> restOrder = new ArrayList<String>();
+    /**
+     * Ciò che l'ultimo controllo segnala e adesso non si sente: la barra laterale lo conta, e
+     * il numero deve ritrovarsi nell'elenco.
+     */
+    private final List<String> pastOrder = new ArrayList<String>();
     private final List<RadioRules.BleDevice> trackers = new ArrayList<RadioRules.BleDevice>();
     private long touched = -CLOSED_MS;
     /** Vero se manca qualcosa per ascoltare: lo dicono già le schede per rimediare. */
@@ -211,6 +217,16 @@ class BluetoothPages implements Signals.Listener {
                 all.remove();
             }
         }
+        pastOrder.clear();
+        Inspector.Outcome outcome = Inspector.getLastOutcome();
+        if (outcome != null && outcome.verdict != null) {
+            for (Verdict.Finding finding : outcome.verdict.findings) {
+                if (finding.isActive() && Section.of(finding) == Section.BLUETOOTH
+                        && !entries.containsKey(finding.key)) {
+                    pastOrder.add(finding.key);
+                }
+            }
+        }
         showTrackers();
         showList();
     }
@@ -229,14 +245,16 @@ class BluetoothPages implements Signals.Listener {
                 return rowOf(key);
             }
         };
-        lookShelf.show(lookOrder, looksOf(lookOrder), maker);
+        List<String> look = new ArrayList<String>(lookOrder);
+        look.addAll(pastOrder);
+        lookShelf.show(look, looksOf(look), maker);
         restShelf.show(restOrder, looksOf(restOrder), maker);
-        lookHeading.setVisibility(visible(!lookOrder.isEmpty()));
+        lookHeading.setVisibility(visible(!look.isEmpty()));
         restHeading.setVisibility(visible(!restOrder.isEmpty()));
         String text = "";
         if (!host.signals().hasHeard()) {
             text = s(R.string.radio_listening);
-        } else if (entries.isEmpty() && trackers.isEmpty() && !blocked) {
+        } else if (entries.isEmpty() && pastOrder.isEmpty() && trackers.isEmpty() && !blocked) {
             text = s(R.string.radio_nobody);
         }
         note.setText(text);
@@ -254,6 +272,10 @@ class BluetoothPages implements Signals.Listener {
         List<String> looks = new ArrayList<String>();
         for (String key : keys) {
             Entry entry = entries.get(key);
+            if (entry == null) {
+                looks.add("past|" + pastState(findingOf(key)));
+                continue;
+            }
             looks.add(stateOf(entry) + "|" + technicalOf(entry) + "|" + entry.quiet + "|"
                 + entry.device.title(ui.lang) + "|" + (findingOf(key) != null));
         }
@@ -292,8 +314,39 @@ class BluetoothPages implements Signals.Listener {
         return about + " · " + near;
     }
 
+    /** Quando l'ha sentito l'ultimo controllo: adesso non si sente, quindi niente «Localizza». */
+    private String pastState(Verdict.Finding finding) {
+        if (finding == null) {
+            return "";
+        }
+        long time = Inspector.getLastOutcome().time;
+        return s(R.string.radio_heard_at, Times.moment(time, System.currentTimeMillis(),
+            ZoneId.systemDefault(), ui.lang));
+    }
+
+    private View pastRow(final Verdict.Finding finding) {
+        String state = pastState(finding);
+        String technical = "";
+        if (host.isTechnical()) {
+            technical = finding.technical;
+        }
+        View row = host.rows().row(ui.badge(finding, 48),
+            host.rows().texts(finding.name, state, technical), finding.name,
+            finding.name + ", " + state, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openDetail(finding.key);
+                }
+            }, null);
+        row.setAlpha(QUIET_ALPHA);
+        return row;
+    }
+
     private View rowOf(String key) {
         Entry entry = entries.get(key);
+        if (entry == null) {
+            return pastRow(findingOf(key));
+        }
         final Radar.Blip blip = Radar.of(Waves.of(entry.device, ui.lang), ui.lang);
         blip.finding = findingOf(key);
         String name = entry.device.title(ui.lang);
