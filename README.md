@@ -85,7 +85,9 @@ Per raggiungere a piedi un dispositivo Bluetooth o una rete Wi-Fi:
   a ciò che arriva da dietro, e la bussola indica da dove il segnale è più forte.
 
 È una stima. Muri, mobili e riflessi la disturbano: ripeti la misura da due punti diversi.
-La bussola non richiede permessi.
+La bussola non richiede permessi. Mentre ti avvicini un beep accelera e sale di tono, come un
+sensore di parcheggio; per una rete Wi-Fi il giro si fa a quattro fermate, una misura ciascuna,
+perché Android limita le letture del Wi-Fi.
 
 ### Cerca un obiettivo
 
@@ -236,6 +238,17 @@ Si attiva dall'app (prima si chiamava "Protezione automatica"). Un servizio:
 Costa batteria. Alcuni telefoni chiudono le app in background: in quel caso escludi
 Sentinella dal risparmio energetico, altrimenti lo storico avrà buchi.
 
+### Suoni
+
+Per chi guarda la stanza e non lo schermo, l'app fa brevi beep: due note quando un controllo
+avviato da te trova qualcosa da guardare (nessun suono se non c'è nulla: il silenzio non vuol dire
+"tutto a posto"), un beep quando «Cerca un obiettivo» segna un riflesso nuovo, e la guida di
+«Trova un segnale». Sono accesi di norma; si spengono in Impostazioni o con l'altoparlante nelle
+pagine che li usano. Con il telefono in silenzioso o in vibrazione, e durante una chiamata,
+tacciono comunque. Il volume è quello di musica e video. Non fermano la musica. Un beep lo sente
+anche chi è vicino. Il suono delle notifiche, come quelle del controllo continuo, si cambia nelle
+impostazioni di Android.
+
 ## Che cosa rileva
 
 | Dove | Che cosa | Come |
@@ -366,7 +379,11 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
   senza comprimerle: un resoconto con qualche foto peserebbe decine di megabyte. Qui ogni JPEG
   entra così com'è, una foto alla volta in memoria, con l'Helvetica che ogni lettore di PDF ha
   già (i caratteri che non copre diventano "?"). E, senza Android, si collauda su PC.
-- Cinquantanove file sorgente.
+- **Beep generati dall'app** (`Beeper`): una sinusoide con attacco e coda morbidi, scritta in un
+  solo `AudioTrack` statico che a ogni beep si ferma, si riscrive e riparte. Niente file, niente
+  thread, nessuna attesa per chi chiama; uso "suono d'interfaccia" e nessuna richiesta di focus.
+  Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
+- Sessanta file sorgente.
   - Ventisei **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
     `Lang`; per il video `Link` (la rete da usare), `Login` (Basic e Digest), `Rtsp` (il
@@ -374,7 +391,7 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
     `Xml` (le risposte di telecamere e router), `Gateway` (le domande al router), `Chime` (il
     suono dei tracker), `Glints` con `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi
     degli obiettivi), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`.
-  - Trentatré **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
+  - Trentaquattro **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
     `AdminActivity` (la pagina di amministrazione, in un processo a parte), `CameraActivity`,
     `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la sua
     configurazione e la password cifrata), `BleSession`, `LiveSignals`, `Compass`, `Locales`
@@ -382,7 +399,8 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
     `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`, `LensJob`, `LensSpecs` e
     `GlintView` (la ricerca degli obiettivi: fotocamera, torcia, sguardo da vicino); `Ringer` e
     `RingPanel` (far suonare un tracker); `RoomPages`, `RoomParts`, `RoomStore`, `Report`,
-    `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua condivisione).
+    `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua condivisione);
+    `Beeper` (i beep).
 
 ## Lingua
 

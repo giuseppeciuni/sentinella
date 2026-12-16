@@ -472,6 +472,15 @@
     <string name="guide_limits_intro">I cannot tell you a place is safe, only what I found. Here is what escapes me.</string>
 
     <!-- Suoni -->
+    <string name="sounds_turn_on">Turn sounds on</string>
+    <string name="sounds_turn_off">Turn sounds off</string>
+    <string name="sounds_phone_silent">The phone is on silent: I stay quiet until it is not.</string>
+    <string name="settings_sounds">Sounds</string>
+    <string name="settings_sounds_on">On</string>
+    <string name="settings_sounds_off">Off</string>
+    <string name="settings_sounds_note">I beep when a check finds something to look at, when “Find a lens” marks a reflection and while “Find a signal” guides you. If the phone is on silent or vibrate I stay quiet anyway. The volume is the one for music and video: set it with the side keys. Whoever is nearby, or listening to the room, can hear a beep too.</string>
+    <string name="settings_sounds_notifications">The sound of notifications, such as those of the continuous check, belongs to Android: you change it in the app\'s notification settings.</string>
+    <string name="settings_open_notifications">Notification settings</string>
 
     <!-- Impostazioni -->
     <string name="settings_language">Language</string>

@@ -10,6 +10,7 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -65,6 +66,9 @@ public class LensActivity extends Activity {
     private static final int[] ZOOMS = {1, 2, 4};
     private static final int PROGRESS_STEPS = 1000;
     private static final long TECHNICAL_MS = 500L;
+    private static final long BEEP_GAP_MS = 1000L;
+    /** Altezza del beep per un riflesso: a metà, né il più debole né il più forte. */
+    private static final double MARK_STRENGTH = 0.5;
 
     private enum Page { START, SEARCH, CLOSE_UP, STEPS }
 
@@ -102,6 +106,9 @@ public class LensActivity extends Activity {
     /** Com'è andata l'ultima ricerca: se c'è stata, e se ha segnato qualcosa. */
     private boolean searched = false;
     private boolean marked = false;
+    private Beeper beeper;
+    /** Ultimo beep per un riflesso nuovo: al più uno al secondo, anche se ne compaiono tanti. */
+    private long beepTime = -BEEP_GAP_MS;
 
     // Sguardo da vicino
     private LensCloseUp closeUp = null;
@@ -145,8 +152,11 @@ public class LensActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // I tasti laterali regolano i beep, anche quando in quel momento non se ne sente nessuno
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         ui = new Ui(this);
         camera = new LensCamera(this);
+        beeper = new Beeper(this);
         folder = new File(getIntent().getStringExtra(EXTRA_FOLDER));
         forPhoto = getIntent().getBooleanExtra(EXTRA_CLOSE_UP, false);
         technical = Inspector.preferences(this).getBoolean(MainActivity.KEY_TECHNICAL, false);
@@ -202,6 +212,7 @@ public class LensActivity extends Activity {
     @Override
     protected void onDestroy() {
         camera.release();
+        beeper.release();
         super.onDestroy();
     }
 
@@ -603,6 +614,13 @@ public class LensActivity extends Activity {
         FrameLayout picture = new FrameLayout(this);
         picture.addView(glintView, new FrameLayout.LayoutParams(MATCH, MATCH));
         addWaiting(picture);
+        // In alto a destra, come Indietro nello sguardo da vicino: copre poco dei cerchi
+        View sounds = Beeper.toggle(this, ui, Ui.NIGHT_TEXT);
+        sounds.setBackground(ui.pressable(ui.circle(VEIL)));
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(ui.dp(48), ui.dp(48),
+            Gravity.TOP | Gravity.END);
+        corner.setMargins(0, ui.dp(10), ui.dp(10), 0);
+        picture.addView(sounds, corner);
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(PROGRESS_STEPS);
@@ -712,6 +730,11 @@ public class LensActivity extends Activity {
             marked = true;
             if (glintView != null) {
                 glintView.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            }
+            long now = SystemClock.elapsedRealtime();
+            if (now - beepTime >= BEEP_GAP_MS) {
+                beepTime = now;
+                beeper.tick(MARK_STRENGTH);
             }
         }
         String detail = s(detailOf(sight.hint, twice));

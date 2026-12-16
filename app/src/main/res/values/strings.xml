@@ -472,6 +472,15 @@
     <string name="guide_limits_intro">Non posso dirti che un posto è sicuro, solo che cosa ho trovato. Ecco ciò che mi sfugge.</string>
 
     <!-- Suoni -->
+    <string name="sounds_turn_on">Accendi i suoni</string>
+    <string name="sounds_turn_off">Spegni i suoni</string>
+    <string name="sounds_phone_silent">Il telefono è in silenzioso: finché resta così non suono.</string>
+    <string name="settings_sounds">Suoni</string>
+    <string name="settings_sounds_on">Accesi</string>
+    <string name="settings_sounds_off">Spenti</string>
+    <string name="settings_sounds_note">Suono quando un controllo trova qualcosa da guardare, quando «Cerca un obiettivo» segna un riflesso e mentre «Trova un segnale» ti guida. Se il telefono è in silenzioso o in vibrazione taccio comunque. Il volume è quello di musica e video: si regola con i tasti laterali. Un beep lo sente anche chi è vicino, o chi sta ascoltando la stanza.</string>
+    <string name="settings_sounds_notifications">Il suono delle notifiche, per esempio del controllo continuo, lo decide Android: si cambia nelle impostazioni delle notifiche dell\'app.</string>
+    <string name="settings_open_notifications">Impostazioni delle notifiche</string>
 
     <!-- Impostazioni -->
     <string name="settings_language">Lingua</string>

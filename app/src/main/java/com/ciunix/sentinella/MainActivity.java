@@ -9,6 +9,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -86,6 +87,9 @@ public class MainActivity extends Activity {
     private boolean technical = false;
     private boolean started = false;
     private boolean drawerOpen = false;
+    private Beeper beeper;
+    /** Vero dal tocco su un controllo alla sua fine: i giri del controllo continuo non suonano. */
+    private boolean awaitingCheck = false;
 
     private final Inspector.Watcher watcher = new Inspector.Watcher() {
         @Override
@@ -105,6 +109,14 @@ public class MainActivity extends Activity {
             if (outcome == null) {
                 toast(getString(R.string.home_check_failed));
             }
+            // Se c'è ancora un controllo in corso, questo era un giro automatico finito prima
+            if (awaitingCheck && !Inspector.isRunning()) {
+                awaitingCheck = false;
+                // Solo se c'è qualcosa: il silenzio non deve sembrare un «tutto a posto»
+                if (outcome != null && outcome.verdict.activeCount() > 0) {
+                    beeper.found();
+                }
+            }
             // Non ridisegno dove l'utente sta scrivendo o seguendo un segnale
             String page = currentPage();
             if (!PAGE_NAME.equals(page) && !PAGE_WAVES.equals(page) && !PAGE_FIND.equals(page)) {
@@ -123,6 +135,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // I tasti laterali regolano i beep, anche quando in quel momento non se ne sente nessuno
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         ui = new Ui(this);
         // Dopo un cambio di lingua l'ultimo esito va riscritto in quella nuova
         Inspector.relocalize(this);
@@ -130,6 +144,7 @@ public class MainActivity extends Activity {
         devicePages = new DevicePages(this, ui);
         signalPages = new SignalPages(this, ui);
         roomPages = new RoomPages(this, ui);
+        beeper = new Beeper(this);
         buildShell();
         pages.add(PAGE_HOME);
         if (savedInstanceState == null) {
@@ -176,6 +191,8 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         started = true;
+        // Un controllo finito mentre l'app era nascosta non suona più tardi
+        awaitingCheck = awaitingCheck && Inspector.isRunning();
         Inspector.setWatcher(watcher);
         render();
     }
@@ -187,6 +204,12 @@ public class MainActivity extends Activity {
         signalPages.stopListening();
         handler.removeCallbacksAndMessages(null);
         super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        beeper.release();
+        super.onDestroy();
     }
 
     @Override
@@ -609,7 +632,9 @@ public class MainActivity extends Activity {
     }
 
     private void beginCheck(int mode) {
-        if (!Inspector.startCheck(this, mode)) {
+        if (Inspector.startCheck(this, mode)) {
+            awaitingCheck = true;
+        } else {
             toast(getString(R.string.home_already_running));
         }
         render();
@@ -1246,6 +1271,45 @@ public class MainActivity extends Activity {
         root.addView(modeSwitch(false), ui.below(8));
         root.addView(ui.label(getString(R.string.settings_display_note), 15, Ui.SOFT, false),
             ui.below(10));
+        addSoundSettings();
+    }
+
+    private void addSoundSettings() {
+        addHeading(getString(R.string.settings_sounds));
+        int selected = 1;
+        if (Beeper.isOn(this)) {
+            selected = 0;
+        }
+        root.addView(ui.segments(new int[] {R.drawable.ic_volume, R.drawable.ic_volume_off},
+            new String[] {getString(R.string.settings_sounds_on),
+                getString(R.string.settings_sounds_off)},
+            selected, false,
+            new Ui.Choice() {
+                @Override
+                public void onChosen(int index) {
+                    Beeper.setOn(MainActivity.this, index == 0);
+                    if (index == 0 && Beeper.isPhoneSilent(MainActivity.this)) {
+                        toast(getString(R.string.sounds_phone_silent));
+                    } else {
+                        // Chi li accende sente subito come suonano; spenti, questo tace da sé
+                        beeper.found();
+                    }
+                    render();
+                }
+            }), ui.below(8));
+        root.addView(ui.label(getString(R.string.settings_sounds_note), 15, Ui.SOFT, false),
+            ui.below(10));
+        root.addView(ui.label(getString(R.string.settings_sounds_notifications), 15, Ui.SOFT,
+            false), ui.below(10));
+        final Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        root.addView(ui.secondary(0, getString(R.string.settings_open_notifications),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    launch(intent);
+                }
+            }), ui.below(10));
     }
 
     /** Cambia lingua e ridisegna tutto: i testi già scritti vengono riscritti in quella nuova. */
