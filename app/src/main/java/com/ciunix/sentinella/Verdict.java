@@ -49,6 +49,8 @@ public class Verdict {
         public NetworkScanner.Device device = null;
         /** Segnale da seguire per trovarlo ("wifi:..." o "ble:..."), vuoto se non ce n'è uno. */
         public String signal = "";
+        /** Vero per un tracker: gli altri Bluetooth stanno in un'altra sezione. */
+        public boolean tracker = false;
         /** Falso per i dispositivi di cui non si è capito nulla. */
         public boolean identified = true;
         /** Vero se l'utente ha detto che è suo o che è normale. */
@@ -714,6 +716,33 @@ public class Verdict {
         return !input.networkName.isEmpty() && input.networkName.equals(net.ssid);
     }
 
+    /** La scheda di un apparecchio Bluetooth sentito adesso, anche se nessun controllo l'ha visto. */
+    public static Finding describe(RadioRules.BleDevice device, Lang lang) {
+        Finding finding = new Finding();
+        finding.source = Source.BLUETOOTH;
+        finding.tracker = device.tracker != null;
+        finding.key = "ble:" + device.address;
+        finding.signal = finding.key;
+        finding.name = device.title(lang);
+        finding.symbol = RadioRules.symbolOf(device);
+        finding.type = finding.symbol.label(lang);
+        finding.technical = bleLine(device, lang);
+        return finding;
+    }
+
+    /** La scheda di una rete Wi-Fi sentita adesso. */
+    public static Finding describe(RadioRules.WifiNet net, Lang lang) {
+        Finding finding = new Finding();
+        finding.source = Source.WIFI;
+        finding.key = "wifi:" + net.bssid;
+        finding.signal = finding.key;
+        finding.name = wifiName(net, lang);
+        finding.symbol = RadioRules.symbolOf(net);
+        finding.type = finding.symbol.label(lang);
+        finding.technical = wifiLine(net, lang);
+        return finding;
+    }
+
     public static String wifiName(RadioRules.WifiNet net, Lang lang) {
         if (net.ssid.isEmpty()) {
             return lang.pick("Rete senza nome", "Unnamed network");
@@ -806,6 +835,7 @@ public class Verdict {
         String type = RadioRules.trackerType(device.tracker.type, lang);
         Finding finding = new Finding();
         finding.source = Source.BLUETOOTH;
+        finding.tracker = true;
         finding.key = "ble:" + device.address;
         finding.subtitle = type + " · " + RadioRules.nearness(device.rssi, lang);
         sketch(finding, RadioRules.symbolOf(device), type, Advice.forTracker(following, lang));

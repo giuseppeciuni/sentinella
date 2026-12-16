@@ -14,11 +14,10 @@ public enum Section {
         if (finding.source != Verdict.Source.BLUETOOTH) {
             return WIFI;
         }
-        // Fra i Bluetooth si segnalano solo i tracker e chi ha un nome da telecamera
-        if (finding.symbol == Symbol.MINI_CAMERA) {
-            return BLUETOOTH;
+        if (finding.tracker) {
+            return TRACKERS;
         }
-        return TRACKERS;
+        return BLUETOOTH;
     }
 
     /** Sezione di un apparecchio Bluetooth sentito dal vivo. */

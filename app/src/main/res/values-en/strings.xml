@@ -762,4 +762,8 @@
     <string name="guida_dial">Dial 112</string>
     <string name="guida_dial_note">I open the phone app with 112 typed in: the call starts only if you start it.</string>
     <!-- 3.0 guida, fine -->
+
+    <!-- 3.1 scheda -->
+    <string name="tech_title">Technical information</string>
+    <!-- 3.1 scheda, fine -->
 </resources>

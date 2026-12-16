@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     static final String PAGE_ROOM = "room";
     static final String PAGE_GUARD = "guard";
     static final String PAGE_CHAPTER = "chapter";
+    static final String PAGE_TECH = "tech";
     static final String PAGE_SETTINGS = "settings";
     /** Pagina da riaprire: la chiede una notifica (solo PAGE_WIFI) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
@@ -90,6 +91,7 @@ public class MainActivity extends Activity {
     private LookPages lookPages;
     private GuidePages guidePages;
     private SettingsPages settingsPages;
+    private TechPages techPages;
     private LocatePages locatePages;
     private Signals signals;
     private Rows rows;
@@ -172,6 +174,7 @@ public class MainActivity extends Activity {
         lookPages = new LookPages(this, ui);
         guidePages = new GuidePages(this, ui);
         settingsPages = new SettingsPages(this, ui);
+        techPages = new TechPages(this, ui);
         locatePages = new LocatePages(this, ui);
         beeper = new Beeper(this);
         buildShell();
@@ -494,6 +497,9 @@ public class MainActivity extends Activity {
         if (PAGE_NAME.equals(page)) {
             return getString(R.string.name_title);
         }
+        if (PAGE_TECH.equals(page)) {
+            return getString(R.string.tech_title);
+        }
         if (PAGE_LOCATE.equals(page)) {
             return getString(R.string.locate_action);
         }
@@ -750,6 +756,12 @@ public class MainActivity extends Activity {
         open(PAGE_ROOM);
     }
 
+    /** Apre tutte le informazioni tecniche di una cosa, dalla sua chiave. */
+    void openTech(String key) {
+        techPages.setKey(key);
+        open(PAGE_TECH);
+    }
+
     /** Apre un capitolo della guida. */
     void openGuide(Guide.Topic topic) {
         guidePages.setTopic(topic);
@@ -808,6 +820,8 @@ public class MainActivity extends Activity {
             devicePages.renderDetail();
         } else if (PAGE_NAME.equals(page)) {
             devicePages.renderName();
+        } else if (PAGE_TECH.equals(page)) {
+            techPages.render();
         } else if (PAGE_ROOM.equals(page)) {
             roomPages.render();
         } else if (PAGE_GUARD.equals(page)) {

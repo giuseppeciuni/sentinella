@@ -762,4 +762,8 @@
     <string name="guida_dial">Componi il 112</string>
     <string name="guida_dial_note">Apro il telefono con il 112 già scritto: la chiamata parte solo se la avvii tu.</string>
     <!-- 3.0 guida, fine -->
+
+    <!-- 3.1 scheda -->
+    <string name="tech_title">Informazioni tecniche</string>
+    <!-- 3.1 scheda, fine -->
 </resources>
