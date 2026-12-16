@@ -239,6 +239,7 @@ public class MainActivity extends Activity {
     private void addRequested(Intent intent) {
         if (intent != null && PAGE_WIFI.equals(intent.getStringExtra(EXTRA_PAGE))) {
             pages.set(0, PAGE_WIFI);
+            wifiPages.showOnline();
         }
     }
 
@@ -825,9 +826,10 @@ public class MainActivity extends Activity {
 
     /** Si ascolta solo dove i segnali si vedono: la ricerca Bluetooth consuma batteria. */
     private void listen(String page) {
-        if (started && isLive(page)) {
+        boolean idle = PAGE_WIFI.equals(page) && !wifiPages.hearsSignals();
+        if (started && isLive(page) && !idle) {
             signals.start();
-        } else if (started && pages.size() > 1 && isLive(pages.get(0))) {
+        } else if (started && (idle || pages.size() > 1 && isLive(pages.get(0)))) {
             // Dalla scheda di una cosa si torna di solito subito all'elenco: riaccendere
             // l'ascolto ogni volta consumerebbe le poche ricerche che Android concede
             signals.stopSoon();

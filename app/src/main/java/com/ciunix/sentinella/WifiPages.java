@@ -65,6 +65,16 @@ class WifiPages implements Signals.Listener {
         return host.getString(id, args);
     }
 
+    /** Chi arriva da una notifica di un dispositivo nuovo deve vedere chi è in rete. */
+    void showOnline() {
+        tab = TAB_ONLINE;
+    }
+
+    /** «Chi va e viene» non ha radar: lì l'ascolto consumerebbe batteria per nessuno. */
+    boolean hearsSignals() {
+        return tab != TAB_MOVEMENTS;
+    }
+
     void render() {
         String[] names = {host.getString(R.string.wifi_tab_online),
             host.getString(R.string.wifi_tab_nearby), host.getString(R.string.wifi_tab_movements)};
