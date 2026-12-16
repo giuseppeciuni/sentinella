@@ -10,4 +10,5 @@ public final class AudioAttributes {
         public Builder setContentType(int contentType) { return this; }
         public AudioAttributes build() { return null; }
     }
+    public static final int CONTENT_TYPE_SONIFICATION = 4;
 }

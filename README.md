@@ -86,8 +86,12 @@ Per raggiungere a piedi un dispositivo Bluetooth o una rete Wi-Fi:
 
 È una stima. Muri, mobili e riflessi la disturbano: ripeti la misura da due punti diversi.
 La bussola non richiede permessi. Mentre ti avvicini un beep accelera e sale di tono, come un
-sensore di parcheggio; per una rete Wi-Fi il giro si fa a quattro fermate, una misura ciascuna,
-perché Android limita le letture del Wi-Fi.
+sensore di parcheggio.
+
+Per una rete Wi-Fi il giro si fa **a tappe**: l'app dice quando fermarti e quando girarti, e fra
+quanti secondi arriva la prossima misura. Sono quattro tappe, circa mezzo minuto, perché Android
+concede quattro ricerche ogni due minuti; sei per la rete a cui il telefono è collegato, che si
+legge ogni tre secondi.
 
 ### Cerca un obiettivo
 

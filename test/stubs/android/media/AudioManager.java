@@ -10,4 +10,8 @@ public class AudioManager {
     public interface OnAudioFocusChangeListener { void onAudioFocusChange(int focusChange); }
     public int requestAudioFocus(AudioFocusRequest focusRequest) { return 0; }
     public int abandonAudioFocusRequest(AudioFocusRequest focusRequest) { return 0; }
+    public int getRingerMode() { return 0; }
+    public static final int RINGER_MODE_NORMAL = 2;
+    public int getMode() { return 0; }
+    public static final int MODE_NORMAL = 0;
 }

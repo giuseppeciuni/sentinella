@@ -6,4 +6,5 @@ public class WifiManager {
     public WifiInfo getConnectionInfo() { return null; }
     public boolean startScan() { return false; }
     public List<ScanResult> getScanResults() { return null; }
+    public boolean isScanThrottleEnabled() { return false; }
 }

@@ -27,4 +27,5 @@ public abstract class ViewGroup extends View {
     public void removeView(View view) { }
     public int indexOfChild(View child) { return 0; }
     public int getChildCount() { return 0; }
+    public View getChildAt(int index) { return null; }
 }

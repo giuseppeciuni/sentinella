@@ -6,4 +6,7 @@ public class Build {
         public static final int SDK_INT = Integer.parseInt("35");
     }
     public static final String MODEL = null;
+    public static class VERSION_CODES {
+        public static final int R = 30;
+    }
 }

@@ -17,4 +17,14 @@ public class AudioTrack {
         public Builder setTransferMode(int mode) { return this; }
         public AudioTrack build() { return null; }
     }
+    public int getPlayState() { return 0; }
+    public static final int PLAYSTATE_STOPPED = 1;
+    public void stop() throws IllegalStateException { }
+    public int getState() { return 0; }
+    public static final int STATE_INITIALIZED = 1;
+    public int reloadStaticData() { return 0; }
+    public static final int SUCCESS = 0;
+    public static final int MODE_STATIC = 0;
+    public static final int STATE_UNINITIALIZED = 0;
+    public int write(short[] audioData, int offsetInShorts, int sizeInShorts) { return 0; }
 }
