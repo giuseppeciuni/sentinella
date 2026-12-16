@@ -419,7 +419,7 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
   solo `AudioTrack` statico che a ogni beep si ferma, si riscrive e riparte. Niente file, niente
   thread, nessuna attesa per chi chiama; uso "suono d'interfaccia" e nessuna richiesta di focus.
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
-- Sessantatré file sorgente.
+- Sessantaquattro file sorgente.
   - Ventisette **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
     `Lang`; per il video `Link` (la rete da usare), `Login` (Basic e Digest), `Rtsp` (il
@@ -428,17 +428,17 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
     suono dei tracker), `Glints` con `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi
     degli obiettivi), `Trial` (una prova registrata), `RoomCheck` (il controllo guidato e il
     testo del resoconto), `Pdf`.
-  - Trentasei **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
+  - Trentasette **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
     `AdminActivity` (la pagina di amministrazione, in un processo a parte), `CameraActivity`,
-    `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la sua
-    configurazione e la password cifrata), `BleSession`, `LiveSignals`, `Compass`, `Locales`
-    (la lingua), `Ui`, `DevicePages`, `SignalPages`, `WaveView`, `FinderView`, `StripView`;
-    `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`, `LensJob`, `LensSpecs`,
-    `GlintView`, `LensPicture` e `LensRecorder` (la ricerca degli obiettivi: fotocamera, torcia,
-    sguardo da vicino, immagini salvate, prove registrate); `Ringer` e
+    `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la sua configurazione
+    e la password cifrata), `BleSession`, `LiveSignals`, `Compass`, `Motion` (passi e soste),
+    `Locales` (la lingua), `Ui`, `DevicePages`, `SignalPages`, `WaveView`, `FinderView`,
+    `StripView`; `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`, `LensJob`,
+    `LensSpecs`, `GlintView`, `LensPicture` e `LensRecorder` (la ricerca degli obiettivi:
+    fotocamera, torcia, sguardo da vicino, immagini salvate, prove registrate); `Ringer` e
     `RingPanel` (far suonare un tracker); `RoomPages`, `RoomParts`, `RoomStore`, `Report`,
-    `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua condivisione);
-    `Beeper` (i beep).
+    `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua condivisione); `Beeper`
+    (i beep).
 
 ## Lingua
 
