@@ -54,11 +54,13 @@ public class SameDevice {
     }
 
     /**
-     * Il suo segnale fra quelli sentiti, oppure null. Le liste possono mancare (null). others sono
-     * gli apparecchi della stessa rete, lui compreso: senza, non si abbina per nome uguale, perché
-     * non si saprebbe se quel nome è solo suo. Le regole, dalla più forte: stesso indirizzo salvo il bit locale e
-     * l'ultimo byte; le ultime tre coppie dell'indirizzo nel nome; le ultime due coppie alla fine
-     * del nome, oppure lo stesso nome lungo e con una cifra, uno solo da ogni parte (probabili).
+     * Il suo segnale fra quelli sentiti, oppure null. Le liste possono mancare (null). others
+     * sono gli apparecchi della stessa rete, lui compreso: senza, non si abbina per nome uguale,
+     * perché non si saprebbe se quel nome è solo suo.
+     *
+     * Le regole, dalla più forte: stesso indirizzo salvo il bit locale e l'ultimo byte; le ultime
+     * tre coppie dell'indirizzo nel nome; le ultime due coppie alla fine del nome, oppure lo
+     * stesso nome lungo e con una cifra, uno solo da ogni parte (probabili).
      */
     public static Match find(NetworkScanner.Device device,
                              Collection<NetworkScanner.Device> others,

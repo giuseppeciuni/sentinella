@@ -105,4 +105,6 @@ public class View {
                             int oldTop, int oldRight, int oldBottom);
     }
     public void addOnLayoutChangeListener(OnLayoutChangeListener listener) { }
+    public static final int IMPORTANT_FOR_ACCESSIBILITY_YES = 1;
+    protected void onSizeChanged(int value, int value2, int value3, int value4) { }
 }

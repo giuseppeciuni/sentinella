@@ -20,9 +20,6 @@
     <string name="menu_close">Chiudi il menu</string>
     <string name="menu_open">Apri il menu</string>
     <string name="menu_check">Controllo</string>
-    <string name="menu_devices">Dispositivi</string>
-    <string name="menu_waves">Onde</string>
-    <string name="menu_find">Trova un segnale</string>
     <string name="menu_lens">Cerca un obiettivo</string>
     <string name="menu_room">Controllo guidato</string>
     <string name="menu_trackers">Tracker</string>
@@ -47,29 +44,17 @@
     <string name="home_checked_at">Controllo di %1$s</string>
     <string name="home_wave_caption">Più alta è l\'onda, più è vicino a te</string>
     <string name="home_check_again">Controlla di nuovo</string>
-    <string name="home_network">Rete</string>
-    <string name="home_fact_name">Nome</string>
     <string name="home_fact_this_phone">Questo telefono</string>
     <string name="home_fact_checked">Indirizzi controllati</string>
-    <string name="home_fact_devices">Dispositivi</string>
-    <string name="home_fact_wifi">Reti Wi-Fi</string>
     <string name="home_to_look_at">Da guardare</string>
     <string name="home_gaps">Che cosa non ho potuto controllare</string>
-    <string name="home_tile_lens">Anche di telecamere spente</string>
-    <string name="home_tile_room">Con foto e resoconto</string>
-    <string name="home_tile_find">Ti guido fino alla sorgente</string>
-    <string name="home_tile_trackers">Qualcuno ti segue?</string>
-    <string name="home_tile_guide">Cerca a vista e limiti</string>
-    <string name="home_tools">Strumenti</string>
 
     <!-- Rimedi a ciò che impedisce un controllo -->
     <string name="fix_no_permission">Senza il permesso «Posizione» non posso leggere le reti Wi-Fi nei paraggi né cercare i tracker.</string>
     <string name="fix_open_app_settings">Apri le impostazioni dell\'app</string>
     <string name="fix_location_off">La posizione del telefono è spenta: Android non mi lascia vedere reti Wi-Fi e tracker.</string>
     <string name="fix_turn_on_location">Accendi la posizione</string>
-    <string name="fix_bluetooth_off">Il Bluetooth è spento: non posso cercare i tracker.</string>
     <string name="fix_turn_on_bluetooth">Accendi il Bluetooth</string>
-    <string name="fix_no_wifi">Il telefono non è collegato a un Wi-Fi: non posso vedere i dispositivi in rete.</string>
     <string name="fix_choose_wifi">Scegli una rete Wi-Fi</string>
     <string name="fix_listen_permission">Per sentire reti e dispositivi Android richiede il permesso «Posizione». Sentinella non registra dove sei.</string>
     <string name="fix_listen_location_off">La posizione del telefono è spenta: Android non mi lascia sentire reti e dispositivi.</string>
@@ -85,23 +70,12 @@
     <string name="dev_status_quiet">non risponde dopo le %1$s</string>
     <string name="dev_status_was_there">c\'era %1$s</string>
     <string name="dev_status_online">in rete %1$s</string>
-    <string name="dev_heading_watch_count">Da guardare (%1$d)</string>
-    <string name="dev_heading_connected_count">Collegati a questa rete (%1$d)</string>
-    <string name="dev_all_and_history">Tutti i dispositivi e lo storico</string>
-    <string name="dev_your_network">la tua rete</string>
     <string name="dev_not_checked_yet">Questa rete non è ancora stata controllata.</string>
-    <string name="dev_title">Dispositivi in rete</string>
     <string name="dev_check_this_network">Controlla questa rete</string>
-    <string name="dev_subtitle">%1$s · %2$d in rete al controllo di %3$s</string>
-    <string name="dev_tab_list">Elenco</string>
-    <string name="dev_tab_movements">Chi va e viene</string>
     <string name="dev_refresh_quick">Aggiorna in 10 secondi</string>
     <string name="dev_not_recognisable">Senza il permesso «Posizione» non riconosco questa rete: lo storico non viene salvato.</string>
     <string name="dev_group_watch">Da guardare</string>
     <string name="dev_group_strangers">Non li conosci ancora</string>
-    <string name="dev_group_strangers_text">Di solito sono telefoni e computer di altre persone. Quando sai di chi sono, dai loro un nome.</string>
-    <string name="dev_group_known">Li conosci</string>
-    <string name="dev_group_away">Non in rete adesso</string>
     <string name="dev_heading_count">%1$s (%2$d)</string>
     <string name="dev_arrivals_departures">entrate %1$d · uscite %2$d</string>
     <string name="dev_admin_page_of">Pagina di amministrazione di %1$s</string>
@@ -120,21 +94,12 @@
     <string name="dev_no_admin_page">Non offre una pagina di amministrazione: di solito si comanda solo dall\'app di chi l\'ha prodotto.</string>
     <string name="dev_change_name">Cambia nome o tipo</string>
     <string name="dev_same_wifi_needed">Per aprirla il telefono deve essere sullo stesso Wi-Fi</string>
-    <string name="dev_find_it">Trovalo</string>
     <string name="dev_trust_normal">È normale, non segnalarlo più</string>
     <string name="dev_trust_mine">È mio, non segnalarlo più</string>
     <string name="dev_untrust">Ho cambiato idea: torna a segnalarlo</string>
     <string name="dev_tracker_address_note">I tracker cambiano indirizzo: dopo un giorno circa potrei non riconoscerlo più come tuo.</string>
     <string name="dev_what_to_do">Che cosa fare</string>
     <string name="dev_find_lens">Cerca il suo obiettivo</string>
-    <string name="dev_guide_look">Guida: cerca a vista</string>
-    <string name="dev_presence_hint">Non sai qual è? Stacca una spina alla volta e prova: quando non risponde più, l\'hai trovato.</string>
-    <string name="dev_presence_ask">Risponde ancora?</string>
-    <string name="dev_presence_busy">Sto provando…</string>
-    <string name="dev_presence_wait">Aspetta la fine del controllo in corso</string>
-    <string name="dev_presence_here">Sì, risponde ancora.</string>
-    <string name="dev_presence_gone">Non risponde più: se hai appena staccato qualcosa, era quello.</string>
-    <string name="dev_presence_unsure">Non so dirlo con certezza: aspetta un minuto e riprova.</string>
     <string name="dev_block_text">Nella pagina del router cerca l\'elenco dei dispositivi collegati e blocca questo indirizzo:\n\n%1$s\n\nServe la password del router: se non è tuo, chiedi a chi ti ospita.</string>
     <string name="dev_block">Blocca dal router</string>
     <string name="dev_open_router">Apri il router</string>
@@ -173,7 +138,6 @@
 
     <!-- Storico -->
     <string name="history_nobody">Nessuno è entrato o uscito da quando controllo questa rete (%1$s).</string>
-    <string name="history_compare_note">Confronto un controllo con l\'altro: chi entra ed esce nel mezzo può sfuggirmi. I telefoni in risparmio energetico escono e rientrano spesso: è normale.</string>
     <string name="history_clear">Cancella lo storico</string>
     <string name="history_leaves">esce dalla rete</string>
     <string name="history_joins">entra in rete</string>
@@ -194,7 +158,6 @@
     <string name="history_now">adesso</string>
 
     <!-- Onde -->
-    <string name="wave_title">Onde intorno a te</string>
     <string name="wave_connected_network">La rete a cui è collegato il telefono</string>
     <string name="wave_listening">Ascolto…</string>
     <string name="wave_no_bluetooth">Adesso non posso sentire il Bluetooth.</string>
@@ -207,14 +170,10 @@
     <string name="wave_description">Onde di %1$d segnali. Il più forte è %2$s, %3$s</string>
 
     <!-- Trova un segnale -->
-    <string name="find_choose_title">Che cosa vuoi trovare?</string>
-    <string name="find_choose_text">Scegli un segnale: ti guido fino a dove si trova.</string>
     <string name="find_tab_closer">Avvicinati</string>
     <string name="find_tab_direction">Da che parte?</string>
     <string name="find_restart_turn">Ricomincia il giro</string>
-    <string name="find_nothing_heard">Non sento nulla in questo momento.</string>
     <string name="find_looking">Cerco da dove arriva</string>
-    <string name="find_change">Cambia</string>
     <string name="find_waiting">Aspetto il segnale…</string>
     <string name="find_waiting_ble">Alcuni dispositivi si fanno sentire solo ogni paio di secondi.</string>
     <string name="find_waiting_wifi">Le reti Wi-Fi si aggiornano ogni mezzo minuto: fermati in ogni punto.</string>
@@ -271,26 +230,11 @@
     <string name="find_measure_now">Misura adesso</string>
     <string name="find_measure_wait">Android mi lascia fare la prossima ricerca fra %1$d s</string>
     <string name="find_last_spots">ultime misure, piena la più forte</string>
-    <string name="find_group_check">Da controllare</string>
-    <string name="find_to_check">da controllare</string>
 
     <!-- Cerca un obiettivo -->
     <string name="lens_title">Cerca un obiettivo</string>
-    <string name="lens_how">Un obiettivo rimanda la luce verso chi la manda: illuminato dalla torcia brilla come un puntino. Funziona anche con le telecamere spente o che registrano su una scheda.</string>
-    <string name="lens_step_dark">Abbassa le luci</string>
-    <string name="lens_step_dark_text">La torcia deve essere la luce più forte. Una luce debole può restare accesa.</string>
-    <string name="lens_step_object">Un oggetto alla volta, da mezzo metro</string>
-    <string name="lens_step_object_text">Prese, caricabatterie, sveglie, rilevatori di fumo, cornici: tutto ciò che è rivolto verso il letto, la doccia e il posto dove ti cambi.</string>
-    <string name="lens_step_still">Tieni fermo il telefono, poi spostati di lato</string>
-    <string name="lens_step_still_text">Tre secondi per punto, poi una decina di centimetri più in là: un obiettivo rimanda la luce solo da certe angolazioni.</string>
-    <string name="lens_step_circle">Dove compare un cerchio, guarda da vicino</string>
-    <string name="lens_step_circle_text">Riflettono anche viti, vetri e spie luminose: a decidere sei tu.</string>
-    <string name="lens_limit">Che cosa può sfuggirmi</string>
-    <string name="lens_limit_text">Gli obiettivi più piccoli, per esempio quelli nascosti in un caricabatterie, e quelli coperti, dietro un vetro scuro, rivolti altrove, accanto a superfici lucide o fra tanti puntini chiari. Nessun cerchio non vuol dire nessuna telecamera.</string>
-    <string name="lens_privacy">Le immagini restano sullo schermo: non le salvo e non le invio. Sul telefono restano solo le foto e le immagini che salvi tu.</string>
     <!-- Scelta della luce -->
     <string name="lens_light">Che luce uso?</string>
-    <string name="lens_light_warning">Se tu o chi è nella stanza avete l\'epilessia o siete sensibili alle luci che lampeggiano, scegli la luce fissa. Se ti senti male copri un occhio con la mano, girati dall\'altra parte e ferma tutto.</string>
     <string name="lens_light_blink">Luce che lampeggia</string>
     <string name="lens_light_blink_text">Distinguo meglio i riflessi dalle lampade. Circa due lampi al secondo, solo mentre tieni fermo il telefono.</string>
     <string name="lens_light_steady">Luce fissa</string>
@@ -398,18 +342,8 @@
     <string name="lens_broken_text">Il telefono ha avuto un errore. Riprova; se succede ancora, riavvia il telefono.</string>
 
     <!-- Tracker -->
-    <string name="tracker_intro">AirTag, SmartTag, Tile, Chipolo, Pebblebee e gli altri che si annunciano via Bluetooth, entro qualche metro da te.</string>
     <string name="tracker_search_now">Cerca tracker adesso</string>
-    <string name="tracker_no_bluetooth">Nell\'ultimo controllo non ho potuto usare il Bluetooth: servono Bluetooth acceso, posizione accesa e permesso «Posizione».</string>
-    <string name="tracker_found">Trovati nell\'ultima ricerca</string>
-    <string name="tracker_none">Nessun tracker trovato nell\'ultima ricerca. Un tracker può restare in silenzio per qualche istante: se hai un dubbio ripeti la ricerca.</string>
-    <string name="tracker_others">Altri dispositivi Bluetooth nei paraggi: %1$d (cuffie, orologi, telefoni, TV).</string>
-    <string name="tracker_following_title">Ti sta seguendo?</string>
-    <string name="tracker_following_text">Cerca qui. Poi spostati davvero, qualche centinaio di metri, e cerca di nuovo dopo almeno dieci minuti. Se ritrovo lo stesso tracker nei due posti, ti avviso.</string>
-    <string name="tracker_places">Riconosco i posti dalle reti Wi-Fi visibili. Dove non ce ne sono, per esempio in auto, dimmelo tu.</string>
     <string name="tracker_moved">Sono in un altro posto</string>
-    <string name="tracker_moved_done">Segnato. Ora tocca «Cerca tracker adesso»</string>
-    <string name="tracker_limit">Limite: i tracker cambiano identità, circa ogni 15 minuti se il proprietario è vicino e ogni 24 ore se è lontano. Posso riconoscere nel tempo solo quelli lontani dal proprietario, che sono anche quelli usati per seguire qualcuno.</string>
 
     <!-- Far suonare un tracker -->
     <string name="ring_button">Fallo suonare</string>
@@ -453,7 +387,6 @@
     <!-- Controllo guidato della stanza -->
     <string name="room_title">Controllo guidato</string>
     <string name="room_intro_title">Una stanza in dieci punti</string>
-    <string name="room_intro_text">Ti dico dove guardare e perché, un punto alla volta: bastano circa dieci minuti. A guardare e a decidere sei tu. Alla fine hai un resoconto con le foto, da tenere o da mandare a chi ti ospita, alla piattaforma o alla polizia.</string>
     <string name="room_caution">Temi una persona che ti sta vicino? Chi ti osserva può accorgersi che stai cercando: prima parlane con chi può aiutarti. Il 1522 è il numero nazionale contro violenza e stalking, gratuito e attivo a ogni ora; in pericolo chiama il 112.</string>
     <string name="room_place">Dove sei</string>
     <string name="room_place_hint">Facoltativo: albergo, stanza</string>
@@ -461,7 +394,6 @@
     <string name="room_past">Controlli già fatti</string>
     <string name="room_no_place">Luogo non indicato</string>
     <string name="room_delete">Elimina</string>
-    <string name="room_delete_name">Elimina il controllo: %1$s</string>
     <string name="room_delete_title">Eliminare questo controllo?</string>
     <string name="room_delete_text">Cancello dal telefono risposte, note, foto e PDF. Ciò che hai già condiviso o salvato altrove resta dov\'è.</string>
     <string name="room_step">%1$d di %2$d</string>
@@ -505,12 +437,9 @@
     <string name="guard_on">Attivo</string>
     <string name="guard_activate">Attiva</string>
     <string name="guard_deactivate">Spegni</string>
-    <string name="guard_explain">Ogni 5-10 minuti guardo chi è entrato e chi è uscito dalla rete, anche a schermo spento, e cerco i tracker. Se arriva qualcosa di sospetto ti avviso.</string>
-    <string name="guard_fills_history">È ciò che riempie lo storico: senza, vedo i dispositivi solo quando tocchi «Controlla».</string>
     <string name="guard_notifications_off">Le notifiche di Sentinella sono spente: non potrei avvisarti.</string>
     <string name="guard_turn_on_notifications">Accendi le notifiche</string>
     <string name="guard_no_permission">Manca il permesso «Posizione»: senza, non posso leggere il nome delle reti né cercare i tracker.</string>
-    <string name="guard_fixed_notification">Una notifica fissa resta visibile finché è attivo: è Android a richiederla. Alcuni telefoni chiudono le app per risparmiare batteria: se gli avvisi non arrivano, escludi Sentinella dal risparmio energetico.</string>
     <string name="guard_usual_rule">Vale la regola di sempre: nessun avviso non vuol dire posto sicuro.</string>
     <string name="guard_background_why">Per riconoscere la rete e cercare i tracker ad app chiusa, Android richiede il permesso «Consenti sempre» per la posizione. Sentinella non registra dove sei.</string>
     <string name="guard_allow_always">Consenti sempre</string>
@@ -520,7 +449,6 @@
     <string name="guard_when_heading">Quando avvisarti</string>
     <string name="guard_when_suspicious">Solo sospetti</string>
     <string name="guard_when_new">Anche i nuovi</string>
-    <string name="guard_when_explain">Con «Anche i nuovi» ti avviso anche quando entra in rete un dispositivo mai visto prima, esclusi quelli che conosci. I telefoni che cambiano indirizzo possono sembrare nuovi più di una volta.</string>
     <string name="guard_when_needs_on">Vale solo mentre il controllo continuo è attivo.</string>
     <string name="notif_channel_new">Dispositivi nuovi</string>
     <string name="notif_channel_new_text">Ogni dispositivo che entra per la prima volta in una rete già controllata, se lo hai chiesto</string>
@@ -532,12 +460,6 @@
     <string name="dev_new">Nuovo</string>
     <string name="dev_new_said">comparso nelle ultime 24 ore</string>
 
-    <!-- Guida -->
-    <string name="guide_tab_look">Cerca a vista</string>
-    <string name="guide_tab_limits">Che cosa non vedo</string>
-    <string name="guide_look_intro">Ciò che è spento o registra su scheda in rete non compare: si trova solo guardando. Bastano cinque minuti.</string>
-    <string name="guide_limits_intro">Non posso dirti che un posto è sicuro, solo che cosa ho trovato. Ecco ciò che mi sfugge.</string>
-
     <!-- Suoni -->
     <string name="sounds_turn_on">Accendi i suoni</string>
     <string name="sounds_turn_off">Spegni i suoni</string>
@@ -545,16 +467,11 @@
     <string name="settings_sounds">Suoni</string>
     <string name="settings_sounds_on">Accesi</string>
     <string name="settings_sounds_off">Spenti</string>
-    <string name="settings_sounds_note">Suono quando un controllo trova qualcosa da guardare, quando «Cerca un obiettivo» segna un riflesso e mentre «Trova un segnale» ti guida. Se il telefono è in silenzioso o in vibrazione taccio comunque. Il volume è quello di musica e video: si regola con i tasti laterali. Un beep lo sente anche chi è vicino, o chi sta ascoltando la stanza.</string>
-    <string name="settings_sounds_notifications">Il suono delle notifiche, per esempio del controllo continuo, lo decide Android: si cambia nelle impostazioni delle notifiche dell\'app.</string>
-    <string name="settings_open_notifications">Impostazioni delle notifiche</string>
 
     <!-- Impostazioni -->
     <string name="settings_language">Lingua</string>
     <string name="settings_language_system">Sistema</string>
-    <string name="settings_language_note">Vale per le schermate, gli esiti e le notifiche. I dettagli tecnici già salvati restano nella lingua in cui sono stati scritti fino al prossimo controllo completo.</string>
     <string name="settings_display">Grafica</string>
-    <string name="settings_display_note">Semplice: icone grandi e poche parole. Tecnica: indirizzi, porte, potenza del segnale e canali.</string>
 
     <!-- Pagina di amministrazione -->
     <string name="admin_reload">Ricarica la pagina</string>

@@ -26,6 +26,8 @@ class HomePages {
 
     private final MainActivity host;
     private final Ui ui;
+    /** Dove sta ogni cosa sul radar: resta fra un disegno e l'altro, così nulla salta. */
+    private final Radar places = new Radar();
 
     HomePages(MainActivity host, Ui ui) {
         this.host = host;
@@ -169,6 +171,7 @@ class HomePages {
     /** Il radar piccolo con ciò che ha visto l'ultimo controllo, e la sua didascalia. */
     private RadarView addRadar(LinearLayout hero) {
         RadarView radar = new RadarView(host, ui);
+        radar.setRadar(places);
         radar.setCompact(true);
         radar.show(host.overview().blips());
         radar.setPicker(new RadarView.Picker() {

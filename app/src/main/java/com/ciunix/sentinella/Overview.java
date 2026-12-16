@@ -43,13 +43,18 @@ class Overview {
         if (net != null) {
             overview.online = 0;
             Census census = Inspector.census(context);
+            List<NetworkScanner.Device> others = new ArrayList<NetworkScanner.Device>();
+            for (Census.Entry entry : census.entries(net)) {
+                others.add(entry.device);
+            }
             for (Census.Entry entry : census.entries(net)) {
                 if (census.stateOf(net, entry) != Census.State.OFFLINE) {
                     Verdict.Finding finding = Verdict.describe(entry.device, entry.key,
                         census.knownFor(entry.key), lang);
                     overview.add(finding);
                     overview.online = overview.online + 1;
-                    found.add(overview.deviceBlip(finding, networks, devices, heard));
+                    found.add(overview.deviceBlip(finding, others, networks, devices,
+                        heard));
                 }
             }
         }
@@ -98,10 +103,11 @@ class Overview {
      * apparecchio abbia trasmesso un segnale suo nell'ultimo controllo. Quel segnale allora non
      * compare una seconda volta.
      */
-    private Radar.Blip deviceBlip(Verdict.Finding finding, List<RadioRules.WifiNet> networks,
+    private Radar.Blip deviceBlip(Verdict.Finding finding, List<NetworkScanner.Device> others,
+                                  List<RadioRules.WifiNet> networks,
                                   List<RadioRules.BleDevice> devices, Set<String> heard) {
         int rssi = Radar.UNHEARD;
-        SameDevice.Match match = SameDevice.find(finding.device, networks, devices);
+        SameDevice.Match match = SameDevice.find(finding.device, others, networks, devices);
         if (match != null) {
             rssi = rssiOf(match.signal, networks, devices);
             if (rssi != Radar.UNHEARD) {

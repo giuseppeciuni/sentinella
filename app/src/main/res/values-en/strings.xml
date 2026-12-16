@@ -20,9 +20,6 @@
     <string name="menu_close">Close the menu</string>
     <string name="menu_open">Open the menu</string>
     <string name="menu_check">Check</string>
-    <string name="menu_devices">Devices</string>
-    <string name="menu_waves">Waves</string>
-    <string name="menu_find">Find a signal</string>
     <string name="menu_lens">Find a lens</string>
     <string name="menu_room">Guided check</string>
     <string name="menu_trackers">Trackers</string>
@@ -47,29 +44,17 @@
     <string name="home_checked_at">Checked %1$s</string>
     <string name="home_wave_caption">The higher the wave, the closer it is to you</string>
     <string name="home_check_again">Check again</string>
-    <string name="home_network">Network</string>
-    <string name="home_fact_name">Name</string>
     <string name="home_fact_this_phone">This phone</string>
     <string name="home_fact_checked">Addresses checked</string>
-    <string name="home_fact_devices">Devices</string>
-    <string name="home_fact_wifi">Wi-Fi networks</string>
     <string name="home_to_look_at">To look at</string>
     <string name="home_gaps">What I could not check</string>
-    <string name="home_tile_lens">Even on cameras that are off</string>
-    <string name="home_tile_room">With photos and a report</string>
-    <string name="home_tile_find">I guide you to the source</string>
-    <string name="home_tile_trackers">Is someone following you?</string>
-    <string name="home_tile_guide">Visual check and limits</string>
-    <string name="home_tools">Tools</string>
 
     <!-- Rimedi a ciò che impedisce un controllo -->
     <string name="fix_no_permission">Without the “Location” permission I cannot read the Wi-Fi networks nearby or look for trackers.</string>
     <string name="fix_open_app_settings">Open the app settings</string>
     <string name="fix_location_off">The phone\'s location is off: Android does not let me see Wi-Fi networks and trackers.</string>
     <string name="fix_turn_on_location">Turn on location</string>
-    <string name="fix_bluetooth_off">Bluetooth is off: I cannot look for trackers.</string>
     <string name="fix_turn_on_bluetooth">Turn on Bluetooth</string>
-    <string name="fix_no_wifi">The phone is not connected to a Wi-Fi: I cannot see the devices on the network.</string>
     <string name="fix_choose_wifi">Choose a Wi-Fi network</string>
     <string name="fix_listen_permission">To hear networks and devices, Android requires the “Location” permission. Sentinella does not record where you are.</string>
     <string name="fix_listen_location_off">The phone\'s location is off: Android does not let me hear networks and devices.</string>
@@ -85,23 +70,12 @@
     <string name="dev_status_quiet">not answering since %1$s</string>
     <string name="dev_status_was_there">was there %1$s</string>
     <string name="dev_status_online">on the network %1$s</string>
-    <string name="dev_heading_watch_count">To look at (%1$d)</string>
-    <string name="dev_heading_connected_count">Connected to this network (%1$d)</string>
-    <string name="dev_all_and_history">All devices and history</string>
-    <string name="dev_your_network">your network</string>
     <string name="dev_not_checked_yet">This network has not been checked yet.</string>
-    <string name="dev_title">Devices on the network</string>
     <string name="dev_check_this_network">Check this network</string>
-    <string name="dev_subtitle">%1$s · %2$d on the network at the check of %3$s</string>
-    <string name="dev_tab_list">List</string>
-    <string name="dev_tab_movements">Comings and goings</string>
     <string name="dev_refresh_quick">Refresh in 10 seconds</string>
     <string name="dev_not_recognisable">Without the “Location” permission I cannot recognise this network: the history is not saved.</string>
     <string name="dev_group_watch">To look at</string>
     <string name="dev_group_strangers">You do not know them yet</string>
-    <string name="dev_group_strangers_text">They are usually other people\'s phones and computers. When you know whose they are, give them a name.</string>
-    <string name="dev_group_known">You know them</string>
-    <string name="dev_group_away">Not on the network now</string>
     <string name="dev_heading_count">%1$s (%2$d)</string>
     <string name="dev_arrivals_departures">arrivals %1$d · departures %2$d</string>
     <string name="dev_admin_page_of">Administration page of %1$s</string>
@@ -120,21 +94,12 @@
     <string name="dev_no_admin_page">It offers no administration page: it is usually controlled only from its maker\'s app.</string>
     <string name="dev_change_name">Change name or type</string>
     <string name="dev_same_wifi_needed">To open it the phone must be on the same Wi-Fi</string>
-    <string name="dev_find_it">Find it</string>
     <string name="dev_trust_normal">It\'s normal, stop reporting it</string>
     <string name="dev_trust_mine">It\'s mine, stop reporting it</string>
     <string name="dev_untrust">I changed my mind: report it again</string>
     <string name="dev_tracker_address_note">Trackers change address: after about a day I may no longer recognise it as yours.</string>
     <string name="dev_what_to_do">What to do</string>
     <string name="dev_find_lens">Find its lens</string>
-    <string name="dev_guide_look">Guide: visual check</string>
-    <string name="dev_presence_hint">Not sure which one it is? Unplug one thing at a time and try: when it stops answering, you have found it.</string>
-    <string name="dev_presence_ask">Still answering?</string>
-    <string name="dev_presence_busy">Trying…</string>
-    <string name="dev_presence_wait">Wait for the running check to finish</string>
-    <string name="dev_presence_here">Yes, it is still answering.</string>
-    <string name="dev_presence_gone">It no longer answers: if you have just unplugged something, that was it.</string>
-    <string name="dev_presence_unsure">I cannot tell for sure: wait a minute and try again.</string>
     <string name="dev_block_text">In the router\'s page look for the list of connected devices and block this address:\n\n%1$s\n\nYou need the router password: if it is not yours, ask your host.</string>
     <string name="dev_block">Block from the router</string>
     <string name="dev_open_router">Open the router</string>
@@ -173,7 +138,6 @@
 
     <!-- Storico -->
     <string name="history_nobody">Nobody has come or gone since I started checking this network (%1$s).</string>
-    <string name="history_compare_note">I compare one check with the next: whoever comes and goes in between may escape me. Phones in battery saving leave and rejoin often: that is normal.</string>
     <string name="history_clear">Clear the history</string>
     <string name="history_leaves">leaves the network</string>
     <string name="history_joins">joins the network</string>
@@ -194,7 +158,6 @@
     <string name="history_now">now</string>
 
     <!-- Onde -->
-    <string name="wave_title">Waves around you</string>
     <string name="wave_connected_network">The network the phone is connected to</string>
     <string name="wave_listening">Listening…</string>
     <string name="wave_no_bluetooth">Right now I cannot hear Bluetooth.</string>
@@ -207,14 +170,10 @@
     <string name="wave_description">Waves of %1$d signals. The strongest is %2$s, %3$s</string>
 
     <!-- Trova un segnale -->
-    <string name="find_choose_title">What do you want to find?</string>
-    <string name="find_choose_text">Choose a signal: I will guide you to where it is.</string>
     <string name="find_tab_closer">Get closer</string>
     <string name="find_tab_direction">Which way?</string>
     <string name="find_restart_turn">Restart the turn</string>
-    <string name="find_nothing_heard">I hear nothing at the moment.</string>
     <string name="find_looking">Looking for where it comes from</string>
-    <string name="find_change">Change</string>
     <string name="find_waiting">Waiting for the signal…</string>
     <string name="find_waiting_ble">Some devices only make themselves heard every couple of seconds.</string>
     <string name="find_waiting_wifi">Wi-Fi networks update every half minute: stop at each spot.</string>
@@ -271,26 +230,11 @@
     <string name="find_measure_now">Measure now</string>
     <string name="find_measure_wait">Android lets me scan again in %1$d s</string>
     <string name="find_last_spots">last measures, the strongest is solid</string>
-    <string name="find_group_check">To check</string>
-    <string name="find_to_check">to check</string>
 
     <!-- Cerca un obiettivo -->
     <string name="lens_title">Find a lens</string>
-    <string name="lens_how">A lens sends light back to where it comes from: lit by the torch, it shines like a tiny dot. This also works with cameras that are off or record to a card.</string>
-    <string name="lens_step_dark">Dim the lights</string>
-    <string name="lens_step_dark_text">The torch must be the strongest light. A faint light can stay on.</string>
-    <string name="lens_step_object">One object at a time, from half a metre</string>
-    <string name="lens_step_object_text">Sockets, chargers, alarm clocks, smoke detectors, picture frames: whatever faces the bed, the shower and the place where you get changed.</string>
-    <string name="lens_step_still">Hold the phone still, then move sideways</string>
-    <string name="lens_step_still_text">Three seconds at each spot, then about ten centimetres further along: a lens sends light back only at certain angles.</string>
-    <string name="lens_step_circle">Where a circle appears, look closely</string>
-    <string name="lens_step_circle_text">Screws, glass and indicator lights reflect too: you are the one who decides.</string>
-    <string name="lens_limit">What I can miss</string>
-    <string name="lens_limit_text">The smallest lenses, for example those hidden in a charger, and those that are covered, behind dark glass, pointing elsewhere, next to shiny surfaces or among many bright dots. No circle does not mean no camera.</string>
-    <string name="lens_privacy">The pictures stay on the screen: I neither save nor send them. Only the photos and pictures you save stay on the phone.</string>
     <!-- Scelta della luce -->
     <string name="lens_light">Which light should I use?</string>
-    <string name="lens_light_warning">If anyone in the room, you included, has epilepsy or is sensitive to flashing lights, choose the steady light. If you feel unwell, cover one eye with your hand, turn away and stop everything.</string>
     <string name="lens_light_blink">Flashing light</string>
     <string name="lens_light_blink_text">I can tell reflections from lamps better. About two flashes a second, only while you hold the phone still.</string>
     <string name="lens_light_steady">Steady light</string>
@@ -398,18 +342,8 @@
     <string name="lens_broken_text">The phone had an error. Try again; if it happens again, restart the phone.</string>
 
     <!-- Tracker -->
-    <string name="tracker_intro">AirTag, SmartTag, Tile, Chipolo, Pebblebee and the others that announce themselves over Bluetooth, within a few metres of you.</string>
     <string name="tracker_search_now">Search for trackers now</string>
-    <string name="tracker_no_bluetooth">In the last check I could not use Bluetooth: it needs Bluetooth on, location on and the “Location” permission.</string>
-    <string name="tracker_found">Found in the last search</string>
-    <string name="tracker_none">No tracker found in the last search. A tracker can stay silent for a few moments: if in doubt, repeat the search.</string>
-    <string name="tracker_others">Other Bluetooth devices nearby: %1$d (headphones, watches, phones, TVs).</string>
-    <string name="tracker_following_title">Is it following you?</string>
-    <string name="tracker_following_text">Search here. Then really move, a few hundred metres, and search again after at least ten minutes. If I find the same tracker in both places, I warn you.</string>
-    <string name="tracker_places">I recognise places from the visible Wi-Fi networks. Where there are none, for example in a car, tell me yourself.</string>
     <string name="tracker_moved">I am in another place</string>
-    <string name="tracker_moved_done">Noted. Now tap “Search for trackers now”</string>
-    <string name="tracker_limit">Limit: trackers change identity, about every 15 minutes if the owner is near and every 24 hours if far. Over time I can only recognise those away from their owner, which are also the ones used to follow someone.</string>
 
     <!-- Far suonare un tracker -->
     <string name="ring_button">Make it ring</string>
@@ -453,7 +387,6 @@
     <!-- Controllo guidato della stanza -->
     <string name="room_title">Guided check</string>
     <string name="room_intro_title">One room, ten stops</string>
-    <string name="room_intro_text">I tell you where to look and why, one stop at a time: about ten minutes are enough. You do the looking and the deciding. At the end you have a report with the photos, to keep or to send to your host, the platform or the police.</string>
     <string name="room_caution">Afraid of someone close to you? Whoever is watching you may notice that you are searching: talk first to someone who can help, such as a support service for abuse and stalking. In danger, call the emergency number (112 in Europe).</string>
     <string name="room_place">Where you are</string>
     <string name="room_place_hint">Optional: hotel, room</string>
@@ -461,7 +394,6 @@
     <string name="room_past">Past checks</string>
     <string name="room_no_place">Place not stated</string>
     <string name="room_delete">Delete</string>
-    <string name="room_delete_name">Delete the check: %1$s</string>
     <string name="room_delete_title">Delete this check?</string>
     <string name="room_delete_text">I remove answers, notes, photos and PDF from the phone. What you have already shared or saved elsewhere stays where it is.</string>
     <string name="room_step">%1$d of %2$d</string>
@@ -505,12 +437,9 @@
     <string name="guard_on">On</string>
     <string name="guard_activate">Turn on</string>
     <string name="guard_deactivate">Turn off</string>
-    <string name="guard_explain">Every 5-10 minutes I look at who joined and who left the network, even with the screen off, and I look for trackers. If something suspicious turns up I warn you.</string>
-    <string name="guard_fills_history">This is what fills the history: without it, I only see devices when you tap “Check”.</string>
     <string name="guard_notifications_off">Sentinella\'s notifications are off: I could not warn you.</string>
     <string name="guard_turn_on_notifications">Turn on notifications</string>
     <string name="guard_no_permission">The “Location” permission is missing: without it I cannot read network names or look for trackers.</string>
-    <string name="guard_fixed_notification">A fixed notification stays visible while it is on: Android requires it. Some phones close apps to save battery: if the warnings do not arrive, exclude Sentinella from battery saving.</string>
     <string name="guard_usual_rule">The usual rule applies: no warning does not mean a safe place.</string>
     <string name="guard_background_why">To recognise the network and look for trackers with the app closed, Android requires the “Allow all the time” location permission. Sentinella does not record where you are.</string>
     <string name="guard_allow_always">Allow all the time</string>
@@ -520,7 +449,6 @@
     <string name="guard_when_heading">When to tell you</string>
     <string name="guard_when_suspicious">Suspicious only</string>
     <string name="guard_when_new">New ones too</string>
-    <string name="guard_when_explain">With “New ones too” I also tell you when a device never seen before joins the network, except those you know. Phones that change their address may show up as new more than once.</string>
     <string name="guard_when_needs_on">It only works while the continuous check is on.</string>
     <string name="notif_channel_new">New devices</string>
     <string name="notif_channel_new_text">Every device that joins an already checked network for the first time, if you asked for it</string>
@@ -532,12 +460,6 @@
     <string name="dev_new">New</string>
     <string name="dev_new_said">appeared in the last 24 hours</string>
 
-    <!-- Guida -->
-    <string name="guide_tab_look">Visual check</string>
-    <string name="guide_tab_limits">What I cannot see</string>
-    <string name="guide_look_intro">What is switched off or records to a card does not show up on the network: you only find it by looking. Five minutes are enough.</string>
-    <string name="guide_limits_intro">I cannot tell you a place is safe, only what I found. Here is what escapes me.</string>
-
     <!-- Suoni -->
     <string name="sounds_turn_on">Turn sounds on</string>
     <string name="sounds_turn_off">Turn sounds off</string>
@@ -545,16 +467,11 @@
     <string name="settings_sounds">Sounds</string>
     <string name="settings_sounds_on">On</string>
     <string name="settings_sounds_off">Off</string>
-    <string name="settings_sounds_note">I beep when a check finds something to look at, when “Find a lens” marks a reflection and while “Find a signal” guides you. If the phone is on silent or vibrate I stay quiet anyway. The volume is the one for music and video: set it with the side keys. Whoever is nearby, or listening to the room, can hear a beep too.</string>
-    <string name="settings_sounds_notifications">The sound of notifications, such as those of the continuous check, belongs to Android: you change it in the app\'s notification settings.</string>
-    <string name="settings_open_notifications">Notification settings</string>
 
     <!-- Impostazioni -->
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System</string>
-    <string name="settings_language_note">It applies to screens, results and notifications. Technical details already saved stay in the language they were written in until the next full check.</string>
     <string name="settings_display">Display</string>
-    <string name="settings_display_note">Simple: large icons and few words. Technical: addresses, ports, signal strength and channels.</string>
 
     <!-- Pagina di amministrazione -->
     <string name="admin_reload">Reload the page</string>
