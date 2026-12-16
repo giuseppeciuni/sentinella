@@ -258,7 +258,8 @@ public class Inspector {
                         lastFullTime = SystemClock.elapsedRealtime();
                         report(89, lang.pick("Chiedo al router quali porte sono aperte",
                             "Asking the router which ports are open"));
-                        askRouter(app, connection.gateway, outcome.networkKey, input.networkKey);
+                        askRouter(app, connection.gateway, outcome.networkKey, input.networkKey,
+                            background);
                     }
                 } else {
                     // La rete è cambiata a metà controllo: ciò che ho visto non vale più
@@ -338,9 +339,12 @@ public class Inspector {
     /**
      * Chiede al router quali porte lascia aperte verso Internet e ricorda la risposta per la rete
      * fullKey. Se il controllo viene fermato, o se intanto cambia la rete, resta quella di prima:
-     * una risposta a metà farebbe sembrare chiuso ciò che non ho letto.
+     * una risposta a metà farebbe sembrare chiuso ciò che non ho letto. Nel controllo continuo
+     * resta anche se il router stavolta tace: un pacchetto perso non deve togliere l'avviso, che
+     * al giro dopo tornerebbe come nuovo.
      */
-    private static void askRouter(Context app, String routerIp, String key, String fullKey) {
+    private static void askRouter(Context app, String routerIp, String key, String fullKey,
+                                  boolean background) {
         Link link = wifiLink(app);
         if (link == null || routerIp.isEmpty()) {
             return;
@@ -352,7 +356,10 @@ public class Inspector {
         }
         try {
             Gateway.Report answer = gateway.ask();
-            if (!cancelRequested && key.equals(currentNetworkKey(app))) {
+            boolean mute = answer.outcome == Gateway.Outcome.SILENT
+                || answer.outcome == Gateway.Outcome.REFUSED;
+            boolean keep = background && mute && fullKey.equals(lastAnswerKey);
+            if (!cancelRequested && !keep && key.equals(currentNetworkKey(app))) {
                 lastAnswer = answer;
                 lastAnswerKey = fullKey;
             }
