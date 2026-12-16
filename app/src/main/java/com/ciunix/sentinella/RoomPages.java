@@ -66,7 +66,7 @@ class RoomPages {
      * Il resoconto che la sezione Stanza chiede di aprire, 0 se nessuno. La sezione non vede
      * questa pagina: lo lascia qui e la apre, e il primo render lo prende.
      */
-    private static long asked = 0;
+    private long asked = 0;
     /** Il campo di testo della parte che si vede, e se l'utente ci sta scrivendo. */
     private EditText field = null;
     private boolean typing = false;
@@ -97,7 +97,7 @@ class RoomPages {
     }
 
     /** Il resoconto di un controllo chiuso da aprire alla prossima apertura di questa pagina. */
-    static void showReport(long started) {
+    void showReport(long started) {
         asked = started;
     }
 

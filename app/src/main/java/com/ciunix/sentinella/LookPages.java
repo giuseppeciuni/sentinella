@@ -253,8 +253,7 @@ class LookPages implements Signals.Listener {
             ui.makeButton(row, name + ", " + about, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    RoomPages.showReport(check.started);
-                    host.open(MainActivity.PAGE_ROOM);
+                    host.openReport(check.started);
                 }
             });
             host.root().addView(row, ui.below(8));

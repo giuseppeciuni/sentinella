@@ -320,6 +320,9 @@ public class MainActivity extends Activity {
             if (photos != null && !photos.isEmpty()) {
                 roomPages.addPhotos(photos);
             }
+            if (data != null && data.getBooleanExtra(LensActivity.RESULT_GUIDE, false)) {
+                openGuide(Guide.Topic.LOOK);
+            }
         } else {
             roomPages.onResult(requestCode, resultCode, data);
         }
@@ -746,6 +749,12 @@ public class MainActivity extends Activity {
     private void openLocate(LocatePages.Target target) {
         locatePages.setTarget(target);
         open(PAGE_LOCATE);
+    }
+
+    /** Apre il resoconto di un controllo guidato già chiuso. */
+    void openReport(long started) {
+        roomPages.showReport(started);
+        open(PAGE_ROOM);
     }
 
     /** Apre un capitolo della guida. */
