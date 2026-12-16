@@ -315,11 +315,12 @@ public class ScannerTest {
             Chime.functions(new RadioRules.Tracker("AirTag", RadioRules.OwnerState.SEPARATED),
                 all) + " " + Chime.functions(new RadioRules.Tracker("Tracker",
                 RadioRules.OwnerState.SEPARATED), Arrays.asList(airTag.service, findMy.service)));
-        check("Suono: sì, già in corso, no, troncata",
-            "RINGING RINGING REFUSED UNCLEAR",
+        check("Suono: sì, già in corso, no, non capito, troncata",
+            "RINGING RINGING REFUSED MISUNDERSTOOD UNCLEAR",
             Chime.read(dult, new byte[] {2, 3, 0, 3, 0, 0}) + " "
             + Chime.read(dult, new byte[] {2, 3, 0, 3, 1, 0}) + " "
             + Chime.read(dult, new byte[] {2, 3, 0, 3, (byte) 0xFF, (byte) 0xFF}) + " "
+            + Chime.read(dult, new byte[] {2, 3, 0, 3, 4, 0}) + " "
             + Chime.read(dult, new byte[] {2, 3, 0, 3}));
         check("Suono: fine, stop, byte in più di FD44, nessun ascolto per l'AirTag",
             "FINISHED HUSHED RINGING FINISHED UNCLEAR",

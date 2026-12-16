@@ -66,6 +66,8 @@ public class Chime {
         FINISHED,
         /** Ha ricevuto il comando di smettere. */
         HUSHED,
+        /** Non ha capito il comando: un'altra funzione, forse; il proprietario non c'entra. */
+        MISUNDERSTOOD,
         /** Nulla che si capisca: non vale né come un sì né come un no. */
         UNCLEAR
     }
@@ -88,6 +90,8 @@ public class Chime {
     private static final int SUCCESS = 0x0000;
     /** A chi chiede di suonare risponde così chi sta già suonando. */
     private static final int INVALID_STATE = 0x0001;
+    /** Il no di chi ha vicino il proprietario (o non sa suonare): l'unico vero rifiuto. */
+    private static final int INVALID_COMMAND = 0xFFFF;
 
     private static final String AIRTAG_TYPE = "AirTag";
     private static final String AIRPODS_TYPE = "AirPods";
@@ -201,7 +205,11 @@ public class Chime {
         if (status == SUCCESS || status == INVALID_STATE) {
             return Reply.RINGING;
         }
-        return Reply.REFUSED;
+        if (status == INVALID_COMMAND) {
+            return Reply.REFUSED;
+        }
+        // Configurazione, lunghezza o parametro sbagliati: il comando non era nella sua lingua
+        return Reply.MISUNDERSTOOD;
     }
 
     /** Due byte, il meno significativo per primo; -1 se il messaggio finisce prima. */

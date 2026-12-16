@@ -109,6 +109,9 @@ public class LensActivity extends Activity {
     private FrameLayout zoomBox;
     private FrameLayout torchBox;
     private FrameLayout photoBox;
+    /** Pulsanti che lasciano la pagina: fermi finché una foto è in corso. */
+    private LinearLayout backToSearch;
+    private LinearLayout found;
     private int zoom = ZOOMS[0];
     private boolean torchOn = true;
     private boolean live = false;
@@ -856,12 +859,14 @@ public class LensActivity extends Activity {
         }
 
         photoBox = new FrameLayout(this);
+        backToSearch = ui.button(0, s(R.string.lens_back_to_search), Ui.NIGHT_RAISED,
+            Ui.NIGHT_TEXT, backToSearchListener);
+        found = ui.button(0, s(R.string.lens_found), Ui.NIGHT_RAISED, Ui.WARN_GLOW,
+            openPage(Page.STEPS));
         fillPhoto();
         LinearLayout buttons = ui.column();
-        addPair(buttons, photoBox, ui.button(0, s(R.string.lens_back_to_search),
-            Ui.NIGHT_RAISED, Ui.NIGHT_TEXT, backToSearchListener));
-        buttons.addView(ui.button(0, s(R.string.lens_found), Ui.NIGHT_RAISED, Ui.WARN_GLOW,
-            openPage(Page.STEPS)), ui.below(10));
+        addPair(buttons, photoBox, backToSearch);
+        buttons.addView(found, ui.below(10));
         openStage(picture, texts, buttons);
         if (visible) {
             keepScreenOn(true);
@@ -970,6 +975,14 @@ public class LensActivity extends Activity {
             });
         button.setEnabled(ready);
         photoBox.addView(button, new FrameLayout.LayoutParams(MATCH, MATCH));
+        // Cambiare pagina chiuderebbe la fotocamera, e la foto in arrivo andrebbe persa
+        for (View leave : new View[] {backToSearch, found}) {
+            leave.setEnabled(!shooting);
+            leave.setAlpha(1f);
+            if (shooting) {
+                leave.setAlpha(0.4f);
+            }
+        }
     }
 
     private void takePhoto() {

@@ -179,6 +179,8 @@ class Ringer {
     /** Vero da quando un comando è partito: da lì può aver suonato. */
     private boolean commanded = false;
     private boolean stopSent = false;
+    /** Ha detto di non aver capito prima che arrivasse la conferma della scrittura. */
+    private boolean misread = false;
     private final StringBuilder trace = new StringBuilder();
 
     /** Un passo sul nostro thread. source: il collegamento che lo riguarda, null se nessuno. */
@@ -551,6 +553,7 @@ class Ringer {
             if (target != null) {
                 function = candidate;
                 characteristic = target;
+                misread = false;
                 if (!function.answers || !turnOnReplies()) {
                     command();
                 }
@@ -613,6 +616,8 @@ class Ringer {
                 if (!next()) {
                     end(Stage.REFUSED);
                 }
+            } else if (misread) {
+                misunderstood();
             } else if (function.answers) {
                 enter(Phase.ANSWER);
             } else {
@@ -655,7 +660,21 @@ class Ringer {
             } else if (reply == Chime.Reply.REFUSED) {
                 // Un no è una risposta: non insisto con un'altra funzione
                 end(Stage.REFUSED);
+            } else if (reply == Chime.Reply.MISUNDERSTOOD && phase == Phase.DELIVERY) {
+                // Android porta avanti una scrittura per volta: aspetto che finisca questa
+                misread = true;
+            } else if (reply == Chime.Reply.MISUNDERSTOOD
+                    && (phase == Phase.ANSWER || phase == Phase.SOUND)) {
+                // Mentre accendo le risposte di un'altra funzione parla ancora quella lasciata
+                misunderstood();
             }
+        }
+    }
+
+    /** Il comando non è stato capito: provo la prossima funzione, se il tracker ne offre. */
+    private void misunderstood() {
+        if (!next()) {
+            end(Stage.CLOSED);
         }
     }
 
