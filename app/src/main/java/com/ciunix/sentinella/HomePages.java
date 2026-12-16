@@ -273,7 +273,7 @@ class HomePages {
         row.setMinimumHeight(ui.dp(48));
         row.setPadding(indent(), ui.dp(4), ui.dp(12), ui.dp(4));
         row.setBackground(ui.pressable(ui.rounded(Ui.CARD, 18)));
-        row.addView(ui.badge(finding, 30));
+        row.addView(ui.badge(finding, 34));
         row.addView(ui.lines(ui.label(finding.name, 15, Ui.TEXT, true), 1), ui.rest(10));
         ui.makeButton(row, finding.name + ", " + finding.type, new View.OnClickListener() {
             @Override

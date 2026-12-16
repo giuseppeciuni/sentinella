@@ -163,9 +163,9 @@
     <string name="wave_no_bluetooth">Adesso non posso sentire il Bluetooth.</string>
     <string name="wave_no_wifi">Adesso non posso leggere le reti Wi-Fi.</string>
     <string name="wave_no_signal">Nessun segnale in questo momento.</string>
-    <string name="wave_live">Dal vivo. Tocca un\'onda per sapere che cos\'è.</string>
+    <string name="wave_live">Dal vivo</string>
     <string name="wave_tap">Tocca un\'onda per sapere che cos\'è.</string>
-    <string name="wave_wifi_age">Wi-Fi aggiornato %1$d s fa: Android lo permette ogni mezzo minuto.</string>
+    <string name="wave_wifi_age">Reti aggiornate %1$d s fa</string>
     <string name="wave_none">Nessun segnale</string>
     <string name="wave_description">Onde di %1$d segnali. Il più forte è %2$s, %3$s</string>
 

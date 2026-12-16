@@ -39,7 +39,7 @@ class RadarView extends View {
     // Con tante cose i simboli si stringono un po': quelli vicini restano simboli più a lungo
     private static final int CROWD_BADGE_DP = 30;
     private static final int CROWD = 14;
-    private static final int COMPACT_BADGE_DP = 22;
+    private static final int COMPACT_BADGE_DP = 28;
     private static final int DOT_DP = 7;
     private static final int COMPACT_DOT_DP = 5;
     private static final double EASE_MS = 220;
@@ -193,6 +193,7 @@ class RadarView extends View {
         float radius = radius();
         radar.setBadge(badgeSize() / radius);
         radar.setDot(dotSize() / radius);
+        radar.setOnlyFlagged(compact);
         radar.clearKeepOut();
         if (!compact) {
             for (int band = 0; band < 4; band++) {

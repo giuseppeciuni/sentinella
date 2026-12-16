@@ -265,7 +265,7 @@ class WavePanel {
             }
             text = s(R.string.wave_tap);
             if (age != Integer.MAX_VALUE) {
-                text = text + " " + s(R.string.wave_wifi_age, age);
+                text = s(R.string.wave_wifi_age, age);
             }
         }
         freshness.setText(text);

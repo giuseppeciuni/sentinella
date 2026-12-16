@@ -53,6 +53,8 @@ class Ui {
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
+    /** Sotto questa misura un'icona nel cerchio porta un contrassegno più piccolo. */
+    private static final int SMALL_BADGE_DP = 40;
     /** Sotto questa larghezza, corretta per la grandezza dei caratteri, si va in verticale. */
     private static final int CRAMPED_DP = 320;
 
@@ -246,11 +248,20 @@ class Ui {
         box.addView(icon(drawable, ink, 1), new FrameLayout.LayoutParams(size, size,
             Gravity.CENTER));
         if (!mark.isEmpty()) {
-            int markSize = dp(Math.max(20, sizeDp * 0.3f));
+            float markDp = Math.max(20, sizeDp * 0.3f);
+            float textDp = Math.max(12, sizeDp * 0.17f);
+            float rimDp = 2;
+            if (sizeDp < SMALL_BADGE_DP) {
+                // Su un disegno piccolo il segno di sempre ne coprirebbe metà
+                markDp = 14;
+                textDp = 9;
+                rimDp = 1.5f;
+            }
+            int markSize = dp(markDp);
             FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(markSize, markSize,
                 Gravity.END | Gravity.BOTTOM);
             GradientDrawable dot = circle(ink);
-            dot.setStroke(dp(2), CARD);
+            dot.setStroke(dp(rimDp), CARD);
             if (mark.equals(CHECK)) {
                 ImageView check = icon(R.drawable.ic_check, WHITE, 1);
                 int inset = markSize / 4;
@@ -261,7 +272,7 @@ class Ui {
                 TextView text = label(mark, 12, WHITE, true);
                 text.setGravity(Gravity.CENTER);
                 text.setIncludeFontPadding(false);
-                text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, Math.max(12, sizeDp * 0.17f));
+                text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textDp);
                 text.setBackground(dot);
                 box.addView(text, corner);
             }
@@ -502,6 +513,13 @@ class Ui {
             track = NIGHT_RAISED;
         }
         boolean withIcons = drawables != null && !isCramped();
+        int size = 14;
+        int side = 8;
+        if (names.length > 2 && isCramped()) {
+            // Tre voci con i caratteri grandi si troncherebbero: un poco più piccole ci stanno
+            size = 12;
+            side = 3;
+        }
         final LinearLayout box = line();
         box.setBackground(rounded(track, 26));
         box.setPadding(dp(4), dp(4), dp(4), dp(4));
@@ -510,11 +528,11 @@ class Ui {
             LinearLayout item = line();
             item.setGravity(Gravity.CENTER);
             item.setMinimumHeight(dp(44));
-            item.setPadding(dp(8), dp(4), dp(8), dp(4));
+            item.setPadding(dp(side), dp(4), dp(side), dp(4));
             if (withIcons) {
                 item.addView(icon(drawables[index], BRAND, 20));
             }
-            TextView text = lines(label(names[index], 14, BRAND, true), 1);
+            TextView text = lines(label(names[index], size, BRAND, true), 1);
             if (withIcons) {
                 item.addView(text, beside(6));
             } else {

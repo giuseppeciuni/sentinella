@@ -80,6 +80,7 @@ public class Radar {
     private final List<double[]> keepOut = new ArrayList<double[]>();
     private double badge = 0.28;
     private double dotSize = 0.07;
+    private boolean onlyFlagged = false;
     private int dots = 0;
 
     /** Un segnale sentito dal vivo. */
@@ -161,6 +162,11 @@ public class Radar {
         dotSize = diameter;
     }
 
+    /** Vero dove il radar è piccolo: un simbolo solo a ciò che va guardato, il resto puntini. */
+    public void setOnlyFlagged(boolean only) {
+        onlyFlagged = only;
+    }
+
     /** Un rettangolo dove i simboli non vanno (le scritte dei cerchi), in frazioni del raggio. */
     public void keepOut(double left, double top, double right, double bottom) {
         keepOut.add(new double[] {left, top, right, bottom});
@@ -228,7 +234,7 @@ public class Radar {
             waiting.remove(blip);
             Double free = null;
             // In una fascia piena sono puntini tutti i più deboli: lì un simbolo dice più forte
-            boolean full = crowded[blip.band] && !isFlagged(blip);
+            boolean full = (onlyFlagged || crowded[blip.band]) && !isFlagged(blip);
             if (full) {
                 free = null;
             } else if (!spots.containsKey(blip.key)) {
