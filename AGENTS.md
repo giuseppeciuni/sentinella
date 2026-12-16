@@ -133,7 +133,7 @@ if (on) {
 List<String> names = new ArrayList<String>();
 ```
 Testo con apostrofo, in due lingue: così no una riga sola, in un file solo, con `l'accesso`
-senza barra; così sì, alla stessa riga 331 dei due file, nella sezione `<!-- Ricerca -->`:
+senza barra; così sì, nello stesso punto dei due file, dentro la sezione giusta:
 ```xml
 <string name="lens_blank_text">Forse l\'accesso alla fotocamera è spento nelle impostazioni
     rapide del telefono, oppure qualcosa la copre.</string>                    <!-- values -->

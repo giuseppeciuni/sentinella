@@ -145,7 +145,7 @@ obiettivo compare come un puntino brillante.
 - Nella grafica tecnica, **«Registra una prova»** ripete il confronto e salva per al massimo
   cinque secondi i grigi della parte centrale (fino a 1280×960, JPEG di qualità 95), con ciò che
   ne ha detto il motore e la tua risposta («c'è un obiettivo vero?»), in uno zip di al massimo
-  30 MB nella cache dell'app; restano le ultime dieci. Lascia il telefono solo se la condividi o la
+  28 MB nella cache dell'app; restano le ultime dieci. Lascia il telefono solo se la condividi o la
   salvi in una cartella. Sul PC la si rifà girare con `tools/ProvaRiflessi.java`:
   `javac -d /tmp/prove app/src/main/java/com/ciunix/sentinella/{Glints*,Trial}.java tools/ProvaRiflessi.java`
   e poi `java -cp /tmp/prove ProvaRiflessi prova-*.zip`.
@@ -417,7 +417,7 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
   già (i caratteri che non copre diventano "?"). E, senza Android, si collauda su PC.
 - **Beep generati dall'app** (`Beeper`): una sinusoide con attacco e coda morbidi, scritta in un
   solo `AudioTrack` statico che a ogni beep si ferma, si riscrive e riparte. Niente file, niente
-  thread, nessuna attesa per chi chiama; uso "suono d'interfaccia" e nessuna richiesta di focus.
+  thread, nessuna attesa per chi chiama; volume di musica e video, nessuna richiesta di focus.
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - Sessantaquattro file sorgente.
   - Ventisette **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
