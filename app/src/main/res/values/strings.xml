@@ -258,6 +258,51 @@
 
     <!-- Controllo guidato della stanza -->
     <string name="room_title">Controllo guidato</string>
+    <string name="room_intro_title">Una stanza in dieci punti</string>
+    <string name="room_intro_text">Ti dico dove guardare e perché, un punto alla volta: bastano circa dieci minuti. A guardare e a decidere sei tu. Alla fine hai un resoconto con le foto, da tenere o da mandare a chi ti ospita, alla piattaforma o alla polizia.</string>
+    <string name="room_caution">Temi una persona che ti sta vicino? Chi ti osserva può accorgersi che stai cercando: prima parlane con chi può aiutarti. Il 1522 è il numero nazionale contro violenza e stalking, gratuito e attivo a ogni ora; in pericolo chiama il 112.</string>
+    <string name="room_place">Dove sei</string>
+    <string name="room_place_hint">Facoltativo: albergo, stanza</string>
+    <string name="room_start">Comincia</string>
+    <string name="room_past">Controlli già fatti</string>
+    <string name="room_no_place">Luogo non indicato</string>
+    <string name="room_delete">Elimina</string>
+    <string name="room_delete_name">Elimina il controllo: %1$s</string>
+    <string name="room_delete_title">Eliminare questo controllo?</string>
+    <string name="room_delete_text">Cancello dal telefono risposte, note, foto e PDF. Ciò che hai già condiviso o salvato altrove resta dov\'è.</string>
+    <string name="room_step">%1$d di %2$d</string>
+    <string name="room_check_network">Controlla la rete</string>
+    <string name="room_meanwhile">Intanto vai avanti</string>
+    <string name="room_tap_suspect">Tocca una voce per sapere che cos\'è e che cosa fare.</string>
+    <string name="room_photo">Fai una foto</string>
+    <string name="room_photo_name">Foto %1$d</string>
+    <string name="room_photo_delete">Elimina la foto %1$d</string>
+    <string name="room_photo_delete_title">Eliminare questa foto?</string>
+    <string name="room_photo_delete_text">Non si può recuperare. Se mostra qualcosa di sospetto, tienila: può servire come prova.</string>
+    <string name="room_photos_kept">Ciò che hai fotografato è nel controllo guidato, al punto «%1$s»</string>
+    <string name="room_note">Nota</string>
+    <string name="room_note_hint">Facoltativa: che cosa hai visto e dove</string>
+    <string name="room_skip">Salta</string>
+    <string name="room_change">Cambia risposta</string>
+    <string name="room_all_stops">Tutti i punti</string>
+    <string name="room_to_end">Vai alla fine</string>
+    <string name="room_end_complete">Hai finito il giro</string>
+    <string name="room_end_early">Vuoi fermarti qui?</string>
+    <string name="room_end_text">Per completare o correggere, tocca un punto dell\'elenco. Dopo la chiusura il controllo non si può più cambiare, e puoi preparare il PDF.</string>
+    <string name="room_close">Chiudi e vai al resoconto</string>
+    <string name="room_to_clear">Da chiarire</string>
+    <string name="room_unchecked">Non controllati</string>
+    <string name="room_checked">Gli altri punti guardati</string>
+    <string name="room_share">Condividi il PDF</string>
+    <string name="room_save">Salva il PDF</string>
+    <string name="room_share_photos">Condividi le foto originali</string>
+    <string name="room_share_photos_text">Nel PDF ci sono copie ridotte. Gli originali valgono di più come prova: hanno lo stesso numero, e il loro codice è scritto nel resoconto.</string>
+    <string name="room_preparing">Preparo il PDF…</string>
+    <string name="room_preparing_photo">Preparo il PDF: foto %1$d di %2$d</string>
+    <string name="room_saved">PDF salvato</string>
+    <string name="room_not_prepared">Il PDF non è riuscito: forse la memoria del telefono è piena.</string>
+    <string name="room_not_saved">Non riesco a salvare il controllo: forse la memoria del telefono è piena.</string>
+    <string name="room_no_app">Su questo telefono non c\'è un\'app per farlo</string>
 
     <!-- Controllo continuo -->
     <string name="guard_off_short">spento</string>

@@ -258,6 +258,51 @@
 
     <!-- Controllo guidato della stanza -->
     <string name="room_title">Guided check</string>
+    <string name="room_intro_title">One room, ten stops</string>
+    <string name="room_intro_text">I tell you where to look and why, one stop at a time: about ten minutes are enough. You do the looking and the deciding. At the end you have a report with the photos, to keep or to send to your host, the platform or the police.</string>
+    <string name="room_caution">Afraid of someone close to you? Whoever is watching you may notice that you are searching: talk first to someone who can help, such as a support service for abuse and stalking. In danger, call the emergency number (112 in Europe).</string>
+    <string name="room_place">Where you are</string>
+    <string name="room_place_hint">Optional: hotel, room</string>
+    <string name="room_start">Start</string>
+    <string name="room_past">Past checks</string>
+    <string name="room_no_place">Place not stated</string>
+    <string name="room_delete">Delete</string>
+    <string name="room_delete_name">Delete the check: %1$s</string>
+    <string name="room_delete_title">Delete this check?</string>
+    <string name="room_delete_text">I remove answers, notes, photos and PDF from the phone. What you have already shared or saved elsewhere stays where it is.</string>
+    <string name="room_step">%1$d of %2$d</string>
+    <string name="room_check_network">Check the network</string>
+    <string name="room_meanwhile">Go on meanwhile</string>
+    <string name="room_tap_suspect">Tap an item to know what it is and what to do.</string>
+    <string name="room_photo">Take a photo</string>
+    <string name="room_photo_name">Photo %1$d</string>
+    <string name="room_photo_delete">Delete photo %1$d</string>
+    <string name="room_photo_delete_title">Delete this photo?</string>
+    <string name="room_photo_delete_text">It cannot be recovered. If it shows something suspicious, keep it: it may serve as evidence.</string>
+    <string name="room_photos_kept">What you photographed is in the guided check, at the stop “%1$s”</string>
+    <string name="room_note">Note</string>
+    <string name="room_note_hint">Optional: what you saw and where</string>
+    <string name="room_skip">Skip</string>
+    <string name="room_change">Change the answer</string>
+    <string name="room_all_stops">All the stops</string>
+    <string name="room_to_end">Go to the end</string>
+    <string name="room_end_complete">You have finished the round</string>
+    <string name="room_end_early">Do you want to stop here?</string>
+    <string name="room_end_text">To complete or correct something, tap a stop in the list. Once closed, the check can no longer be changed, and you can prepare the PDF.</string>
+    <string name="room_close">Close and go to the report</string>
+    <string name="room_to_clear">To clear up</string>
+    <string name="room_unchecked">Not checked</string>
+    <string name="room_checked">The other stops checked</string>
+    <string name="room_share">Share the PDF</string>
+    <string name="room_save">Save the PDF</string>
+    <string name="room_share_photos">Share the original photos</string>
+    <string name="room_share_photos_text">The PDF contains reduced copies. The originals are better evidence: they have the same number, and their code is written in the report.</string>
+    <string name="room_preparing">Preparing the PDF…</string>
+    <string name="room_preparing_photo">Preparing the PDF: photo %1$d of %2$d</string>
+    <string name="room_saved">PDF saved</string>
+    <string name="room_not_prepared">The PDF could not be made: the phone\'s storage may be full.</string>
+    <string name="room_not_saved">I cannot save the check: the phone\'s storage may be full.</string>
+    <string name="room_no_app">There is no app on this phone to do this</string>
 
     <!-- Controllo continuo -->
     <string name="guard_off_short">off</string>
