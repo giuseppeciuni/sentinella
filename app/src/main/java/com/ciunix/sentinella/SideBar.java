@@ -213,8 +213,8 @@ class SideBar {
             TextView number = number(count, countInk);
             FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(WRAP, ui.dp(20),
                 Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-            corner.leftMargin = ui.dp(22);
-            corner.topMargin = -ui.dp(4);
+            // Tutto dentro la pillola: ciò che esce dalla voce verrebbe tagliato
+            corner.leftMargin = ui.dp(16);
             box.addView(number, corner);
         }
         return box;
