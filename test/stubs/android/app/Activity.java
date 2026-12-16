@@ -33,4 +33,5 @@ public class Activity extends android.content.ContextWrapper {
     public static final int RESULT_OK = -1;
     protected void onPause() { }
     public final void setResult(int resultCode, Intent data) { }
+    public boolean isDestroyed() { return false; }
 }

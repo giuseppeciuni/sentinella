@@ -19,4 +19,5 @@ public class Paint {
     public void setTextAlign(Align align) { }
     public float measureText(String text) { return 0; }
     public ColorFilter setColorFilter(ColorFilter filter) { return filter; }
+    public float getTextSize() { return 0; }
 }

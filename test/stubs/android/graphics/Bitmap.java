@@ -12,4 +12,5 @@ public final class Bitmap {
     public boolean compress(CompressFormat format, int quality, OutputStream stream) { return false; }
     public void recycle() { }
     public void copyPixelsFromBuffer(java.nio.Buffer src) { }
+    public Bitmap copy(Config config, boolean isMutable) { return null; }
 }

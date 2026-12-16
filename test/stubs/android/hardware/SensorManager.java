@@ -7,4 +7,5 @@ public abstract class SensorManager {
     public boolean registerListener(SensorEventListener listener, Sensor sensor, int samplingPeriodUs) { return false; }
     public void unregisterListener(SensorEventListener listener) { }
     public static void getRotationMatrixFromVector(float[] R, float[] rotationVector) { }
+    public static final int SENSOR_DELAY_GAME = 1;
 }

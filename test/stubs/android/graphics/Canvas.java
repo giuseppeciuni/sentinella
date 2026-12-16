@@ -12,4 +12,9 @@ public class Canvas {
     public void drawRoundRect(float left, float top, float right, float bottom, float rx, float ry, Paint paint) { }
     public void drawText(String text, float x, float y, Paint paint) { }
     public void drawBitmap(Bitmap bitmap, Matrix matrix, Paint paint) { }
+    public boolean clipPath(Path path) { return false; }
+    public void drawColor(int color) { }
+    public Canvas(Bitmap bitmap) { }
+    public boolean clipRect(RectF rect) { return false; }
+    public void drawRect(RectF rect, Paint paint) { }
 }

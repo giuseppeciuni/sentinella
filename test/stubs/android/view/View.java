@@ -89,4 +89,7 @@ public class View {
     public final int getMeasuredHeight() { return 0; }
     public ViewGroup.LayoutParams getLayoutParams() { return null; }
     public boolean performHapticFeedback(int feedbackConstant) { return false; }
+    public int getLayoutDirection() { return 0; }
+    public static final int LAYOUT_DIRECTION_RTL = 1;
+    public void setBackgroundTintList(android.content.res.ColorStateList tint) { }
 }

@@ -6,4 +6,5 @@ import java.io.FileNotFoundException;
 import java.io.OutputStream;
 public abstract class ContentResolver {
     public final OutputStream openOutputStream(Uri uri, String mode) throws FileNotFoundException { return null; }
+    public final java.io.OutputStream openOutputStream(android.net.Uri uri) throws java.io.FileNotFoundException { return null; }
 }

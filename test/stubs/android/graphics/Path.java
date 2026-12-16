@@ -9,4 +9,6 @@ public class Path {
     public void arcTo(RectF oval, float startAngle, float sweepAngle, boolean forceMoveTo) { }
     public void arcTo(RectF oval, float startAngle, float sweepAngle) { }
     public void close() { }
+    public void addCircle(float x, float y, float radius, Direction dir) { }
+    public enum Direction { CW, CCW }
 }

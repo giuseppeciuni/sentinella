@@ -3,4 +3,8 @@
 package android.graphics;
 public class RectF {
     public void set(float left, float top, float right, float bottom) { }
+    public RectF(float left, float top, float right, float bottom) { }
+    public final float centerX() { return 0; }
+    public final float centerY() { return 0; }
+    public RectF() { }
 }
