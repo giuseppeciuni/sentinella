@@ -100,9 +100,11 @@ public class Advice {
                 "Look for tiny holes and dark glass",
                 "Also in grilles, screws and slots that have no reason to be there."),
             step(Sign.TORCH, lang, "Spegni la luce e usa la torcia",
-                "Illumina piano la stanza: un obiettivo riflette un puntino brillante.",
+                "Illumina piano la stanza: un obiettivo riflette un puntino brillante. «Cerca un "
+                + "obiettivo» lo fa con te e ti segna i riflessi da controllare.",
                 "Turn off the light and use the torch",
-                "Sweep the room slowly: a lens reflects a bright little dot."),
+                "Sweep the room slowly: a lens reflects a bright little dot. “Find a lens” does "
+                + "it with you and marks the reflections to check."),
             step(Sign.PHOTO, lang, "Al buio usa la fotocamera anteriore",
                 "Alcune telecamere notturne mostrano lucine violacee che a occhio nudo non si "
                 + "vedono.",
@@ -132,9 +134,11 @@ public class Advice {
     public static List<Step> blindSpots(Lang lang) {
         return list(
             step(Sign.CAMERA, lang, "Telecamere spente o con scheda di memoria",
-                "Se non trasmettono, in rete non si vedono.",
+                "Se non trasmettono, in rete non si vedono. «Cerca un obiettivo» può trovarne il "
+                + "riflesso, ma non sempre.",
                 "Cameras that are off or record to a memory card",
-                "If they do not transmit, they do not show up on the network."),
+                "If they do not transmit, they do not show up on the network. “Find a lens” may "
+                + "catch their reflection, but not always."),
             step(Sign.CELLULAR, lang, "Apparecchi con una SIM o su un'altra rete",
                 "Restano invisibili: controllo solo la rete Wi-Fi a cui sei collegato.",
                 "Devices with a SIM or on another network",

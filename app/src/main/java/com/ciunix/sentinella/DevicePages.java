@@ -670,6 +670,16 @@ class DevicePages {
             addRouterBlock(box, finding, net);
         }
         host.root().addView(box, ui.below(8));
+        if (finding.isActive() && (finding.symbol.isCamera()
+                || finding.symbol == Symbol.WIFI_CAMERA)) {
+            host.root().addView(ui.primary(R.drawable.ic_lens, s(R.string.dev_find_lens),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.openLens(false);
+                    }
+                }), ui.below(10));
+        }
         if (finding.isActive()) {
             host.root().addView(ui.secondary(R.drawable.ic_torch, s(R.string.dev_guide_look),
                 new View.OnClickListener() {

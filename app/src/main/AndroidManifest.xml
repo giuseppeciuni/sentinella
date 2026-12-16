@@ -19,8 +19,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Cercare obiettivi con la torcia e fare foto per il resoconto: si chiede solo lì -->
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
     <application
         android:allowBackup="false"
@@ -64,6 +69,20 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Cerca gli obiettivi con la torcia. Sempre dritta: gira solo l'immagine -->
+        <activity
+            android:name=".LensActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- Consegna il resoconto e le foto solo all'app che l'utente sceglie per condividerli -->
+        <provider
+            android:name=".ReportProvider"
+            android:authorities="com.ciunix.sentinella.resoconti"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <service
             android:name=".GuardService"

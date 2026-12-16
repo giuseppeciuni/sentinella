@@ -23,6 +23,8 @@
     <string name="menu_devices">Devices</string>
     <string name="menu_waves">Waves</string>
     <string name="menu_find">Find a signal</string>
+    <string name="menu_lens">Find a lens</string>
+    <string name="menu_room">Guided check</string>
     <string name="menu_trackers">Trackers</string>
     <string name="menu_guard">Continuous check</string>
     <string name="menu_guide">Guide</string>
@@ -53,6 +55,8 @@
     <string name="home_fact_wifi">Wi-Fi networks</string>
     <string name="home_to_look_at">To look at</string>
     <string name="home_gaps">What I could not check</string>
+    <string name="home_tile_lens">Even of cameras that are off</string>
+    <string name="home_tile_room">With photos and a report</string>
     <string name="home_tile_find">I guide you to the source</string>
     <string name="home_tile_trackers">Is someone following you?</string>
     <string name="home_tile_guide">Visual check and limits</string>
@@ -122,6 +126,7 @@
     <string name="dev_untrust">I changed my mind: report it again</string>
     <string name="dev_tracker_address_note">Trackers change address: after about a day I may no longer recognise it as yours.</string>
     <string name="dev_what_to_do">What to do</string>
+    <string name="dev_find_lens">Find its lens</string>
     <string name="dev_guide_look">Guide: visual check</string>
     <string name="dev_presence_hint">Not sure which one it is? Unplug one thing at a time and try: when it stops answering, you have found it.</string>
     <string name="dev_presence_ask">Still answering?</string>
@@ -135,6 +140,8 @@
     <string name="dev_open_router">Open the router</string>
     <string name="dev_show_details">Show technical details</string>
     <string name="dev_details">Technical details</string>
+
+    <!-- Porte aperte verso Internet -->
 
     <!-- Dare un nome -->
     <string name="name_title">What is it?</string>
@@ -212,6 +219,9 @@
     <string name="find_strongest_so_far">strongest so far</string>
     <string name="find_last_half_minute">last half minute</string>
 
+    <!-- Cerca un obiettivo -->
+    <string name="lens_title">Find a lens</string>
+
     <!-- Tracker -->
     <string name="tracker_intro">AirTag, SmartTag, Tile, Chipolo, Pebblebee and the others that announce themselves over Bluetooth, within a few metres of you.</string>
     <string name="tracker_search_now">Search for trackers now</string>
@@ -225,6 +235,11 @@
     <string name="tracker_moved">I am in another place</string>
     <string name="tracker_moved_done">Noted. Now tap “Search for trackers now”</string>
     <string name="tracker_limit">Limit: trackers change identity, about every 15 minutes if the owner is near and every 24 hours if far. Over time I can only recognise those away from their owner, which are also the ones used to follow someone.</string>
+
+    <!-- Far suonare un tracker -->
+
+    <!-- Controllo guidato della stanza -->
+    <string name="room_title">Guided check</string>
 
     <!-- Controllo continuo -->
     <string name="guard_off_short">off</string>
@@ -243,6 +258,8 @@
     <string name="guard_background_why">To recognise the network and look for trackers with the app closed, Android requires the “Allow all the time” location permission. Sentinella does not record where you are.</string>
     <string name="guard_allow_always">Allow all the time</string>
     <string name="guard_background_hint">If nothing appears: Settings, Permissions, Location, “Allow all the time”</string>
+
+    <!-- Avviso per ogni dispositivo nuovo -->
 
     <!-- Guida -->
     <string name="guide_tab_look">Visual check</string>

@@ -44,16 +44,22 @@ public class MainActivity extends Activity {
     static final String PAGE_NAME = "name";
     static final String PAGE_WAVES = "waves";
     static final String PAGE_FIND = "find";
+    static final String PAGE_ROOM = "room";
     static final String PAGE_TRACKERS = "trackers";
     static final String PAGE_GUARD = "guard";
     static final String PAGE_GUIDE = "guide";
     static final String PAGE_SETTINGS = "settings";
+    /** Pagina che una notifica chiede di aprire: per ora solo PAGE_DEVICES. */
+    static final String EXTRA_PAGE = "page";
 
+    /** Non è una pagina: nel menu apre la ricerca ottica, che è una schermata a parte. */
+    private static final String PAGE_LENS = "lens";
     private static final String KEY_ASKED_LOCATION = "asked_location";
     static final String KEY_TECHNICAL = "technical";
     private static final int REQUEST_LOCATION = 1;
     private static final int REQUEST_BACKGROUND = 2;
     private static final int REQUEST_LISTEN = 3;
+    private static final int REQUEST_LENS = 4;
     private static final int DRAWER_DP = 312;
     private static final int WIDE_DP = 600;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -64,6 +70,7 @@ public class MainActivity extends Activity {
     private Ui ui;
     private DevicePages devicePages;
     private SignalPages signalPages;
+    private RoomPages roomPages;
     private LinearLayout shell;
     private LinearLayout bar;
     private ScrollView scroll;
@@ -122,8 +129,12 @@ public class MainActivity extends Activity {
         technical = Inspector.preferences(this).getBoolean(KEY_TECHNICAL, false);
         devicePages = new DevicePages(this, ui);
         signalPages = new SignalPages(this, ui);
+        roomPages = new RoomPages(this, ui);
         buildShell();
         pages.add(PAGE_HOME);
+        if (savedInstanceState == null) {
+            addRequested(getIntent());
+        }
         // Da Android 13 la creazione dei canali fa comparire la richiesta per le notifiche
         GuardService.createChannels(this);
         GuardService.startIfEnabled(this);
@@ -132,8 +143,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        // Arrivo da una notifica: torno alla pagina iniziale
-        goHome();
+        // Arrivo da una notifica: torno alla pagina iniziale, o a quella che chiede
+        pages.clear();
+        pages.add(PAGE_HOME);
+        addRequested(intent);
+        if (started) {
+            render();
+            scroll.scrollTo(0, 0);
+        }
+    }
+
+    /** L'intent può arrivare da qualunque app: si apre solo una pagina che non fa nulla da sé. */
+    private void addRequested(Intent intent) {
+        if (intent != null && PAGE_DEVICES.equals(intent.getStringExtra(EXTRA_PAGE))) {
+            pages.add(PAGE_DEVICES);
+        }
     }
 
     @Override
@@ -166,6 +190,8 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (drawerOpen) {
             setDrawer(false);
+        } else if (PAGE_ROOM.equals(currentPage()) && roomPages.onBack()) {
+            render();
         } else if (pages.size() > 1) {
             pages.remove(pages.size() - 1);
             render();
@@ -185,6 +211,22 @@ public class MainActivity extends Activity {
             // Se ora il permesso c'è, l'ascolto dei segnali va fatto ripartire da capo
             signalPages.stopListening();
             render();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_LENS) {
+            List<String> photos = null;
+            if (data != null) {
+                photos = data.getStringArrayListExtra(LensActivity.RESULT_PHOTOS);
+            }
+            if (photos != null && !photos.isEmpty()) {
+                roomPages.addPhotos(photos);
+            }
+        } else {
+            roomPages.onResult(requestCode, resultCode, data);
         }
     }
 
@@ -359,6 +401,9 @@ public class MainActivity extends Activity {
             PAGE_DEVICES);
         addDrawerItem(list, R.drawable.ic_waves, getString(R.string.menu_waves), "", PAGE_WAVES);
         addDrawerItem(list, R.drawable.ic_search, getString(R.string.menu_find), "", PAGE_FIND);
+        addDrawerItem(list, R.drawable.ic_lens, getString(R.string.menu_lens), "", PAGE_LENS);
+        addDrawerItem(list, R.drawable.ic_checklist, getString(R.string.menu_room), "",
+            PAGE_ROOM);
         addDrawerItem(list, R.drawable.ic_tag, getString(R.string.menu_trackers), "",
             PAGE_TRACKERS);
         addDrawerItem(list, R.drawable.ic_guard, getString(R.string.menu_guard), guard,
@@ -432,6 +477,10 @@ public class MainActivity extends Activity {
     /** Dal menu: la pagina scelta sta subito sopra quella iniziale. */
     private void goTo(String page) {
         setDrawer(false);
+        if (PAGE_LENS.equals(page)) {
+            openLens(false);
+            return;
+        }
         pages.clear();
         pages.add(PAGE_HOME);
         if (PAGE_FIND.equals(page)) {
@@ -445,15 +494,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void goHome() {
-        pages.clear();
-        pages.add(PAGE_HOME);
-        if (started) {
-            render();
-            scroll.scrollTo(0, 0);
-        }
-    }
-
     void openDetail(String key) {
         devicePages.setDetail(key);
         open(PAGE_DETAIL);
@@ -463,6 +503,15 @@ public class MainActivity extends Activity {
     void openFinder(String signal, String name, Symbol symbol) {
         signalPages.setTarget(signal, name, symbol);
         open(PAGE_FIND);
+    }
+
+    /**
+     * Apre la ricerca ottica degli obiettivi; closeUp la apre già sulla lente d'ingrandimento,
+     * per guardare da vicino e fotografare. Le foto finiscono nel controllo guidato.
+     */
+    void openLens(boolean closeUp) {
+        startActivityForResult(LensActivity.intent(this, roomPages.photoFolder(), closeUp),
+            REQUEST_LENS);
     }
 
     void render() {
@@ -486,6 +535,8 @@ public class MainActivity extends Activity {
             signalPages.renderWaves();
         } else if (PAGE_FIND.equals(page)) {
             signalPages.renderFinder();
+        } else if (PAGE_ROOM.equals(page)) {
+            roomPages.render();
         } else if (PAGE_TRACKERS.equals(page)) {
             signalPages.renderTrackers();
         } else if (PAGE_GUARD.equals(page)) {
@@ -923,6 +974,10 @@ public class MainActivity extends Activity {
             guard = getString(R.string.guard_on);
         }
         LinearLayout[] tiles = {
+            tile(R.drawable.ic_lens, getString(R.string.menu_lens),
+                getString(R.string.home_tile_lens), PAGE_LENS),
+            tile(R.drawable.ic_checklist, getString(R.string.menu_room),
+                getString(R.string.home_tile_room), PAGE_ROOM),
             tile(R.drawable.ic_search, getString(R.string.menu_find),
                 getString(R.string.home_tile_find),
                 PAGE_FIND),
@@ -933,7 +988,7 @@ public class MainActivity extends Activity {
                 getString(R.string.home_tile_guide), PAGE_GUIDE)
         };
         addHeading(getString(R.string.home_tools));
-        addGrid(tiles, columns(2, 4));
+        addGrid(tiles, columns(2, 3));
     }
 
     /** Dispone riquadri in righe di pari altezza. */
@@ -964,6 +1019,10 @@ public class MainActivity extends Activity {
         ui.makeButton(box, title + ". " + text, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                if (PAGE_LENS.equals(page)) {
+                    openLens(false);
+                    return;
+                }
                 if (PAGE_FIND.equals(page)) {
                     signalPages.chooseTarget();
                 }
@@ -1097,6 +1156,20 @@ public class MainActivity extends Activity {
         if (guideTab == 0) {
             root.addView(ui.label(getString(R.string.guide_look_intro), 16, Ui.SOFT, false),
                 ui.below(12));
+            root.addView(ui.primary(R.drawable.ic_lens, getString(R.string.menu_lens),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        openLens(false);
+                    }
+                }), ui.below(12));
+            root.addView(ui.secondary(R.drawable.ic_checklist, getString(R.string.menu_room),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        open(PAGE_ROOM);
+                    }
+                }), ui.below(8));
             addSteps(box, Advice.lookAround(ui.lang), Ui.BRAND);
         } else {
             root.addView(ui.label(getString(R.string.guide_limits_intro), 16, Ui.SOFT, false),
