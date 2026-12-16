@@ -3,6 +3,7 @@ package com.ciunix.sentinella;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -50,6 +51,13 @@ class DevicePages {
     private boolean portsOpen = false;
     private Symbol draftSymbol = Symbol.UNKNOWN;
     private final RingPanel ring;
+    /** Ciò che il radar «In rete» mostra, descritto una volta per censimento. */
+    private static final long RADAR_KEEP_MS = 30000L;
+    private Census radarCensus = null;
+    private long radarAt = 0;
+    private final List<Verdict.Finding> radarItems = new ArrayList<Verdict.Finding>();
+    private final List<NetworkScanner.Device> radarOthers =
+        new ArrayList<NetworkScanner.Device>();
     /** Ultimo tracker mostrato. */
     private Verdict.Finding shownTracker = null;
 
@@ -167,18 +175,27 @@ class DevicePages {
      */
     List<Radar.Blip> blips() {
         List<Radar.Blip> blips = new ArrayList<Radar.Blip>();
-        Census.Net net = Inspector.shownNet(host);
-        if (net != null) {
-            List<Item> items = items(net);
-            List<NetworkScanner.Device> others = new ArrayList<NetworkScanner.Device>();
-            for (Item item : items) {
-                others.add(item.entry.device);
-            }
-            for (Item item : items) {
-                if (item.state != Census.State.OFFLINE) {
-                    blips.add(Radar.of(item.finding, rssiOf(item.finding, others)));
+        Census census = Inspector.census(host);
+        long now = SystemClock.elapsedRealtime();
+        // Si chiede a ogni segnale, cioè ogni secondo: descrivere di nuovo ogni dispositivo
+        // costa, e cambia solo con il censimento
+        if (census != radarCensus || now - radarAt > RADAR_KEEP_MS) {
+            radarCensus = census;
+            radarAt = now;
+            radarItems.clear();
+            radarOthers.clear();
+            Census.Net net = Inspector.shownNet(host);
+            if (net != null) {
+                for (Item item : items(net)) {
+                    radarOthers.add(item.entry.device);
+                    if (item.state != Census.State.OFFLINE) {
+                        radarItems.add(item.finding);
+                    }
                 }
             }
+        }
+        for (Verdict.Finding finding : radarItems) {
+            blips.add(Radar.of(finding, rssiOf(finding, radarOthers)));
         }
         return blips;
     }
