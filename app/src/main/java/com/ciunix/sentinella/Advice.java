@@ -15,7 +15,10 @@ public class Advice {
     /** Disegno che accompagna un passo; a scegliere l'immagine pensa Ui. */
     public enum Sign {
         PHOTO, COVER, CALL, UNPLUG, MUTE, MESSAGE, SEARCH, WALK, CELLULAR, ADMIN, TORCH, EYE_OFF,
-        CAMERA, MINI_CAMERA, WIFI, DEVICES, TAG
+        CAMERA, MINI_CAMERA, WIFI, DEVICES, TAG,
+        // Questi li usa solo la guida, che sceglie da sé il loro disegno (GuidePages.iconOf)
+        LOCATE, RADAR, WAVES, ROUTER, GLOBE, SHIELD, CLOCK, BLUETOOTH, VOLUME, GUARD, CHECKLIST,
+        LENS, TECHNICAL, HELP, WIFI_TRAP, ALERT
     }
 
     /** Un passo da fare. */
@@ -76,9 +79,11 @@ public class Advice {
 
     private static Step follow(Lang lang) {
         return step(Sign.WALK, lang, "Cerca da dove arriva",
-            "Tocca «Trovalo» e cammina piano: l'onda cresce quando ti avvicini.",
+            "Tocca «Localizza» e cammina piano: il punto va verso il centro del radar quando ti "
+            + "avvicini.",
             "Find where it comes from",
-            "Tap “Find it” and walk slowly: the wave grows as you get closer.");
+            "Tap “Locate” and walk slowly: the dot moves towards the centre of the radar as you "
+            + "get closer.");
     }
 
     /** Controllo a vista della stanza: trova ciò che in rete non si vede. */
@@ -144,9 +149,11 @@ public class Advice {
                 "Devices with a SIM or on another network",
                 "They stay invisible: I only check the Wi-Fi network the phone is connected to."),
             step(Sign.DEVICES, lang, "Reti che isolano i dispositivi",
-                "In molti alberghi e locali ogni telefono vede solo il router.",
+                "In molti alberghi e locali ogni telefono vede solo il router: l'esito lo dice "
+                + "come controllo incompleto.",
                 "Networks that isolate devices",
-                "In many hotels and venues each phone can only see the router."),
+                "In many hotels and venues each phone can only see the router: the outcome "
+                + "calls it an incomplete check."),
             step(Sign.MUTE, lang, "Microfoni e registratori senza radio",
                 "Non trasmettono nulla: nessuna app li può rilevare.",
                 "Microphones and recorders with no radio",
@@ -161,6 +168,22 @@ public class Advice {
                 "What happens while I am not checking",
                 "I compare one check with the next: whoever comes and goes in between may "
                 + "escape me."),
+            step(Sign.ROUTER, lang, "Il segnale di chi è collegato al router",
+                "Ne vedo l'indirizzo, ma il telefono sente solo il router: sul radar stanno sul "
+                + "bordo, e si trovano per esclusione.",
+                "The signal of devices connected to the router",
+                "I see their address, but the phone only hears the router: on the radar they "
+                + "sit on the rim, and they are found by elimination."),
+            step(Sign.DEVICES, lang, "Reti molto grandi",
+                "Oltre 1022 indirizzi guardo solo il blocco del telefono, e l'esito lo dice.",
+                "Very large networks",
+                "Beyond 1022 addresses I only look at the phone's own block, and the outcome "
+                + "says so."),
+            step(Sign.SHIELD, lang, "Con una VPN che blocca il resto",
+                "Se la VPN blocca le connessioni fuori da lei, il controllo della rete può non "
+                + "riuscire.",
+                "With a VPN that blocks everything else",
+                "If the VPN blocks connections outside it, the network check may fail."),
             step(Sign.SEARCH, lang, "Per questo guarda anche tu",
                 "Il controllo a vista trova ciò che in rete non compare.",
                 "That is why you should look too",
@@ -188,16 +211,7 @@ public class Advice {
                 message(lang));
         }
         if (kind == NetworkScanner.Kind.MICROPHONE) {
-            return list(
-                step(Sign.MUTE, lang, "Spegni il microfono",
-                    "Molti altoparlanti hanno un tasto con un microfono barrato.",
-                    "Turn off the microphone",
-                    "Many speakers have a button showing a crossed-out microphone."),
-                step(Sign.UNPLUG, lang, "Oppure stacca la spina",
-                    "Finché resti lì: quando vai via riattaccala.",
-                    "Or unplug it",
-                    "While you stay there: plug it back in when you leave."),
-                message(lang));
+            return forMicrophone(lang);
         }
         if (kind == NetworkScanner.Kind.SMART) {
             return list(
@@ -222,15 +236,34 @@ public class Advice {
                     + "yours."));
         }
         if (kind == NetworkScanner.Kind.UNKNOWN) {
-            return list(
-                step(Sign.SEARCH, lang, "È uno dei tuoi?",
-                    "Spegnilo e tocca «Risponde ancora?»: se sparisce è lui, e puoi dargli un "
-                    + "nome con «Lo conosco».",
-                    "Is it one of yours?",
-                    "Switch it off and tap “Still answering?”: if it disappears, that is the "
-                    + "one, and you can name it with “I know it”."));
+            return forUnknown(lang);
         }
         return list();
+    }
+
+    /** Passi per un apparecchio con un microfono: altoparlante smart, TV, baby monitor. */
+    public static List<Step> forMicrophone(Lang lang) {
+        return list(
+            step(Sign.MUTE, lang, "Spegni il microfono",
+                "Molti altoparlanti hanno un tasto con un microfono barrato.",
+                "Turn off the microphone",
+                "Many speakers have a button showing a crossed-out microphone."),
+            step(Sign.UNPLUG, lang, "Oppure stacca la spina",
+                "Finché resti lì: quando vai via riattaccala.",
+                "Or unplug it",
+                "While you stay there: plug it back in when you leave."),
+            message(lang));
+    }
+
+    /** Passi per un apparecchio della rete di cui non si è capito nulla. */
+    public static List<Step> forUnknown(Lang lang) {
+        return list(
+            step(Sign.SEARCH, lang, "È uno dei tuoi?",
+                "Tocca «Localizza» e spegni una cosa alla volta: quando smette di rispondere è "
+                + "lui, e puoi dargli un nome con «Lo conosco».",
+                "Is it one of yours?",
+                "Tap “Locate” and switch off one thing at a time: when it stops answering, that "
+                + "is the one, and you can name it with “I know it”."));
     }
 
     /** Passi per una telecamera che si fa sentire via radio: rete propria o Bluetooth. */

@@ -803,5 +803,14 @@
     <!-- 3.0 stanza, fine -->
 
     <!-- 3.0 guida -->
+    <string name="guida_sections">The sections</string>
+    <string name="guida_more">Good to know</string>
+    <string name="guida_example">Example</string>
+    <string name="guida_example_said">Example radar: a camera in the room, your watch a few steps away, a TV far away and on the rim a smart plug the phone cannot hear.</string>
+    <string name="guida_go">Go to %1$s</string>
+    <string name="guida_next">Next chapter: %1$s</string>
+    <string name="guida_found_lead">In this order, one step at a time.</string>
+    <string name="guida_dial">Dial 112</string>
+    <string name="guida_dial_note">I open the phone app with 112 typed in: the call starts only if you start it.</string>
     <!-- 3.0 guida, fine -->
 </resources>

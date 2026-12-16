@@ -803,5 +803,14 @@
     <!-- 3.0 stanza, fine -->
 
     <!-- 3.0 guida -->
+    <string name="guida_sections">Le sezioni</string>
+    <string name="guida_more">Da sapere</string>
+    <string name="guida_example">Esempio</string>
+    <string name="guida_example_said">Esempio di radar: una telecamera nella stanza, il tuo orologio a pochi passi, una TV lontana e sul bordo una presa smart che il telefono non sente.</string>
+    <string name="guida_go">Vai a %1$s</string>
+    <string name="guida_next">Capitolo dopo: %1$s</string>
+    <string name="guida_found_lead">In quest\'ordine, un passo alla volta.</string>
+    <string name="guida_dial">Componi il 112</string>
+    <string name="guida_dial_note">Apro il telefono con il 112 già scritto: la chiamata parte solo se la avvii tu.</string>
     <!-- 3.0 guida, fine -->
 </resources>
