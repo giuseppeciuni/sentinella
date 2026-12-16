@@ -397,21 +397,23 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
   solo `AudioTrack` statico che a ogni beep si ferma, si riscrive e riparte. Niente file, niente
   thread, nessuna attesa per chi chiama; uso "suono d'interfaccia" e nessuna richiesta di focus.
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
-- Sessanta file sorgente.
-  - Ventisei **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Sessantatré file sorgente.
+  - Ventisette **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
     `Lang`; per il video `Link` (la rete da usare), `Login` (Basic e Digest), `Rtsp` (il
     collegamento), `Rtp` (dai pacchetti ai fotogrammi), `Onvif` (la ricerca dell'indirizzo);
     `Xml` (le risposte di telecamere e router), `Gateway` (le domande al router), `Chime` (il
     suono dei tracker), `Glints` con `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi
-    degli obiettivi), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`.
-  - Trentaquattro **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
+    degli obiettivi), `Trial` (una prova registrata), `RoomCheck` (il controllo guidato e il
+    testo del resoconto), `Pdf`.
+  - Trentasei **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
     `AdminActivity` (la pagina di amministrazione, in un processo a parte), `CameraActivity`,
     `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la sua
     configurazione e la password cifrata), `BleSession`, `LiveSignals`, `Compass`, `Locales`
     (la lingua), `Ui`, `DevicePages`, `SignalPages`, `WaveView`, `FinderView`, `StripView`;
-    `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`, `LensJob`, `LensSpecs` e
-    `GlintView` (la ricerca degli obiettivi: fotocamera, torcia, sguardo da vicino); `Ringer` e
+    `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`, `LensJob`, `LensSpecs`,
+    `GlintView`, `LensPicture` e `LensRecorder` (la ricerca degli obiettivi: fotocamera, torcia,
+    sguardo da vicino, immagini salvate, prove registrate); `Ringer` e
     `RingPanel` (far suonare un tracker); `RoomPages`, `RoomParts`, `RoomStore`, `Report`,
     `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua condivisione);
     `Beeper` (i beep).
@@ -442,13 +444,14 @@ javac --release 11 -Xlint:all -encoding UTF-8 -d /tmp/out \
   $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
   $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Xml.java \
   $SRC/Onvif.java $SRC/Gateway.java $SRC/Chime.java $SRC/RoomCheck.java $SRC/Pdf.java \
-  $SRC/Glints*.java test/*.java
+  $SRC/Glints*.java $SRC/Trial.java test/*.java
 java -cp /tmp/out com.ciunix.sentinella.ScannerTest
 java -cp /tmp/out com.ciunix.sentinella.RtspTest
 java -cp /tmp/out com.ciunix.sentinella.OnvifTest
 java -cp /tmp/out com.ciunix.sentinella.GatewayTest
 java -cp /tmp/out com.ciunix.sentinella.RoomTest
 java -cp /tmp/out com.ciunix.sentinella.GlintsTest
+java -cp /tmp/out com.ciunix.sentinella.TrialTest
 ```
 
 `RtspTest` e `OnvifTest` parlano con telecamere finte che ricalcolano per conto loro l'impronta
@@ -472,7 +475,8 @@ conti, che cosa entra nel resoconto e che cosa no, e la struttura del PDF, con l
 `GlintsTest` mette il motore dei riflessi davanti a una stanza simulata, con la torcia che
 risponde in ritardo: un obiettivo va segnato anche con la mano che trema, lampade, spie che
 lampeggiano da sole e riflessi lunghi o larghi no; la torcia non si riaccende mai prima di mezzo
-secondo, e con la luce fissa non si spegne mai.
+secondo, e con la luce fissa non si spegne mai. `TrialTest` scrive e rilegge una prova registrata,
+anche rovinata apposta, e ci fa girare sopra il motore.
 
 `test/stubs` contiene sagome minime delle classi Android: servono solo a far controllare a
 `javac` sintassi e tipi dei file Android, senza SDK. Non entrano nell'APK.
