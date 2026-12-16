@@ -491,42 +491,30 @@ class Ui {
         void onChosen(int index);
     }
 
-    /** Selettore a due o più voci, una sola accesa. */
-    LinearLayout segments(int[] drawables, String[] names, int selected, boolean night,
+    /**
+     * Selettore a due o più voci, una sola accesa. La voce toccata si accende da sé: non tutte le
+     * pagine si ridisegnano dopo una scelta, e una scelta che non si vede sembra un guasto.
+     */
+    LinearLayout segments(int[] drawables, String[] names, int selected, final boolean night,
                           final Choice choice) {
         int track = BRAND_TINT;
-        int offInk = BRAND;
-        int onInk = WHITE;
-        int onBack = BRAND;
         if (night) {
             track = NIGHT_RAISED;
-            offInk = NIGHT_SOFT;
-            onInk = NIGHT;
-            onBack = MINT;
         }
         boolean withIcons = drawables != null && !isCramped();
-        LinearLayout box = line();
+        final LinearLayout box = line();
         box.setBackground(rounded(track, 26));
         box.setPadding(dp(4), dp(4), dp(4), dp(4));
         for (int index = 0; index < names.length; index++) {
             final int position = index;
-            boolean on = index == selected;
-            int ink = offInk;
-            GradientDrawable back = rounded(0x00FFFFFF, 22);
-            if (on) {
-                ink = onInk;
-                back = rounded(onBack, 22);
-            }
             LinearLayout item = line();
             item.setGravity(Gravity.CENTER);
             item.setMinimumHeight(dp(44));
             item.setPadding(dp(8), dp(4), dp(8), dp(4));
-            item.setBackground(pressable(back));
-            item.setSelected(on);
             if (withIcons) {
-                item.addView(icon(drawables[index], ink, 20));
+                item.addView(icon(drawables[index], BRAND, 20));
             }
-            TextView text = lines(label(names[index], 14, ink, true), 1);
+            TextView text = lines(label(names[index], 14, BRAND, true), 1);
             if (withIcons) {
                 item.addView(text, beside(6));
             } else {
@@ -535,12 +523,46 @@ class Ui {
             makeButton(item, names[index], new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
+                    lightUp(box, position, night);
                     choice.onChosen(position);
                 }
             });
             box.addView(item, new LinearLayout.LayoutParams(0, WRAP, 1.0f));
         }
+        lightUp(box, selected, night);
         return box;
+    }
+
+    /** Accende una voce del selettore e spegne le altre. */
+    private void lightUp(LinearLayout segments, int selected, boolean night) {
+        int offInk = BRAND;
+        int onInk = WHITE;
+        int onBack = BRAND;
+        if (night) {
+            offInk = NIGHT_SOFT;
+            onInk = NIGHT;
+            onBack = MINT;
+        }
+        for (int index = 0; index < segments.getChildCount(); index++) {
+            LinearLayout item = (LinearLayout) segments.getChildAt(index);
+            boolean on = index == selected;
+            int ink = offInk;
+            GradientDrawable back = rounded(0x00FFFFFF, 22);
+            if (on) {
+                ink = onInk;
+                back = rounded(onBack, 22);
+            }
+            item.setBackground(pressable(back));
+            item.setSelected(on);
+            for (int part = 0; part < item.getChildCount(); part++) {
+                View view = item.getChildAt(part);
+                if (view instanceof ImageView) {
+                    ((ImageView) view).setImageTintList(ColorStateList.valueOf(ink));
+                } else {
+                    ((TextView) view).setTextColor(ink);
+                }
+            }
+        }
     }
 
     /** Etichetta colorata che riassume uno stato. */

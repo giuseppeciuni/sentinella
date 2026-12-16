@@ -2,7 +2,11 @@
 
 Passi per i lavori più comuni. Ogni ricetta finisce con i controlli del punto 4 di `AGENTS.md`;
 qui si dice solo quali. "Motore" = la prima serie di comandi, "sagome" = la seconda,
-"Controlli" = `java tools/Controlli.java`.
+"Controlli" = `java tools/Controlli.java` (sempre, prima del commit, anche dove non è ripetuto),
+"schermate" = `gradle -p lab test --tests '*.Classe'`, poi aprire le immagini e guardarle.
+
+Se la novità la vede la persona, aggiungila anche al `README.md`, nella sezione di quella funzione:
+è l'unica descrizione completa dell'app.
 
 ## 1. Cambiare o aggiungere un testo
 
@@ -29,12 +33,15 @@ Modello da copiare: i suoni (`Beeper.isOn`/`setOn`, `MainActivity.addSoundSettin
    della chiave non deve esistere già (tabella in `docs/mappa.md`).
 2. In `MainActivity.renderSettings()` aggiungi una sezione: `addHeading(...)`, poi
    `ui.segments(icone o null, nomi, scelto, false, new Ui.Choice() { ... })`, poi la nota con
-   `ui.label(testo, 15, Ui.SOFT, false)`. Nell'`onChosen` salva, poi chiama `render()`.
+   `ui.label(testo, 15, Ui.SOFT, false)`. Nell'`onChosen` salva. La voce toccata si accende da sé;
+   chiama anche `render()` se altro nella pagina cambia con la scelta.
 3. Testi nuovi (titolo, scelte, nota) nella sezione `<!-- Impostazioni -->` o in quella dell'area,
    nelle due lingue, più `R.java` delle sagome (ricetta 1).
 4. Usa l'impostazione dove serve, leggendola ogni volta (non in un campo statico: `AdminActivity` e
    `GuardService` possono leggerla da un altro momento o processo).
-5. Controlli: sagome, Controlli; le schermate del laboratorio se le hai (vedi `docs/collaudo.md`).
+5. Una riga per la chiave nuova nella tabella delle preferenze di `docs/mappa.md`.
+6. Controlli: sagome, Controlli, schermate: `gradle -p lab test --tests '*.Schermate.settings'`
+   disegna `lab/build/schermate/19-impostazioni.png`.
 
 ## 3. Aggiungere una pagina al menu
 
@@ -63,9 +70,11 @@ Modello da copiare: i suoni (`Beeper.isOn`/`setOn`, `MainActivity.addSoundSettin
 - Percorso RTSP consueto: `Rtsp.USUAL_PATHS`, solo se documentato dal produttore. È un suggerimento
   per la persona, l'app non lo prova da sé.
 - Porta: `NetworkScanner.TCP_PORTS` (elenco delle porte sondate), poi il suo peso in
-  `applyPortHints` (indizio forte con `addCamera`, debole con `addCameraWeak`); poi
+  `applyPortHints`: debole con `addCameraWeak` se la usa anche altro, forte con `addCamera` solo se
+  la usano quasi soltanto le telecamere. Se porta video RTSP, anche `NetworkScanner.RTSP_PORTS`: lo
+  scanner fa una domanda RTSP e solo la risposta conferma la telecamera. Poi
   `Gateway.SENSITIVE_TCP`, che deve restare allineato, perché la stessa porta aperta verso Internet
-  vale un avviso.
+  vale un avviso. Infine l'elenco dei pesi in `docs/trappole.md`, se lo cambi.
 - Collaudo: un caso in `test/ScannerTest.java` vicino a quelli simili (`testVideoPorts`,
   `testMacAndNames`), compreso un caso che **non** deve diventare telecamera.
 - Controlli: motore, sagome.
@@ -123,11 +132,17 @@ Se dice sì:
    (ricetta 10).
 2. Trova il percorso in `docs/mappa.md` e leggi la sezione dell'area in `docs/trappole.md`: spesso
    il comportamento strano è voluto (per esempio il Wi-Fi che si aggiorna ogni 30 s).
-3. Se si può, riproduci con un collaudo del motore (ricetta 8). Se è codice Android, cerca la causa
-   nella documentazione ufficiale della API: non indovinare.
-4. Correggi solo quello. Commit che dice che cosa vedrà la persona, come quelli in `git log`
+3. Riproducilo prima di correggerlo, e guarda la prova fallire: nel motore con un collaudo
+   (ricetta 8); in una schermata con una prova del laboratorio che fa lo stesso gesto e controlla
+   che cosa vede la persona (modello: `LensImmagini.prova`). Se dipende da come si comporta
+   Android, cerca la causa nella documentazione ufficiale della API: non indovinare.
+4. Trovata la causa, cerca con `grep` se lo stesso errore c'è altrove, e correggilo nel punto da cui
+   passano tutti. Non aggiungere altro.
+5. Attento ai rimedi che fanno danni: ridisegnare una pagina può cancellare ciò che la persona ha
+   appena scritto o scelto (`renderTrial` crea ogni volta una prova nuova).
+6. Commit che dice che cosa vedrà la persona, come quelli in `git log`
    («Riflessi: le luci accese non nascondono più un obiettivo»).
-5. Nel messaggio al proprietario scrivi "provato solo su PC" e che cosa deve guardare sul telefono.
+7. Nel messaggio al proprietario scrivi "provato solo su PC" e che cosa deve guardare sul telefono.
 
 ## 10. Rifare girare una prova registrata
 

@@ -61,7 +61,27 @@ di `AGENTS.md`). Errori tipici:
   classe sola: `gradle -p lab test --tests '*.OgniPagina'` apre ogni pagina nei due aspetti ed è la
   prima da lanciare dopo un cambiamento alle schermate. Le immagini finiscono in
   `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un testo esce dallo
-  schermo. Che cosa protegge ogni classe, e i limiti, sono in `lab/LEGGIMI.md`.
+  schermo. I limiti sono in `lab/LEGGIMI.md`.
+
+  | Hai toccato | Classe del laboratorio | Immagini |
+  |---|---|---|
+  | qualunque pagina: si apre nei due aspetti? | `OgniPagina` | |
+  | pagina iniziale, dispositivi, onde, menu, impostazioni, guida; inglese; schermo stretto | `Schermate` | `01` - `38` |
+  | controllo continuo e avviso dei dispositivi nuovi | `AvvisoLab` | `a`, `b`, `c` |
+  | «Trova un segnale»: avvicinati | `Segnali` | `s1` - `s9` |
+  | «Trova un segnale»: da che parte | `Direzione` | `d` |
+  | video di una telecamera propria: pagine | `VideoTelecamera` | `50` - `59` |
+  | video: avvio, errori, chiusura | `LettoreVideo` | |
+  | aperto verso Internet | `PortsShots` | `p` |
+  | far suonare un tracker | `RingLab` | |
+  | controllo guidato, resoconto, PDF | `Room` | `60` - `64` |
+  | suoni | `SoundShots` | `s01` - `s04` |
+  | «Cerca un obiettivo»: pagine | `LensShots` | `l` |
+  | «Cerca un obiettivo»: immagini salvate, prove registrate | `LensImmagini` | `i` |
+  | «Cerca un obiettivo»: ordine con cui si apre e chiude la fotocamera | `LensLife` | |
+
+  Una pagina nuova, o un gesto nuovo, vuole una prova nella classe della sua area: fa il gesto e
+  controlla che cosa vede la persona.
 - GitHub Actions, a ogni push: prima `Controlli`, poi i collaudi del motore, poi l'APK. A parte, il
   job `schermate` lancia il laboratorio: se fallisce si vede, ma l'APK esce lo stesso.
 

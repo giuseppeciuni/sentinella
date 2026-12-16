@@ -73,6 +73,15 @@ Tecniche:
 
 Tutti dalla cartella del progetto. Serve un JDK 11 o successivo (Actions usa il 17).
 
+| Hai cambiato | Prima del commit lancia |
+|---|---|
+| qualunque cosa | Controlli |
+| una classe del motore o `test/` | motore e suoi collaudi |
+| una classe Android, un testo, un'icona, il manifest | sagome **e laboratorio**: la classe che apre quella pagina (tabella in `docs/collaudo.md`), poi guarda le immagini |
+
+Se hai cambiato una schermata, compilare non basta: una scelta che si salva ma non si vede compila
+benissimo, ed è successo davvero. Se non puoi lanciare il laboratorio, dillo.
+
 Motore e suoi collaudi (stessa lista di `.github/workflows/apk.yml`), circa due minuti:
 ```
 SRC=app/src/main/java/com/ciunix/sentinella; OUT=$(mktemp -d)

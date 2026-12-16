@@ -223,7 +223,9 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   mai usate per regolare (`main` dal seme 1200) meno della metà: 28-31 obiettivi su 76. Campo più
   stretto, soglie più basse e prove sommate non hanno aiutato. Mai regolare su un simulatore solo,
   e tieni da parte scene che nessuno ha usato per regolare. Il passo dopo sono prove vere:
-  `tools/ProvaRiflessi.java` (vedi `docs/ricette.md`).
+  `tools/ProvaRiflessi.java` (vedi `docs/ricette.md`). Lì guarda per primi i punti deboli noti, su
+  quelle stesse scene: gli obiettivi grandi (oltre 8 px: 6 su 20), saturi accanto a bordi lucidi o
+  allungati al bordo del cono, e quelli che spiccano poco sul fondo (0 su 16).
 - **Cambiare il contratto pubblico di `Glints`** (metodi, `Hint`, `Mark`) → lo usano `LensSearch`,
   `LensRecorder`, `GlintView`, `LensActivity`, `Trial` e `tools/ProvaRiflessi.java`: si può
   aggiungere, non cambiare.
@@ -274,6 +276,10 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   pagina corrente a ogni cambiamento: fine di un controllo, rotazione, lingua. Non tenere stato
   nelle View. Le pagine dei segnali dal vivo (`PAGE_WAVES`, `PAGE_FIND`) e quella del nome
   (`PAGE_NAME`) non si ridisegnano a fine controllo: lì si aggiornano solo grafico e testi.
+- **Salvare una scelta senza mostrarla** → non tutte le pagine si ridisegnano dopo un tocco, e una
+  scelta che non si vede sembra un guasto: fino alla 2.4 in «Registra una prova» la risposta toccata
+  restava spenta. Ora la voce di `Ui.segments` si accende da sé (`lightUp`); un comando nuovo, fatto
+  in altro modo, deve mostrare subito ciò che è stato scelto.
 - **Provare solo su uno schermo largo** → deve restare usabile a 330 dp con caratteri a 1.3.
   `Ui.isCramped()` (sotto 320 dp divisi per la scala dei caratteri) fa impilare i pezzi.
 - **Pulsanti piccoli o senza nome** → bersagli di almeno 48 dp; un pulsante solo icona ha una

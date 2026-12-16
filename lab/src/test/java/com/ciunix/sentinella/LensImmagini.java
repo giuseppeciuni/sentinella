@@ -113,8 +113,12 @@ public class LensImmagini {
 
     @Test public void prova() throws Exception {
         open(true); search(LensShots.marks()); shot("i20-tecnica", false);
-        Aiuti.tocca(text("Registra una prova")); shot("i21-domande", true);
+        Aiuti.tocca(text("Registra una prova"));
+        // Nessuno ridisegna questa pagina: la scelta deve vedersi da sola appena toccata
         Aiuti.tocca(text("Sì"));
+        assertTrue("la risposta toccata si vede", text("Sì").isSelected());
+        assertFalse("quella di prima si spegne", text("Non so").isSelected());
+        shot("i21-domande", true);
         ((TextView) Aiuti.campo(a.getWindow().getDecorView())).setText("presa\tbianca\ncon obiettivo");
         Aiuti.tocca(text("Continua")); FakeLens.settle(camera());
         watcher().onLive();
