@@ -471,6 +471,8 @@
     <string name="guide_look_intro">Ciò che è spento o registra su scheda in rete non compare: si trova solo guardando. Bastano cinque minuti.</string>
     <string name="guide_limits_intro">Non posso dirti che un posto è sicuro, solo che cosa ho trovato. Ecco ciò che mi sfugge.</string>
 
+    <!-- Suoni -->
+
     <!-- Impostazioni -->
     <string name="settings_language">Lingua</string>
     <string name="settings_language_system">Sistema</string>

@@ -471,6 +471,8 @@
     <string name="guide_look_intro">What is switched off or records to a card does not show up on the network: you only find it by looking. Five minutes are enough.</string>
     <string name="guide_limits_intro">I cannot tell you a place is safe, only what I found. Here is what escapes me.</string>
 
+    <!-- Suoni -->
+
     <!-- Impostazioni -->
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System</string>
