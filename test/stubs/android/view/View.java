@@ -92,4 +92,6 @@ public class View {
     public int getLayoutDirection() { return 0; }
     public static final int LAYOUT_DIRECTION_RTL = 1;
     public void setBackgroundTintList(android.content.res.ColorStateList tint) { }
+    public void setVerticalScrollBarEnabled(boolean flag) { }
+    public boolean performClick() { return false; }
 }

@@ -14,7 +14,7 @@ import org.robolectric.annotation.GraphicsMode;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class Segnali {
     MainActivity a;
-    SignalPages sp;
+    LocatePages sp;
     Finder f;
     Finder.Steps steps;
     LiveSignals live;
@@ -25,18 +25,18 @@ public class Segnali {
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
         a = c.get(); c.create().start().resume().visible();
         Fake.install(a); a.render();
-        sp = (SignalPages) Fake.get(MainActivity.class, "signalPages", a);
-        a.openFinder(key, name, symbol);
-        live = (LiveSignals) Fake.get(SignalPages.class, "live", sp);
+        sp = (LocatePages) Fake.get(MainActivity.class, "locatePages", a);
+        Aiuti.localizza(a, key, name, symbol);
+        live = a.signals().live();
         live.stop();
         live.scans().setUnlimited(false);
-        Fake.call(sp, "receive", new Class<?>[] {java.util.List.class, java.util.List.class}, Fake.networks(), Fake.bluetooth());
-        f = (Finder) Fake.get(SignalPages.class, "finder", sp);
+        Aiuti.senti(a, Fake.networks(), Fake.bluetooth());
+        f = (Finder) Fake.get(LocatePages.class, "finder", sp);
         // Sul telefono l'orologio dall'accensione è avanti di ore, qui parte da zero
         android.os.SystemClock.sleep(60000);
         now = android.os.SystemClock.elapsedRealtime();
         steps = new Finder.Steps();
-        Fake.set(Motion.class, "steps", Fake.get(SignalPages.class, "motion", sp), steps);
+        Fake.set(Motion.class, "steps", Fake.get(LocatePages.class, "motion", sp), steps);
     }
     void walk(long from, long to) {
         for (long t = from; t <= to; t += 20) steps.add(t, 0, 9.8 + 2.5 * Math.sin(t / 1000.0 * 2 * Math.PI * 1.8), 1);
@@ -46,7 +46,7 @@ public class Segnali {
     }
     void spot(int rssi) throws Exception {
         f.addScan(now, rssi); f.addSpot(now, rssi);
-        Fake.set(SignalPages.class, "spotDone", sp, now);
+        Fake.set(LocatePages.class, "spotDone", sp, now);
     }
     void show(String name) throws Exception {
         a.render(); Shot.take(a, name, true);
@@ -61,7 +61,7 @@ public class Segnali {
         show("s1-cammina");
         for (int i = 0; i < 4; i++) live.scans().granted(now - 30000);
         steps = new Finder.Steps();
-        Fake.set(Motion.class, "steps", Fake.get(SignalPages.class, "motion", sp), steps);
+        Fake.set(Motion.class, "steps", Fake.get(LocatePages.class, "motion", sp), steps);
         walk(now - 5000, now - 2600); stand(now - 2580, now);
         show("s2-limite");
         steps.mark(now);
@@ -77,12 +77,6 @@ public class Segnali {
             f.add(now - 25000 + i * 250, (int) (-82 + i * 0.25) - hole);
         }
         show("s6-bluetooth");
-    }
-    @Test public void elenco() throws Exception {
-        camera();
-        sp.chooseTarget(); a.render();
-        Fake.call(sp, "receive", new Class<?>[] {java.util.List.class, java.util.List.class}, Fake.networks(), Fake.bluetooth());
-        Shot.take(a, "s7-elenco", true);
     }
     @Test public void english() throws Exception {
         Locales.setLanguage(org.robolectric.RuntimeEnvironment.getApplication(), "en");

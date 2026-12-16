@@ -29,7 +29,6 @@ class DevicePages {
 
     private static final long FRESH_MS = 20L * 60L * 1000L;
     private static final int HISTORY_DAYS = 7;
-    private static final int HOME_TILES = 9;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -44,7 +43,6 @@ class DevicePages {
     private final Ui ui;
     private String detailKey = "";
     private boolean detailsOpen = false;
-    private int listTab = 0;
     private String presenceKey = "";
     private String presenceText = "";
     private boolean presenceBusy = false;
@@ -148,81 +146,32 @@ class DevicePages {
         return s(R.string.dev_status_online, Times.since(entry.presentSince(), now, zone, ui.lang));
     }
 
-    // ---------------------------------------------------------------- pagina iniziale
+    // ---------------------------------------------------------------- radar
 
-    /** Nella grafica semplice: prima ciò che va guardato, poi tutti gli altri, come icone. */
-    void addHomeGrid(Inspector.Outcome outcome) {
+    /**
+     * I dispositivi in rete per il radar. Il telefono non li sente: stanno sul bordo, a meno che
+     * lo stesso apparecchio trasmetta anche un segnale suo.
+     */
+    List<Radar.Blip> blips() {
+        List<Radar.Blip> blips = new ArrayList<Radar.Blip>();
         Census.Net net = Inspector.shownNet(host);
-        List<LinearLayout> watch = new ArrayList<LinearLayout>();
-        List<LinearLayout> others = new ArrayList<LinearLayout>();
         if (net != null) {
             for (Item item : items(net)) {
-                if (item.state == Census.State.OFFLINE) {
-                    continue;
-                }
-                LinearLayout tile = deviceTile(item.finding, statusText(net, item.entry,
-                    item.state), item.state == Census.State.ONLINE);
-                if (item.finding.isActive()) {
-                    watch.add(tile);
-                } else {
-                    others.add(tile);
+                if (item.state != Census.State.OFFLINE) {
+                    blips.add(Radar.of(item.finding, rssiOf(item.finding)));
                 }
             }
         }
-        if (outcome != null) {
-            for (Verdict.Finding finding : outcome.verdict.findings) {
-                if (finding.isActive() && finding.source != Verdict.Source.DEVICE) {
-                    watch.add(deviceTile(finding, signalStatus(finding), true));
-                }
-            }
-        }
-        if (!watch.isEmpty()) {
-            host.addHeading(s(R.string.dev_heading_watch_count, watch.size()));
-            host.addGrid(watch.toArray(new LinearLayout[0]), host.columns(3, 5));
-        }
-        if (!others.isEmpty()) {
-            host.addHeading(s(R.string.dev_heading_connected_count, others.size()));
-            List<LinearLayout> shown = others.subList(0, Math.min(HOME_TILES, others.size()));
-            host.addGrid(shown.toArray(new LinearLayout[0]), host.columns(3, 5));
-        }
-        if (net != null) {
-            host.root().addView(ui.secondary(R.drawable.ic_devices,
-                s(R.string.dev_all_and_history), new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        host.open(MainActivity.PAGE_DEVICES);
-                    }
-                }), ui.below(12));
-        }
+        return blips;
     }
 
-    private String signalStatus(Verdict.Finding finding) {
-        if (finding.source == Verdict.Source.NETWORK) {
-            return s(R.string.dev_your_network);
+    private int rssiOf(Verdict.Finding finding) {
+        SameDevice.Match match = SameDevice.find(finding.device, host.signals().networks(),
+            host.signals().devices());
+        if (match == null) {
+            return Radar.UNHEARD;
         }
-        if (ui.lang.isEnglish()) {
-            // In inglese i nomi come "Wi-Fi" e "Bluetooth" tengono la maiuscola
-            return finding.type;
-        }
-        return finding.type.toLowerCase();
-    }
-
-    private LinearLayout deviceTile(final Verdict.Finding finding, String status,
-                                    boolean online) {
-        LinearLayout box = ui.column();
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setBackground(ui.pressable(ui.rounded(Ui.CARD, 20)));
-        box.setPadding(ui.dp(6), ui.dp(14), ui.dp(6), ui.dp(12));
-        box.addView(ui.badge(finding, 54));
-        TextView name = ui.lines(ui.label(finding.name, 14, Ui.TEXT, true), 2);
-        name.setGravity(Gravity.CENTER);
-        box.addView(name, ui.below(8));
-        TextView state = ui.lines(ui.label(status, 12, Ui.SOFT, false), 2);
-        state.setGravity(Gravity.CENTER);
-        box.addView(state, ui.below(2));
-        ui.makeButton(box, finding.name + ", " + finding.type + ", " + status,
-            detailListener(finding.key));
-        return box;
+        return host.signals().rssiOf(match.signal);
     }
 
     private View.OnClickListener detailListener(final String key) {
@@ -236,35 +185,42 @@ class DevicePages {
 
     // ---------------------------------------------------------------- elenco
 
-    void renderDevices() {
+    /** Chi è in rete, a gruppi: prima ciò che va guardato. */
+    void renderOnline() {
         Census.Net net = Inspector.shownNet(host);
         if (net == null) {
-            host.addTitle(s(R.string.dev_title), s(R.string.dev_not_checked_yet));
+            addNote(s(R.string.dev_not_checked_yet));
             addCheckButton(s(R.string.dev_check_this_network), Inspector.MODE_FULL);
             return;
         }
-        host.addTitle(s(R.string.dev_title), s(R.string.dev_subtitle, net.name, countOnline(net),
-            Times.moment(net.lastCheck, System.currentTimeMillis(), ZoneId.systemDefault(),
-                ui.lang)));
-        host.root().addView(ui.segments(new int[] {R.drawable.ic_devices, R.drawable.ic_clock},
-            new String[] {s(R.string.dev_tab_list), s(R.string.dev_tab_movements)}, listTab, false,
-            new Ui.Choice() {
-                @Override
-                public void onChosen(int index) {
-                    listTab = index;
-                    host.render();
-                }
-            }), ui.below(12));
         addCheckButton(s(R.string.dev_refresh_quick), Inspector.MODE_QUICK);
-        if (listTab == 0) {
-            addGroups(net);
-            addExposures(net);
-        } else {
-            addMovements(net);
-        }
+        addNote(s(R.string.dev_subtitle, net.name, countOnline(net), Times.moment(net.lastCheck,
+            System.currentTimeMillis(), ZoneId.systemDefault(), ui.lang)));
+        addOthers();
+        addGroups(net);
+        addExposures(net);
         if (!net.recognisable) {
             addNote(s(R.string.dev_not_recognisable));
         }
+    }
+
+    /** Rischi della rete e reti vicine sospette: non sono dispositivi, ma vanno guardati qui. */
+    private void addOthers() {
+        for (Verdict.Finding finding : host.overview().watch(Section.WIFI)) {
+            if (finding.source != Verdict.Source.DEVICE) {
+                addRow(finding, null, null);
+            }
+        }
+    }
+
+    /** Chi va e chi viene. */
+    void renderMovements() {
+        Census.Net net = Inspector.shownNet(host);
+        if (net == null) {
+            addNote(s(R.string.dev_not_checked_yet));
+            return;
+        }
+        addMovements(net);
     }
 
     private void addCheckButton(String text, final int mode) {
@@ -784,7 +740,7 @@ class DevicePages {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        host.openFinder(finding.signal, finding.name, finding.symbol);
+                        host.openLocate(finding);
                     }
                 }), ui.below(12));
         }
@@ -845,7 +801,7 @@ class DevicePages {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        host.openLookAround();
+                        host.openGuide(Guide.Topic.LOOK);
                     }
                 }), ui.below(10));
         }

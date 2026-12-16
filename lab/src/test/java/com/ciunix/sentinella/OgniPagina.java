@@ -30,8 +30,8 @@ public class OgniPagina {
         Fake.install(a);
         for (int mode = 0; mode < 2; mode++) {
             Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, mode == 1);
-            for (String page : new String[] {"home", "devices", "waves", "find", "room", "trackers", "guard", "guide"}) {
-                Fake.call(a, "goTo", new Class<?>[] {String.class}, page);
+            for (String page : new String[] {"home", "wifi", "bluetooth", "trackers", "look", "guide", "room", "guard", "settings", "chapter"}) {
+                Aiuti.vai(a, page);
                 Shot.take(a, "y", false);
             }
             a.openDetail("mac:44:19:B6:12:34:56"); Shot.take(a, "y", false);

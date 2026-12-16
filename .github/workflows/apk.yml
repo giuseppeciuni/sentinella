@@ -25,7 +25,8 @@ jobs:
             $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
             $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Xml.java \
             $SRC/Onvif.java $SRC/Gateway.java $SRC/Chime.java $SRC/RoomCheck.java $SRC/Pdf.java \
-            $SRC/Glints*.java $SRC/Trial.java test/*.java
+            $SRC/Glints*.java $SRC/Trial.java $SRC/Section.java $SRC/Radar.java \
+            $SRC/SameDevice.java $SRC/Guide.java test/*.java
           java -cp /tmp/out com.ciunix.sentinella.ScannerTest
           java -cp /tmp/out com.ciunix.sentinella.RtspTest
           java -cp /tmp/out com.ciunix.sentinella.OnvifTest
@@ -33,6 +34,9 @@ jobs:
           java -cp /tmp/out com.ciunix.sentinella.RoomTest
           java -cp /tmp/out com.ciunix.sentinella.GlintsTest
           java -cp /tmp/out com.ciunix.sentinella.TrialTest
+          java -cp /tmp/out com.ciunix.sentinella.RadarTest
+          java -cp /tmp/out com.ciunix.sentinella.LocateTest
+          java -cp /tmp/out com.ciunix.sentinella.GuideTest
       - name: Compila APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

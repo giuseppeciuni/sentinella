@@ -98,7 +98,7 @@ public class SoundShots {
         Fake.set(MainActivity.class, "awaitingCheck", a, true);
         w.onFinished(found);
         assertEquals("trovato: due note", 1, played(b));
-        Fake.call(a, "goTo", new Class<?>[] {String.class}, "settings");
+        Aiuti.vai(a, "settings");
         Shot.take(a, "s01-impostazioni", true);
         ctl.pause().stop().destroy();
         b.found(); assertEquals("rilasciato con la schermata", 1, played(b));
@@ -128,7 +128,7 @@ public class SoundShots {
         Aiuti.prepara();
         ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class);
         MainActivity a = ctl.get(); ctl.create().start().resume().visible();
-        Fake.call(a, "goTo", new Class<?>[] {String.class}, "settings");
+        Aiuti.vai(a, "settings");
         Shot.take(a, "s04-en-impostazioni", true);
         ctl.pause().stop().destroy();
         lensSearch("s03-en-lente");

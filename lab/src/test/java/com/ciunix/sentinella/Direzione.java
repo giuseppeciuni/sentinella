@@ -14,7 +14,7 @@ import org.robolectric.annotation.GraphicsMode;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class Direzione {
     MainActivity a;
-    SignalPages sp;
+    LocatePages sp;
     Finder f;
     long now;
 
@@ -23,21 +23,21 @@ public class Direzione {
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
         a = c.get(); c.create().start().resume().visible();
         Fake.install(a); a.render();
-        sp = (SignalPages) Fake.get(MainActivity.class, "signalPages", a);
-        a.openFinder("wifi:0C:8C:24:11:22:33", "ACCQ-046396-NNMPZ", Symbol.CAMERA);
-        LiveSignals live = (LiveSignals) Fake.get(SignalPages.class, "live", sp);
+        sp = (LocatePages) Fake.get(MainActivity.class, "locatePages", a);
+        Aiuti.localizza(a, "wifi:0C:8C:24:11:22:33", "ACCQ-046396-NNMPZ", Symbol.CAMERA);
+        LiveSignals live = a.signals().live();
         live.stop();
         // Robolectric dice che il limite delle ricerche è spento: sul telefono di norma c'è
         live.scans().setUnlimited(false);
-        f = (Finder) Fake.get(SignalPages.class, "finder", sp);
+        f = (Finder) Fake.get(LocatePages.class, "finder", sp);
         now = android.os.SystemClock.elapsedRealtime();
         for (int i = 0; i < 3; i++) f.add(now - 60000 + i * 30000, -62 - i * 3);
     }
     void heading(double value) throws Exception {
-        Fake.set(Compass.class, "heading", Fake.get(SignalPages.class, "compass", sp), value);
+        Fake.set(Compass.class, "heading", Fake.get(LocatePages.class, "compass", sp), value);
     }
     void turn() throws Exception {
-        Fake.set(SignalPages.class, "turning", sp, true);
+        Fake.set(LocatePages.class, "turning", sp, true);
         Fake.call(sp, "startTurn", new Class<?>[] {long.class}, now);
         heading(0);
     }
@@ -48,7 +48,7 @@ public class Direzione {
     }
     @Test public void italiano() throws Exception {
         open();
-        LiveSignals live = (LiveSignals) Fake.get(SignalPages.class, "live", sp);
+        LiveSignals live = a.signals().live();
         Fake.set(LiveSignals.class, "lastWifiScan", live, now - 18000L);
         a.render(); Shot.take(a, "d1-attesa", true);
         turn(); stop(0, -70);

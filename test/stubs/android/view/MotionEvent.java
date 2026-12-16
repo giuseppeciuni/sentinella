@@ -7,4 +7,5 @@ public final class MotionEvent {
     public final int getActionMasked() { return 0; }
     public final float getX() { return 0; }
     public final float getY() { return 0; }
+    public final int getAction() { return 0; }
 }

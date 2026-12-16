@@ -87,4 +87,45 @@ class Aiuti {
         }
         throw new IllegalStateException("nessun Listener in " + page.getSimpleName());
     }
+
+    /** Ferma la radio e consegna alla pagina questi segnali, come se li avesse appena sentiti. */
+    static void senti(MainActivity page, java.util.List<RadioRules.WifiNet> networks,
+                      java.util.List<RadioRules.BleDevice> devices) throws Exception {
+        Signals signals = page.signals();
+        signals.live().stop();
+        Fake.set(Signals.class, "networks", signals, networks);
+        Fake.set(Signals.class, "devices", signals, devices);
+        Fake.set(Signals.class, "heard", signals, true);
+        Signals.Listener listener = (Signals.Listener) Fake.get(Signals.class, "listener", signals);
+        if (listener != null) {
+            listener.onSignals();
+        }
+    }
+
+    /** Apre «Localizza» su un segnale ("wifi:..." o "ble:..."). */
+    static void localizza(MainActivity page, String signal, String name, Symbol symbol) {
+        Radar.Blip blip = new Radar.Blip();
+        blip.key = signal;
+        blip.label = name;
+        blip.symbol = symbol;
+        page.openLocate(blip);
+    }
+
+    /** Va a una pagina per nome: una sezione, una pagina che si apre da una sezione, o «lens». */
+    static void vai(MainActivity page, String name) throws Exception {
+        java.lang.reflect.Method pageOf = MainActivity.class.getDeclaredMethod("pageOf", Section.class);
+        pageOf.setAccessible(true);
+        for (Section section : Section.values()) {
+            if (name.equals(pageOf.invoke(null, section))) {
+                page.goTo(section);
+                return;
+            }
+        }
+        page.goTo(Section.CHECK);
+        if (name.equals("lens")) {
+            page.openLens(false);
+        } else {
+            page.open(name);
+        }
+    }
 }

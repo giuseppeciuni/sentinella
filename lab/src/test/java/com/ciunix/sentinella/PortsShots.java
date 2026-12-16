@@ -60,7 +60,7 @@ public class PortsShots {
 
     /** Fotografa la pagina dei dispositivi e dice dove comincia la scheda, per ritagliarla. */
     void card(String name) throws Exception {
-        Fake.call(a, "goTo", new Class<?>[] {String.class}, "devices");
+        a.goTo(Section.WIFI);
         Shot.take(a, name, true);
         View heading = Aiuti.testo(a.getWindow().getDecorView(), a.getString(R.string.ports_title));
         assertNotNull(heading);

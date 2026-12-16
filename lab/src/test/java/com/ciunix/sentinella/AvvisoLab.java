@@ -38,7 +38,7 @@ public class AvvisoLab {
     }
 
     void go(String page, String name) throws Exception {
-        Fake.call(a, "goTo", new Class<?>[] {String.class}, page);
+        Aiuti.vai(a, page);
         Shot.take(a, name, true);
     }
 
@@ -52,7 +52,7 @@ public class AvvisoLab {
         start();
         guard(false, false, "a1-continuo-spento");
         guard(true, true, "a2-continuo-acceso-nuovi");
-        go("devices", "a3-elenco");
+        go("wifi", "a3-elenco");
         a.openDetail(NEWCOMER); Shot.take(a, "a4-scheda-nuovo", true);
     }
 
@@ -61,7 +61,7 @@ public class AvvisoLab {
         try {
             start(); Inspector.relocalize(a); a.render();
             guard(true, false, "b1-en-guard");
-            go("devices", "b2-en-devices");
+            go("wifi", "b2-en-devices");
         } finally {
             Locales.setLanguage(RuntimeEnvironment.getApplication(), "");
             java.util.Locale.setDefault(java.util.Locale.ITALIAN);
@@ -71,7 +71,7 @@ public class AvvisoLab {
     @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void stretto() throws Exception {
         start();
         guard(false, true, "c1-stretto-continuo");
-        go("devices", "c2-stretto-elenco");
+        go("wifi", "c2-stretto-elenco");
         a.openDetail(NEWCOMER); Shot.take(a, "c3-stretto-scheda", true);
     }
 
@@ -97,9 +97,9 @@ public class AvvisoLab {
         System.out.println("AVVISO " + title + " | " + text);
         Assert.assertTrue(title, title.startsWith("Nuovo dispositivo in rete: "));
         Intent saved = Shadows.shadowOf(n.contentIntent).getSavedIntent();
-        Assert.assertEquals("devices", saved.getStringExtra(MainActivity.EXTRA_PAGE));
+        Assert.assertEquals("wifi", saved.getStringExtra(MainActivity.EXTRA_PAGE));
         MainActivity opened = Robolectric.buildActivity(MainActivity.class, saved).create().start().resume().get();
-        Assert.assertEquals("devices", opened.currentPage());
+        Assert.assertEquals("wifi", opened.currentPage());
 
         nm.cancelAll();
         round(service, now + 20 * Fake.MIN, "rcetaG");

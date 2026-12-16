@@ -30,4 +30,5 @@ public class TextView extends android.view.View {
     public void setFilters(android.text.InputFilter[] filters) { }
     public void addTextChangedListener(android.text.TextWatcher watcher) { }
     public void setMinLines(int minLines) { }
+    public void setMinWidth(int value) { }
 }

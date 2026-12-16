@@ -18,7 +18,7 @@ import org.robolectric.annotation.GraphicsMode;
 public class Schermate {
     MainActivity a;
     void go(String page, String name, boolean tall) throws Exception {
-        Fake.call(a, "goTo", new Class<?>[] {String.class}, page);
+        Aiuti.vai(a, page);
         Shot.take(a, name, tall);
     }
     @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void narrow() throws Exception {
@@ -27,7 +27,7 @@ public class Schermate {
         a = c.get(); c.create().start().resume().visible();
         Fake.install(a); a.render();
         Shot.take(a, "20-stretto-home", true);
-        go("devices", "21-stretto-dispositivi", true);
+        go("wifi", "21-stretto-dispositivi", true);
         a.openDetail("mac:0C:8C:24:5A:10:9E"); Shot.take(a, "22-stretto-scheda", true);
     }
     @Test public void all() throws Exception {
@@ -39,42 +39,42 @@ public class Schermate {
         Fake.install(a);
         a.render();
         Shot.take(a, "02-home", true);
-        go("devices", "03-dispositivi", true);
+        go("wifi", "03-dispositivi", true);
         a.openDetail("mac:44:19:B6:12:34:56"); Shot.take(a, "04-telecamera", true);
         a.openDetail("mac:0C:8C:24:5A:10:9E"); Shot.take(a, "05-mini", true);
         DevicePages dp = (DevicePages) Fake.get(MainActivity.class, "devicePages", a);
-        Fake.set(DevicePages.class, "listTab", dp, 1); go("devices", "06-movimenti", true); Fake.set(DevicePages.class, "listTab", dp, 0);
+        Fake.set(WifiPages.class, "tab", Fake.get(MainActivity.class, "wifiPages", a), 2); go("wifi", "06-movimenti", true); Fake.set(WifiPages.class, "tab", Fake.get(MainActivity.class, "wifiPages", a), 0);
         a.open("name"); Shot.take(a, "07-nome", true);
         go("trackers", "08-tracker", true);
         go("guard", "09-continuo", true);
         go("guide", "10-guida", true);
-        SignalPages sp = (SignalPages) Fake.get(MainActivity.class, "signalPages", a);
-        go("waves", "x", false);
-        ((LiveSignals) Fake.get(SignalPages.class, "live", sp)).stop();
-        Fake.call(sp, "receive", new Class<?>[] {java.util.List.class, java.util.List.class}, Fake.networks(), Fake.bluetooth());
+        LocatePages sp = (LocatePages) Fake.get(MainActivity.class, "locatePages", a);
+        go("wifi", "x", false);
+        (a.signals().live()).stop();
+        Aiuti.senti(a, Fake.networks(), Fake.bluetooth());
         Shot.take(a, "11-onde", true);
-        Fake.set(SignalPages.class, "band", sp, Waves.Band.BLUETOOTH); a.render();
+        go("bluetooth", "x", false); Aiuti.senti(a, Fake.networks(), Fake.bluetooth());
         Shot.take(a, "11b-onde-bluetooth", true);
-        Fake.set(SignalPages.class, "band", sp, Waves.Band.WIFI_2);
+        go("wifi", "x", false);
         Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
-        Fake.call(sp, "receive", new Class<?>[] {java.util.List.class, java.util.List.class}, Fake.networks(), Fake.bluetooth());
+        Aiuti.senti(a, Fake.networks(), Fake.bluetooth());
         Shot.take(a, "12-onde-tecnica", true);
         go("home", "13-home-tecnica", true);
-        go("devices", "14-dispositivi-tecnica", true);
+        go("wifi", "14-dispositivi-tecnica", true);
         a.openDetail("mac:44:19:B6:12:34:56"); Shot.take(a, "15-telecamera-tecnica", true);
         Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, false);
-        a.openFinder("ble:C1:00:00:00:00:01", "AirTag", Symbol.TRACKER);
-        Finder f = (Finder) Fake.get(SignalPages.class, "finder", sp);
+        Aiuti.localizza(a, "ble:C1:00:00:00:00:01", "AirTag", Symbol.TRACKER);
+        Finder f = (Finder) Fake.get(LocatePages.class, "finder", sp);
         long now = android.os.SystemClock.elapsedRealtime();
         for (int i = 0; i < 100; i++) f.add(now - 25000 + i * 250, (int) (-82 + i * 0.28 + 4 * Math.sin(i / 4.0)));
         Fake.call(sp, "updateFinder", new Class<?>[0]);
         Shot.take(a, "16-avvicinati", false);
-        Fake.set(SignalPages.class, "turning", sp, true); a.render();
+        Fake.set(LocatePages.class, "turning", sp, true); a.render();
         for (int d = 0; d < 360; d += 10) f.add(now + d, (int) (-70 + 9 * Math.cos(Math.toRadians(d - 60))), d);
         Fake.call(sp, "updateFinder", new Class<?>[0]);
         Shot.take(a, "17-direzione", false);
         go("home", "x", false);
-        Fake.call(a, "setDrawer", new Class<?>[] {boolean.class}, true);
+        Fake.call(Fake.get(MainActivity.class, "side", a), "setOpen", new Class<?>[] {boolean.class}, true);
         Shot.take(a, "18-menu", false);
     }
     @Test public void english() throws Exception {
@@ -89,14 +89,14 @@ public class Schermate {
             Inspector.relocalize(a);
             a.render();
             Shot.take(a, "31-en-home", true);
-            go("devices", "32-en-devices", true);
+            go("wifi", "32-en-devices", true);
             a.openDetail("mac:44:19:B6:12:34:56"); Shot.take(a, "33-en-camera", true);
             go("settings", "34-en-settings", true);
             go("guide", "35-en-guide", true);
             go("trackers", "36-en-trackers", true);
             go("guard", "37-en-guard", true);
             go("home", "x", false);
-            Fake.call(a, "setDrawer", new Class<?>[] {boolean.class}, true);
+        Fake.call(Fake.get(MainActivity.class, "side", a), "setOpen", new Class<?>[] {boolean.class}, true);
             Shot.take(a, "38-en-menu", false);
         } finally {
             Locales.setLanguage(org.robolectric.RuntimeEnvironment.getApplication(), "");

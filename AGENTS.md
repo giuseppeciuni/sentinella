@@ -93,8 +93,10 @@ javac --release 11 -Xlint:all -encoding UTF-8 -d $OUT \
   $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
   $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Xml.java \
   $SRC/Onvif.java $SRC/Gateway.java $SRC/Chime.java $SRC/RoomCheck.java $SRC/Pdf.java \
-  $SRC/Glints*.java $SRC/Trial.java test/*.java
-for t in ScannerTest RtspTest OnvifTest GatewayTest RoomTest GlintsTest TrialTest; do
+  $SRC/Glints*.java $SRC/Trial.java $SRC/Section.java $SRC/Radar.java \
+  $SRC/SameDevice.java $SRC/Guide.java test/*.java
+for t in ScannerTest RtspTest OnvifTest GatewayTest RoomTest GlintsTest TrialTest RadarTest \
+  LocateTest GuideTest; do
   java -cp $OUT com.ciunix.sentinella.$t > $OUT/$t.txt \
     || { grep FAIL $OUT/$t.txt; echo "$t FALLITO"; }
 done

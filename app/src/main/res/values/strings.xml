@@ -680,4 +680,41 @@
     <string name="cam_text_unsupported">Sentinella non riesce a leggere il formato %1$s su questo telefono. Nelle impostazioni della telecamera scegli H.264, oppure usa un altro lettore.</string>
     <string name="cam_title_lost">Il video si è interrotto</string>
     <string name="cam_text_lost">La telecamera ha smesso di trasmettere, oppure il Wi-Fi qui è debole. I tentativi di riprendere non sono riusciti.</string>
+
+    <!-- 3.0 comuni -->
+    <string name="side_room">Stanza</string>
+    <string name="side_to_look_at">%1$s, %2$d da guardare</string>
+    <string name="bar_help">Come funziona</string>
+    <string name="page_detail">Scheda</string>
+    <string name="locate_action">Localizza</string>
+    <string name="locate_name">Localizza %1$s</string>
+    <string name="radar_caption">Quanto è vicino, non da che parte</string>
+    <string name="radar_unheard">distanza non misurabile</string>
+    <string name="wifi_tab_online">In rete</string>
+    <string name="wifi_tab_nearby">Reti vicine</string>
+    <string name="wifi_tab_movements">Movimenti</string>
+
+    <!-- 3.0 radar -->
+    <!-- 3.0 radar, fine -->
+
+    <!-- 3.0 localizza -->
+    <!-- 3.0 localizza, fine -->
+
+    <!-- 3.0 guscio -->
+    <!-- 3.0 guscio, fine -->
+
+    <!-- 3.0 controllo -->
+    <!-- 3.0 controllo, fine -->
+
+    <!-- 3.0 wifi -->
+    <!-- 3.0 wifi, fine -->
+
+    <!-- 3.0 radio -->
+    <!-- 3.0 radio, fine -->
+
+    <!-- 3.0 stanza -->
+    <!-- 3.0 stanza, fine -->
+
+    <!-- 3.0 guida -->
+    <!-- 3.0 guida, fine -->
 </resources>

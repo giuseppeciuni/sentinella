@@ -60,7 +60,7 @@ public class Room {
 
     RoomPages pages() throws Exception { return (RoomPages) Fake.get(MainActivity.class, "roomPages", a); }
     RoomCheck current() throws Exception { return new RoomStore(a).current(); }
-    void go(String page) throws Exception { Fake.call(a, "goTo", new Class<?>[] {String.class}, page); settle(); }
+    void go(String page) throws Exception { Aiuti.vai(a, page); settle(); }
 
     static void settle() throws Exception {
         for (int i = 0; i < 6; i++) { ShadowLooper.idleMainLooper(); Thread.sleep(60); }

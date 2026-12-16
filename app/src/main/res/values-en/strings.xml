@@ -680,4 +680,41 @@
     <string name="cam_text_unsupported">Sentinella cannot read the %1$s format on this phone. In the camera\'s settings choose H.264, or use another player.</string>
     <string name="cam_title_lost">The video was interrupted</string>
     <string name="cam_text_lost">The camera stopped streaming, or the Wi-Fi is weak here. The attempts to resume did not work.</string>
+
+    <!-- 3.0 comuni -->
+    <string name="side_room">Room</string>
+    <string name="side_to_look_at">%1$s, %2$d to look at</string>
+    <string name="bar_help">How it works</string>
+    <string name="page_detail">Details</string>
+    <string name="locate_action">Locate</string>
+    <string name="locate_name">Locate %1$s</string>
+    <string name="radar_caption">How close, not which way</string>
+    <string name="radar_unheard">distance cannot be measured</string>
+    <string name="wifi_tab_online">Connected</string>
+    <string name="wifi_tab_nearby">Nearby</string>
+    <string name="wifi_tab_movements">Activity</string>
+
+    <!-- 3.0 radar -->
+    <!-- 3.0 radar, fine -->
+
+    <!-- 3.0 localizza -->
+    <!-- 3.0 localizza, fine -->
+
+    <!-- 3.0 guscio -->
+    <!-- 3.0 guscio, fine -->
+
+    <!-- 3.0 controllo -->
+    <!-- 3.0 controllo, fine -->
+
+    <!-- 3.0 wifi -->
+    <!-- 3.0 wifi, fine -->
+
+    <!-- 3.0 radio -->
+    <!-- 3.0 radio, fine -->
+
+    <!-- 3.0 stanza -->
+    <!-- 3.0 stanza, fine -->
+
+    <!-- 3.0 guida -->
+    <!-- 3.0 guida, fine -->
 </resources>

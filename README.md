@@ -482,7 +482,8 @@ javac --release 11 -Xlint:all -encoding UTF-8 -d /tmp/out \
   $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
   $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Xml.java \
   $SRC/Onvif.java $SRC/Gateway.java $SRC/Chime.java $SRC/RoomCheck.java $SRC/Pdf.java \
-  $SRC/Glints*.java $SRC/Trial.java test/*.java
+  $SRC/Glints*.java $SRC/Trial.java $SRC/Section.java $SRC/Radar.java \
+  $SRC/SameDevice.java $SRC/Guide.java test/*.java
 java -cp /tmp/out com.ciunix.sentinella.ScannerTest
 java -cp /tmp/out com.ciunix.sentinella.RtspTest
 java -cp /tmp/out com.ciunix.sentinella.OnvifTest
@@ -490,6 +491,9 @@ java -cp /tmp/out com.ciunix.sentinella.GatewayTest
 java -cp /tmp/out com.ciunix.sentinella.RoomTest
 java -cp /tmp/out com.ciunix.sentinella.GlintsTest
 java -cp /tmp/out com.ciunix.sentinella.TrialTest
+java -cp /tmp/out com.ciunix.sentinella.RadarTest
+java -cp /tmp/out com.ciunix.sentinella.LocateTest
+java -cp /tmp/out com.ciunix.sentinella.GuideTest
 ```
 
 `RtspTest` e `OnvifTest` parlano con telecamere finte che ricalcolano per conto loro l'impronta
