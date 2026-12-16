@@ -90,10 +90,44 @@ public class NetworkScanner {
     public static final int CAMERA_POSSIBLE = 25;
     private static final int WEAK_CAP = 20;
 
+    /**
+     * Un dato tecnico così come l'apparecchio l'ha dato, con la domanda da cui viene. Non
+     * cambia il giudizio, non si salva nel censimento: serve solo alla scheda tecnica.
+     */
+    public static class Datum {
+        public final String topic;
+        public final String name;
+        public final String value;
+        /** Da dove viene: "mDNS", "UPnP", "HTTP :8080"... */
+        public final String source;
+
+        Datum(String topic, String name, String value, String source) {
+            this.topic = topic;
+            this.name = name;
+            this.value = value;
+            this.source = source;
+        }
+    }
+
+    // Argomenti dei dati tecnici
+    public static final String ANSWER = "answer";
+    public static final String PORT = "port";
+    public static final String WEB = "web";
+    public static final String CERT = "cert";
+    public static final String NAME = "name";
+    public static final String IDENTITY = "identity";
+    public static final String VIDEO = "video";
+    public static final String SERVICE = "service";
+
     /** Dispositivo trovato in rete, con gli indizi raccolti. */
     public static class Device {
         private static final int MAX_NOTES = 20;
         private static final int MAX_PAGES = 6;
+        // Limiti della scheda tecnica: un apparecchio ostile non deve farla crescere
+        static final int MAX_DATA = 160;
+        static final int MAX_DATA_SAME = 24;
+        static final int MAX_DATA_CHARS = 16000;
+        static final int MAX_VALUE = 160;
         // Se un apparecchio comune dichiara più cose, vince la più specifica
         private static final Symbol[] ORDINARY_ORDER = {
             Symbol.PRINTER, Symbol.CONSOLE, Symbol.STORAGE, Symbol.WATCH, Symbol.HEADPHONES,
@@ -125,6 +159,15 @@ public class NetworkScanner {
         private final Map<String, WebPage> pages = new LinkedHashMap<String, WebPage>();
         private final Set<String> locations = new LinkedHashSet<String>();
         private final Set<Integer> rtspConfirmed = new TreeSet<Integer>();
+        private final List<Datum> data = new ArrayList<Datum>();
+        private int dataChars = 0;
+        private final List<Ports.Open> services = new ArrayList<Ports.Open>();
+        /** Vero se viene dallo sguardo da vicino e non da un controllo di tutta la rete. */
+        public boolean examined = false;
+        /** Vero se lo sguardo da vicino si è fermato prima di aver chiesto tutto. */
+        public boolean examinedPartly = false;
+        /** Porte aperte oltre quelle descritte, nello sguardo da vicino. */
+        public int moreOpen = 0;
 
         /** Lingua in cui scrivere gli indizi: la sceglie chi avvia il controllo. */
         Lang lang = Lang.IT;
@@ -165,6 +208,46 @@ public class NetworkScanner {
 
         synchronized void addOrdinary(String text, Symbol symbol) {
             ordinary.put(text, symbol);
+        }
+
+        /** Aggiunge un dato tecnico, ripulito e dentro i limiti; uguali e vuoti non contano. */
+        synchronized void fact(String topic, String name, String value, String source) {
+            String cleanValue = clean(value, MAX_VALUE);
+            if (cleanValue.isEmpty() || data.size() >= MAX_DATA) {
+                return;
+            }
+            String cleanName = clean(name, 40);
+            String cleanSource = clean(source, 40);
+            int same = 0;
+            for (Datum datum : data) {
+                if (datum.topic.equals(topic) && datum.source.equals(cleanSource)) {
+                    if (datum.name.equals(cleanName) && datum.value.equals(cleanValue)) {
+                        return;
+                    }
+                    same = same + 1;
+                }
+            }
+            int size = cleanName.length() + cleanValue.length() + cleanSource.length();
+            if (same >= MAX_DATA_SAME || dataChars + size > MAX_DATA_CHARS) {
+                return;
+            }
+            dataChars = dataChars + size;
+            data.add(new Datum(topic, cleanName, cleanValue, cleanSource));
+        }
+
+        /** I dati tecnici raccolti, nell'ordine in cui sono arrivati. */
+        public synchronized List<Datum> getData() {
+            return new ArrayList<Datum>(data);
+        }
+
+        /** Porte descritte dallo sguardo da vicino; vuoto dopo un controllo normale. */
+        public synchronized List<Ports.Open> getServices() {
+            return new ArrayList<Ports.Open>(services);
+        }
+
+        synchronized void setServices(List<Ports.Open> found) {
+            services.clear();
+            services.addAll(found);
         }
 
         synchronized void addNote(String text) {
@@ -260,6 +343,12 @@ public class NetworkScanner {
                 return "";
             }
             return sorted.get(0).url;
+        }
+
+        /** Come offerName, e ricorda nella scheda tecnica da dove viene il nome. */
+        void offerName(String candidate, int priority, String source) {
+            fact(NAME, source, candidate, source);
+            offerName(candidate, priority);
         }
 
         /** Assegna il nome, se quello nuovo viene da una fonte migliore. */
@@ -612,6 +701,12 @@ public class NetworkScanner {
     private static final int MDNS_PORT = 5353;
     private static final int NETBIOS_PORT = 137;
     private static final String SSDP_GROUP = "239.255.255.250";
+    private static final Set<String> SSDP_HEADERS = new HashSet<String>(Arrays.asList(
+        "SERVER", "ST", "NT", "USN", "LOCATION"));
+    private static final String[] UPNP_TAGS = {
+        "manufacturer", "modelName", "modelNumber", "modelDescription", "serialNumber", "UDN",
+        "deviceType", "manufacturerURL", "modelURL", "presentationURL"
+    };
     private static final String MDNS_GROUP = "224.0.0.251";
 
     private static final int THREADS = 96;
@@ -682,7 +777,7 @@ public class NetworkScanner {
     private static final int HOMEKIT_DOORBELL = 18;
 
     // Servizi mDNS chiesti uno per volta: alcuni apparecchi economici ignorano le domande multiple
-    private static final String[] MDNS_SERVICES = {
+    static final String[] MDNS_SERVICES = {
         "_rtsp._tcp", "_axis-video._tcp", "_psia._tcp", "_googlecast._tcp", "_sonos._tcp",
         "_amzn-wplay._tcp", "_airplay._tcp", "_raop._tcp", "_spotify-connect._tcp",
         "_androidtvremote2._tcp", "_hap._tcp", "_matter._tcp", "_miio._udp", "_shelly._tcp",
@@ -692,6 +787,8 @@ public class NetworkScanner {
 
     private volatile boolean cancelled = false;
     private volatile ExecutorService activePool = null;
+    private volatile Ports activePorts = null;
+    private Trace.Pinger pinger = null;
     private NeighbourSource neighbourSource = new SystemNeighbours();
     private VendorSource vendorSource = null;
     /** Lingua degli indizi e dei messaggi di avanzamento del controllo in corso. */
@@ -700,6 +797,10 @@ public class NetworkScanner {
     /** Ferma la scansione al più presto. */
     public void cancel() {
         cancelled = true;
+        Ports ports = activePorts;
+        if (ports != null) {
+            ports.cancel();
+        }
         ExecutorService pool = activePool;
         if (pool != null) {
             pool.shutdownNow();
@@ -713,6 +814,11 @@ public class NetworkScanner {
     /** Solo per i collaudi: sostituisce la lettura della tabella dei vicini. */
     void setNeighbourSource(NeighbourSource source) {
         neighbourSource = source;
+    }
+
+    /** Il ping del sistema, per TTL e tempo nello sguardo da vicino; senza, non si chiedono. */
+    public void setPinger(Trace.Pinger source) {
+        pinger = source;
     }
 
     /** Da dove leggere i nomi dei produttori; senza, si vedono solo gli indirizzi MAC. */
@@ -1010,6 +1116,116 @@ public class NetworkScanner {
         return Presence.GONE;
     }
 
+    // ---------------------------------------------------------------- sguardo da vicino
+
+    /**
+     * Guarda da vicino un solo apparecchio, perché la persona l'ha chiesto: le stesse domande
+     * del controllo, solo a ip, con più porte, le pagine e i certificati di tutte le porte web,
+     * mDNS e UPnP per intero. Mai a un altro indirizzo, mai una password. all: tutte le porte.
+     * Il risultato è un dispositivo nuovo: non cambia il censimento.
+     */
+    public Device examine(String ip, String gatewayIp, boolean all, Listener listener,
+                          Lang lang) {
+        this.lang = lang;
+        Listener progress = listener;
+        if (progress == null) {
+            progress = new Listener() {
+                @Override
+                public void onProgress(int percent, String message) {
+                    // Nessuno ascolta l'avanzamento
+                }
+            };
+        }
+        final Listener shown = progress;
+        Device device = new Device(ip);
+        device.lang = lang;
+        device.examined = true;
+        device.gateway = ip.equals(gatewayIp);
+        shown.onProgress(1, lang.pick("Chiedo come si chiama", "Asking its name"));
+        String[] how = reach(ip);
+        if (how != null) {
+            device.markAnswered();
+            device.fact(ANSWER, how[0], how[1], "");
+        }
+        if (pinger != null && !cancelled) {
+            String output = pinger.ping(ip, 64);
+            int ttl = Trace.replyTtl(output);
+            if (ttl > 0) {
+                device.markAnswered();
+                device.fact(ANSWER, "TTL", String.valueOf(ttl), "ping");
+                double ms = Trace.replyTime(output);
+                if (ms >= 0) {
+                    device.fact(ANSWER, "ping", ms + " ms", "ping");
+                }
+            }
+        }
+        resolveName(device);
+        Ports ports = new Ports(lang);
+        activePorts = ports;
+        if (cancelled) {
+            ports.cancel();
+        }
+        List<Ports.Open> found = ports.scan(ip, all, new Ports.Listener() {
+            @Override
+            public void onProgress(int percent, String what) {
+                shown.onProgress(2 + percent * 88 / 100, what);
+            }
+        });
+        activePorts = null;
+        for (Ports.Open open : found) {
+            device.markAnswered();
+            if (open.udp) {
+                for (byte[] packet : open.packets) {
+                    readUdpReply(device, packet);
+                }
+                if (!open.reply.isEmpty()) {
+                    device.fact(SERVICE, "CoAP", open.reply, "UDP " + open.port);
+                }
+                continue;
+            }
+            device.addPort(open.port);
+            if (open.protocol.equals("RTSP")) {
+                readRtspReply(device, open.port, open.reply);
+            } else if (open.reply.startsWith("HTTP/")) {
+                readHttpReply(device, open.reply);
+                readWebFacts(device, open.port, open.secure, open.reply);
+                if (isUsablePage(open.reply)) {
+                    device.addPage(pageUrl(ip, open.port, open.secure), false);
+                }
+            } else if (!open.reply.isEmpty()) {
+                readBanner(device, open.port, open.reply);
+            }
+            for (String[] row : open.certificate) {
+                device.fact(CERT, row[0], row[1], "TLS :" + open.port);
+            }
+            device.fact(CERT, "Protocol", open.tls, "TLS :" + open.port);
+        }
+        device.setServices(found);
+        device.examinedPartly = ports.partial;
+        device.moreOpen = ports.moreOpen.get();
+        shown.onProgress(92, lang.pick("Leggo la scheda UPnP", "Reading the UPnP description"));
+        for (String location : device.getLocations()) {
+            if (!cancelled) {
+                probeUpnp(device, location);
+            }
+        }
+        Map<String, String> macs = neighbourSource.read();
+        String mac = macs.get(ip);
+        if (mac != null) {
+            Vendors.Maker maker = null;
+            if (vendorSource != null) {
+                maker = vendorSource.find(Collections.singletonList(mac)).get(mac);
+            }
+            applyMac(device, mac, maker);
+        }
+        applyPortHints(device);
+        if (cancelled) {
+            device.examinedPartly = true;
+        }
+        shown.onProgress(100, lang.pick("Fatto", "Done"));
+        return device;
+    }
+
     private void findLiveHosts(List<String> hosts, final Map<String, Device> found,
                                final Listener listener) {
         final int total = Math.max(hosts.size(), 1);
@@ -1019,8 +1235,9 @@ public class NetworkScanner {
             jobs.add(new Runnable() {
                 @Override
                 public void run() {
-                    if (isAlive(ip)) {
-                        answering(found, ip);
+                    String[] how = reach(ip);
+                    if (how != null) {
+                        answering(found, ip).fact(ANSWER, how[0], how[1], "");
                     }
                     int count = done.incrementAndGet();
                     if (count % 8 == 0) {
@@ -1034,18 +1251,31 @@ public class NetworkScanner {
     }
 
     private static boolean isAlive(String ip) {
+        return reach(ip) != null;
+    }
+
+    /** Come ha risposto: {"ping", "3 ms"} oppure {"TCP 80", "RST"}; null se tace. */
+    private static String[] reach(String ip) {
+        long start = System.nanoTime();
         try {
             if (InetAddress.getByName(ip).isReachable(700)) {
-                return true;
+                long ms = (System.nanoTime() - start) / 1000000L;
+                return new String[] {"ping", ms + " ms"};
             }
         } catch (IOException ignored) {
             // Il ping può essere bloccato: provo comunque con TCP
         }
         // Anche un rifiuto esplicito dimostra che il dispositivo esiste
-        if (connect(ip, 80, 500) != PortState.SILENT) {
-            return true;
+        for (int port : new int[] {80, 554}) {
+            PortState state = connect(ip, port, 500);
+            if (state == PortState.OPEN) {
+                return new String[] {"TCP " + port, "SYN-ACK"};
+            }
+            if (state == PortState.REFUSED) {
+                return new String[] {"TCP " + port, "RST"};
+            }
         }
-        return connect(ip, 554, 500) != PortState.SILENT;
+        return null;
     }
 
     private static PortState connect(String ip, int port, int timeout) {
@@ -1369,6 +1599,7 @@ public class NetworkScanner {
                 device.addCamera(device.t("Risponde al protocollo delle mini telecamere P2P (PPPP)",
                 "Answers the P2P mini camera protocol (PPPP)"), 85);
                 device.addHint(Symbol.MINI_CAMERA);
+                device.fact(VIDEO, "PPPP", hex(data, 24), "UDP " + PPPP_PORT);
             }
             return;
         }
@@ -1403,8 +1634,11 @@ public class NetworkScanner {
             }
             String name = clean(new String(data, at, 15, StandardCharsets.ISO_8859_1), 15);
             boolean group = (data[at + 16] & 0x80) != 0;
+            if (group && !name.isEmpty()) {
+                device.fact(NAME, "NetBIOS group", name, "NetBIOS");
+            }
             if (data[at + 15] == 0 && !group && !name.isEmpty()) {
-                device.offerName(name, NAME_HOST);
+                device.offerName(name, NAME_HOST, "NetBIOS");
                 classifyName(device, name);
                 device.suggest(Symbol.COMPUTER);
             }
@@ -1413,6 +1647,11 @@ public class NetworkScanner {
     }
 
     private static void readOnvifReply(Device device, String text, String lower) {
+        device.fact(VIDEO, "Types", tagText(text, "Types"), "ONVIF");
+        device.fact(VIDEO, "XAddrs", tagText(text, "XAddrs"), "ONVIF");
+        for (String scope : tagText(text, "Scopes").split("\\s+")) {
+            device.fact(VIDEO, "Scope", scope.replace("onvif://www.onvif.org/", ""), "ONVIF");
+        }
         if (lower.contains("networkvideotransmitter") || lower.contains("onvif")) {
             device.addCamera(device.t("Si dichiara telecamera o videoregistratore di rete (ONVIF)",
                 "Declares itself a network camera or video recorder (ONVIF)"), 90);
@@ -1429,7 +1668,7 @@ public class NetworkScanner {
                 to = to + 1;
             }
             String name = text.substring(from, to).replace("%20", " ");
-            device.offerName(name, NAME_MDNS);
+            device.offerName(name, NAME_MDNS, "ONVIF");
             classifyName(device, name);
         }
     }
@@ -1445,6 +1684,13 @@ public class NetworkScanner {
             if (line.toLowerCase(Locale.ROOT).startsWith("location:")) {
                 device.addLocation(line.substring(9).trim());
             }
+            int colon = line.indexOf(':');
+            if (colon > 0) {
+                String header = line.substring(0, colon).trim().toUpperCase(Locale.ROOT);
+                if (SSDP_HEADERS.contains(header)) {
+                    device.fact(SERVICE, header, line.substring(colon + 1), "SSDP");
+                }
+            }
         }
     }
 
@@ -1456,7 +1702,7 @@ public class NetworkScanner {
         }
         String host = reverseAnswer(data, device.ip);
         if (!host.isEmpty()) {
-            device.offerName(host, NAME_HOST);
+            device.offerName(host, NAME_HOST, "mDNS");
             classifyName(device, host);
         }
         Set<String> services = new TreeSet<String>();
@@ -1481,8 +1727,9 @@ public class NetworkScanner {
                 service = lowerName.substring(start + 1, at + 5);
                 // Quello che precede il servizio è il nome scelto per l'apparecchio
                 String instance = name.substring(0, start);
+                device.fact(SERVICE, service, name, "mDNS");
                 if (!instance.startsWith("_")) {
-                    device.offerName(instance, NAME_MDNS);
+                    device.offerName(instance, NAME_MDNS, "mDNS");
                     classifyName(device, instance);
                 }
             }
@@ -1498,6 +1745,7 @@ public class NetworkScanner {
         matchWords(device, joined.toString(), device.t("nome annunciato in rete (mDNS)",
                 "name announced on the network (mDNS)"), 60);
         for (String text : parseDnsTexts(data)) {
+            device.fact(SERVICE, "TXT", text, "mDNS");
             readMdnsText(device, text, services);
         }
     }
@@ -1514,7 +1762,7 @@ public class NetworkScanner {
             return;
         }
         if (field.equals("fn")) {
-            device.offerName(value, NAME_UPNP);
+            device.offerName(value, NAME_UPNP, "mDNS fn");
             classifyName(device, value);
         } else if (field.equals("md") || field.equals("ty") || field.equals("model")) {
             device.addNote(device.t("Modello dichiarato: ", "Declared model: ") + value);
@@ -1825,6 +2073,7 @@ public class NetworkScanner {
         try {
             String name = InetAddress.getByName(device.ip).getCanonicalHostName();
             if (!name.equals(device.ip) && !name.startsWith("localhost")) {
+                device.fact(NAME, "DNS", name, "DNS");
                 device.offerName(shortHost(name), NAME_HOST);
                 classifyName(device, shortHost(name));
                 matchWords(device, name.toLowerCase(Locale.ROOT), device.t("nome di rete",
@@ -1937,7 +2186,20 @@ public class NetworkScanner {
 
     static void readUpnpDescription(Device device, String reply) {
         String friendlyName = between(reply, "<friendlyName>", "</friendlyName>");
-        device.offerName(friendlyName, NAME_UPNP);
+        device.offerName(friendlyName, NAME_UPNP, "UPnP");
+        for (String tag : UPNP_TAGS) {
+            device.fact(IDENTITY, tag, between(reply, "<" + tag + ">", "</" + tag + ">"), "UPnP");
+        }
+        int at = 0;
+        for (int count = 0; count < 32; count++) {
+            int from = reply.indexOf("<serviceType>", at);
+            int to = reply.indexOf("</serviceType>", from + 1);
+            if (from < 0 || to < 0) {
+                break;
+            }
+            device.fact(SERVICE, "serviceType", reply.substring(from + 13, to), "UPnP");
+            at = to;
+        }
         classifyName(device, friendlyName + " " + between(reply, "<modelName>", "</modelName>"));
         String summary = friendlyName + " " + between(reply, "<manufacturer>", "</manufacturer>")
             + " " + between(reply, "<modelName>", "</modelName>")
@@ -1962,17 +2224,25 @@ public class NetworkScanner {
             + "CSeq: 1\r\nUser-Agent: Sentinella\r\n\r\n";
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(device.ip, port), 1500);
-            String reply = talk(socket, request);
-            if (reply.startsWith("RTSP/")) {
-                device.confirmRtsp(port);
-                device.addCamera(device.t("Trasmette video in rete (servizio RTSP attivo)",
-                "Streams video on the network (RTSP service active)"), 65);
-                matchWords(device, reply.toLowerCase(Locale.ROOT), device.t("servizio video",
-                "video service"), 60);
-            }
+            readRtspReply(device, port, talk(socket, request));
         } catch (IOException ignored) {
             // Porta aperta ma muta: resta l'indizio debole della porta
         }
+    }
+
+    static void readRtspReply(Device device, int port, String reply) {
+        if (!reply.startsWith("RTSP/")) {
+            return;
+        }
+        device.confirmRtsp(port);
+        device.addCamera(device.t("Trasmette video in rete (servizio RTSP attivo)",
+            "Streams video on the network (RTSP service active)"), 65);
+        matchWords(device, reply.toLowerCase(Locale.ROOT), device.t("servizio video",
+            "video service"), 60);
+        String source = "RTSP :" + port;
+        device.fact(VIDEO, "Status", firstLine(reply), source);
+        device.fact(VIDEO, "Server", headerValue(reply, "server"), source);
+        device.fact(VIDEO, "Public", headerValue(reply, "public"), source);
     }
 
     private static void probeHttp(Device device, int port, boolean secure) {
@@ -1987,6 +2257,7 @@ public class NetworkScanner {
                 }
             }
             readHttpReply(device, reply);
+            readWebFacts(device, port, secure, reply);
             if (isUsablePage(reply)) {
                 device.addPage(pageUrl(device.ip, port, secure), false);
             }
@@ -2026,7 +2297,7 @@ public class NetworkScanner {
         }
         String title = between(body, "<title>", "</title>");
         if (!isEmptyTitle(title)) {
-            device.offerName(title, NAME_TITLE);
+            device.offerName(title, NAME_TITLE, "HTML title");
             classifyName(device, title);
         }
         String strong = (headers + " " + title).toLowerCase(Locale.ROOT);
@@ -2038,6 +2309,68 @@ public class NetworkScanner {
         if (!server.isEmpty()) {
             device.addNote(device.t("Server web: ", "Web server: ") + server);
         }
+    }
+
+    /** Stato, titolo e intestazioni che dicono chi c'è dietro; il redirect solo come testo. */
+    static void readWebFacts(Device device, int port, boolean secure, String reply) {
+        if (!reply.startsWith("HTTP/")) {
+            return;
+        }
+        String source = "HTTP :" + port;
+        if (secure) {
+            source = "HTTPS :" + port;
+        }
+        device.fact(WEB, "Status", firstLine(reply), source);
+        int split = reply.indexOf("\r\n\r\n");
+        String headers = reply;
+        if (split >= 0) {
+            headers = reply.substring(0, split);
+            device.fact(WEB, "Title", between(reply.substring(split), "<title>", "</title>"),
+                source);
+        }
+        for (String name : WEB_HEADERS) {
+            device.fact(WEB, name, headerValue(headers, name), source);
+        }
+    }
+
+    private static final String[] WEB_HEADERS = {
+        "Server", "Location", "WWW-Authenticate", "X-Powered-By"
+    };
+
+    private static String firstLine(String reply) {
+        int end = reply.indexOf('\r');
+        if (end < 0) {
+            end = reply.indexOf('\n');
+        }
+        if (end < 0) {
+            return reply;
+        }
+        return reply.substring(0, end);
+    }
+
+    /** Testo di un elemento XML con qualunque prefisso: "Types" trova anche <d:Types>. */
+    static String tagText(String xml, String name) {
+        int at = xml.indexOf(name + ">");
+        while (at > 0 && xml.charAt(at - 1) != '<' && xml.charAt(at - 1) != ':') {
+            at = xml.indexOf(name + ">", at + 1);
+        }
+        if (at <= 0 || xml.charAt(at - 1) == '/') {
+            return "";
+        }
+        int from = at + name.length() + 1;
+        int to = xml.indexOf('<', from);
+        if (to < 0) {
+            return "";
+        }
+        return xml.substring(from, to).trim();
+    }
+
+    static String hex(byte[] data, int max) {
+        StringBuilder out = new StringBuilder();
+        for (int index = 0; index < data.length && index < max; index++) {
+            out.append(String.format(Locale.ROOT, "%02X", data[index] & 0xFF));
+        }
+        return out.toString();
     }
 
     private static String headerValue(String headers, String name) {
@@ -2062,6 +2395,7 @@ public class NetworkScanner {
     }
 
     static void readBanner(Device device, int port, String banner) {
+        device.fact(PORT, String.valueOf(port), clean(banner, 120), "banner");
         String lower = banner.toLowerCase(Locale.ROOT);
         if (port == 5900 && banner.startsWith("RFB ")) {
             device.addRemote(device.t("Permette di vedere e comandare lo schermo a distanza (VNC)",
@@ -2114,7 +2448,13 @@ public class NetworkScanner {
             socket.startHandshake();
             // Il certificato riporta spesso il nome del produttore
             Certificate[] chain = socket.getSession().getPeerCertificates();
+            String source = "TLS :" + port;
+            device.fact(CERT, "Protocol", socket.getSession().getProtocol() + " · "
+                + socket.getSession().getCipherSuite(), source);
             if (chain.length > 0 && chain[0] instanceof X509Certificate) {
+                for (String[] row : Ports.describe((X509Certificate) chain[0])) {
+                    device.fact(CERT, row[0], row[1], source);
+                }
                 String subject = ((X509Certificate) chain[0]).getSubjectX500Principal().getName();
                 matchWords(device, subject.toLowerCase(Locale.ROOT), device.t("certificato HTTPS",
                 "HTTPS certificate"), 60);

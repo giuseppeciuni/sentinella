@@ -94,6 +94,22 @@ public class Inspector {
         void onPresence(NetworkScanner.Presence presence);
     }
 
+    /** Riceve, sul thread grafico, lo sguardo da vicino a un dispositivo. */
+    public interface Examiner {
+        void onProgress(int percent, String what);
+
+        /** deeper: ciò che si è visto, null se non è stato possibile. */
+        void onExamined(NetworkScanner.Device deeper);
+    }
+
+    /** Riceve, sul thread grafico, il percorso verso un dispositivo. */
+    public interface Tracer {
+        void onHop(Trace.Hop hop);
+
+        /** trace: il percorso, null se non è stato possibile. */
+        void onTraced(Trace trace);
+    }
+
     /** Dati della rete Wi-Fi a cui il telefono è collegato. */
     private static class Connection {
         Network network;
@@ -434,6 +450,202 @@ public class Inspector {
             } finally {
                 connectivity(app).bindProcessToNetwork(null);
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- sguardo da vicino
+
+    private static volatile NetworkScanner currentExaminer = null;
+    private static volatile Trace currentTrace = null;
+
+    /**
+     * Guarda da vicino un solo dispositivo della rete attuale: porte, protocolli, pagine,
+     * certificati, nomi. allPorts: tutte le 65535 porte, minuti. Non parte durante un controllo
+     * e si ferma da solo se la persona ne avvia uno. Il risultato non cambia il censimento.
+     */
+    public static void examine(Context context, final NetworkScanner.Device device,
+                               final boolean allPorts, final Examiner examiner) {
+        final Context app = context.getApplicationContext();
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                NetworkScanner.Device found = null;
+                try {
+                    found = examineNow(app, device, allPorts, examiner);
+                } catch (RuntimeException error) {
+                    // Un errore imprevisto non deve chiudere l'app
+                    found = null;
+                }
+                final NetworkScanner.Device deeper = found;
+                MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        examiner.onExamined(deeper);
+                    }
+                });
+            }
+        }, "sentinella-examine");
+        thread.start();
+    }
+
+    /** Ferma lo sguardo da vicino: torna ciò che si è visto fin lì. */
+    public static void stopExamining() {
+        NetworkScanner scanner = currentExaminer;
+        if (scanner != null) {
+            scanner.cancel();
+        }
+    }
+
+    private static NetworkScanner.Device examineNow(final Context app,
+                                                    NetworkScanner.Device device,
+                                                    boolean allPorts, final Examiner examiner) {
+        if (isRunning()) {
+            return null;
+        }
+        synchronized (SCAN_LOCK) {
+            Connection connection = findConnection(app);
+            if (connection == null || !isLocal(connection, device.ip)) {
+                return null;
+            }
+            String key = currentNetworkKey(app);
+            final NetworkScanner scanner = new NetworkScanner();
+            scanner.setVendorSource(new NetworkScanner.VendorSource() {
+                @Override
+                public Map<String, Vendors.Maker> find(Collection<String> macs) {
+                    return makers(app, macs);
+                }
+            });
+            // Il ping è un processo a parte e non segue bindProcessToNetwork: gli si dà
+            // l'indirizzo del telefono nel Wi-Fi, da cui il sistema sceglie la rete
+            scanner.setPinger(Trace.system(connection.address.getAddress().getHostAddress()));
+            currentExaminer = scanner;
+            NetworkScanner.Device deeper;
+            if (!connectivity(app).bindProcessToNetwork(connection.network)) {
+                currentExaminer = null;
+                return null;
+            }
+            try {
+                deeper = scanner.examine(device.ip, connection.gateway, allPorts,
+                    new NetworkScanner.Listener() {
+                        @Override
+                        public void onProgress(final int percent, final String message) {
+                            // Un controllo chiesto dalla persona vince sullo sguardo da vicino
+                            if (isRunning()) {
+                                scanner.cancel();
+                            }
+                            MAIN.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    examiner.onProgress(percent, message);
+                                }
+                            });
+                        }
+                    }, Locales.lang(app));
+            } finally {
+                connectivity(app).bindProcessToNetwork(null);
+                currentExaminer = null;
+            }
+            if (key == null || !key.equals(currentNetworkKey(app))) {
+                return null;
+            }
+            deeper.key = device.key;
+            deeper.absorb(device);
+            return deeper;
+        }
+    }
+
+    /**
+     * Percorso dal telefono a un dispositivo della rete locale, passaggio per passaggio. Mai
+     * verso Internet: l'indirizzo deve stare nella rete Wi-Fi del telefono.
+     */
+    public static void trace(Context context, final String ip, final Tracer tracer) {
+        final Context app = context.getApplicationContext();
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                Trace found = null;
+                try {
+                    found = traceNow(app, ip, tracer);
+                } catch (RuntimeException error) {
+                    found = null;
+                }
+                final Trace trace = found;
+                MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        tracer.onTraced(trace);
+                    }
+                });
+            }
+        }, "sentinella-trace");
+        thread.start();
+    }
+
+    /** Ferma il percorso in corso. */
+    public static void stopTrace() {
+        Trace trace = currentTrace;
+        if (trace != null) {
+            trace.cancel();
+        }
+    }
+
+    private static Trace traceNow(Context app, String ip, final Tracer tracer) {
+        Connection connection = findConnection(app);
+        if (connection == null || !isLocal(connection, ip)) {
+            return null;
+        }
+        final Map<String, String> names = knownNames();
+        Trace trace = new Trace(ip);
+        currentTrace = trace;
+        try {
+            trace.walk(Trace.system(connection.address.getAddress().getHostAddress()),
+                new Trace.HopListener() {
+                    @Override
+                    public void onHop(final Trace.Hop hop) {
+                        String name = names.get(hop.ip);
+                        if (name != null) {
+                            hop.name = name;
+                        }
+                        MAIN.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                tracer.onHop(hop);
+                            }
+                        });
+                    }
+                });
+        } finally {
+            currentTrace = null;
+        }
+        return trace;
+    }
+
+    /** Nomi dei dispositivi dell'ultimo controllo, per indirizzo. */
+    private static Map<String, String> knownNames() {
+        Map<String, String> names = new HashMap<String, String>();
+        Outcome outcome = lastOutcome;
+        if (outcome == null || outcome.input == null || outcome.input.scan == null) {
+            return names;
+        }
+        for (NetworkScanner.Device device : outcome.input.scan.devices) {
+            if (!device.getName().isEmpty()) {
+                names.put(device.ip, device.getName());
+            }
+        }
+        return names;
+    }
+
+    /** Vero se ip è un indirizzo IPv4 scritto per intero nella rete Wi-Fi, diverso dal telefono. */
+    private static boolean isLocal(Connection connection, String ip) {
+        if (ip == null || !ip.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) {
+            return false;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(ip);
+            return address instanceof Inet4Address && sharesPrefix(connection.address, address)
+                && !address.equals(connection.address.getAddress());
+        } catch (IOException error) {
+            return false;
         }
     }
 
