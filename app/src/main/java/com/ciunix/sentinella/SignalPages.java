@@ -26,6 +26,11 @@ class SignalPages {
 
     private static final long REBUILD_MS = 4000L;
     private static final long FRAME_MS = 100L;
+    /**
+     * Distanza minima fra due riprese dell'ascolto: Android concede cinque ricerche Bluetooth in
+     * mezzo minuto, e su molte versioni la sesta resta muta senza dirlo.
+     */
+    private static final long RESUME_GAP_MS = 8000L;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -35,6 +40,8 @@ class SignalPages {
     private final LiveSignals live;
     private final Compass compass;
     private boolean listening = false;
+    /** Da quando dura l'ascolto del Bluetooth, in millisecondi dall'accensione. */
+    private long liveSince = 0;
 
     // Onde
     private List<RadioRules.WifiNet> networks = null;
@@ -59,6 +66,9 @@ class SignalPages {
     private String targetName = "";
     private Symbol targetSymbol = Symbol.UNKNOWN;
     private boolean turning = false;
+    private final RingPanel ring;
+    /** Tutto ciò che segue il segnale: si nasconde mentre il tracker suona. */
+    private LinearLayout searchBox;
     private FinderView finderView;
     private TextView hint;
     private TextView hintDetail;
@@ -71,6 +81,17 @@ class SignalPages {
             if (listening && finderView != null) {
                 updateFinder();
                 handler.postDelayed(this, FRAME_MS);
+            }
+        }
+    };
+
+    private final Runnable resume = new Runnable() {
+        @Override
+        public void run() {
+            if (listening) {
+                // Si ricomincia da capo: le letture di prima direbbero che il segnale è perso
+                finder = new Finder();
+                startLive();
             }
         }
     };
@@ -91,6 +112,12 @@ class SignalPages {
                 read(rssi);
             }
         });
+        ring = new RingPanel(host, ui, true) {
+            @Override
+            void onBusy(boolean busy) {
+                pauseListening(busy);
+            }
+        };
     }
 
     // ---------------------------------------------------------------- ascolto
@@ -99,11 +126,32 @@ class SignalPages {
         if (!listening) {
             listening = true;
             live.follow(target);
-            live.start();
+            startLive();
             compass.start();
         }
         handler.removeCallbacks(frame);
         handler.post(frame);
+    }
+
+    private void startLive() {
+        liveSince = SystemClock.elapsedRealtime();
+        live.start();
+    }
+
+    /**
+     * Mentre un tracker suona non ascolto: il telefono ha una radio sola, e cercare disturba il
+     * collegamento. Da collegato, poi, il tracker di solito non si annuncia più.
+     */
+    private void pauseListening(boolean pause) {
+        handler.removeCallbacks(resume);
+        if (pause) {
+            live.stop();
+            searchBox.setVisibility(View.GONE);
+        } else {
+            searchBox.setVisibility(View.VISIBLE);
+            long gone = SystemClock.elapsedRealtime() - liveSince;
+            handler.postDelayed(resume, Math.max(0, RESUME_GAP_MS - gone));
+        }
     }
 
     void stopListening() {
@@ -114,6 +162,7 @@ class SignalPages {
             heard = false;
         }
         handler.removeCallbacks(frame);
+        handler.removeCallbacks(resume);
         chart = null;
         finderView = null;
     }
@@ -128,6 +177,8 @@ class SignalPages {
             updateWaves(first);
         } else if (MainActivity.PAGE_FIND.equals(host.currentPage()) && target.isEmpty()) {
             updateChoices(first);
+        } else if (finderView != null) {
+            ring.hear(devices);
         }
     }
 
@@ -470,6 +521,8 @@ class SignalPages {
     }
 
     void renderFinder() {
+        // Arrivando dalle onde l'ascolto non si interrompe: i dati nuovi ora servono qui
+        chart = null;
         finderView = null;
         if (target.isEmpty()) {
             TextView title = ui.label(s(R.string.find_choose_title), 27, Ui.NIGHT_TEXT, true);
@@ -483,12 +536,14 @@ class SignalPages {
             return;
         }
         addTargetCard();
+        searchBox = ui.column();
+        host.root().addView(searchBox, ui.below(0));
         if (compass.isAvailable()) {
             int current = 0;
             if (turning) {
                 current = 1;
             }
-            host.root().addView(ui.segments(
+            searchBox.addView(ui.segments(
                 new int[] {R.drawable.ic_waves, R.drawable.ic_scan},
                 new String[] {s(R.string.find_tab_closer), s(R.string.find_tab_direction)}, current,
                 true, new Ui.Choice() {
@@ -501,28 +556,32 @@ class SignalPages {
                 }), ui.below(12));
         }
         finderView = new FinderView(host, ui);
-        host.root().addView(finderView, ui.below(16));
+        searchBox.addView(finderView, ui.below(16));
         LinearLayout line = ui.line();
         hintIcon = ui.icon(R.drawable.ic_search, Ui.MINT, 30);
         line.addView(hintIcon);
         hint = ui.label("", 22, Ui.NIGHT_TEXT, true);
         hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         line.addView(hint, ui.rest(12));
-        host.root().addView(line, ui.below(14));
+        searchBox.addView(line, ui.below(14));
         hintDetail = ui.label("", 16, Ui.NIGHT_SOFT, false);
-        host.root().addView(hintDetail, ui.below(6));
+        searchBox.addView(hintDetail, ui.below(6));
         technicalLine = ui.mono("", 13, Ui.NIGHT_SOFT);
         if (host.isTechnical()) {
-            host.root().addView(technicalLine, ui.below(12));
+            searchBox.addView(technicalLine, ui.below(12));
         }
         if (turning) {
-            host.root().addView(ui.button(R.drawable.ic_refresh, s(R.string.find_restart_turn),
+            searchBox.addView(ui.button(R.drawable.ic_refresh, s(R.string.find_restart_turn),
                 Ui.NIGHT_RAISED, Ui.NIGHT_TEXT, new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         finder.restartTurn();
                     }
                 }), ui.below(18));
+        }
+        ring.addTo(target);
+        if (ring.isBusy()) {
+            searchBox.setVisibility(View.GONE);
         }
         updateFinder();
     }

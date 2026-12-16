@@ -57,6 +57,7 @@ public class ScannerTest {
         testWifiRules();
         testTrackerRules();
         testTrackerLog();
+        testChime();
         testParsers();
         testClassification();
         testSymbols();
@@ -301,6 +302,46 @@ public class ScannerTest {
         RadioRules.BleDevice notTracker = RadioRules.classifyBle("AA:00:00:00:00:09", "x", -50,
             null, new HashMap<Integer, byte[]>(), new HashSet<Integer>());
         check("Un dispositivo qualunque non entra nel registro", null, log.record(notTracker, home, 0));
+    }
+
+    private static void testChime() {
+        Chime.Function dult = Chime.Function.DULT;
+        Chime.Function findMy = Chime.Function.FIND_MY;
+        Chime.Function airTag = Chime.Function.AIRTAG;
+        List<java.util.UUID> all = Arrays.asList(java.util.UUID.randomUUID(), findMy.service,
+            airTag.service, dult.service);
+        check("Suono: ordine per un AirTag, solo fra i servizi trovati", "[AIRTAG, DULT, FIND_MY] "
+            + "[FIND_MY, AIRTAG]",
+            Chime.functions(new RadioRules.Tracker("AirTag", RadioRules.OwnerState.SEPARATED),
+                all) + " " + Chime.functions(new RadioRules.Tracker("Tracker",
+                RadioRules.OwnerState.SEPARATED), Arrays.asList(airTag.service, findMy.service)));
+        check("Suono: sì, già in corso, no, troncata",
+            "RINGING RINGING REFUSED UNCLEAR",
+            Chime.read(dult, new byte[] {2, 3, 0, 3, 0, 0}) + " "
+            + Chime.read(dult, new byte[] {2, 3, 0, 3, 1, 0}) + " "
+            + Chime.read(dult, new byte[] {2, 3, 0, 3, (byte) 0xFF, (byte) 0xFF}) + " "
+            + Chime.read(dult, new byte[] {2, 3, 0, 3}));
+        check("Suono: fine, stop, byte in più di FD44, nessun ascolto per l'AirTag",
+            "FINISHED HUSHED RINGING FINISHED UNCLEAR",
+            Chime.read(dult, new byte[] {3, 3}) + " "
+            + Chime.read(dult, new byte[] {2, 3, 1, 3, 1, 0}) + " "
+            + Chime.read(findMy, new byte[] {1, 2, 3, 0, 3, 0, 0}) + " "
+            + Chime.read(findMy, new byte[] {3, 3}) + " "
+            + Chime.read(airTag, new byte[] {2, 3, 0, 3, 0, 0}));
+        String offers = "";
+        String[] types = {"AirTag SEPARATED", "AirTag NEAR_OWNER",
+            "Tracker Google Find Hub UNKNOWN", "Samsung SmartTag UNKNOWN", "Tile UNKNOWN", "Chipolo UNKNOWN", "Pebblebee UNKNOWN"};
+        for (String type : types) {
+            int cut = type.lastIndexOf(' ');
+            offers = offers + Chime.offer(new RadioRules.Tracker(type.substring(0, cut),
+                RadioRules.OwnerState.valueOf(type.substring(cut + 1)))) + " ";
+        }
+        check("Suono: a chi proporlo", "YES NO MAYBE NO NO NO NO", offers.trim());
+        check("Suono: SmartTag e Tile, la via del produttore", true,
+            Chime.whyNot(new RadioRules.Tracker("Samsung SmartTag", RadioRules.OwnerState.UNKNOWN),
+                Lang.IT).contains("SmartThings")
+            && Chime.whyNot(new RadioRules.Tracker("Tile", RadioRules.OwnerState.UNKNOWN),
+                Lang.EN).contains("Scan and Secure"));
     }
 
     // ---------------------------------------------------------------- lettori

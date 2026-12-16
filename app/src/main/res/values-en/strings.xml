@@ -255,6 +255,43 @@
     <string name="tracker_limit">Limit: trackers change identity, about every 15 minutes if the owner is near and every 24 hours if far. Over time I can only recognise those away from their owner, which are also the ones used to follow someone.</string>
 
     <!-- Far suonare un tracker -->
+    <string name="ring_button">Make it ring</string>
+    <string name="ring_again">Make it ring again</string>
+    <string name="ring_stop">Stop</string>
+    <string name="ring_confirm_title">Make it ring now?</string>
+    <string name="ring_confirm_text">Anyone nearby will hear it, including whoever put it there.\n\nIf you are afraid of someone, first go somewhere with other people and call the emergency number (112 in Europe).\n\nWhen you find it, photograph it before touching it.</string>
+    <string name="ring_confirm_maybe">This tracker does not say whether its owner is near: it may refuse.</string>
+    <string name="ring_searching">Looking for it…</string>
+    <string name="ring_searching_text">I am waiting for it to make itself heard: it may take a few seconds.</string>
+    <string name="ring_connecting">Connecting…</string>
+    <string name="ring_connecting_text">I heard it. Stay where you are for a few more seconds.</string>
+    <string name="ring_now">It is ringing</string>
+    <string name="ring_now_text">The tracker confirms it. Follow the sound: it lasts half a minute at most.</string>
+    <string name="ring_sent">I sent the command: listen</string>
+    <string name="ring_sent_text">The tracker has not confirmed: it may ring or it may not. Keep listening for half a minute.</string>
+    <string name="ring_sent_unstoppable">This tracker never confirms, and it cannot be stopped. If it rings, it stops by itself after a few seconds.</string>
+    <string name="ring_stopping">Asking it to stop…</string>
+    <string name="ring_stopped">I asked it to stop</string>
+    <string name="ring_stopped_text">If you still hear it, it stops by itself within half a minute.</string>
+    <string name="ring_finished">It has finished ringing</string>
+    <string name="ring_finished_text">If you heard it but still do not know where it is, get closer and make it ring again.</string>
+    <string name="ring_cut">I lost the connection</string>
+    <string name="ring_cut_text">It had started ringing: it stops by itself within half a minute. Get closer before trying again.</string>
+    <string name="ring_unconfirmed">I do not know whether it rang</string>
+    <string name="ring_unconfirmed_text">The command was sent, but the tracker did not confirm. If you heard nothing, get closer and try again.</string>
+    <string name="ring_silence">Silence proves nothing: its speaker may be covered, broken or disconnected. Look for it by following the signal too.</string>
+    <string name="ring_refused">The tracker refused</string>
+    <string name="ring_refused_text">Its owner is probably nearby, or was until a short time ago. If you do not know whose it is and do not feel safe, go where there are other people and call the emergency number (112 in Europe). Otherwise try again in half an hour.</string>
+    <string name="ring_closed">It does not ring for others</string>
+    <string name="ring_closed_text">This tracker does not offer the function open to everyone. Look for it by following the signal.</string>
+    <string name="ring_not_found">I cannot hear it</string>
+    <string name="ring_not_found_text">It is too far away, or it has changed identity. Get closer and try again; if that is not enough, search for trackers again.</string>
+    <string name="ring_silent">It does not answer</string>
+    <string name="ring_silent_text">I heard it, but the connection does not work. Get closer and try again.</string>
+    <string name="ring_busy">The phone\'s Bluetooth does not seem ready</string>
+    <string name="ring_busy_text">Wait half a minute and try again. If that is not enough, turn it off and on again.</string>
+    <string name="ring_unavailable">I cannot use Bluetooth</string>
+    <string name="ring_unavailable_text">Bluetooth and location must be on, with the “Location” and “Nearby devices” permissions.</string>
 
     <!-- Controllo guidato della stanza -->
     <string name="room_title">Guided check</string>

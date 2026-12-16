@@ -49,10 +49,14 @@ class DevicePages {
     private String presenceText = "";
     private boolean presenceBusy = false;
     private Symbol draftSymbol = Symbol.UNKNOWN;
+    private final RingPanel ring;
+    /** Ultimo tracker mostrato. */
+    private Verdict.Finding shownTracker = null;
 
     DevicePages(MainActivity host, Ui ui) {
         this.host = host;
         this.ui = ui;
+        ring = new RingPanel(host, ui, false);
     }
 
     private String s(int id, Object... args) {
@@ -595,6 +599,10 @@ class DevicePages {
         } else {
             finding = lastFinding(detailKey);
         }
+        if (finding == null && ring.isBusy()) {
+            // Collegato a me il tracker tace, e un controllo finito ora non l'ha sentito
+            finding = shownTracker;
+        }
         if (finding == null) {
             host.root().addView(ui.label(s(R.string.dev_gone), 17,
                 Ui.TEXT, false), ui.below(16));
@@ -774,6 +782,10 @@ class DevicePages {
                         host.openFinder(finding.signal, finding.name, finding.symbol);
                     }
                 }), ui.below(12));
+        }
+        if (finding.source == Verdict.Source.BLUETOOTH) {
+            shownTracker = finding;
+            ring.addTo(finding.key);
         }
         boolean ownable = finding.source == Verdict.Source.BLUETOOTH
             || finding.key.startsWith("wifi:");

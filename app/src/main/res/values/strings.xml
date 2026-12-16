@@ -255,6 +255,43 @@
     <string name="tracker_limit">Limite: i tracker cambiano identità, circa ogni 15 minuti se il proprietario è vicino e ogni 24 ore se è lontano. Posso riconoscere nel tempo solo quelli lontani dal proprietario, che sono anche quelli usati per seguire qualcuno.</string>
 
     <!-- Far suonare un tracker -->
+    <string name="ring_button">Fallo suonare</string>
+    <string name="ring_again">Fallo suonare ancora</string>
+    <string name="ring_stop">Ferma</string>
+    <string name="ring_confirm_title">Farlo suonare adesso?</string>
+    <string name="ring_confirm_text">Lo sentirà chiunque sia qui vicino, anche chi l\'ha messo.\n\nSe temi qualcuno, prima vai in un posto con altre persone e chiama il 112.\n\nQuando lo trovi, fotografalo prima di toccarlo.</string>
+    <string name="ring_confirm_maybe">Questo tracker non dichiara se il suo proprietario è vicino: potrebbe rifiutare.</string>
+    <string name="ring_searching">Lo cerco…</string>
+    <string name="ring_searching_text">Aspetto che si faccia sentire: può volerci qualche secondo.</string>
+    <string name="ring_connecting">Mi collego…</string>
+    <string name="ring_connecting_text">L\'ho sentito. Resta dove sei ancora per qualche secondo.</string>
+    <string name="ring_now">Sta suonando</string>
+    <string name="ring_now_text">Lo conferma il tracker. Segui il suono: dura al massimo mezzo minuto.</string>
+    <string name="ring_sent">Ho mandato il comando: ascolta</string>
+    <string name="ring_sent_text">Il tracker non ha confermato: può suonare oppure no. Resta in ascolto per mezzo minuto.</string>
+    <string name="ring_sent_unstoppable">Questo tracker non conferma mai, e non si può fermare. Se suona, smette da solo dopo qualche secondo.</string>
+    <string name="ring_stopping">Gli chiedo di smettere…</string>
+    <string name="ring_stopped">Gli ho chiesto di smettere</string>
+    <string name="ring_stopped_text">Se lo senti ancora, smette da solo entro mezzo minuto.</string>
+    <string name="ring_finished">Ha finito di suonare</string>
+    <string name="ring_finished_text">Se l\'hai sentito ma non sai ancora dov\'è, avvicinati e fallo suonare di nuovo.</string>
+    <string name="ring_cut">Ho perso il collegamento</string>
+    <string name="ring_cut_text">Aveva cominciato a suonare: smette da solo entro mezzo minuto. Avvicinati prima di riprovare.</string>
+    <string name="ring_unconfirmed">Non so se ha suonato</string>
+    <string name="ring_unconfirmed_text">Il comando è partito, ma il tracker non ha confermato. Se non hai sentito nulla, avvicinati e riprova.</string>
+    <string name="ring_silence">Il silenzio non dimostra nulla: l\'altoparlante può essere coperto, guasto o scollegato. Cercalo anche seguendo il segnale.</string>
+    <string name="ring_refused">Il tracker ha rifiutato</string>
+    <string name="ring_refused_text">Probabilmente il suo proprietario è qui vicino, o lo era fino a poco fa. Se non sai di chi è e non ti senti al sicuro, vai dove ci sono altre persone e chiama il 112. Altrimenti riprova fra mezz\'ora.</string>
+    <string name="ring_closed">Non si fa suonare da altri</string>
+    <string name="ring_closed_text">Questo tracker non offre la funzione aperta a tutti. Cercalo seguendo il segnale.</string>
+    <string name="ring_not_found">Non lo sento</string>
+    <string name="ring_not_found_text">È troppo lontano, oppure ha cambiato identità. Avvicinati e riprova; se non basta, cerca di nuovo i tracker.</string>
+    <string name="ring_silent">Non risponde</string>
+    <string name="ring_silent_text">L\'ho sentito, ma il collegamento non riesce. Avvicinati e riprova.</string>
+    <string name="ring_busy">Il Bluetooth del telefono non sembra pronto</string>
+    <string name="ring_busy_text">Aspetta mezzo minuto e riprova. Se non basta, spegnilo e riaccendilo.</string>
+    <string name="ring_unavailable">Non posso usare il Bluetooth</string>
+    <string name="ring_unavailable_text">Servono Bluetooth e posizione accesi, e i permessi «Posizione» e «Dispositivi nelle vicinanze».</string>
 
     <!-- Controllo guidato della stanza -->
     <string name="room_title">Controllo guidato</string>
