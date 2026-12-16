@@ -8,7 +8,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
-/** «Avvicinati» a punti per una rete letta con le ricerche, il Bluetooth, l'elenco. */
+/** «Localizza», «Avvicinati» sul radar: a punti per una rete letta con le ricerche, e il Bluetooth. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "it-w380dp-h800dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

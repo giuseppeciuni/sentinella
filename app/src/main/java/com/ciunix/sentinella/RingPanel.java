@@ -126,6 +126,14 @@ class RingPanel {
         return false;
     }
 
+    /**
+     * La pagina se ne va: se suona gli chiedo di smettere e la radio torna libera. Non basta
+     * aspettare che il riquadro sparisca dallo schermo: la sezione dopo resterebbe senza ascolto.
+     */
+    void stop() {
+        leave();
+    }
+
     /** Fine, qualunque cosa stesse succedendo: se suona gli chiedo di smettere. */
     private void leave() {
         stage = null;

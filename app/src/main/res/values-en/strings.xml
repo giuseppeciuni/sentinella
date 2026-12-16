@@ -698,6 +698,35 @@
     <!-- 3.0 radar, fine -->
 
     <!-- 3.0 localizza -->
+    <string name="localizza_on_ring">it is on this circle</string>
+    <string name="localizza_unmeasured">distance cannot be measured</string>
+    <string name="localizza_answers">last answers, filled when it answered</string>
+    <string name="localizza_to_exclusion">I cannot hear it: find it by elimination</string>
+    <string name="localizza_how_exclusion">On the network, but the phone cannot hear it: by elimination</string>
+    <string name="localizza_guess">Following “%1$s”: it may be the same device</string>
+    <string name="localizza_follow_signal">Follow its signal</string>
+    <string name="localizza_signal_found">I heard a signal of its own: follow it</string>
+    <string name="localizza_no_wifi">The phone is not on Wi-Fi</string>
+    <string name="localizza_no_wifi_text">Connect the phone to the network where I found it, then come back here.</string>
+    <string name="localizza_other_net">The phone is on another network</string>
+    <string name="localizza_other_net_text">This device is on another Wi-Fi network: connect the phone to that one.</string>
+    <string name="localizza_wait_check">Waiting for the check to finish</string>
+    <string name="localizza_wait_check_text">Two searches at once would get in each other\'s way.</string>
+    <string name="localizza_asking">Asking whether it answers…</string>
+    <string name="localizza_asking_text">It takes a few seconds.</string>
+    <string name="localizza_here">It answers: it is on</string>
+    <string name="localizza_here_text">Unplug one thing at a time and wait: I will tell you when it stops answering.</string>
+    <string name="localizza_gone_once">No answer: checking again</string>
+    <string name="localizza_gone_once_text">I want to hear it twice before telling you.</string>
+    <string name="localizza_gone">It no longer answers: it was the last thing you unplugged</string>
+    <string name="localizza_gone_text">To be certain, plug it back in: if it answers again, that is it.</string>
+    <string name="localizza_back">It answers again</string>
+    <string name="localizza_back_text">If you just plugged it back in, that is the one. If not, unplug the next thing.</string>
+    <string name="localizza_silent">No answer</string>
+    <string name="localizza_silent_text">It may already be off or unplugged. I keep asking.</string>
+    <string name="localizza_unsure">I cannot tell whether it answers</string>
+    <string name="localizza_unsure_text">Some devices ignore direct questions: I do not count it as unplugged.</string>
+    <string name="localizza_last_answer">Last answer %1$s ago</string>
     <!-- 3.0 localizza, fine -->
 
     <!-- 3.0 guscio -->

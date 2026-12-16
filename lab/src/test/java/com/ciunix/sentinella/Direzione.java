@@ -8,7 +8,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
-/** Schermate di «Trova un segnale» per una rete Wi-Fi letta con le ricerche. */
+/** «Localizza», il giro «Da che parte?» sul radar, per una rete Wi-Fi letta con le ricerche. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "it-w380dp-h800dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

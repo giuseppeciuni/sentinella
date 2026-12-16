@@ -698,6 +698,35 @@
     <!-- 3.0 radar, fine -->
 
     <!-- 3.0 localizza -->
+    <string name="localizza_on_ring">è su questo cerchio</string>
+    <string name="localizza_unmeasured">distanza non misurabile</string>
+    <string name="localizza_answers">ultime risposte, piene quelle date</string>
+    <string name="localizza_to_exclusion">Non lo sento: cercalo per esclusione</string>
+    <string name="localizza_how_exclusion">In rete, ma il telefono non lo sente: lo cerco per esclusione</string>
+    <string name="localizza_guess">Seguo «%1$s»: forse è lo stesso apparecchio</string>
+    <string name="localizza_follow_signal">Segui il suo segnale</string>
+    <string name="localizza_signal_found">Ho sentito un suo segnale: seguilo</string>
+    <string name="localizza_no_wifi">Il telefono non è collegato al Wi-Fi</string>
+    <string name="localizza_no_wifi_text">Collega il telefono alla rete in cui l\'ho trovato, poi torna qui.</string>
+    <string name="localizza_other_net">Il telefono è su un\'altra rete</string>
+    <string name="localizza_other_net_text">Questo apparecchio sta in un\'altra rete Wi-Fi: collega il telefono a quella.</string>
+    <string name="localizza_wait_check">Aspetto la fine del controllo</string>
+    <string name="localizza_wait_check_text">Due ricerche insieme si disturberebbero.</string>
+    <string name="localizza_asking">Chiedo se risponde…</string>
+    <string name="localizza_asking_text">Ci vuole qualche secondo.</string>
+    <string name="localizza_here">Risponde: è acceso</string>
+    <string name="localizza_here_text">Stacca dalla presa una cosa alla volta e aspetta: quando smette di rispondere te lo dico.</string>
+    <string name="localizza_gone_once">Non risponde: ricontrollo</string>
+    <string name="localizza_gone_once_text">Prima di dirtelo voglio sentirlo due volte.</string>
+    <string name="localizza_gone">Non risponde più: era l\'ultima cosa che hai staccato</string>
+    <string name="localizza_gone_text">Per esserne certo riattaccala: se torna a rispondere, è lei.</string>
+    <string name="localizza_back">Risponde di nuovo</string>
+    <string name="localizza_back_text">Se l\'hai appena riattaccata, è proprio quella. Se no, stacca la prossima.</string>
+    <string name="localizza_silent">Non risponde</string>
+    <string name="localizza_silent_text">Forse è già spento o staccato. Continuo a chiedere.</string>
+    <string name="localizza_unsure">Non so se risponde</string>
+    <string name="localizza_unsure_text">Alcuni apparecchi non rispondono a domande dirette: non lo conto come staccato.</string>
+    <string name="localizza_last_answer">Ultima risposta %1$s fa</string>
     <!-- 3.0 localizza, fine -->
 
     <!-- 3.0 guscio -->
