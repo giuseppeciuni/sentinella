@@ -35,12 +35,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   due: la persona cerca la terza e non la trova, o smette di credere ai numeri. Numero della barra
   laterale, numero e nomi della scheda del Controllo e «Da guardare» del Wi-Fi vengono tutti da
   `Overview.watch(section)`, rifatta a ogni `render()`; ogni cosa sta in una sezione sola
-  (`Section.of`). Una cosa nuova da segnalare si aggiunge lì, non in una pagina. Tracker unisce
-  all'ascolto tutte le voci dell'ultima ricerca, quindi le mostra tutte. Bluetooth invece elenca
-  solo ciò che sente adesso: una voce dell'ultimo controllo che ora tace è contata ma non si vede,
-  e un nome sospetto sentito solo adesso si vede ma non è contato. È un difetto aperto della 3.0:
-  chi tocca `BluetoothPages` lo chiuda mostrando anche le voci di `Overview.watch(BLUETOOTH)`.
-  (`Overview`)
+  (`Section.of`). Una cosa nuova da segnalare si aggiunge lì, non in una pagina. Tracker e
+  Bluetooth uniscono all'ascolto le voci dell'ultimo controllo: chi adesso tace resta in elenco,
+  velato, con l'ora in cui si è sentito. Un nome sospetto sentito solo dal vivo si vede subito ma
+  si conta dal controllo dopo. (`Overview`, `BluetoothPages`, `TrackerPages`)
+- **Ridisegnare il radar a ogni quadro** → sessanta disegni al secondo per un impulso lento
+  consumano batteria. `RadarView` chiede il quadro dopo solo mentre qualcosa si sposta; per
+  l'impulso ne bastano quindici al secondo, e nessuno se la pagina non si vede.
 - **Rimettere spiegazioni nelle pagine** («due righe per capire meglio») → le pagine tornano lunghe
   e due spiegazioni dello stesso fatto prima o poi si contraddicono. Le spiegazioni e i tutorial
   stanno in `Guide`, dietro il «?» della barra in alto. Nelle pagine restano solo queste righe,

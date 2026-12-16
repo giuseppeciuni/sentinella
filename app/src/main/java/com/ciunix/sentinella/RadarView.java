@@ -45,6 +45,7 @@ class RadarView extends View {
     private static final double EASE_MS = 220;
     private static final double PULSE_MS = 3600;
     private static final double BUSY_PULSE_MS = 1300;
+    private static final long PULSE_FRAME_MS = 66;
     // Mezzo bersaglio da 48 dp: il dito vicino a un simbolo lo prende comunque
     private static final int REACH_DP = 28;
 
@@ -314,8 +315,11 @@ class RadarView extends View {
         if (!compact && radar.dots() > 0) {
             drawDotCount(canvas);
         }
-        if ((animated && isShown() && visibleWindow) || moving) {
+        if (moving) {
             postInvalidateOnAnimation();
+        } else if (animated && isShown() && visibleWindow) {
+            // L'impulso è lento: ridisegnarlo sessanta volte al secondo costerebbe solo batteria
+            postInvalidateDelayed(PULSE_FRAME_MS);
         }
     }
 
