@@ -202,6 +202,7 @@ class LensSearch extends LensJob implements ImageReader.OnImageAvailableListener
     private void tell(List<Glints.Mark> marks) {
         final LensCamera.Sight sight = new LensCamera.Sight();
         sight.hint = glints.hint();
+        sight.more = glints.hasMore();
         sight.progress = glints.progress();
         sight.marks = marks;
         // Mentre la torcia è spenta una stanza buia è nera davvero: conta solo la luce ferma

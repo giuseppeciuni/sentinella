@@ -318,6 +318,7 @@
     <string name="lens_check_text">It may be a lens, but also a screw, glass or an indicator light.</string>
     <string name="lens_check_twice">The reflection stays there from another spot too: look at it closely.</string>
     <string name="lens_check_sliding">The grey circle slides while you move: it is usually a shiny surface.</string>
+    <string name="lens_check_more">There are more than the ones marked: get closer to one object at a time.</string>
     <string name="lens_crowded">Too many reflections at once</string>
     <string name="lens_crowded_text">Get closer, and frame one object at a time.</string>
     <string name="lens_bright">There is too much light</string>

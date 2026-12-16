@@ -318,6 +318,7 @@
     <string name="lens_check_text">Può essere un obiettivo, ma anche una vite, un vetro o una spia luminosa.</string>
     <string name="lens_check_twice">Il riflesso resta lì anche da un altro punto: guardalo da vicino.</string>
     <string name="lens_check_sliding">Il cerchio grigio scivola mentre ti muovi: di solito è una superficie lucida.</string>
+    <string name="lens_check_more">Ce ne sono altri, oltre a quelli segnati: avvicinati a un oggetto alla volta.</string>
     <string name="lens_crowded">Troppi riflessi insieme</string>
     <string name="lens_crowded_text">Avvicinati, e inquadra un oggetto alla volta.</string>
     <string name="lens_bright">C\'è troppa luce</string>

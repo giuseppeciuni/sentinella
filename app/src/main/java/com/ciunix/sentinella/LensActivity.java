@@ -813,7 +813,9 @@ public class LensActivity extends Activity {
             }
         }
         String detail = s(detailOf(sight.hint, twice));
-        if (sliding && sight.hint == Glints.Hint.CHECK && still) {
+        if (sight.more && sight.hint == Glints.Hint.CHECK) {
+            detail = detail + " " + s(R.string.lens_check_more);
+        } else if (sliding && sight.hint == Glints.Hint.CHECK && still) {
             detail = detail + " " + s(R.string.lens_check_sliding);
         } else if (sliding && (sight.hint == Glints.Hint.CHECK
                 || sight.hint == Glints.Hint.HOLD || sight.hint == Glints.Hint.MOVE)) {

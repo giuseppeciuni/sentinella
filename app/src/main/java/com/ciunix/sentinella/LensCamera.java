@@ -67,6 +67,8 @@ class LensCamera {
         Glints.Hint hint = Glints.Hint.STARTING;
         double progress = 0;
         List<Glints.Mark> marks = new ArrayList<Glints.Mark>();
+        /** Riflessi confermati ma non segnati, perché sono troppi. */
+        boolean more = false;
         /** Immagini tutte nere anche con la torcia accesa: il telefono blocca la fotocamera. */
         boolean blank = false;
 

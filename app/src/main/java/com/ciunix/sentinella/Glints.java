@@ -209,6 +209,7 @@ public class Glints {
     // Suggerimento
     private boolean shaken = false;
     private boolean crowded = false;
+    private boolean more = false;
     private boolean tooDark = false;
     private boolean tooClose = false;
     private boolean tooBright = false;
@@ -863,6 +864,7 @@ public class Glints {
         }
         forget();
         sortTracks();
+        more = tracks.size() > MAX_MARKS;
         while (tracks.size() > MAX_MARKS) {
             tracks.remove(tracks.size() - 1);
         }
@@ -978,6 +980,11 @@ public class Glints {
             }
         }
         return marks;
+    }
+
+    /** Vero se l'ultimo confronto ha confermato più riflessi di quelli segnati: va detto. */
+    public synchronized boolean hasMore() {
+        return more;
     }
 
     public synchronized Hint hint() {
