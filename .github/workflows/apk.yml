@@ -21,11 +21,15 @@ jobs:
             $SRC/Lang.java $SRC/Symbol.java $SRC/Names.java $SRC/Vendors.java \
             $SRC/RadioRules.java $SRC/NetworkScanner.java $SRC/Census.java $SRC/Times.java \
             $SRC/Advice.java $SRC/Verdict.java $SRC/Waves.java $SRC/Finder.java \
-            $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Onvif.java \
-            test/*.java
+            $SRC/Link.java $SRC/Login.java $SRC/Rtp.java $SRC/Rtsp.java $SRC/Xml.java \
+            $SRC/Onvif.java $SRC/Gateway.java $SRC/Chime.java $SRC/RoomCheck.java $SRC/Pdf.java \
+            $SRC/Glints*.java test/*.java
           java -cp /tmp/out com.ciunix.sentinella.ScannerTest
           java -cp /tmp/out com.ciunix.sentinella.RtspTest
           java -cp /tmp/out com.ciunix.sentinella.OnvifTest
+          java -cp /tmp/out com.ciunix.sentinella.GatewayTest
+          java -cp /tmp/out com.ciunix.sentinella.RoomTest
+          java -cp /tmp/out com.ciunix.sentinella.GlintsTest
       - name: Compila APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

@@ -84,6 +84,54 @@ Per raggiungere a piedi un dispositivo Bluetooth o una rete Wi-Fi:
 È una stima. Muri, mobili e riflessi la disturbano: ripeti la misura da due punti diversi.
 La bussola non richiede permessi.
 
+### Cerca un obiettivo
+
+Serve per le telecamere che in rete non si vedono: spente, con scheda di memoria, con una SIM. Un
+obiettivo rimanda la luce verso chi la manda; la torcia sta accanto alla fotocamera, quindi un
+obiettivo compare come un puntino brillante.
+
+- Si usa **un oggetto alla volta, da mezzo metro**: si sta fermi un paio di secondi, poi ci si
+  sposta di lato di una decina di centimetri. Un obiettivo piccolo rimanda la luce solo entro
+  pochi gradi: girare su sé stessi non serve.
+- Finché il telefono si muove la torcia resta accesa. Quando si ferma lampeggia poche volte, e
+  l'app confronta le immagini con e senza luce: così scarta lampade e spie, che brillano anche da
+  sole.
+- Ogni puntino segnato è **un riflesso da controllare**, non una telecamera: anche viti, vetri e
+  plastiche lucide riflettono. «Guarda da vicino» ingrandisce, spiega le differenze e fotografa.
+- **Può non vedere gli obiettivi più piccoli**, per esempio quelli nascosti in un caricabatterie, e
+  quelli coperti, dietro un vetro scuro o girati altrove. Nelle prove pubblicate gli strumenti di
+  questo tipo ne mancano molti ([UCL, SOUPS 2026](https://www.usenix.org/system/files/soups2026-polamarasetty.pdf),
+  [EFF, 2026](https://www.eff.org/deeplinks/2026/12/we-tested-20-apps-claim-find-hidden-cameras-they-were-confusing-often-unreliable)).
+  Aiuta a guardare meglio, non sostituisce gli occhi.
+- I lampi sono al massimo due al secondo. Chi soffre di epilessia fotosensibile, o non li
+  sopporta, sceglie la **luce fissa**: allora vengono segnate anche lampade e spie.
+- Le immagini restano sullo schermo. Si salvano solo le foto che scatti tu.
+
+### Controllo guidato
+
+Accompagna nella stanza in dieci punti, con le prese e il soffitto fra i primi perché chi cerca da
+solo spesso li salta. Per ogni punto dice che cosa guardare; tu rispondi «Niente di strano», «C'è
+qualcosa» o «Salta», con una nota e le foto che vuoi.
+
+- Alla fine c'è un **resoconto in PDF** da tenere o da mandare a chi ospita, alla piattaforma o alla
+  polizia: che cosa è stato guardato, che cosa si è visto, che cosa è rimasto fuori. Contiene gli
+  indizi sui soli apparecchi sospetti: gli altri sono di altre persone, e se ne dice solo il numero.
+- Sotto ogni foto ci sono l'ora e l'impronta SHA-256 dell'originale, che si può condividere a parte.
+- Il resoconto **non dimostra** che nel posto non ci siano telecamere o microfoni, e lo dice.
+- Foto e controlli stanno nella memoria privata dell'app, non nella galleria. Li riceve solo l'app
+  che scegli per condividerli.
+
+### Aperto verso Internet
+
+Nel controllo completo l'app chiede al router, con UPnP e **in sola lettura**, quali porte lascia
+aperte verso Internet e verso chi. Una telecamera raggiungibile da fuori viene segnalata, anche se è
+tua; le porte aperte da una console o da una chiamata sono solo elencate.
+
+- L'app può mandare al router quattro domande e nessun comando: non è in grado di cambiarlo.
+- Se il router tace, o se l'elenco è vuoto, **non vuol dire che da fuori nessuno possa guardare**.
+  Molti router hanno la funzione spenta, le porte aperte a mano possono mancare, e molte telecamere
+  si collegano da sole al servizio di chi le produce.
+
 ### Pagina di amministrazione
 
 Se un dispositivo ha una pagina web di gestione, l'app la apre al suo interno. Mini
@@ -138,6 +186,21 @@ L'app non tenta password e non disturba il segnale. Disturbare il segnale o prov
 password su apparecchi altrui è illegale. L'app non ti invita nemmeno a smontare
 l'apparecchio.
 
+### Far suonare un tracker
+
+Un tracker trovato si può far suonare anche se non è tuo: è la funzione contro gli inseguimenti che i
+produttori offrono a chiunque, senza account. L'app usa solo quella.
+
+| Tracker | Si può far suonare? |
+|---|---|
+| AirTag, accessori Apple Dov'è, AirPods lontani dal proprietario | Sì |
+| Google Find Hub e gli altri che seguono lo standard DULT | Sì, se il proprietario è lontano |
+| Samsung SmartTag, Tile, Chipolo con la sua app | No: solo il proprietario, o l'app del produttore |
+
+Di solito un tracker rifiuta se il proprietario è vicino o lo era da poco. Il silenzio non prova
+nulla: l'altoparlante può essere stato coperto o scollegato. Il suono lo sente anche chi ti sta
+intorno, e l'app lo ricorda prima di avviarlo.
+
 ### Controllo continuo
 
 Si attiva dall'app (prima si chiamava "Protezione automatica"). Un servizio:
@@ -151,6 +214,9 @@ Si attiva dall'app (prima si chiamava "Protezione automatica"). Un servizio:
 - cerca i tracker Bluetooth ogni 15 minuti circa;
 - avvisa con una notifica solo se trova qualcosa di sospetto, e non ripete lo stesso avviso
   per 12 ore;
+- **se lo chiedi**, avvisa anche per ogni dispositivo mai visto prima in quella rete, con una
+  notifica a parte che si può silenziare da sola. Un telefono che cambia indirizzo può risultare
+  nuovo più di una volta;
 - riparte dopo il riavvio.
 
 Costa batteria. Alcuni telefoni chiudono le app in background: in quel caso escludi
@@ -168,6 +234,8 @@ Sentinella dal risparmio energetico, altrimenti lo storico avrà buchi.
 | Rete Wi-Fi | Apparecchi comandabili a distanza | Telnet, VNC, desktop remoto |
 | Rete Wi-Fi | Possibile intercettazione del traffico | più indirizzi con lo stesso MAC del router |
 | Rete Wi-Fi | Rete senza cifratura; rete "gemella" con lo stesso nome ma senza protezione | elenco delle reti |
+| Router | Apparecchi raggiungibili da Internet | porte dichiarate via UPnP, in sola lettura |
+| Nella stanza | Riflessi che possono venire da un obiettivo | torcia e fotocamera |
 | Nei paraggi | Reti Wi-Fi create da telecamere | nome della rete, produttore del punto di accesso |
 | Bluetooth | AirTag e accessori Dov'è, AirPods, Google Find Hub, tracker DULT, Samsung SmartTag, Tile, Chipolo, Pebblebee | annunci Bluetooth LE |
 | Bluetooth | Dispositivi con nome tipico di telecamere, o che si annunciano con il codice di un produttore di telecamere | nome e dati di produttore nell'annuncio |
@@ -178,7 +246,8 @@ una sola porta aperta dà "da verificare", non "telecamera". Il nome con cui un 
 si presenta aiuta a capire che cos'è, ma non cancella mai un sospetto.
 
 L'app legge solo ciò che i dispositivi dichiarano da soli. Non prova password e non accede
-a nessun apparecchio: la pagina di amministrazione si apre solo se la apri tu.
+a nessun apparecchio: la pagina di amministrazione si apre solo se la apri tu. L'unica cosa che
+chiede a un apparecchio altrui è il suono di un tracker, quando tocchi tu il pulsante.
 
 Tutto ciò che è stato capito di un apparecchio resta nel censimento: se a un controllo
 successivo una risposta si perde, una telecamera già riconosciuta resta tale.
@@ -187,8 +256,9 @@ successivo una risposta si perde, una telecamera già riconosciuta resta tale.
 
 L'esito migliore è "nessun sospetto trovato". Non significa che il posto sia sicuro.
 
-- Telecamere e registratori spenti, o che registrano su scheda di memoria senza rete.
-- Apparecchi collegati con una SIM, a un'altra rete Wi-Fi o a una VLAN separata.
+- Telecamere e registratori spenti, o che registrano su scheda di memoria senza rete: in rete
+  non compaiono. «Cerca un obiettivo» può trovarne il riflesso, ma non sempre.
+- Apparecchi collegati con una SIM, a un'altra rete Wi-Fi o a una VLAN separata: come sopra.
 - Dispositivi su reti che isolano i client (frequente in alberghi e locali): l'app lo
   dichiara come "controllo incompleto".
 - Microfoni e registratori senza radio.
@@ -247,6 +317,7 @@ In alternativa: `adb install -r app-debug.apk`.
 | Wi-Fi e rete | Conoscere la rete attuale ed elencare quelle nei paraggi. |
 | Internet | Aprire connessioni verso i dispositivi della rete locale. Nessun server esterno. |
 | Notifiche | Avvisarti quando il controllo continuo trova qualcosa. |
+| Fotocamera | Cercare i riflessi degli obiettivi e scattare le foto del controllo guidato. Si chiede solo lì; il resto dell'app funziona anche senza. |
 | Servizio in primo piano, avvio al riavvio, wake lock | Controllo continuo. |
 
 La bussola (per "Da che parte?") non richiede alcun permesso.
