@@ -13,6 +13,7 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -59,6 +60,13 @@ class RoomPages {
     private final List<RoomCheck.Stop> visited = new ArrayList<RoomCheck.Stop>();
     /** Vero solo mentre è un punto del giro ad aprire la fotocamera, e non il menu. */
     private boolean lensFromStop = false;
+    /** Vero se il resoconto aperto è stato chiesto dalla sezione Stanza: Indietro torna lì. */
+    private boolean fromLook = false;
+    /**
+     * Il resoconto che la sezione Stanza chiede di aprire, 0 se nessuno. La sezione non vede
+     * questa pagina: lo lascia qui e la apre, e il primo render lo prende.
+     */
+    private static long asked = 0;
     /** Il campo di testo della parte che si vede, e se l'utente ci sta scrivendo. */
     private EditText field = null;
     private boolean typing = false;
@@ -75,7 +83,22 @@ class RoomPages {
         this.ui = ui;
         store = new RoomStore(host);
         parts = new RoomParts(host, ui, store);
-        reportPage = new ReportPage(host, ui, store, parts);
+        reportPage = new ReportPage(host, ui, store, parts, new Runnable() {
+            @Override
+            public void run() {
+                if (fromLook) {
+                    fromLook = false;
+                    host.goTo(Section.ROOM);
+                } else {
+                    host.render();
+                }
+            }
+        });
+    }
+
+    /** Il resoconto di un controllo chiuso da aprire alla prossima apertura di questa pagina. */
+    static void showReport(long started) {
+        asked = started;
     }
 
     private String s(int id, Object... args) {
@@ -91,7 +114,14 @@ class RoomPages {
             cursor = field.getSelectionEnd();
         }
         field = null;
-        host.addTitle(s(R.string.room_title), "");
+        if (asked != 0) {
+            RoomCheck chosen = store.read(asked);
+            asked = 0;
+            if (chosen != null && chosen.finished != 0) {
+                reportPage.open(chosen);
+                fromLook = true;
+            }
+        }
         if (reportPage.isOpen()) {
             reportPage.render();
             return;
@@ -114,6 +144,11 @@ class RoomPages {
     boolean onBack() {
         if (reportPage.isOpen()) {
             reportPage.close();
+            if (fromLook) {
+                // Il resoconto era stato aperto dalla sezione: si torna lì, non all'inizio
+                fromLook = false;
+                return false;
+            }
         } else if (current() != null && !visited.isEmpty()) {
             leaveField();
             current.at = visited.remove(visited.size() - 1);
@@ -144,6 +179,7 @@ class RoomPages {
     /** Foto appena scattate nella ricerca ottica: nomi dei file dentro photoFolder(). */
     void addPhotos(List<String> names) {
         reportPage.close();
+        fromLook = false;
         keep(names);
         show();
     }
@@ -306,11 +342,12 @@ class RoomPages {
 
     private void renderStart() {
         parts.addHero(R.drawable.ic_checklist, Ui.MINT, Ui.NIGHT_RAISED,
-            s(R.string.room_intro_title), s(R.string.room_intro_text));
+            s(R.string.room_intro_title), s(R.string.stanza_start_text));
         // Sta prima del pulsante: chi ha paura di qualcuno deve leggerlo prima di cominciare
         LinearLayout caution = ui.card();
         LinearLayout line = ui.line();
-        line.addView(ui.badge(R.drawable.ic_info, Ui.NEUTRAL, Ui.NEUTRAL_TINT, 44, ""));
+        line.setGravity(Gravity.TOP);
+        line.addView(ui.badge(R.drawable.ic_info, Ui.WARN, Ui.WARN_TINT, 44, ""));
         line.addView(ui.label(s(R.string.room_caution), 15, Ui.TEXT, false), ui.rest(12));
         caution.addView(line);
         host.root().addView(caution, ui.below(12));
@@ -333,44 +370,6 @@ class RoomPages {
             }
         }), ui.below(14));
         host.root().addView(box, ui.below(12));
-        addPast();
-    }
-
-    private void addPast() {
-        List<RoomCheck> past = store.all();
-        if (past.isEmpty()) {
-            return;
-        }
-        host.addHeading(s(R.string.room_past));
-        for (final RoomCheck check : past) {
-            String name = parts.placeOf(check);
-            String about = check.date(ui.lang) + "\n" + check.summary(ui.lang);
-            LinearLayout texts = ui.column();
-            texts.addView(ui.lines(ui.label(name, 17, Ui.TEXT, true), 2));
-            texts.addView(ui.label(about, 14, Ui.SOFT, false), ui.below(1));
-            int ink = Ui.BRAND;
-            if (!check.with(RoomCheck.Answer.SOMETHING).isEmpty()) {
-                ink = Ui.WARN;
-            }
-            LinearLayout trash = ui.chipButton(R.drawable.ic_trash, "", Ui.NEUTRAL_TINT,
-                Ui.NEUTRAL, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        reportPage.confirmDelete(check);
-                    }
-                });
-            trash.setContentDescription(s(R.string.room_delete_name, name));
-            LinearLayout row = ui.actionRow(ui.badge(R.drawable.ic_checklist, ink,
-                Ui.tintOf(ink), 50, ""), texts, trash, Ui.CARD);
-            ui.makeButton(row, name + ", " + about, new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    reportPage.open(check);
-                    refresh();
-                }
-            });
-            host.root().addView(row, ui.below(10));
-        }
     }
 
     // ---------------------------------------------------------------- giro
@@ -677,6 +676,7 @@ class RoomPages {
                         return;
                     }
                     reportPage.open(current);
+                    fromLook = false;
                     current = null;
                     visited.clear();
                     refresh();

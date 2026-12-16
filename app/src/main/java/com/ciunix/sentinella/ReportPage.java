@@ -32,6 +32,8 @@ class ReportPage {
     private final Ui ui;
     private final RoomStore store;
     private final RoomParts parts;
+    /** Che cosa mostrare dopo aver eliminato il controllo: decide chi ha aperto il resoconto. */
+    private final Runnable deleted;
     /** Il controllo mostrato, oppure null se si vede altro. */
     private RoomCheck check = null;
     /** PDF in preparazione, oppure null, e a quale foto è arrivato. */
@@ -43,11 +45,12 @@ class ReportPage {
     /** PDF già pronto, oppure null. Il controllo non cambia più, quindi vale finché c'è. */
     private File ready = null;
 
-    ReportPage(MainActivity host, Ui ui, RoomStore store, RoomParts parts) {
+    ReportPage(MainActivity host, Ui ui, RoomStore store, RoomParts parts, Runnable deleted) {
         this.host = host;
         this.ui = ui;
         this.store = store;
         this.parts = parts;
+        this.deleted = deleted;
     }
 
     private String s(int id, Object... args) {
@@ -171,7 +174,7 @@ class ReportPage {
                 public void onClick(DialogInterface dialog, int which) {
                     close();
                     store.delete(chosen);
-                    host.render();
+                    deleted.run();
                 }
             })
             .setNegativeButton(s(R.string.action_cancel), null)

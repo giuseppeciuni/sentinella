@@ -715,6 +715,25 @@
     <!-- 3.0 radio, fine -->
 
     <!-- 3.0 stanza -->
+    <string name="stanza_lens_text">I find the glint of a lens, even with the camera off</string>
+    <string name="stanza_room_text">Ten places to look at, then a PDF report</string>
+    <string name="stanza_room_doing">In progress: stop %1$d of %2$d, %3$s</string>
+    <string name="stanza_room_doing_end">In progress: only closing is left</string>
+    <string name="stanza_resume">Resume</string>
+    <string name="stanza_room_last">The last one: %1$s, %2$s</string>
+    <string name="stanza_marked_none">no stops marked</string>
+    <string name="stanza_marked_one">1 stop marked</string>
+    <string name="stanza_marked_many">%1$d stops marked</string>
+    <string name="stanza_room_again">Start a new check</string>
+    <string name="stanza_close">Look closely</string>
+    <string name="stanza_close_text">Magnifier and photo, for a suspicious detail</string>
+    <string name="stanza_radar">In this room</string>
+    <string name="stanza_radar_line">Only what transmits strongly, so it may be in here. Whatever is off does not show up.</string>
+    <string name="stanza_radar_empty">No strong signal nearby right now.</string>
+    <string name="stanza_start_text">One stop at a time, about ten minutes. At the end, a report with the photos.</string>
+    <string name="stanza_lens_how">Lights low, from half a metre, one object at a time.</string>
+    <string name="stanza_lens_none">No circle does not mean no camera.</string>
+    <string name="stanza_lens_warning">Epilepsy or trouble with flashes: choose the steady light. If you feel unwell, cover one eye and stop everything.</string>
     <!-- 3.0 stanza, fine -->
 
     <!-- 3.0 guida -->

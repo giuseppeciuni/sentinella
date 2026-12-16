@@ -715,6 +715,25 @@
     <!-- 3.0 radio, fine -->
 
     <!-- 3.0 stanza -->
+    <string name="stanza_lens_text">Trovo il riflesso di un obiettivo, anche a telecamera spenta</string>
+    <string name="stanza_room_text">Dieci punti da guardare, poi un resoconto in PDF</string>
+    <string name="stanza_room_doing">In corso: punto %1$d di %2$d, %3$s</string>
+    <string name="stanza_room_doing_end">In corso: manca solo la chiusura</string>
+    <string name="stanza_resume">Riprendi</string>
+    <string name="stanza_room_last">L\'ultimo: %1$s, %2$s</string>
+    <string name="stanza_marked_none">nessun punto segnato</string>
+    <string name="stanza_marked_one">1 punto segnato</string>
+    <string name="stanza_marked_many">%1$d punti segnati</string>
+    <string name="stanza_room_again">Comincia un controllo nuovo</string>
+    <string name="stanza_close">Guarda da vicino</string>
+    <string name="stanza_close_text">Lente e foto, per un dettaglio sospetto</string>
+    <string name="stanza_radar">In questa stanza</string>
+    <string name="stanza_radar_line">Solo ciò che trasmette forte, quindi forse è qui. Ciò che è spento non compare.</string>
+    <string name="stanza_radar_empty">Adesso nessun segnale forte qui vicino.</string>
+    <string name="stanza_start_text">Un punto alla volta, circa dieci minuti. Alla fine, un resoconto con le foto.</string>
+    <string name="stanza_lens_how">Luci basse, da mezzo metro, un oggetto alla volta.</string>
+    <string name="stanza_lens_none">Nessun cerchio non vuol dire nessuna telecamera.</string>
+    <string name="stanza_lens_warning">Epilessia o fastidio per i lampi: scegli la luce fissa. Se ti senti male, copri un occhio e ferma tutto.</string>
     <!-- 3.0 stanza, fine -->
 
     <!-- 3.0 guida -->

@@ -68,6 +68,11 @@ public class LensActivity extends Activity {
 
     /** Nel risultato: nomi (non percorsi) delle foto scattate, dentro la cartella ricevuta. */
     static final String RESULT_PHOTOS = "photos";
+    /**
+     * Nel risultato: vero se l'utente ha chiesto la guida dalla pagina iniziale. La guida la apre
+     * MainActivity, che ha avviato questa schermata: nessun Intent da fuori può chiederla.
+     */
+    static final String RESULT_GUIDE = "guide";
     private static final String EXTRA_FOLDER = "folder";
     private static final String EXTRA_CLOSE_UP = "close_up";
     private static final String KEY_ASKED_CAMERA = "asked_camera";
@@ -498,6 +503,9 @@ public class LensActivity extends Activity {
 
     // ---------------------------------------------------------------- pagine da leggere
 
+    /** La riga in alto della pagina da leggere, con Indietro: altri pulsanti vanno lì. */
+    private LinearLayout readingBar = null;
+
     /** Pagina che scorre, con Indietro in alto. Restituisce la colonna da riempire. */
     private LinearLayout openReading() {
         int side = Math.max(16, (getResources().getConfiguration().screenWidthDp - 680) / 2);
@@ -509,6 +517,7 @@ public class LensActivity extends Activity {
         LinearLayout bar = ui.line();
         bar.setPadding(ui.dp(6), ui.dp(4), ui.dp(6), 0);
         bar.addView(backButton());
+        readingBar = bar;
         LinearLayout screen = ui.column();
         screen.setBackgroundColor(Ui.NIGHT);
         screen.addView(bar, ui.below(0));
@@ -561,36 +570,50 @@ public class LensActivity extends Activity {
         return line;
     }
 
+    /**
+     * La pagina prima della fotocamera: solo ciò che serve per cominciare bene. Come si cerca,
+     * passo per passo, e che cosa può sfuggire stanno nella guida, dietro il «?» in alto.
+     */
     private void renderStart() {
         pending = null;
         LinearLayout content = openReading();
+        LinearLayout bar = readingBar;
+        bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1.0f));
+        bar.addView(ui.iconButton(R.drawable.ic_help, s(R.string.bar_help), Ui.NIGHT_SOFT,
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    openGuide();
+                }
+            }));
         content.addView(ui.label(s(R.string.lens_title), 27, Ui.NIGHT_TEXT, true));
         if (searched) {
             addOutcome(content);
         }
-        content.addView(ui.label(s(R.string.lens_how), 16, Ui.NIGHT_SOFT, false), ui.below(6));
-        addStep(content, R.drawable.ic_torch, s(R.string.lens_step_dark),
-            s(R.string.lens_step_dark_text));
-        addStep(content, R.drawable.ic_plug, s(R.string.lens_step_object),
-            s(R.string.lens_step_object_text));
-        addStep(content, R.drawable.ic_sideways, s(R.string.lens_step_still),
-            s(R.string.lens_step_still_text));
-        addStep(content, R.drawable.ic_lens, s(R.string.lens_step_circle),
-            s(R.string.lens_step_circle_text));
+        content.addView(ui.label(s(R.string.stanza_lens_how), 17, Ui.NIGHT_SOFT, false),
+            ui.below(6));
         LinearLayout limit = raisedCard();
-        limit.addView(notice(R.drawable.ic_eye_off, s(R.string.lens_limit),
-            s(R.string.lens_limit_text)));
-        content.addView(limit, ui.below(20));
-        content.addView(ui.label(s(R.string.lens_privacy), 14, Ui.NIGHT_SOFT, false),
-            ui.below(12));
+        limit.addView(notice(R.drawable.ic_eye_off, "", s(R.string.stanza_lens_none)));
+        content.addView(limit, ui.below(16));
 
         content.addView(ui.label(s(R.string.lens_light), 21, Ui.NIGHT_TEXT, true), ui.below(26));
-        content.addView(notice(R.drawable.ic_alert, "", s(R.string.lens_light_warning)),
+        content.addView(notice(R.drawable.ic_alert, "", s(R.string.stanza_lens_warning)),
             ui.below(10));
         content.addView(lightButton(Light.BLINKING, R.drawable.ic_blink,
             s(R.string.lens_light_blink), s(R.string.lens_light_blink_text)), ui.below(16));
         content.addView(lightButton(Light.STEADY, R.drawable.ic_torch,
             s(R.string.lens_light_steady), s(R.string.lens_light_steady_text)), ui.below(10));
+    }
+
+    /** Torna a MainActivity chiedendo il capitolo della guida; le foto scattate restano. */
+    private void openGuide() {
+        Intent result = new Intent();
+        if (!photos.isEmpty()) {
+            result.putStringArrayListExtra(RESULT_PHOTOS, photos);
+        }
+        result.putExtra(RESULT_GUIDE, true);
+        setResult(RESULT_OK, result);
+        finish();
     }
 
     /** Due pulsanti uguali: nessuno dei due è quello consigliato. */
