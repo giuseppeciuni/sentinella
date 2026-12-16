@@ -29,7 +29,7 @@ import java.util.TreeMap;
  */
 public class VendorList {
 
-    /** Parte del nome ufficiale (minuscola), nome da mostrare, codice. Vince la prima che combacia. */
+    /** Parte del nome ufficiale (minuscola), nome da mostrare, codice. Vince la prima trovata. */
     private static final String[][] BRANDS = {
         // Videosorveglianza
         {"hikvision", "Hikvision", "c"}, {"zhejiang dahua", "Dahua", "c"},
@@ -50,40 +50,53 @@ public class VendorList {
         {"shanghai xiaoyi", "Yi (Xiaoyi)", "c"}, {"cctv", "", "c"}, {"surveillance", "", "c"},
         // Apparecchi smart, domotica e moduli radio che si trovano anche nelle mini telecamere
         {"espressif", "Espressif", "s"}, {"tuya smart", "Tuya", "s"}, {"shelly", "Shelly", "s"},
-        {"high-flying electronics", "High-Flying", "s"}, {"hi-flying electronics", "High-Flying", "s"},
+        {"high-flying electronics", "High-Flying", "s"},
+        {"hi-flying electronics", "High-Flying", "s"},
         {"bouffalo lab", "Bouffalo Lab", "s"}, {"altobeam", "AltoBeam", "s"},
         {"ai-thinker", "Ai-Thinker", "s"}, {"winner microelectronics", "Winner Micro", "s"},
         {"broadlink", "BroadLink", "s"}, {"philips lighting", "Philips Hue", "s"},
-        {"signify", "Philips Hue", "s"}, {"ikea of sweden", "Ikea", "s"}, {"yeelink", "Yeelight", "s"},
+        {"signify", "Philips Hue", "s"}, {"ikea of sweden", "Ikea", "s"},
+        {"yeelink", "Yeelight", "s"},
         {"gosund", "Gosund", "s"}, {"meross", "Meross", "s"}, {"woan technology", "SwitchBot", "s"},
-        {"lumi united", "Aqara", "s"}, {"shenzhen bilian", "LB-Link", "s"}, {"fn-link", "Fn-Link", "s"},
-        {"beken corporation", "Beken", "s"}, {"ogemray", "Ogemray", "s"}, {"netatmo", "Netatmo", "s"},
+        {"lumi united", "Aqara", "s"}, {"shenzhen bilian", "LB-Link", "s"},
+        {"fn-link", "Fn-Link", "s"},
+        {"beken corporation", "Beken", "s"}, {"ogemray", "Ogemray", "s"},
+        {"netatmo", "Netatmo", "s"},
         {"nest labs", "Google Nest", "s"}, {"tado gmbh", "tado", "s"},
-        {"raspberry pi", "Raspberry Pi", "s"}, {"bticino", "BTicino", "s"}, {"vimar spa", "Vimar", "s"},
+        {"raspberry pi", "Raspberry Pi", "s"}, {"bticino", "BTicino", "s"},
+        {"vimar spa", "Vimar", "s"},
         {"somfy", "Somfy", "s"}, {"comelit", "Comelit", "s"}, {"urmet", "Urmet", "s"},
         // Robot domestici: diversi modelli hanno una telecamera
         {"irobot corporation", "iRobot", "w"}, {"roborock", "Roborock", "w"},
         {"dreame technology", "Dreame", "w"}, {"dreame innovation", "Dreame", "w"},
         // Audio e assistenti vocali
-        {"sonos, inc", "Sonos", "h"}, {"sonos inc", "Sonos", "h"}, {"amazon technologies", "Amazon", "h"},
+        {"sonos, inc", "Sonos", "h"}, {"sonos inc", "Sonos", "h"},
+        {"amazon technologies", "Amazon", "h"},
         {"amazon.com", "Amazon", "h"}, {"bose corporation", "Bose", "h"},
         {"bang & olufsen", "Bang & Olufsen", "h"}, {"sound united", "Denon / Marantz", "h"},
         {"yamaha corporation", "Yamaha", "h"}, {"harman international", "Harman", "h"},
         // TV
         {"roku, inc", "Roku", "v"}, {"vizio, inc", "Vizio", "v"}, {"tcl king", "TCL", "v"},
-        {"hisense", "Hisense", "v"}, {"skyworth", "Skyworth", "v"}, {"tp vision", "Philips TV", "v"},
+        {"hisense", "Hisense", "v"}, {"skyworth", "Skyworth", "v"},
+        {"tp vision", "Philips TV", "v"},
         {"vestel", "Vestel", "v"},
         // Telefoni
         {"oppo mobile", "Oppo", "t"}, {"vivo mobile", "Vivo", "t"}, {"oneplus", "OnePlus", "t"},
-        {"realme", "Realme", "t"}, {"motorola mobility", "Motorola", "t"}, {"hmd global", "Nokia (HMD)", "t"},
-        {"fairphone", "Fairphone", "t"}, {"nothing technology", "Nothing", "t"}, {"tecno mobile", "Tecno", "t"},
-        {"infinix", "Infinix", "t"}, {"huawei device", "Huawei", "t"}, {"honor device", "Honor", "t"},
+        {"realme", "Realme", "t"}, {"motorola mobility", "Motorola", "t"},
+        {"hmd global", "Nokia (HMD)", "t"},
+        {"fairphone", "Fairphone", "t"}, {"nothing technology", "Nothing", "t"},
+        {"tecno mobile", "Tecno", "t"},
+        {"infinix", "Infinix", "t"}, {"huawei device", "Huawei", "t"},
+        {"honor device", "Honor", "t"},
         // Computer
-        {"intel corporate", "Intel", "k"}, {"intel corporation", "Intel", "k"}, {"dell inc", "Dell", "k"},
-        {"micro-star int", "MSI", "k"}, {"giga-byte", "Gigabyte", "k"}, {"acer incorporated", "Acer", "k"},
+        {"intel corporate", "Intel", "k"}, {"intel corporation", "Intel", "k"},
+        {"dell inc", "Dell", "k"},
+        {"micro-star int", "MSI", "k"}, {"giga-byte", "Gigabyte", "k"},
+        {"acer incorporated", "Acer", "k"},
         {"framework computer", "Framework", "k"},
         // Stampanti
-        {"brother industries", "Brother", "p"}, {"seiko epson", "Epson", "p"}, {"canon inc", "Canon", "p"},
+        {"brother industries", "Brother", "p"}, {"seiko epson", "Epson", "p"},
+        {"canon inc", "Canon", "p"},
         {"kyocera document", "Kyocera", "p"}, {"lexmark", "Lexmark", "p"}, {"xerox", "Xerox", "p"},
         {"ricoh company", "Ricoh", "p"}, {"konica minolta", "Konica Minolta", "p"},
         // Console
@@ -95,14 +108,18 @@ public class VendorList {
         // Router e modem
         {"avm ", "Avm (Fritz!)", "r"}, {"netgear", "Netgear", "r"}, {"sagemcom", "Sagemcom", "r"},
         {"arcadyan", "Arcadyan", "r"}, {"zyxel", "Zyxel", "r"}, {"technicolor", "Technicolor", "r"},
-        {"vantiva", "Technicolor", "r"}, {"fiberhome", "FiberHome", "r"}, {"askey computer", "Askey", "r"},
+        {"vantiva", "Technicolor", "r"}, {"fiberhome", "FiberHome", "r"},
+        {"askey computer", "Askey", "r"},
         {"adb broadband", "ADB", "r"}, {"eero inc", "eero", "r"}, {"linksys", "Linksys", "r"},
         {"cisco", "Cisco", "r"}, {"ruckus", "Ruckus", "r"}, {"routerboard", "MikroTik", "r"},
-        {"keenetic", "Keenetic", "r"}, {"commscope", "CommScope", "r"}, {"arris group", "Arris", "r"},
+        {"keenetic", "Keenetic", "r"}, {"commscope", "CommScope", "r"},
+        {"arris group", "Arris", "r"},
         {"sky uk", "Sky", "r"}, {"aruba, a hewlett", "Aruba", "r"},
         // Marche che fanno di tutto: serve solo un nome leggibile
-        {"apple, inc", "Apple", "-"}, {"samsung electro", "Samsung", "-"}, {"google, inc", "Google", "-"},
-        {"huawei technologies", "Huawei", "-"}, {"xiaomi", "Xiaomi", "-"}, {"zte corporation", "ZTE", "-"},
+        {"apple, inc", "Apple", "-"}, {"samsung electro", "Samsung", "-"},
+        {"google, inc", "Google", "-"},
+        {"huawei technologies", "Huawei", "-"}, {"xiaomi", "Xiaomi", "-"},
+        {"zte corporation", "ZTE", "-"},
         {"tp-link", "TP-Link", "-"}, {"d-link", "D-Link", "-"}, {"sercomm", "Sercomm", "-"},
         {"ubiquiti", "Ubiquiti", "-"}, {"asustek", "Asus", "-"}, {"lenovo", "Lenovo", "-"},
         {"hewlett packard enterprise", "HP Enterprise", "-"}, {"hewlett packard", "HP", "-"},
@@ -111,8 +128,10 @@ public class VendorList {
         {"hon hai precision", "Foxconn (Hon Hai)", "-"}, {"azurewave", "AzureWave", "-"},
         {"ampak", "Ampak", "-"}, {"liteon", "Lite-On", "-"}, {"lite-on", "Lite-On", "-"},
         {"murata manufacturing", "Murata", "-"}, {"realtek", "Realtek", "-"},
-        {"garmin international", "Garmin", "-"}, {"fitbit", "Fitbit", "-"}, {"logitech", "Logitech", "-"},
-        {"texas instruments", "Texas Instruments", "-"}, {"silicon laboratories", "Silicon Labs", "-"},
+        {"garmin international", "Garmin", "-"}, {"fitbit", "Fitbit", "-"},
+        {"logitech", "Logitech", "-"},
+        {"texas instruments", "Texas Instruments", "-"},
+        {"silicon laboratories", "Silicon Labs", "-"},
         {"nokia", "Nokia", "-"}, {"philips", "Philips", "-"}, {"belkin", "Belkin", "-"}
     };
 
@@ -120,7 +139,8 @@ public class VendorList {
     private static final Set<String> NOISE = new HashSet<String>(Arrays.asList(
         "co", "ltd", "inc", "corp", "corporation", "corporate", "company", "limited", "llc", "gmbh",
         "ag", "ab", "as", "a/s", "oy", "bv", "b.v", "nv", "sa", "s.a", "sas", "spa", "s.p.a", "srl",
-        "s.r.l", "sl", "plc", "pte", "pty", "pvt", "kg", "kk", "ltda", "lda", "incorporated", "intl",
+        "s.r.l", "sl", "plc", "pte", "pty", "pvt", "kg", "kk", "ltda", "lda", "incorporated",
+            "intl",
         "the", "&"));
     private static final Set<String> CITIES = new HashSet<String>(Arrays.asList(
         "shenzhen", "hangzhou", "beijing", "shanghai", "guangdong", "guangzhou", "dongguan",
@@ -167,7 +187,8 @@ public class VendorList {
             return null;
         }
         for (String[] brand : BRANDS) {
-            boolean starts = lower.startsWith(brand[0].trim()) || lower.contains(" " + brand[0].trim())
+            boolean starts = lower.startsWith(brand[0].trim())
+                || lower.contains(" " + brand[0].trim())
                 || lower.contains("(" + brand[0].trim());
             if (starts) {
                 if (brand[1].isEmpty()) {

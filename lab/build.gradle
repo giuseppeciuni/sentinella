@@ -1,0 +1,115 @@
+// Laboratorio: le schermate e i cicli di vita di fotocamera, video, Bluetooth e controllo
+// continuo, provati su un PC con Robolectric. Compila i sorgenti veri dell'app (../app) con le
+// API di Android 15 e le sue risorse con aapt2. Non fa parte del build dell'APK.
+// Uso, dalla cartella del progetto: gradle -p lab test   (vedi lab/LEGGIMI.md)
+
+plugins { id "java" }
+
+def app = file("../app/src/main")
+def androidApi = "org.robolectric:android-all:15-robolectric-12650502"
+
+// aapt2 esiste per Linux, macOS e Windows: si prende quello del PC su cui si gira
+def os = System.getProperty("os.name").toLowerCase()
+def aaptPlatform = os.contains("mac") ? "osx" : (os.contains("windows") ? "windows" : "linux")
+
+configurations { aapt; androidJar; robo; aars }
+dependencies {
+    aapt "com.android.tools.build:aapt2:8.13.2-14304508:${aaptPlatform}"
+    androidJar(androidApi) { transitive = false }
+    compileOnly(androidApi) { transitive = false }
+    testCompileOnly(androidApi) { transitive = false }
+    testImplementation "org.robolectric:robolectric:4.16.1"
+    testImplementation "junit:junit:4.13.2"
+    testRuntimeOnly(androidApi) { transitive = false }
+    // Android 14, quello su cui girano le prove (@Config(sdk = 34))
+    robo("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7") { transitive = false }
+    // Robolectric chiede androidx.test.monitor, che esiste solo come .aar: se ne usa il jar interno
+    aars("androidx.test:monitor:1.7.2@aar") { transitive = false }
+    testRuntimeOnly files(layout.buildDirectory.file("monitor/classes.jar")).builtBy("monitor")
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+interface Comandi { @javax.inject.Inject ExecOperations getExec() }
+def comandi = objects.newInstance(Comandi)
+def resOut = layout.buildDirectory.dir("res").get().asFile
+
+// Risorse dell'app compilate come farebbe Gradle per Android, più R.java e la configurazione
+// che Robolectric legge per trovarle
+tasks.register("resources") {
+    inputs.dir("$app/res")
+    inputs.file("$app/AndroidManifest.xml")
+    outputs.dir(resOut)
+    doLast {
+        resOut.mkdirs()
+        copy { from zipTree(configurations.aapt.singleFile); into resOut; include "aapt2*" }
+        def aapt = new File(resOut, aaptPlatform == "windows" ? "aapt2.exe" : "aapt2")
+        aapt.setExecutable(true)
+        def manifest = new File(resOut, "AndroidManifest.xml")
+        manifest.text = new File("$app/AndroidManifest.xml").text
+            .replace("<manifest xmlns:android", '<manifest package="com.ciunix.sentinella" xmlns:android')
+        comandi.exec.exec { commandLine aapt, "compile", "--dir", "$app/res", "-o", new File(resOut, "compiled.zip") }
+        comandi.exec.exec {
+            commandLine aapt, "link", "-I", configurations.androidJar.singleFile,
+                "--manifest", manifest, "--min-sdk-version", "26", "--target-sdk-version", "29",
+                "--version-code", "2", "--version-name", "2.0",
+                "--java", new File(resOut, "java"), "-o", new File(resOut, "resources.ap_"),
+                new File(resOut, "compiled.zip")
+        }
+        def cfg = new File(resOut, "cfg/com/android/tools")
+        cfg.mkdirs()
+        new File(cfg, "test_config.properties").text =
+            "android_merged_manifest=${manifest.path.replace('\\', '/')}\n" +
+            "android_resource_apk=${new File(resOut, 'resources.ap_').path.replace('\\', '/')}\n" +
+            "android_custom_package=com.ciunix.sentinella\n"
+    }
+}
+
+tasks.register("monitor", Copy) {
+    from({ zipTree(configurations.aars.singleFile) }) { include "classes.jar" }
+    into layout.buildDirectory.dir("monitor")
+}
+
+tasks.register("roboJars", Copy) {
+    from configurations.robo
+    into layout.buildDirectory.dir("robo")
+}
+
+sourceSets {
+    main { java.srcDirs = ["$app/java", new File(resOut, "java")] }
+    test { resources.srcDirs += [new File(resOut, "cfg")] }
+}
+compileJava {
+    dependsOn "resources"
+    options.encoding = "UTF-8"
+    options.compilerArgs += ["-Xlint:all,-options,-classfile,-deprecation"]
+}
+compileTestJava { options.encoding = "UTF-8" }
+processTestResources { dependsOn "resources" }
+
+test {
+    dependsOn "roboJars"
+    maxHeapSize = "2500m"
+    systemProperty "robolectric.offline", "true"
+    systemProperty "robolectric.dependency.dir", layout.buildDirectory.dir("robo").get().asFile.path
+    systemProperty "shots.dir", layout.buildDirectory.dir("schermate").get().asFile.path
+    systemProperty "foto.dir", layout.buildDirectory.dir("foto-finte").get().asFile.path
+    systemProperty "file.encoding", "UTF-8"
+    systemProperty "user.language", "it"
+    systemProperty "user.home", layout.buildDirectory.dir("home").get().asFile.path
+    systemProperty "java.awt.headless", "true"
+    jvmArgs "--add-opens=java.base/java.lang=ALL-UNNAMED", "--add-opens=java.base/java.util=ALL-UNNAMED",
+        "--add-opens=java.base/java.io=ALL-UNNAMED", "--add-opens=java.base/java.net=ALL-UNNAMED"
+    testLogging { events "failed"; exceptionFormat "full" }
+    afterSuite { suite, result ->
+        if (suite.parent == null) {
+            println "Prove: ${result.testCount}, superate ${result.successfulTestCount}, " +
+                "fallite ${result.failedTestCount}. Schermate in build/schermate"
+        }
+    }
+    // Le schermate sono il risultato: si rifanno a ogni giro anche se nulla è cambiato
+    outputs.upToDateWhen { false }
+}

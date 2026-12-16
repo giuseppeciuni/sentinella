@@ -65,7 +65,9 @@ class Beeper {
         return manager == null || manager.getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
     }
 
-    /** Un beep breve. strength da 0 (debole, grave) a 1 (forte, acuto). Non fa aspettare nessuno. */
+    /**
+     * Un beep breve. strength da 0 (debole, grave) a 1 (forte, acuto). Non fa aspettare nessuno.
+     */
     void tick(double strength) {
         if (!mayPlay()) {
             return;

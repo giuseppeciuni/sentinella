@@ -273,7 +273,8 @@ public class OnvifTest {
                     }
                     byte[] reply = ("<?xml version='1.0'?><SOAP-ENV:Envelope><SOAP-ENV:Body>"
                         + "<wsdd:ProbeMatches><wsdd:ProbeMatch><wsdd:XAddrs>"
-                        + "http://[fe80::1]/onvif/device_service http://" + announcedHost + ":" + port()
+                        + "http://[fe80::1]/onvif/device_service http://" + announcedHost + ":"
+                        + port()
                         + "/onvif/device_service\n</wsdd:XAddrs></wsdd:ProbeMatch>"
                         + "</wsdd:ProbeMatches></SOAP-ENV:Body></SOAP-ENV:Envelope>")
                         .getBytes(StandardCharsets.UTF_8);
