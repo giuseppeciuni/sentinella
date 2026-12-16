@@ -1,12 +1,90 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 64 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 82 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
-risorse: `res/values*/strings.xml` (testi), `res/drawable/` (78 icone vettoriali, `ic_*`),
+risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
 `assets/vendors.txt` (produttori per prefisso MAC, generato da `tools/VendorList.java`).
 
 ## Classi per area
+
+Guscio: barra laterale, pagine, conti
+- `MainActivity`: l'unica schermata. Costruisce il guscio (barra laterale, barra in alto, pagina
+  che scorre), tiene la pila delle pagine, il ciclo di vita, i permessi, l'avvio dei controlli e i
+  pezzi comuni (`addFix`, `addHeading`, `addSteps`, `addProgress`...). Non disegna pagine: le
+  chiede alla classe della sezione. Apre «Localizza» (`openLocate`), la scheda (`openDetail`), la
+  guida (`openGuide`, `openSteps`), il resoconto (`openReport`), la fotocamera (`openLens`).
+- `SideBar`: la barra stretta sempre visibile (sezioni, numeri, voce accesa) e quella larga che
+  si apre sopra la pagina (rete, numeri, controllo continuo, Semplice/Tecnica, Impostazioni).
+  Senza posto (`hasRoom`, 360 dp divisi per la scala dei caratteri) la barra stretta sparisce e
+  `menuButton` va nella barra in alto. Da `MainActivity`.
+- `Section` **M**: le sei sezioni; `Section.of` dice in quale sezione sta una cosa trovata o un
+  Bluetooth sentito, una sola. Da quasi tutte le pagine, `Overview`, `Guide`.
+- `Overview`: che cosa c'è da guardare in ogni sezione (dispositivi dal censimento, il resto
+  dall'ultimo controllo) e i punti del radar del Controllo. Rifatta da `MainActivity.render` a
+  ogni ridisegno, letta con `host.overview()` da `SideBar`, `HomePages`, `DevicePages`: numero
+  e elenco devono venire dallo stesso posto (`docs/trappole.md`, Sezioni e guscio).
+- `Rows`: le righe degli elenchi, uguali in ogni sezione (disegno, nome, stato, pulsante tondo
+  «Localizza» da 48 dp), e la riga di un punto del radar (`of`). Con `host.rows()`.
+- `Signals`: l'ascolto dal vivo comune a tutte le pagine, sopra `LiveSignals`; consegna i segnali
+  solo alla pagina disegnata adesso (`Signals.Listener`). Con `host.signals()`.
+
+Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `render()`)
+- `HomePages`: Controllo. Pannello scuro con l'esito del motore, parola per parola, e il radar
+  piccolo di `Overview` (ciò che ha visto l'ultimo controllo, non dal vivo; pulsa mentre si
+  controlla; un punto senza scheda porta alla sua sezione), una scheda per sezione con il numero
+  e fino a tre nomi oppure il suo stato, ciò che non ho potuto controllare con i rimedi, il
+  controllo continuo con il suo interruttore.
+- `WifiPages`: Wi-Fi, tre schede: «In rete» (radar dei dispositivi più l'elenco di
+  `DevicePages`), «Reti vicine» (radar con le onde come seconda vista, elenco che tiene il posto),
+  «Chi va e viene» (`DevicePages.renderMovements`).
+- `DevicePages`: elenco dei dispositivi a gruppi («Da guardare» da `Overview`, «Adesso non ci
+  sono» piegato, «Aperto verso Internet» che si apre sul posto), movimenti, la scheda di una cosa
+  trovata (`renderDetail`: chi è, «Localizza», «Non toccarla», «Che cosa fare», azioni), la pagina
+  del nome (`renderName`), i punti del radar dei dispositivi (`blips`). Da `WifiPages` e
+  `MainActivity`.
+- `StripView`: la barra di una giornata di un dispositivo. Da `DevicePages`.
+- `BluetoothPages`: Bluetooth che non sono tracker; radar con le onde, «Da guardare» e gli altri
+  dal più vicino, righe ferme (`Shelf`), una riga che porta ai tracker se se ne sentono.
+- `TrackerPages`: tracker; radar, «Cerca tracker adesso» (`MODE_TRACKERS`), un elenco che unisce
+  l'ultima ricerca e l'ascolto, chi segue in cima, «Sono in un altro posto».
+- `LookPages`: Stanza. «Cerca un obiettivo», «Controllo guidato» con il suo stato, «Guarda da
+  vicino», il radar di ciò che è forte abbastanza da essere qui (da -70 dBm), i resoconti.
+- `GuidePages`: Guida. Indice con «Se trovi qualcosa» in evidenza, capitoli (`renderChapter`), i
+  passi per una cosa trovata (`setFound`), «Componi il 112» (apre il telefono con il numero
+  scritto, non chiama).
+- `SettingsPages`: le pagine «Impostazioni» (aspetto, lingua, suoni, notifiche, versione letta dal
+  pacchetto) e «Controllo continuo», aperte dalla barra laterale e dalla scheda del Controllo.
+
+Radar e «Localizza»
+- `Radar` **M**: dove va ogni punto. Distanza dal centro = forza del segnale sulle quattro fasce
+  di `RadioRules.nearnessShort`; chi non si sente (`UNHEARD`) sta sul bordo (`RIM`); l'angolo non
+  vuol dire nulla, serve solo a non sovrapporre e a lasciare ogni punto al suo posto. `Blip` è un
+  punto; `Radar.of` lo fa da un `Waves.Wave` o da un `Verdict.Finding`.
+- `RadarView`: disegna il radar (cerchi con il nome della fascia, chi tiene il telefono al
+  centro, punti con il loro segno, il bordo a trattini per chi non si sente, un impulso lento che
+  parte dal centro, fermo se le animazioni sono spente) e sceglie il punto più vicino al tocco
+  (entro 28 dp). Il `Radar` che ricorda i posti gli si ripassa a ogni ridisegno (`setRadar`). Da
+  `RadarPanel`, `HomePages` (piccolo, `setCompact`), `GuidePages` (radar d'esempio).
+- `RadarPanel`: il pannello scuro in cima alle sezioni: radar o onde, la didascalia «Quanto è
+  vicino, non da che parte», sotto la cosa scelta con «Localizza» (o «Ascolto…», o il vuoto), i
+  due tasti radar/onde in alto a destra; la scelta radar/onde vale per tutte le sezioni finché
+  l'app resta aperta (campo statico). Da `WifiPages`, `BluetoothPages`, `TrackerPages`,
+  `LookPages`; i punti li dà la sezione (`RadarPanel.Source`), chiesti di nuovo a ogni `refresh()`.
+- `WavePanel`: le onde, seconda vista degli stessi segnali; la creano `WifiPages` (reti vicine) e
+  `BluetoothPages` e la danno al pannello con `RadarPanel.setWaves`.
+- `Waves` **M**: conti delle onde e colore di un segnale (`Tone`). `WaveView`: le disegna, da
+  `WavePanel`.
+- `SameDevice` **M**: il segnale proprio (Bluetooth o Wi-Fi) di un apparecchio di rete, con regole
+  strette; `Match.sure` falso se è solo probabile. Da `DevicePages`, `Overview`, `LocatePages`.
+- `LocatePages`: la pagina «Localizza» di una cosa sola (`Target`): con un segnale, «Avvicinati»
+  e «Da che parte?» sullo stesso radar; senza, per esclusione con `Inspector.checkPresence`. Il
+  riquadro `RingPanel` per i tracker. Da `MainActivity.openLocate`.
+- `Finder` **M**: livello, andamento, tappe del giro, conto delle ricerche Wi-Fi (`Scans`), passi
+  (`Steps`). `FinderView`: il radar grande di «Localizza» (anello, spicchi, freccia, risposte per
+  esclusione). `Motion`: cammina o è fermo (accelerometro). `Compass`: dove guarda il telefono.
+- `LiveSignals`: ascolto di Wi-Fi e Bluetooth (thread `sentinella-live` più `BleSession.startLive`).
+  Da `Signals`; `LocatePages` ne usa `follow`, `scanNow`, `setPeriodic`.
 
 Rete ed esito
 - `NetworkScanner` **M**: scandisce la rete locale (ARP e `ip neigh`, ping, porte TCP, mDNS, SSDP,
@@ -16,53 +94,49 @@ Rete ed esito
 - `Vendors` **M**: produttore dal MAC, legge `vendors.txt`. Da `Inspector`, `NetworkScanner`.
 - `Symbol` **M**: il simbolo di ogni cosa trovata e il suo significato; il disegno lo fa `Ui`.
 - `Verdict` **M**: unisce rete, router, Wi-Fi e Bluetooth in un esito (`Level`: ALERT, WARN,
-  INCOMPLETE, CLEAR). Da `Inspector`; letto da `MainActivity`, `DevicePages`, `GuardService`,
-  `RoomCheck`.
-- `Advice` **M**: i passi «Che cosa fare» per ogni tipo di scoperta. Da `Verdict`, `MainActivity`,
-  `LensActivity`, `RoomCheck`.
+  INCOMPLETE, CLEAR) fatto di `Finding`. Da `Inspector`; letto da `Overview`, `HomePages`,
+  `DevicePages`, `GuardService`, `RoomCheck`.
 - `Times` **M**: date e durate "come le direbbe una persona".
 - `Lang` **M**: enum `IT`/`EN` con `pick(it, en)`, per i testi del motore.
 - `Inspector`: colla fra motore e Android. Avvia i controlli (`startCheck` dalla schermata, `check`
   dal servizio), trova il Wi-Fi, legge le reti vicine, conserva censimento, apparecchi conosciuti,
-  registro dei tracker, ultimo esito. Fornisce `wifiLink()` (un `Link` legato al Wi-Fi) e
-  `preferences()`. Da quasi tutte le classi Android.
+  registro dei tracker, ultimo esito; «risponde ancora?» (`checkPresence`). Fornisce `wifiLink()`
+  (un `Link` legato al Wi-Fi) e `preferences()`. Da quasi tutte le classi Android.
 
 Censimento
 - `Census` **M**: per ogni rete chi c'era, quando è entrato e uscito, chi è conosciuto. Da
-  `Inspector` (scrive), `DevicePages`, `GuardService`, `MainActivity`, `CameraActivity`,
-  `RoomCheck`.
-- `DevicePages`: elenco dei dispositivi, chi va e chi viene, scheda con storico, «Lo conosco». Da
-  `MainActivity`.
-- `StripView`: la barra di una giornata di un dispositivo. Da `DevicePages`.
+  `Inspector` (scrive), `DevicePages`, `Overview`, `GuardService`, `CameraActivity`, `RoomCheck`.
+
+Guida
+- `Guide` **M**: tutte le spiegazioni e i tutorial, dieci capitoli (`Topic`: START, RADAR, WIFI,
+  BLUETOOTH, TRACKERS, LOOK, FOUND, LIMITS, WATCH, DATA) fatti di parti (`Part`: passi da fare o
+  cose da sapere) di `Advice.Step`; `Guide.of(section)` dà il capitolo del «?» di una sezione.
+  Da `GuidePages`, `MainActivity`.
+- `Advice` **M**: i passi «Che cosa fare» per ogni tipo di cosa trovata, e i segni (`Sign`) dei
+  passi. Da `Verdict`, `Guide`, `GuidePages`, `LensActivity`, `RoomCheck`.
 
 Controllo continuo
 - `GuardService`: servizio in primo piano con notifica fissa; giri ogni 5 minuti, controllo a ogni
   nuova rete, notifiche di sospetto e di dispositivi nuovi. Contiene `TickReceiver` (la sveglia) e
-  `BootReceiver` (riavvio, aggiornamento). Acceso da `MainActivity` (pagina «Controllo continuo»).
+  `BootReceiver` (riavvio, aggiornamento). Acceso da `MainActivity.setGuard` (scheda del
+  Controllo, barra larga, pagina «Controllo continuo»).
 
 Router
 - `Gateway` **M**: SSDP e UPnP IGD in sola lettura; dà un `Report` con esito, aperture,
-  raggiungibilità e firewall IPv6. Da `Inspector.askRouter`; mostrato da `MainActivity` e
-  `DevicePages`.
+  raggiungibilità e firewall IPv6. Da `Inspector.askRouter`; mostrato da `DevicePages`.
 - `Xml` **M**: lettore XML minimo e tollerante, senza DTD né entità. Da `Gateway`, `Onvif`.
 
 Radio e tracker
-- `RadioRules` **M**: regole per reti Wi-Fi sospette, tracker e apparecchi Bluetooth; `TrackerLog`
-  (avvistamenti per capire se un tracker segue la persona).
+- `RadioRules` **M**: regole per reti Wi-Fi sospette, tracker e apparecchi Bluetooth;
+  `nearnessShort` (le quattro distanze a parole); `TrackerLog` (avvistamenti per capire se un
+  tracker segue la persona).
 - `BleSession`: una ricerca Bluetooth LE, per un controllo (`start`) o dal vivo (`startLive`). Da
   `Inspector`, `LiveSignals`.
 - `Chime` **M**: le regole per far suonare un tracker (funzioni, comandi, lettura della risposta).
 - `Ringer`: il collegamento GATT che esegue `Chime`, su un suo thread. Da `RingPanel`;
   `GuardService` ne guarda `isBusy()`.
-- `RingPanel`: il riquadro «Fallo suonare». Da `DevicePages` (scheda tracker) e `SignalPages`.
-
-Segnali dal vivo
-- `LiveSignals`: ascolto continuo di Wi-Fi e Bluetooth. Da `SignalPages`.
-- `Waves` **M**: conti del grafico a onde. `WaveView`: lo disegna. Da `MainActivity`, `SignalPages`.
-- `Finder` **M**: logica della ricerca a piedi (`Scans`, `Steps`, livello, andamento, direzione).
-- `FinderView`: i grafici della ricerca a piedi. `Motion`: cammina o è fermo (accelerometro).
-  `Compass`: dove guarda il telefono. Tutti da `SignalPages`.
-- `SignalPages`: pagine «Onde», «Trova un segnale», «Tracker». Da `MainActivity`.
+- `RingPanel`: il riquadro «Fallo suonare». Da `DevicePages` (scheda tracker) e `LocatePages`,
+  che mentre suona mette in pausa l'ascolto (`onBusy` → `Signals.pause`).
 
 Video di una telecamera propria
 - `CameraActivity`: la pagina del video, con indirizzo e credenziali scritte dalla persona. Da
@@ -75,8 +149,9 @@ Video di una telecamera propria
   Keystore. Da `CameraActivity`, `Inspector`.
 
 Cerca un obiettivo
-- `LensActivity`: le pagine (ricerca, sguardo da vicino, foto, prova). Da `MainActivity.openLens`
-  (`startActivityForResult`, `REQUEST_LENS`).
+- `LensActivity`: le pagine (inizio, ricerca, sguardo da vicino, foto, prova). Da
+  `MainActivity.openLens` (`startActivityForResult`, `REQUEST_LENS`); il «?» in alto chiude con
+  `RESULT_GUIDE` e `MainActivity` apre il capitolo LOOK.
 - `LensCamera`: possiede il thread della fotocamera; un solo `LensJob` per volta. `LensJob`: un uso
   della fotocamera, dall'apertura alla chiusura. `LensSearch` e `LensCloseUp` ne sono le due forme.
 - `LensSpecs`: che cosa dichiara la fotocamera e che cosa se ne usa (misure, `darker`, `degrees`,
@@ -90,17 +165,41 @@ Cerca un obiettivo
 
 Controllo guidato
 - `RoomCheck` **M**: punti, risposte, note, foto, scoperte del telefono, testo del resoconto,
-  formato del file. `RoomStore`: cartelle e file dei controlli.
-- `RoomPages`: le pagine del controllo, da `MainActivity` (`PAGE_ROOM`). `RoomParts`: pezzi grafici
-  comuni. `ReportPage`: il resoconto di un controllo chiuso.
+  formato del file. `RoomStore`: cartelle e file dei controlli. Da `RoomPages`, `LookPages`.
+- `RoomPages`: le pagine del controllo (`PAGE_ROOM`), aperte da `LookPages`. `RoomParts`: pezzi
+  grafici comuni. `ReportPage`: il resoconto di un controllo chiuso (`openReport` da `LookPages`;
+  Indietro torna alla Stanza).
 - `Report`: prepara il PDF in un suo thread. `Pdf` **M**: scrive il PDF. `ReportProvider`: consegna
   PDF, foto e prove all'app scelta per condividere.
 
-Schermate e servizi comuni
-- `MainActivity`: barra, menu laterale, pagine iniziale, «Controllo continuo», «Guida»,
-  «Impostazioni»; delega a `DevicePages`, `SignalPages`, `RoomPages`.
-- `Ui`: colori, testi, pulsanti, icone. `Locales`: lingua scelta. `Beeper`: i suoni.
+Servizi comuni
+- `Ui`: colori, testi, pulsanti, icone, segni delle cose trovate. `Locales`: lingua scelta.
+  `Beeper`: i suoni.
 - `AdminActivity`: pagina web di un apparecchio, nel processo `:pagina`. Da `DevicePages`.
+
+## Pagine e pila
+
+`MainActivity.pages` è una pila di nomi di pagina (`PAGE_*`). In fondo c'è sempre una sezione:
+`PAGE_HOME` (Controllo), `PAGE_WIFI`, `PAGE_BLUETOOTH`, `PAGE_TRACKERS`, `PAGE_LOOK` (Stanza),
+`PAGE_GUIDE`. Sopra, le pagine aperte da lì: `PAGE_DETAIL` (scheda), `PAGE_NAME` («Lo conosco»),
+`PAGE_LOCATE`, `PAGE_ROOM` (controllo guidato o resoconto), `PAGE_CHAPTER` (capitolo o passi di
+una cosa trovata), `PAGE_GUARD`, `PAGE_SETTINGS`.
+- `open(page)` mette in cima e ricorda lo scorrimento della pagina di sotto (`offsets`); `back()`
+  toglie la cima e ritrova lo scorrimento quando la pagina è misurata (`pendingOffset`).
+- `goTo(section)` (barra laterale, schede del Controllo, «Vai a» della guida) svuota la pila e
+  riparte dalla sezione, in cima, con una dissolvenza di 120 ms.
+- Indietro: chiude la barra larga se è aperta; nel controllo guidato chiede prima a `RoomPages`;
+  poi toglie la cima; da una sezione torna al Controllo; dal Controllo esce dall'app.
+- `render()` ridisegna la pagina in cima per intero: rifà `Overview`, la barra laterale (nascosta
+  su «Localizza», che è a tutto schermo e scura), i colori, la barra in alto (indietro o menu,
+  titolo, grafica tecnica, «?» che apre il capitolo della pagina: `helpOf`), poi l'ascolto, poi
+  la pagina. A fine controllo non si ridisegnano `PAGE_NAME` (si sta scrivendo) né `PAGE_LOCATE`.
+- Che cosa si ritrova dopo che Android ha ricreato la schermata (`onSaveInstanceState` salva la
+  pagina in cima e la sezione): la sezione; sopra, solo `PAGE_ROOM` (sopra la Stanza),
+  `PAGE_SETTINGS`, `PAGE_GUARD`. Scheda, nome, «Localizza» e capitolo non si riaprono: la cosa che
+  mostravano era in un campo e si è persa.
+- Da un Intent esterno (`MainActivity` è esportata) si apre solo il Controllo, o la sezione Wi-Fi
+  se l'extra `page` vale `wifi` (notifica dei dispositivi nuovi): nessuna delle due fa nulla da sé.
 
 ## Thread
 
@@ -108,10 +207,10 @@ Schermate e servizi comuni
 |---|---|---|
 | `sentinella-check` | `Inspector.startCheck` | controllo avviato a mano |
 | `sentinella-guard` | `GuardService` | giri e controllo a ogni rete |
-| `sentinella-presence` | `Inspector` | «Risponde ancora?» |
+| `sentinella-presence` | `Inspector.checkPresence` | «Localizza» per esclusione: una domanda per volta |
 | pool del `NetworkScanner`, `sentinella-udp` | `NetworkScanner` | sonde in parallelo, ascolto UDP |
 | `sentinella-ring` | `Ringer` | collegamento a un tracker |
-| `sentinella-live` | `LiveSignals` | ricerche Wi-Fi dal vivo |
+| `sentinella-live` | `LiveSignals` | ricerche e letture Wi-Fi dal vivo, elenco Bluetooth ogni secondo |
 | `sentinella-fotocamera` | `LensCamera` | tutto ciò che tocca la fotocamera |
 | `sentinella-immagine` | `LensPicture` | «Salva immagine» |
 | `sentinella-prova` | `LensRecorder` | scrittura della prova |
@@ -176,13 +275,18 @@ Chiavi delle preferenze
 ## Dal tocco alla notifica
 
 Controllo a mano:
-1. `MainActivity` (pulsante sulla pagina iniziale) chiama `Inspector.startCheck(this, mode)`.
+1. Un pulsante chiama `MainActivity.startCheck(mode)`: quello tondo o «Controlla di nuovo» del
+   Controllo (`HomePages`, `MODE_FULL`), «Aggiorna» del Wi-Fi (`DevicePages`), «Cerca tracker
+   adesso» (`TrackerPages`, `MODE_TRACKERS`), il punto della rete del controllo guidato
+   (`RoomPages`). Chiede il permesso della posizione se serve, poi `Inspector.startCheck`.
 2. Thread `sentinella-check` → `runCheck` (con `SCAN_LOCK`) → `doCheck`: Bluetooth acceso
    (`BleSession.start`), Wi-Fi trovato, `NetworkScanner` con il processo legato al Wi-Fi, controllo
    che la rete non sia cambiata, `recordCensus`, router (`askRouter`, solo `MODE_FULL`), reti
    vicine, Bluetooth per 10 s, registro dei tracker, `Verdict.build`.
-3. `notifyFinished` passa l'`Outcome` al thread grafico → `MainActivity.onFinished` → `render()`; se
-   c'è qualcosa, `beeper.found()`.
+3. `notifyFinished` passa l'`Outcome` al thread grafico → il `watcher` di `MainActivity`
+   (`onFinished`) → `render()` (non su `PAGE_NAME` né su `PAGE_LOCATE`): `Overview` si rifà, e
+   con lei numeri della barra, schede del Controllo, «Da guardare» delle sezioni. Due note
+   (`beeper.found()`) solo se il controllo l'ha avviato la persona e c'è qualcosa.
 
 Controllo continuo:
 1. `AlarmManager` → `TickReceiver.onReceive` → `GuardService.tick()` (wake lock) → `patrol()` sul
@@ -192,6 +296,48 @@ Controllo continuo:
 3. `report(outcome)`: `verdict.alertTitle()` → notifica sul canale degli avvisi, una volta per firma
    e rete (ripetuta dopo 12 ore); `reportNew`: notifica dei dispositivi nuovi, se chiesta.
 4. Toccare la notifica apre `MainActivity`.
+
+## Un segnale dal vivo, fino al radar
+
+1. `MainActivity.listen(page)`: sulle sezioni Wi-Fi, Bluetooth, Tracker, Stanza e su «Localizza»
+   `signals.start()`; su una pagina aperta da una di queste (la scheda) `signals.stopSoon()`, che
+   spegne dopo 20 s se nessuno riaccende; altrove, e in `onStop`, `signals.stop()`.
+2. `Signals.start` → `LiveSignals.start`: `BleSession.startLive` (annunci Bluetooth) e il thread
+   `sentinella-live`, che a ogni giro chiede una ricerca Wi-Fi se è ora (ogni 30 s, `Finder.Scans`),
+   legge le reti (`Inspector.readNetworks`), prende i Bluetooth degli ultimi 12 s e posta tutto
+   sul thread grafico.
+3. `Signals` tiene le liste (`networks()`, `devices()`, null se Android non le lascia leggere) e
+   le passa solo alla pagina impostata in `render()` (`setListener`): `onSignals()`, circa una volta
+   al secondo. Una pagina nascosta non riceve nulla.
+4. La sezione rifà i punti (`RadarPanel.Source.blips()`: `Radar.of(Waves.of(...))` per i segnali,
+   `Radar.of(finding, rssi)` per le cose trovate), `RadarPanel.refresh` → `Radar.place` (fascia,
+   posto stabile, niente sovrapposizioni) → `RadarView`. Le righe sotto si aggiornano solo dove è
+   cambiato ciò che mostrano (`BluetoothPages.Shelf`, `WifiPages.refreshNetworks`).
+5. I dispositivi della rete non hanno un segnale: per ognuno `SameDevice.find` cerca fra le liste
+   il suo segnale proprio; se c'è, `Signals.rssiOf` dà la forza, altrimenti `Radar.UNHEARD` e il
+   punto sta sul bordo, vuoto.
+
+## «Localizza»
+
+1. Un tocco sul pulsante tondo di una riga, sulla cosa scelta nel pannello o sulla scheda →
+   `MainActivity.openLocate(finding)` o `openLocate(blip)` → `LocatePages.setTarget(Target)` →
+   `open(PAGE_LOCATE)`.
+2. `setTarget`: se è un apparecchio di rete senza segnale, `SameDevice.find` con gli altri
+   apparecchi della rete; trovato, si segue quel segnale (`guess` se solo probabile, e la pagina lo
+   dice); se no, si cerca per esclusione. `live().follow(chiave)` sceglie il segnale di cui
+   ricevere ogni lettura.
+3. Con un segnale: `LiveSignals` consegna ogni lettura (`onReading(rssi, taken)`; Bluetooth a ogni
+   annuncio, rete collegata ogni 3 s, altre reti solo dopo una ricerca) → `Signals` →
+   `LocatePages.read` → `Finder` (livello mediano, pendenza, punti dove ci si ferma, tappe del
+   giro con `Compass`) → `FinderView` ogni 100 ms (`frame`) e il beep (`beat`). «Avvicinati»: un
+   anello alla sua distanza; «Da che parte?»: le tappe del giro, poi spicchio e freccia.
+4. Per esclusione: finché la pagina si vede, `leadPresence` chiede `Inspector.checkPresence`, una
+   domanda per volta, ogni 2 s, mai durante un controllo e solo se il telefono è nella rete
+   dell'apparecchio (`whereIsPhone`). «Non risponde più» e `beeper.found()` solo dopo due silenzi
+   di fila e se prima rispondeva; «non so» non conta. Intanto ogni 5 s si riprova `SameDevice`:
+   se compare un suo segnale, la pagina propone di seguirlo.
+5. Uscendo (`render` di un'altra pagina, `onStop`), `stopListening` spegne bussola, passi e beep,
+   ferma il suono del tracker e rende inutile ogni risposta ancora in volo (`presenceGen`).
 
 ## Un'immagine in «Cerca un obiettivo»
 

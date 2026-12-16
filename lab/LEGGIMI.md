@@ -36,7 +36,7 @@ stesso.
 ## Guardare le schermate
 
 Le immagini finiscono in `lab/build/schermate/`, mai in git: un PNG per pagina, con il nome
-dato nella prova (`Shot.take(activity, "02-home", true)`; `true` allunga l'immagine fino a
+dato nella prova (`Shot.take(activity, "z1-check-tutta", true)`; `true` allunga l'immagine fino a
 contenere tutta la pagina). Si aprono con qualunque visore. Lì c'è anche il PDF di un
 resoconto vero (`63-resoconto.pdf`). Se una prova fallisce, il perché è in
 `lab/build/reports/tests/test/index.html`.
@@ -51,6 +51,10 @@ resoconto vero (`63-resoconto.pdf`). Se una prova fallisce, il perché è in
 - `FotoFinte`: quattro foto da 8 megapixel disegnate alla prima richiesta.
 - `Shot`: salva la schermata.
 - Le altre sono prove, una classe per argomento; il commento in cima dice che cosa proteggono.
+  Sono poche di proposito (87, regola del proprietario): una prova nuova solo per un
+  comportamento che, rotto, farebbe male. La tabella è in `docs/collaudo.md`.
+- `Shot.take` misura la prima `ScrollView` che trova: nel guscio la pagina deve venire prima
+  della barra laterale, che ha la sua (`docs/trappole.md`, Sezioni e guscio).
 
 Una prova nuova va in `src/test/java/com/ciunix/sentinella/`, con le stesse annotazioni delle
 altre (`@RunWith(RobolectricTestRunner.class)`, `@Config(sdk = 34, qualifiers = ...)`,

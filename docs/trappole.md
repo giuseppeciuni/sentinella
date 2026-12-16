@@ -5,6 +5,61 @@ vive la regola: prima di cambiarla leggi il commento che c'è lì. Le sezioni se
 punto 6 di `AGENTS.md`. Le fonti dei fatti tecnici (documenti Android, RFC, bozze IETF, codice
 AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `docs/collaudo.md`).
 
+## Sezioni e guscio
+
+- **Spegnere l'ascolto uscendo da una pagina e riaccenderlo entrando nella prossima** → Android
+  concede cinque ricerche Bluetooth in 30 s (su molte versioni la sesta resta muta senza dirlo) e
+  quattro ricerche Wi-Fi ogni due minuti: chi passa fra le sezioni le brucerebbe e vedrebbe radar
+  vuoti. L'ascolto è uno solo, `Signals`, acceso da `MainActivity.listen` dove i segnali si
+  vedono; sulla scheda di una cosa resta acceso 20 s (`stopSoon`), e dopo una pausa riparte non
+  prima di 8 s (`RESUME_GAP_MS`). Una pagina non chiama mai `LiveSignals.start`/`stop`: riceve
+  i segnali con `Signals.Listener` e li chiede con `host.signals()`. (`Signals`, `MainActivity`)
+- **Lasciare che una pagina nascosta riceva segnali** → disegnerebbe su View che non ci sono più
+  o farebbe partire beep e domande da una pagina chiusa. `render()` toglie il destinatario
+  (`setListener(null)`) prima di disegnare e lo rimette solo per la pagina in cima; `onStop` spegne
+  tutto. (`MainActivity.render`)
+- **Rifare l'elenco intero a ogni segnale, in ordine di forza** → l'ordine cambia ogni secondo e
+  la riga scappa da sotto il dito: si tocca la cosa sbagliata e si apre la scheda di un altro.
+  Mentre la pagina è aperta ogni riga tiene il suo posto; chi arriva va in fondo al suo gruppo;
+  si rifà solo la riga il cui aspetto è cambiato; chi tace sbiadisce e lascia l'elenco dopo 60 s
+  (`BluetoothPages.Shelf`, `GONE_MS`); l'ordine riparte da capo solo se la pagina è rimasta chiusa
+  più di 15 s (`CLOSED_MS`). Lo stesso in `WifiPages` (reti vicine), `TrackerPages.arrange`,
+  `LookPages.fillList`. Anche i punti del radar restano al loro posto (`Radar.place`).
+- **Colorare una cosa a modo suo in una pagina** → la stessa telecamera rossa sul radar e ambra
+  nell'elenco: chi guarda non sa a quale credere, e il rosso spaventa più di quanto l'indizio
+  valga. Un nome o una marca sono un indizio: ambra, come nell'esito (`Verdict`). Il colore viene
+  dalla cosa trovata quando c'è (`Radar.of(finding, rssi)`, `ui.badge(finding, ...)`); solo ciò che
+  non ha una voce del controllo usa il tono del segnale (`Waves.Tone`), che deve dire lo stesso
+  (commit 37e2dc6). Mai il colore da solo: il segno sul disegno («!», spunta) resta. (`Waves`)
+- **Contare in un posto e elencare in un altro** → la barra dice «Wi-Fi 3» e la pagina ne mostra
+  due: la persona cerca la terza e non la trova, o smette di credere ai numeri. Numero della barra
+  laterale, numero e nomi della scheda del Controllo e «Da guardare» del Wi-Fi vengono tutti da
+  `Overview.watch(section)`, rifatta a ogni `render()`; ogni cosa sta in una sezione sola
+  (`Section.of`). Una cosa nuova da segnalare si aggiunge lì, non in una pagina. Tracker unisce
+  all'ascolto tutte le voci dell'ultima ricerca, quindi le mostra tutte. Bluetooth invece elenca
+  solo ciò che sente adesso: una voce dell'ultimo controllo che ora tace è contata ma non si vede,
+  e un nome sospetto sentito solo adesso si vede ma non è contato. È un difetto aperto della 3.0:
+  chi tocca `BluetoothPages` lo chiuda mostrando anche le voci di `Overview.watch(BLUETOOTH)`.
+  (`Overview`)
+- **Rimettere spiegazioni nelle pagine** («due righe per capire meglio») → le pagine tornano lunghe
+  e due spiegazioni dello stesso fatto prima o poi si contraddicono. Le spiegazioni e i tutorial
+  stanno in `Guide`, dietro il «?» della barra in alto. Nelle pagine restano solo queste righe,
+  perché senza la persona sarebbe ingannata o in pericolo: l'esito non dice mai «sicuro»; che cosa
+  non ho potuto controllare; davanti a una telecamera sospetta «Non toccarla: fotografala e
+  coprila» con «Che cosa fare»; l'avvertenza prima del controllo guidato per chi teme qualcuno;
+  l'avviso dei lampi; «Nessun cerchio non vuol dire nessuna telecamera»; la conferma prima di far
+  suonare un tracker; le spiegazioni dei permessi; la didascalia del radar. Un fatto nuovo va in
+  un capitolo della guida (`docs/ricette.md`).
+- **Mettere la pagina dopo la barra laterale nel guscio** → la barra stretta ha una sua
+  `ScrollView` (scorre sugli schermi bassi) e `Shot.take` del laboratorio allunga l'immagine
+  misurando la prima `ScrollView` che trova: le immagini lunghe uscivano tagliate o vuote, e così
+  ogni strumento che cerca "la" parte che scorre. In `buildShell` la colonna della pagina si
+  aggiunge per prima, la barra dopo. (`MainActivity.buildShell`, `lab/.../Shot.java`)
+- **Riaprire dopo una ricreazione la pagina che c'era** → scheda, «Lo conosco», «Localizza» e
+  capitolo dipendono da una cosa scelta prima, tenuta in un campo che Android ha perso: si
+  aprirebbero vuoti o sulla cosa sbagliata. Si ritrova la sezione, e sopra solo `PAGE_ROOM`,
+  `PAGE_SETTINGS`, `PAGE_GUARD`. (`MainActivity.restore`)
+
 ## Scanner di rete
 
 - **Chiamare `bindProcessToNetwork` per aprire una connessione verso la rete locale** → lega
@@ -133,7 +188,37 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Gestire i messaggi Bluetooth sul thread che li consegna** → arrivano su thread diversi, tardi o
   due volte. `Ringer` li rimette in fila sul suo `HandlerThread` e scarta chi arriva dopo la fine.
 
-## Trova un segnale
+## Localizza e radar
+
+- **Mettere sul radar, a una distanza, ciò che il telefono non sente** → un apparecchio collegato
+  al router il telefono non lo sente: Android sente solo il router. Una distanza stimata da IP,
+  ping o tempi di risposta sarebbe inventata e manderebbe la persona nel punto sbagliato. Senza
+  un segnale suo il punto sta sul bordo, vuoto, «distanza non misurabile» (`Radar.UNHEARD`,
+  `RIM`); si avvicina solo se `SameDevice` trova il segnale proprio dello stesso apparecchio. Mai
+  un punto decorativo: ogni punto è un segnale o una cosa vera. (`Radar`, `DevicePages.blips`,
+  `Overview`)
+- **Suggerire una direzione sul radar di una sezione** (bussola, scia che gira, spicchi, punti
+  messi "a destra") → un telefono non sa da che parte arriva un segnale finché la persona non si
+  gira su sé stessa: chi vede un punto a destra va a destra. Sul radar delle sezioni l'angolo serve
+  solo a non sovrapporre i punti; l'impulso si allarga come un sonar; sotto c'è sempre «Quanto è
+  vicino, non da che parte». Spicchio e freccia esistono solo in «Localizza», dopo il giro.
+  (`Radar`, `RadarView`, `RadarPanel`, `FinderView`)
+- **Usare un'altra scala per la distanza** → il radar e le parole devono dire lo stesso: le fasce
+  sono quelle di `RadioRules.nearnessShort` (-55, -70, -85 dBm), mai metri. (`Radar.band`)
+- **Allargare le regole di `SameDevice` "per trovarne di più"** → un abbinamento sbagliato manda
+  una persona spaventata a staccare l'oggetto sbagliato, e a credere che quello giusto sia
+  innocuo. Mai con un indirizzo casuale o un nome generico; stesso indirizzo salvo il bit locale e
+  l'ultimo byte (al massimo 7 di scarto), o le ultime tre coppie del MAC nel nome: certi; le ultime
+  due coppie come ultima parola del nome, o lo stesso nome lungo con una cifra portato da un solo
+  segnale e da un solo apparecchio della rete: solo probabili, e «Localizza» lo dice (`guess`).
+  Senza l'elenco degli altri apparecchi (`others`) il nome uguale non abbina. Ogni regola nuova
+  vuole un caso in `test/LocateTest.java` che **non** deve abbinare. (`SameDevice`)
+- **Dire «staccato» al primo silenzio, nella ricerca per esclusione** → i telefoni in risparmio e
+  le reti affollate saltano risposte: la persona crederebbe di aver trovato l'apparecchio
+  sbagliato. «Non risponde più» solo dopo due silenzi di fila (`GONE_TIMES`) e se prima rispondeva;
+  «non so» non conta mai; una domanda per volta, mai durante un controllo, solo con il telefono
+  nella rete dell'apparecchio; le risposte arrivate dopo l'uscita dalla pagina si buttano
+  (`presenceGen`). (`LocatePages`)
 
 - **Aspettare una lettura Wi-Fi nuova ogni secondo** → per una rete non collegata il valore nuovo
   arriva solo con una ricerca, e Android ne concede quattro ogni due minuti all'app in primo piano
@@ -149,7 +234,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   di 10 dB. Livello = mediana degli ultimi 3 s (almeno 3 letture), andamento = pendenza mediana
   (Theil-Sen) su almeno 4. Parole, onda e beep usano lo stesso livello. (`Finder`)
 - **Far suonare il beep su una lettura vecchia** → suggerirebbe una vicinanza falsa: silenzio se il
-  segnale è perso o vecchio.
+  segnale è perso o vecchio. Niente beep di vicinanza neanche per esclusione o mentre un tracker
+  suona. (`LocatePages.beep`)
+- **Ascoltare mentre un tracker suona** → la radio è una sola: la ricerca disturba il
+  collegamento, e collegato il tracker smette di annunciarsi. In «Localizza» `RingPanel.onBusy`
+  mette in pausa `Signals` (`pause`) e alla ripresa ricomincia il `Finder`: le letture di prima
+  direbbero che è sparito. Uscendo dalla pagina il suono si ferma e la radio torna libera.
+  (`LocatePages`)
 
 ## Video
 
@@ -256,12 +347,29 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Mettere nel resoconto tutti gli apparecchi della rete** → gli altri possono essere di altre
   persone: entrano solo i sospetti, degli altri solo il numero. (`RoomCheck`)
 
+## Guida
+
+- **Scrivere una spiegazione in `strings.xml` per una pagina** → finisce di nuovo nella pagina
+  (vedi Sezioni e guscio). I testi della guida stanno nel motore, `Guide`, nelle due lingue con
+  `lang.pick`: si collaudano su PC (`GuideTest`) e restano in un posto solo.
+- **Riscrivere nella guida che cosa fare con una cosa trovata** → due versioni dei passi di
+  sicurezza prima o poi divergono. I passi stanno in `Advice` (`forDevice`, `forTracker`...);
+  «Se trovi qualcosa» (FOUND) e `openSteps` li richiamano. L'ordine resta quello della regola 7:
+  fotografa, copri, 112, avvisa; mai smontare.
+- **Far chiamare il 112 all'app** → una chiamata partita per sbaglio spaventa e costa. «Componi il
+  112» apre il telefono con il numero scritto (`ACTION_DIAL`, nessun permesso): chiama la persona.
+  (`GuidePages.dial`, `GuidaLab`)
+- **Un radar d'esempio che sembra vero** → il radar della guida è fatto di punti inventati
+  (`Guide.example`): va segnato come esempio, altrimenti sembra un segnale che c'è.
+
 ## Suoni
 
 - **Suonare quando un controllo finisce senza nulla** → il silenzio non deve sembrare "tutto a
   posto" e un suono di fine sì. Due note (`found()`) solo se `verdict.activeCount() > 0`, solo per
   un controllo avviato dalla persona e solo con l'app visibile; mai per i giri del controllo
-  continuo, che ha le sue notifiche. (`MainActivity`)
+  continuo, che ha le sue notifiche. (`MainActivity`) L'altra sola volta è in «Localizza» per
+  esclusione, quando l'apparecchio smette di rispondere: lì la persona ha staccato qualcosa e
+  guarda l'oggetto, non lo schermo. (`LocatePages`)
 - **Usare i suoni di sistema o chiedere il focus audio** → il volume di sistema su molti telefoni è
   quasi muto, e il focus fermerebbe la musica o la chiamata. `Beeper` usa `USAGE_MEDIA` (volume
   della musica), nessun focus.
@@ -273,24 +381,32 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 ## Schermate
 
 - **Credere che una pagina venga disegnata una volta** → `MainActivity.render()` ridisegna tutta la
-  pagina corrente a ogni cambiamento: fine di un controllo, rotazione, lingua. Non tenere stato
-  nelle View. Le pagine dei segnali dal vivo (`PAGE_WAVES`, `PAGE_FIND`) e quella del nome
-  (`PAGE_NAME`) non si ridisegnano a fine controllo: lì si aggiornano solo grafico e testi.
+  pagina corrente a ogni cambiamento: fine di un controllo, rotazione, lingua, un tocco su una
+  scheda o sul pulsante della grafica tecnica. Non tenere stato nelle View: ciò che deve restare
+  (scheda scelta, ordine delle righe, posto dei punti) sta nei campi della classe della sezione.
+  «Localizza» (`PAGE_LOCATE`) e la pagina del nome (`PAGE_NAME`) non si ridisegnano a fine
+  controllo; mentre arrivano i segnali nessuna pagina si ridisegna: si aggiornano radar, righe e
+  testi.
 - **Salvare una scelta senza mostrarla** → non tutte le pagine si ridisegnano dopo un tocco, e una
   scelta che non si vede sembra un guasto: fino alla 2.4 in «Registra una prova» la risposta toccata
   restava spenta. Ora la voce di `Ui.segments` si accende da sé (`lightUp`); un comando nuovo, fatto
   in altro modo, deve mostrare subito ciò che è stato scelto.
-- **Provare solo su uno schermo largo** → deve restare usabile a 330 dp con caratteri a 1.3.
-  `Ui.isCramped()` (sotto 320 dp divisi per la scala dei caratteri) fa impilare i pezzi.
+- **Provare solo su uno schermo largo** → deve restare usabile a 330 dp con caratteri a 1.3, e a
+  411 dp con la barra laterale, che lascia alla pagina 330-350 dp. `Ui.isCramped()` (sotto 320 dp
+  divisi per la scala dei caratteri) fa impilare i pezzi; `SideBar.hasRoom()` (sotto 360 dp)
+  toglie la barra stretta e mette il menu nella barra in alto. Le pagine si giudicano a quella
+  larghezza (`Navigazione`, `Sezioni` nel laboratorio).
 - **Pulsanti piccoli o senza nome** → bersagli di almeno 48 dp; un pulsante solo icona ha una
   descrizione che dice che cosa fa (`Ui.iconButton`, `Ui.makeButton`). Un testo che cambia da solo
   sta in una live region (`setAccessibilityLiveRegion`).
 - **Colori a caso** → due ambienti: "carta" (chiaro, `Ui.PAGE`, `CARD`, `TEXT`...) per leggere;
-  "notte" (`Ui.night()`, `NIGHT_*`, `MINT`) per ciò che è dal vivo e per «Cerca un obiettivo».
+  "notte" (`Ui.night()`, `NIGHT_*`, `MINT`) per ciò che è dal vivo: barra laterale, pannello del
+  radar, «Localizza», «Cerca un obiettivo». Rosso e ambra solo per ciò che va guardato, verde
+  menta per ciò che è tuo o conosciuto, grigio per il resto.
 - **Una Activity nuova senza la lingua scelta** → ogni Activity e il servizio chiamano
   `Locales.wrap` in `attachBaseContext`; i testi del motore usano `ui.lang` / `Locales.lang`.
 - **Passare dati alla pagina web con campi statici** → `AdminActivity` gira nel processo
   `:pagina`: i campi statici di `Inspector` lì sono un'altra copia. Si passa tutto negli extra
   dell'Intent.
 - **Aprire una pagina chiesta da un Intent esterno** → `MainActivity` è esportata (avvio): da un
-  Intent apre solo `PAGE_DEVICES`, che non fa nulla da sé (`addRequested`).
+  Intent apre solo la sezione Wi-Fi (`PAGE_WIFI`), che non fa nulla da sé (`addRequested`).

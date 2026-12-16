@@ -18,6 +18,9 @@ qualcosa è fallito.
 | `RoomTest` | controllo guidato: salvataggio e rilettura (anche di file rovinati), contenuto del resoconto, struttura del PDF |
 | `GlintsTest` | motore dei riflessi su una stanza simulata semplice, con torcia in ritardo; mai due accensioni a meno di mezzo secondo |
 | `TrialTest` | scrive e rilegge una prova registrata, anche rovinata, e ci fa girare il motore; stampa dove ha scritto la prova finta |
+| `RadarTest` | radar: fasce uguali a `nearnessShort`, chi non si sente sul bordo, nessuna sovrapposizione, posti fermi quando il segnale balla, i sospetti mai puntini, punti distribuiti sul cerchio |
+| `LocateTest` | `SameDevice`: abbina per indirizzo vicino e per indirizzo nel nome, dice «probabile» quando lo è, e **non** abbina indirizzi casuali, nomi generici, nomi uguali di due apparecchi |
+| `GuideTest` | guida: ogni capitolo ha titolo, introduzione, promessa e parti, con gli stessi passi nelle due lingue; nessun testo vuoto o oltre 260 caratteri; «sicuro» e «safe» solo negati; «Se trovi qualcosa» è il primo dell'indice; ogni sezione e il suo capitolo si ritrovano |
 
 `ScannerTest` apre porte su 127.0.0.x: le due prove sulle porte 23 e 554 si saltano senza
 privilegi di amministratore ("SALTATO ..."), ed è normale. Se una porta è già occupata sul PC
@@ -29,10 +32,14 @@ Nessun collaudo ha un telefono. Restano da provare sul telefono, e lo si dice se
 - fotocamera e torcia (`Lens*`): tempi, modelli, chiusure, permessi;
 - Bluetooth: ricerca, collegamento e suono dei tracker (`BleSession`, `Ringer`);
 - Wi-Fi vero: limiti delle ricerche, `bindProcessToNetwork`, reti che isolano i client;
+- radar e «Localizza» con segnali veri: quanto ballano, se le fasce corrispondono alle stanze,
+  se `SameDevice` abbina gli apparecchi veri (e non quelli sbagliati), la ricerca per esclusione
+  su un router vero; l'ascolto comune con i limiti di Android a cinque ricerche Bluetooth in 30 s;
 - `GuardService` a schermo spento, sveglie, riavvio;
 - decodifica video (`MediaCodec`) e audio;
 - router veri per «Aperto verso Internet»;
-- aspetto delle pagine su schermi e caratteri diversi (il laboratorio aiuta, non sostituisce).
+- aspetto delle pagine su schermi e caratteri diversi, barra laterale compresa (il laboratorio
+  aiuta, non sostituisce).
 
 ## Le sagome di Android (`test/stubs`)
 
@@ -58,30 +65,43 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (80 prove, 3-5 minuti); `gradle -p lab test --tests '*.OgniPagina'` una classe sola,
-  quella che apre ogni pagina nei due aspetti: è la prima da lanciare dopo un cambiamento alle
-  schermate. Le immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non
-  dice se un testo esce dallo schermo. I limiti sono in `lab/LEGGIMI.md`.
+  lancia tutto (87 prove, circa 3 minuti): per regola del proprietario sono le sole indispensabili.
+  Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
+  il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
+  immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
+  testo esce dallo schermo. I limiti sono in `lab/LEGGIMI.md`.
 
   | Hai toccato | Classe del laboratorio | Immagini |
   |---|---|---|
-  | qualunque pagina: si apre nei due aspetti? | `OgniPagina` | |
-  | pagina iniziale, dispositivi, onde, menu, impostazioni, guida; inglese; schermo stretto | `Schermate` | `01` - `38` |
-  | controllo continuo e avviso dei dispositivi nuovi | `AvvisoLab` | `a`, `b`, `c` |
-  | «Trova un segnale»: avvicinati | `Segnali` | `s1` - `s9` |
-  | «Trova un segnale»: da che parte | `Direzione` | `d` |
-  | video di una telecamera propria: pagine | `VideoTelecamera` | `50` - `59` |
+  | qualunque pagina: si apre nei due aspetti? | `OgniPagina` | `y` |
+  | le sei sezioni e la barra laterale: italiano, tecnica, stretto con caratteri grandi, inglese | `Sezioni` | `z`, `zt`, `zs`, `ze` |
+  | barra laterale, pila, indietro, ricreazione, ascolto acceso solo dove serve | `Navigazione` | `n0`, `n411-` |
+  | radar e pannello del radar, onde come seconda vista | `RadarLab` | `r01` - `r11` |
+  | Controllo, controllo continuo, Impostazioni | `ControlloLab` | `c01` - `c10` |
+  | Wi-Fi: in rete, reti vicine, movimenti, scheda di una cosa | `WifiLab` | `w` |
+  | Bluetooth e Tracker, righe ferme, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` |
+  | Stanza, inizio del controllo guidato e di «Cerca un obiettivo» | `StanzaLab` | `s1` - `s5` |
+  | Guida, «Componi il 112» | `GuidaLab` | `g` |
+  | «Localizza»: avvicinati | `Segnali` | `s1` - `s6` |
+  | «Localizza»: da che parte | `Direzione` | `d1` - `d5` |
+  | «Localizza» per esclusione | `LocalizzaLab` | `x1` - `x9` |
+  | controllo continuo e avviso dei dispositivi nuovi | `AvvisoLab` | `a1` - `a4` |
+  | video di una telecamera propria: pagine | `VideoTelecamera` | |
   | video: avvio, errori, chiusura | `LettoreVideo` | |
-  | aperto verso Internet | `PortsShots` | `p` |
+  | aperto verso Internet | `PortsShots` | `p1` - `p7` |
   | far suonare un tracker | `RingLab` | |
-  | controllo guidato, resoconto, PDF | `Room` | `60` - `64` |
-  | suoni | `SoundShots` | `s01` - `s04` |
+  | controllo guidato, resoconto, PDF | `Room` | |
+  | suoni | `SoundShots` | `s01`, `s02` |
   | «Cerca un obiettivo»: pagine | `LensShots` | `l` |
   | «Cerca un obiettivo»: immagini salvate, prove registrate | `LensImmagini` | `i` |
   | «Cerca un obiettivo»: ordine con cui si apre e chiude la fotocamera | `LensLife` | |
 
+  Le varianti stretta, inglese e tecnica stanno solo in `Sezioni`. Attenzione ai nomi: `r01-...`
+  sono di `RadarLab`, `r1-...` di `RadioLab`; `s1-mai` è di `StanzaLab`, `s1-cammina` di `Segnali`.
   Una pagina nuova, o un gesto nuovo, vuole una prova nella classe della sua area: fa il gesto e
-  controlla che cosa vede la persona.
+  controlla che cosa vede la persona. Gli aiuti per le sezioni sono in `Aiuti` (`vai` apre una
+  pagina, `senti` consegna segnali finti come farebbe `Signals`, `localizza` apre «Localizza» su
+  una cosa).
 - GitHub Actions, a ogni push: prima `Controlli`, poi i collaudi del motore, poi l'APK. A parte, il
   job `schermate` lancia il laboratorio: se fallisce si vede, ma l'APK esce lo stesso.
 

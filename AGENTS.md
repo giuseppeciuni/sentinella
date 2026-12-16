@@ -11,6 +11,9 @@ telecamere, microfoni e tracker nascosti. Guarda la rete Wi-Fi a cui è collegat
 router, le reti e gli annunci Bluetooth nei paraggi; con torcia e fotocamera cerca il riflesso degli
 obiettivi; accompagna un controllo della stanza punto per punto e ne fa un PDF. Tutto resta sul
 telefono. Due lingue (italiano e inglese), due aspetti (semplice e tecnico).
+Dalla 3.0 una barra laterale porta a sei sezioni, una per mezzo: Controllo, Wi-Fi, Bluetooth,
+Tracker, Stanza, Guida. Ognuna ha il suo radar e un «Localizza» per ogni cosa; tutte le
+spiegazioni stanno nella Guida.
 L'app non prova mai password, non entra in nessun apparecchio, non disturba segnali, non cambia
 apparecchi o impostazioni altrui, non promette mai che un posto sia sicuro.
 
@@ -51,7 +54,8 @@ Tecniche:
 - Prima di toccare un'area leggi la sua sezione in `docs/trappole.md` (tabella al punto 6) e
   apri i file che cambierai. Non indovinare come si comporta Android: se il codice o le trappole non
   lo dicono, cercalo nella documentazione ufficiale o chiedi.
-- Per un lavoro comune (testo, impostazione, pagina del menu, permesso, marca, tracker, versione)
+- Per un lavoro comune (testo, impostazione, pagina, sezione, capitolo della guida, permesso,
+  marca, tracker, versione)
   segui la ricetta in `docs/ricette.md`, passo per passo.
 - Passi piccoli: una cosa per volta, poi i controlli che la riguardano (punto 4).
 - Se un controllo fallisce, correggi il codice. Mai cambiare un collaudo o `tools/Controlli.java`
@@ -63,7 +67,8 @@ Tecniche:
 - Non dire mai che una cosa è stata provata su un telefono se non è vero. Nessun collaudo qui ha
   fotocamera, torcia o Bluetooth veri: scrivi "provato solo su PC".
 - Commit in italiano, piccoli, come quelli di `git log`. Non fare push su `main` se non te lo
-  chiedono; il lavoro va sul ramo `funzioni-nuove`.
+  chiedono; la 3.0 sta sul ramo `interfaccia-sezioni` finché il proprietario non la unisce a
+  `funzioni-nuove`.
 - **Fermati e chiedi al proprietario** prima di: aggiungere un permesso; aprire una connessione
   verso una destinazione nuova (soprattutto fuori dalla rete locale); cambiare una delle regole
   qui sopra; cancellare dati salvati della persona o cambiarne il formato; pubblicare (push,
@@ -120,23 +125,23 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test`, oppure una classe sola con
-`gradle -p lab test --tests '*.OgniPagina'`; le immagini finiscono in `lab/build/schermate/`, guardale.
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (87 prove, circa 3 minuti),
+oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
+giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
 L'APK lo costruisce GitHub Actions a ogni push (`gradle assembleDebug`, serve l'SDK Android).
 
 ## 5. Lo stile, con esempi
 
-Lambda: così no `ui.primary(R.drawable.ic_lens, testo, v -> openLens(false))`, così sì (da
-`MainActivity.renderGuide`)
+Lambda: così no `addAction(R.drawable.ic_lens, testo, v -> host.openLens(false))`, così sì
+(da `DevicePages.addDeviceActions`)
 ```java
-root.addView(ui.primary(R.drawable.ic_lens, getString(R.string.menu_lens),
-    new View.OnClickListener() {
-        @Override
-        public void onClick(View view) {
-            openLens(false);
-        }
-    }), ui.below(12));
+addAction(R.drawable.ic_lens, s(R.string.dev_find_lens), new View.OnClickListener() {
+    @Override
+    public void onClick(View view) {
+        host.openLens(false);
+    }
+});
 ```
 Ternario e diamond: così no `int ink = on ? onInk : offInk;` e `new ArrayList<>()`, così sì
 ```java
@@ -172,24 +177,32 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 
 | Area | File principali | In `docs/trappole.md` |
 |---|---|---|
-| Scanner di rete ed esito | `NetworkScanner`, `Names`, `Vendors`, `Symbol`, `Verdict`, `Advice`, `Inspector` | Scanner di rete |
-| Censimento e storico | `Census`, `DevicePages`, `StripView`, `Times` | Censimento |
-| Controllo continuo | `GuardService`, `Inspector` | Controllo continuo |
+| Guscio: barra laterale, pila delle pagine, conti, ascolto comune | `MainActivity`, `SideBar`, `Section`, `Overview`, `Rows`, `Signals` | Sezioni e guscio |
+| Sezione Controllo, impostazioni | `HomePages`, `SettingsPages`, `Overview` | Sezioni e guscio |
+| Scanner di rete ed esito | `NetworkScanner`, `Names`, `Vendors`, `Symbol`, `Verdict`, `Inspector` | Scanner di rete |
+| Sezione Wi-Fi, censimento e storico | `WifiPages`, `DevicePages`, `Census`, `StripView`, `Times` | Censimento |
+| Controllo continuo | `GuardService`, `Inspector`, `SettingsPages` | Controllo continuo |
 | Aperto verso Internet | `Gateway`, `Xml` | Router |
-| Radio, tracker e suono dei tracker | `RadioRules`, `BleSession`, `Chime`, `Ringer`, `RingPanel` | Tracker |
-| Trova un segnale, onde | `Finder`, `FinderView`, `LiveSignals`, `SignalPages`, `Motion`, `Compass`, `Waves`, `WaveView` | Trova un segnale |
+| Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `TrackerPages`, `RadioRules`, `BleSession`, `Chime`, `Ringer`, `RingPanel` | Tracker |
+| Radar di ogni sezione | `Radar`, `RadarView`, `RadarPanel`, `WavePanel`, `Waves`, `WaveView` | Localizza e radar |
+| «Localizza» | `LocatePages`, `SameDevice`, `Finder`, `FinderView`, `LiveSignals`, `Motion`, `Compass` | Localizza e radar |
 | Video di una telecamera propria | `CameraActivity`, `CameraPlayer`, `Rtsp`, `Rtp`, `Login`, `Onvif`, `Streams`, `Vault`, `Link` | Video |
+| Sezione Stanza | `LookPages`, poi le due righe sotto | Fotocamera e torcia, Controllo guidato |
 | Cerca un obiettivo: fotocamera | `LensActivity`, `LensCamera`, `LensJob`, `LensSearch`, `LensCloseUp`, `LensSpecs`, `GlintView`, `LensPicture`, `LensRecorder` | Fotocamera e torcia |
 | Motore dei riflessi | `Glints`, `GlintsMotion`, `GlintsSpots`, `GlintsTrack`, `Trial`, `tools/ProvaRiflessi.java` | Motore dei riflessi |
 | Controllo guidato e PDF | `RoomCheck`, `RoomPages`, `RoomParts`, `RoomStore`, `Report`, `ReportPage`, `ReportProvider`, `Pdf` | Controllo guidato |
+| Guida: spiegazioni, tutorial, che cosa fare | `Guide`, `GuidePages`, `Advice` | Guida |
 | Suoni | `Beeper` | Suoni |
-| Schermate, lingua, pagina web | `MainActivity`, `Ui`, `Locales`, `Lang`, `AdminActivity`, i due `strings.xml` | Schermate |
+| Aspetto, lingua, pagina web | `Ui`, `Locales`, `Lang`, `AdminActivity`, i due `strings.xml` | Schermate |
 
 ## 7. Stato al 16 dicembre 2026
 
-- Versione 2.4.1 (`versionCode 7`) sul ramo `funzioni-nuove`; `main` è ancora alla 2.0. Il
-  proprietario la prova sul suo telefono: le sue segnalazioni sono le uniche prove su un apparecchio
-  vero.
+- Versione 3.0, l'interfaccia a sezioni, sul ramo `interfaccia-sezioni`: non ancora unita a
+  `funzioni-nuove` (2.4.1); `main` è ancora alla 2.0. `versionCode` resta 7 come la 2.4.1, di
+  proposito: Android rifiuta di installare un `versionCode` più basso, e il proprietario deve
+  poter passare dall'una all'altra e tornare indietro senza disinstallare (i dati salvati non
+  hanno cambiato formato). Il proprietario prova sul suo telefono: le sue segnalazioni sono le
+  uniche prove su un apparecchio vero. La 3.0 è provata solo su PC.
 - Il motore dei riflessi è al limite di ciò che i simulatori insegnano: il passo dopo sono prove
   registrate dal telefono (`prova-*.zip`), rifatte girare con `tools/ProvaRiflessi.java`.
 - Mai provati su apparecchi veri: router reali per «Aperto verso Internet», tracker reali per
@@ -212,3 +225,7 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | Motore dei riflessi: niente altre regolazioni su simulatori | campo più stretto, soglie più basse e prove sommate sono stati provati e non migliorano sulle scene mai viste |
 | Pagina web di un apparecchio in un processo a parte, cookie cancellati | l'apparecchio può essere quello sospetto |
 | Beep con il volume della musica | quello dei suoni di sistema è quasi muto su molti telefoni |
+| Barra laterale sempre visibile, una sezione per mezzo (Wi-Fi, Bluetooth, Tracker, Stanza) | l'ha chiesta il proprietario; ogni cosa trovata sta in una sezione sola (`Section.of`) |
+| Il radar dice quanto è vicino, mai da che parte: niente bussola, scia che gira, spicchi | il telefono non conosce la direzione finché la persona non si gira in «Localizza» |
+| Spiegazioni e tutorial solo nella Guida; nelle pagine restano le poche righe che, tolte, ingannerebbero o metterebbero a rischio (`docs/trappole.md`, Sezioni e guscio) | pagine corte; una spiegazione sola da tenere vera |
+| Un ascolto dal vivo solo, comune a tutte le pagine (`Signals`) | Android concede poche ricerche: spegnere e riaccendere a ogni pagina le consuma |

@@ -10,17 +10,68 @@ Stato: il motore è collaudato su PC (vedi "Collaudo"), con dispositivi, router 
 finti. L'app intera si compila con le librerie di Android 15, e le schermate sono state
 disegnate e controllate su PC con Robolectric, che però non ha fotocamera, torcia né
 collegamenti Bluetooth: la ricerca degli obiettivi e il suono dei tracker sono collaudati solo
-nelle loro regole. L'app **non è ancora stata provata su un telefono**.
+nelle loro regole. Il proprietario prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è
+**provata solo su PC**.
 
 ## Che cosa fa
 
-L'app ha due modalità, che si cambiano con un tocco:
+L'app ha due modalità, che si cambiano con un tocco (l'icona in alto in ogni pagina):
 
 - **Semplice**: icone grandi, poche parole, un esito scritto come lo direbbe una persona.
 - **Tecnica**: indirizzi IP e MAC, porte, potenza in dBm, canali.
 
-Si naviga con il menu laterale. Una sola guida raccoglie "Cerca a vista" (come controllare
-la stanza con gli occhi) e "Che cosa non vedo" (i limiti, vedi sotto).
+### Sezioni e barra laterale
+
+Una barra laterale scura, sempre a sinistra, porta a sei sezioni, una per mezzo: **Controllo**,
+**Wi-Fi**, **Bluetooth**, **Tracker**, **Stanza**, **Guida**; in fondo **Impostazioni**. Sull'icona
+di ogni sezione c'è il numero delle cose da guardare, rosso se c'è un sospetto, ambra se è da
+verificare. Il pulsante in cima la apre larga, con i nomi per esteso, la rete, il controllo
+continuo e Semplice/Tecnica. Sugli schermi stretti, o con caratteri molto grandi, la barra
+stretta sparisce e si apre dal pulsante in alto a sinistra. Ogni cosa trovata sta in una sezione
+sola, quindi i numeri non contano due volte la stessa cosa.
+
+- **Controllo**: in cima l'esito, con le parole del motore, e un radar piccolo con ciò che ha
+  visto l'ultimo controllo; sotto, una scheda per ogni sezione con il suo numero e i primi nomi;
+  ciò che non ho potuto controllare, con il modo di rimediare; il controllo continuo.
+- **Wi-Fi**: tre schede. «In rete»: i dispositivi della rete, prima quelli da guardare, con
+  «Lo conosco» a un tocco e «Aperto verso Internet». «Reti vicine»: le reti intorno, sul radar o
+  come onde. «Chi va e viene»: lo storico.
+- **Bluetooth**: gli apparecchi Bluetooth che non sono tracker, prima quelli da guardare.
+- **Tracker**: «Cerca tracker adesso», un elenco con in cima chi potrebbe seguirti, «Sono in un
+  altro posto».
+- **Stanza**: «Cerca un obiettivo», il controllo guidato con il suo stato, «Guarda da vicino», il
+  radar di ciò che trasmette abbastanza forte da essere in questa stanza, i resoconti.
+- **Guida**: tutte le spiegazioni e i tutorial in dieci capitoli, primo «Se trovi qualcosa». Il
+  «?» in alto in ogni pagina apre il capitolo di quella pagina. Nelle pagine restano solo le
+  poche righe che, tolte, ingannerebbero o metterebbero a rischio (l'esito non dice mai «sicuro»,
+  «Non toccarla: fotografala e coprila» davanti a una telecamera, l'avviso dei lampi...).
+
+Ogni riga ha a destra un pulsante tondo **Localizza**; toccando la riga si apre la scheda della
+cosa: chi è, «Localizza», che cosa fare (nella guida), le azioni.
+
+### Il radar
+
+In cima a ogni sezione c'è un radar scuro, dal vivo. Al centro ci sei tu; la distanza dal centro è
+la forza del segnale, sulle stesse quattro fasce delle parole: «a pochi passi», «nella stanza»,
+«nei paraggi», «lontano». Mai metri: la forza dipende anche da muri, corpi e antenne.
+
+- **Il radar dice quanto è vicino, non da che parte**: un telefono non sa da dove arriva un
+  segnale finché non ti giri. Per questo non c'è bussola né lancetta che gira, solo un impulso
+  che si allarga, e la posizione di un punto lungo il cerchio non vuol dire nulla: serve solo a
+  non sovrapporre i punti e a lasciarli fermi mentre i segnali cambiano.
+- **I dispositivi collegati al router il telefono non li sente**: Android sente solo il router.
+  Stanno sul bordo, vuoti, «distanza non misurabile». Si avvicinano solo se l'app capisce che lo
+  stesso apparecchio trasmette anche un suo segnale Bluetooth o Wi-Fi (stesso indirizzo salvo
+  l'ultima cifra, o il suo indirizzo nel nome della rete). A volte l'abbinamento è solo
+  **probabile** (un nome uguale e raro), e «Localizza» lo dice.
+- Rosso e ambra: da guardare. Verde: tuo o conosciuto. Grigio: il resto. Il colore non è mai da
+  solo: il disegno porta anche un segno.
+- Nelle sezioni Wi-Fi (reti vicine) e Bluetooth due tasti nell'angolo passano alle **onde**: ogni
+  segnale è una parabola, più alta quanto più è forte; nella grafica tecnica ogni rete sta sul suo
+  canale, larga quanto la banda che occupa, con la scala in dBm.
+- Il Bluetooth si aggiorna **dal vivo**; le reti Wi-Fi **ogni mezzo minuto circa**: è un limite di
+  Android, che concede quattro ricerche ogni due minuti. Fa eccezione la rete a cui sei collegato.
+- L'ascolto è uno solo per tutte le pagine e si ferma quando l'app non si vede.
 
 ### Scanner di rete
 
@@ -62,31 +113,20 @@ non viene più segnalato. Il censimento vale per **indirizzo MAC**: se un altro 
 prende lo stesso IP, non eredita il nome né la fiducia. Un MAC generato a caso può cambiare:
 in quel caso il dispositivo ricompare come nuovo.
 
-### Onde
+### Localizza
 
-Ogni segnale Wi-Fi e Bluetooth è disegnato come una parabola con la concavità verso il
-basso: più il segnale è forte, più la parabola è alta. In modalità tecnica ogni rete sta sul
-suo canale, larga quanto la banda che occupa, con la scala in dBm.
+Una pagina a tutto schermo per una cosa sola, costruita su un radar grande.
 
-- Il Bluetooth si aggiorna **dal vivo**.
-- L'elenco delle reti Wi-Fi si aggiorna **ogni mezzo minuto circa**: è un limite di Android,
-  non dell'app. Fa eccezione la rete a cui sei collegato, il cui segnale il telefono conosce
-  sempre.
-- I dispositivi collegati al router **non hanno un'onda**: il telefono non può misurare il
-  loro segnale, ne vede solo l'indirizzo.
+Se il telefono sente il suo segnale (Bluetooth o rete Wi-Fi):
 
-### Trova un segnale
+- **Avvicinati**: la cosa è un anello alla sua distanza («è su questo cerchio»), con il punto più
+  forte raggiunto e l'andamento. Se cresce, vai nella direzione giusta. Un beep accelera e sale di
+  tono, come un sensore di parcheggio.
+- **Da che parte?**: ti giri su te stesso con il telefono sul petto. Il corpo fa da schermo a ciò
+  che arriva da dietro, e sul radar compaiono uno spicchio e una freccia che seguono il telefono.
 
-Per raggiungere a piedi un dispositivo Bluetooth o una rete Wi-Fi:
-
-- **Avvicinati**: un'onda dal vivo, con il punto più forte raggiunto e l'andamento
-  dell'ultimo mezzo minuto. Se cresce, vai nella direzione giusta.
-- **Da che parte?**: ti giri su te stesso con il telefono sul petto. Il corpo fa da schermo
-  a ciò che arriva da dietro, e la bussola indica da dove il segnale è più forte.
-
-È una stima. Muri, mobili e riflessi la disturbano: ripeti la misura da due punti diversi.
-La bussola non richiede permessi. Mentre ti avvicini un beep accelera e sale di tono, come un
-sensore di parcheggio.
+È una stima. Muri, mobili e riflessi la disturbano: ripeti la misura da due punti diversi. La
+bussola non richiede permessi.
 
 Per una rete Wi-Fi il giro si fa **a tappe**: l'app dice quando fermarti e quando girarti, e fra
 quanti secondi arriva la prossima misura. Sono quattro tappe, circa mezzo minuto, perché Android
@@ -98,12 +138,11 @@ fermi: l'accelerometro (nessun permesso) capisce quando, dopo qualche passo, sta
 un secondo e mezzo, e solo allora misuro. Ogni misura si confronta con quella di prima: sotto i
 4 dB è rumore («Come prima»), fra 4 e 8 dB è solo «forse», oltre è «più forte» o «più debole».
 Con una sola ricerca per punto, a parità di distanza, il fading porta una differenza di almeno
-4 dB quasi una volta su due. Le ultime misure si vedono come barre, la più forte piena. C'è anche
-«Misura adesso»; senza accelerometro si misura a tempo, come prima.
+4 dB quasi una volta su due. C'è anche «Misura adesso»; senza accelerometro si misura a tempo.
 
 Per Bluetooth e rete collegata il livello è la **mediana** delle letture degli ultimi 3 secondi
 (almeno tre), e «ti stai avvicinando» viene dalla **pendenza mediana** (Theil-Sen) su almeno
-quattro letture: 4 dB lungo la finestra. Parole, onda e beep usano lo stesso livello. Scelti su
+quattro letture: 4 dB lungo la finestra. Parole, radar e beep usano lo stesso livello. Scelti su
 una simulazione (300 camminate da 90 s a 1 m/s verso e via dalla sorgente, fading di Rice K=3 dB
 per ciascuno dei tre canali, ombra del corpo 6 dB): con annunci ogni 0,2-0,5 s il ritardo medio
 scende da 3,7 a 1,1 s e il tempo in cui si dice la direzione sbagliata dal 29% al 6-12%; ogni
@@ -112,8 +151,12 @@ pendenza aspetta più a lungo (circa 4 s) ma sbaglia molto meno (dal 22% al 7% p
 collegata). Per le parole sulla distanza il 5 GHz conta 6 dB in più: alla stessa distanza arriva
 più debole del 2,4 GHz.
 
-Nell'elenco da scegliere vengono prima i segnali da controllare, poi i più forti; se sono più di
-sei, divisi in «Da controllare», Wi-Fi e Bluetooth.
+Un dispositivo collegato al router che il telefono non sente si cerca **per esclusione**: mentre
+la pagina è aperta l'app gli chiede di continuo, una domanda alla volta, se risponde ancora; tu
+stacchi una spina alla volta. Quando smette di rispondere l'app lo dice e suona: era quella. Lo
+dice solo dopo due silenzi di fila, e solo se prima rispondeva; una risposta incerta non conta.
+Serve che il telefono sia collegato alla stessa rete, e non chiede nulla mentre un controllo è in
+corso. Se nel frattempo compare un segnale proprio dell'apparecchio, propone di seguire quello.
 
 ### Cerca un obiettivo
 
@@ -229,8 +272,8 @@ Per ogni sospetto l'app propone passi con disegni, in questo ordine di prudenza:
 4. se è in vista, stacca la spina;
 5. avvisa chi ospita (albergo, padrone di casa).
 
-Se non sai quale spina sia, spegni un apparecchio e tocca **Risponde ancora?**: se sparisce
-dalla rete, è lui. Se hai accesso al router, **Blocca dal router** apre la pagina del router
+Se non sai quale spina sia, usa **Localizza**: per un apparecchio che il telefono non sente la
+ricerca è per esclusione (vedi sopra). Se hai accesso al router, **Blocca dal router** apre la pagina del router
 e ti dice quale indirizzo bloccare.
 
 L'app non tenta password e non disturba il segnale. Disturbare il segnale o provare
@@ -279,7 +322,8 @@ Sentinella dal risparmio energetico, altrimenti lo storico avrà buchi.
 Per chi guarda la stanza e non lo schermo, l'app fa brevi beep: due note quando un controllo
 avviato da te trova qualcosa da guardare (nessun suono se non c'è nulla: il silenzio non vuol dire
 "tutto a posto"), un beep quando «Cerca un obiettivo» segna un riflesso nuovo, e la guida di
-«Trova un segnale». Sono accesi di norma; si spengono in Impostazioni o con l'altoparlante nelle
+«Localizza», più il suono di quando, per esclusione, l'apparecchio smette di rispondere. Sono
+accesi di norma; si spengono in Impostazioni o con l'altoparlante nelle
 pagine che li usano. Con il telefono in silenzioso o in vibrazione, e durante una chiamata,
 tacciono comunque. Il volume è quello di musica e video. Non fermano la musica. Un beep lo sente
 anche chi è vicino. Il suono delle notifiche, come quelle del controllo continuo, si cambia nelle
@@ -330,11 +374,13 @@ L'esito migliore è "nessun sospetto trovato". Non significa che il posto sia si
   seguire solo un tracker lontano dal proprietario, per circa 24 ore.
 - Reti molto grandi (più di 1022 indirizzi): viene controllato solo il blocco del telefono.
 - Con una VPN in modalità "blocca le connessioni senza VPN" la scansione può fallire.
-- Il segnale dei dispositivi collegati al router: il telefono non può misurarlo, quindi
-  "Trova un segnale" funziona solo per reti Wi-Fi e dispositivi Bluetooth.
+- Il segnale dei dispositivi collegati al router: il telefono non può misurarlo. Sul radar
+  stanno sul bordo, e «Localizza» li cerca per esclusione, a meno che lo stesso apparecchio
+  trasmetta un suo segnale; l'abbinamento a volte è solo probabile.
+- Da che parte arriva un segnale: il radar lo dice solo in «Localizza», dopo che ti sei girato.
 - Ciò che accade quando nessun controllo è in corso: lo storico lo segna "non controllato".
 
-Per questo nell'app c'è sempre la guida al controllo a vista della stanza.
+Per questo nell'app c'è sempre la sezione Stanza, e nella guida il capitolo «Che cosa non vedo».
 
 ## Come ottenere l'APK
 
@@ -386,7 +432,7 @@ In alternativa: `adb install -r app-debug.apk`.
 | Fotocamera | Cercare i riflessi degli obiettivi e scattare le foto del controllo guidato. Si chiede solo lì; il resto dell'app funziona anche senza. |
 | Servizio in primo piano, avvio al riavvio, wake lock | Controllo continuo. |
 
-La bussola (per "Da che parte?") non richiede alcun permesso.
+La bussola (per «Da che parte?» in «Localizza») non richiede alcun permesso.
 
 ## Scelte tecniche da conoscere
 
@@ -421,31 +467,36 @@ La bussola (per "Da che parte?") non richiede alcun permesso.
   solo `AudioTrack` statico che a ogni beep si ferma, si riscrive e riparte. Niente file, niente
   thread, nessuna attesa per chi chiama; volume di musica e video, nessuna richiesta di focus.
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
-- Sessantaquattro file sorgente.
-  - Ventisette **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Ottantadue file sorgente.
+  - Trentuno **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
-    `Lang`; per il video `Link` (la rete da usare), `Login` (Basic e Digest), `Rtsp` (il
-    collegamento), `Rtp` (dai pacchetti ai fotogrammi), `Onvif` (la ricerca dell'indirizzo);
-    `Xml` (le risposte di telecamere e router), `Gateway` (le domande al router), `Chime` (il
-    suono dei tracker), `Glints` con `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi
-    degli obiettivi), `Trial` (una prova registrata), `RoomCheck` (il controllo guidato e il
-    testo del resoconto), `Pdf`.
-  - Trentasette **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity`,
-    `AdminActivity` (la pagina di amministrazione, in un processo a parte), `CameraActivity`,
-    `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la sua configurazione
-    e la password cifrata), `BleSession`, `LiveSignals`, `Compass`, `Motion` (passi e soste),
-    `Locales` (la lingua), `Ui`, `DevicePages`, `SignalPages`, `WaveView`, `FinderView`,
-    `StripView`; `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`, `LensJob`,
-    `LensSpecs`, `GlintView`, `LensPicture` e `LensRecorder` (la ricerca degli obiettivi:
-    fotocamera, torcia, sguardo da vicino, immagini salvate, prove registrate); `Ringer` e
-    `RingPanel` (far suonare un tracker); `RoomPages`, `RoomParts`, `RoomStore`, `Report`,
-    `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua condivisione); `Beeper`
-    (i beep).
+    `Lang`; `Section` (le sezioni), `Radar` (dove va ogni punto del radar), `SameDevice` (il
+    segnale proprio di un apparecchio di rete), `Guide` (la guida); per il video `Link` (la rete
+    da usare), `Login` (Basic e Digest), `Rtsp` (il collegamento), `Rtp` (dai pacchetti ai
+    fotogrammi), `Onvif` (la ricerca dell'indirizzo); `Xml` (le risposte di telecamere e router),
+    `Gateway` (le domande al router), `Chime` (il suono dei tracker), `Glints` con
+    `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi degli obiettivi), `Trial` (una
+    prova registrata), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`.
+  - Cinquantuno **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
+    guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
+    guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
+    le sezioni `HomePages`, `WifiPages`, `DevicePages`, `BluetoothPages`, `TrackerPages`,
+    `LookPages`, `GuidePages`, `SettingsPages`; il radar `RadarView`, `RadarPanel`,
+    `WavePanel`, `WaveView`; «Localizza» `LocatePages`, `FinderView`, `Compass`, `Motion` (passi
+    e soste); `AdminActivity` (la pagina di amministrazione, in un processo a parte),
+    `CameraActivity`, `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la
+    sua configurazione e la password cifrata), `BleSession`, `LiveSignals`, `Locales` (la
+    lingua), `Ui`, `StripView`; `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`,
+    `LensJob`, `LensSpecs`, `GlintView`, `LensPicture` e `LensRecorder` (la ricerca degli
+    obiettivi: fotocamera, torcia, sguardo da vicino, immagini salvate, prove registrate);
+    `Ringer` e `RingPanel` (far suonare un tracker); `RoomPages`, `RoomParts`, `RoomStore`,
+    `Report`, `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua
+    condivisione); `Beeper` (i beep).
 
 ## Lingua
 
 L'app è in italiano e in inglese. Di norma segue la lingua del telefono (italiano per tutte
-le lingue diverse dall'inglese); da **Impostazioni**, nel menu laterale, si sceglie fra
+le lingue diverse dall'inglese); da **Impostazioni**, in fondo alla barra laterale, si sceglie fra
 Sistema, Italiano e English, e la scelta vale anche per esiti e notifiche.
 
 - I testi delle schermate stanno in `app/src/main/res/values/strings.xml` (italiano) e
