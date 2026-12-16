@@ -251,6 +251,28 @@
     <string name="find_compass_silent_text">Muovi il telefono disegnando un otto nell\'aria, lontano da oggetti di metallo. Senza bussola non so da che parte guardi: intanto usa «Avvicinati».</string>
     <string name="find_tech_throttle_on">limite di Android: 4 ricerche Wi-Fi ogni 2 min (Opzioni sviluppatore › Limitazione ricerca Wi-Fi)</string>
     <string name="find_tech_throttle_off">limite delle ricerche Wi-Fi spento nelle Opzioni sviluppatore</string>
+    <string name="find_spot_walk">Fai qualche passo e fermati</string>
+    <string name="find_spot_walk_text">Misuro quando ti fermi: Android concede poche ricerche Wi-Fi, le uso nei punti in cui ti fermi.</string>
+    <string name="find_spot_hold">Non muoverti: misuro</string>
+    <string name="find_spot_hold_text">Tieni il telefono davanti a te per qualche secondo.</string>
+    <string name="find_spot_when_still">Misuro quando ti fermi</string>
+    <string name="find_spot_first">Prima misura fatta</string>
+    <string name="find_spot_first_text">Fai qualche passo e fermati: ti dico se è più forte.</string>
+    <string name="find_spot_stronger">Più forte di prima (+%1$d dB)</string>
+    <string name="find_spot_stronger_text">Vai avanti così.</string>
+    <string name="find_spot_maybe_stronger">Forse più forte (+%1$d dB)</string>
+    <string name="find_spot_maybe_weaker">Forse più debole (%1$d dB)</string>
+    <string name="find_spot_maybe_text">È poca differenza: una misura sola può sbagliare di qualche dB. Fai ancora qualche passo nella stessa direzione.</string>
+    <string name="find_spot_same">Come prima</string>
+    <string name="find_spot_same_text">Meno di 4 dB di differenza: è solo rumore. Prova un\'altra direzione.</string>
+    <string name="find_spot_weaker">Più debole (%1$d dB)</string>
+    <string name="find_spot_weaker_text">Torna indietro.</string>
+    <string name="find_spot_below_best">Il punto più forte finora dava %1$d dB in più.</string>
+    <string name="find_measure_now">Misura adesso</string>
+    <string name="find_measure_wait">Android mi lascia fare la prossima ricerca fra %1$d s</string>
+    <string name="find_last_spots">ultime misure, piena la più forte</string>
+    <string name="find_group_check">Da controllare</string>
+    <string name="find_to_check">da controllare</string>
 
     <!-- Cerca un obiettivo -->
     <string name="lens_title">Cerca un obiettivo</string>

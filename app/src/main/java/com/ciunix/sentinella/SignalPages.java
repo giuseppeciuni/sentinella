@@ -41,6 +41,8 @@ class SignalPages {
     private static final long SCAN_AGAIN_MS = 10000L;
     private static final long COMPASS_WAIT_MS = 3000L;
     private static final long BEAT_IDLE_MS = 250L;
+    /** Oltre questo numero di segnali l'elenco da scegliere si divide in gruppi. */
+    private static final int LONG_LIST = 6;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -49,6 +51,7 @@ class SignalPages {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final LiveSignals live;
     private final Compass compass;
+    private final Motion motion;
     private boolean listening = false;
     /** Da quando dura l'ascolto del Bluetooth, in millisecondi dall'accensione. */
     private long liveSince = 0;
@@ -78,8 +81,13 @@ class SignalPages {
     private boolean turning = false;
     /** Vero se il segnale cercato è la rete a cui il telefono è collegato. */
     private boolean targetConnected = false;
+    /** Frequenza della rete cercata in MHz, 0 se non si sa. */
+    private int targetFrequency = 0;
     private long turnSince = 0;
     private long scanAsked = 0;
+    /** Ricerca chiesta per misurare il punto in cui ci si è fermati, e ultimo punto misurato. */
+    private long spotAsked = 0;
+    private long spotDone = 0;
     private boolean announced = false;
     private Beeper beeper;
     private final RingPanel ring;
@@ -134,6 +142,7 @@ class SignalPages {
         this.host = host;
         this.ui = ui;
         compass = new Compass(host);
+        motion = new Motion(host);
         live = new LiveSignals(host, new LiveSignals.Listener() {
             @Override
             public void onSignals(List<RadioRules.WifiNet> newNetworks,
@@ -162,6 +171,7 @@ class SignalPages {
             live.follow(target);
             startLive();
             compass.start();
+            motion.start();
             beeper = new Beeper(host);
         }
         handler.removeCallbacks(frame);
@@ -196,6 +206,7 @@ class SignalPages {
             listening = false;
             live.stop();
             compass.stop();
+            motion.stop();
             heard = false;
             beeper.release();
             beeper = null;
@@ -227,7 +238,7 @@ class SignalPages {
         long now = SystemClock.elapsedRealtime();
         double heading = compass.heading();
         if (turning && finder.stops() > 0) {
-            finder.add(now, rssi);
+            keep(now, rssi);
             if (!Double.isNaN(heading) && finder.addStill(taken, rssi, heading)
                     && finder.stop() == Finder.Stop.TURN) {
                 beep(0.5);
@@ -235,12 +246,35 @@ class SignalPages {
         } else if (turning && !Double.isNaN(heading)) {
             finder.add(now, rssi, heading);
         } else {
+            keep(now, rssi);
+        }
+        // Le reti lette con una ricerca: un beep per lettura, più acuto se più forte
+        if (!turning && isScanned()) {
+            if (isSpot(now, taken)) {
+                finder.addSpot(now, rssi);
+                spotDone = now;
+            }
+            beep(Finder.strength(rssi));
+        }
+    }
+
+    private void keep(long now, int rssi) {
+        if (isScanned()) {
+            finder.addScan(now, rssi);
+        } else {
             finder.add(now, rssi);
         }
-        // Le reti lette ogni mezzo minuto: un beep per lettura, più acuto se più forte
-        if (!turning && isScanned()) {
-            beep(Finder.strength(finder.level()));
+    }
+
+    /**
+     * Una lettura vale per il punto in cui ci si è fermati se viene dalla ricerca chiesta lì.
+     * Senza accelerometro ogni lettura è un punto, come quando si misurava a tempo.
+     */
+    private boolean isSpot(long now, long taken) {
+        if (!motion.steps().works(now)) {
+            return true;
         }
+        return spotAsked > spotDone && taken >= spotAsked - 1000L;
     }
 
     /** Se il telefono si collega o si scollega dalla rete cercata, il giro cambia passo. */
@@ -250,8 +284,9 @@ class SignalPages {
         }
         boolean connected = false;
         for (RadioRules.WifiNet net : networks) {
-            if (target.equals("wifi:" + net.bssid) && net.connected) {
-                connected = true;
+            if (target.equals("wifi:" + net.bssid)) {
+                connected = net.connected;
+                targetFrequency = net.frequency;
             }
         }
         if (connected != targetConnected) {
@@ -579,7 +614,11 @@ class SignalPages {
         if (host.isTechnical()) {
             return wave.technical;
         }
-        return RadioRules.nearnessShort(wave.rssi, ui.lang);
+        String note = RadioRules.nearnessShort(wave.rssi, ui.lang);
+        if (Waves.isFlagged(wave)) {
+            note = s(R.string.find_to_check) + " · " + note;
+        }
+        return note;
     }
 
     private LinearLayout signalRow(Waves.Wave wave, int back, int ink, int soft) {
@@ -612,6 +651,9 @@ class SignalPages {
         targetSymbol = symbol;
         turning = false;
         targetConnected = false;
+        targetFrequency = 0;
+        spotAsked = 0;
+        spotDone = 0;
         finder = new Finder();
         live.follow(signal);
         followConnection();
@@ -670,6 +712,15 @@ class SignalPages {
             pace = ui.label("", 16, Ui.MINT, true);
             searchBox.addView(pace, ui.below(10));
         }
+        if (isScanned() && !turning) {
+            searchBox.addView(ui.button(R.drawable.ic_scan, s(R.string.find_measure_now),
+                Ui.NIGHT_RAISED, Ui.NIGHT_TEXT, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        measureNow();
+                    }
+                }), ui.below(14));
+        }
         technicalLine = ui.mono("", 13, Ui.NIGHT_SOFT);
         if (host.isTechnical()) {
             searchBox.addView(technicalLine, ui.below(12));
@@ -708,7 +759,17 @@ class SignalPages {
             }
             listBox.addView(ui.label(text, 17, Ui.NIGHT_TEXT, false), ui.below(16));
         }
+        boolean grouped = waves.size() > LONG_LIST;
+        if (grouped) {
+            waves = grouped(waves);
+        }
+        String group = "";
         for (final Waves.Wave wave : waves) {
+            String name = groupOf(wave);
+            if (grouped && !name.equals(group)) {
+                group = name;
+                listBox.addView(ui.label(name, 15, Ui.NIGHT_SOFT, true), ui.below(14));
+            }
             LinearLayout row = signalRow(wave, Ui.NIGHT_RAISED, Ui.NIGHT_TEXT, Ui.NIGHT_SOFT);
             ui.makeButton(row, wave.label, new View.OnClickListener() {
                 @Override
@@ -719,6 +780,30 @@ class SignalPages {
             });
             listBox.addView(row, ui.below(8));
         }
+    }
+
+    private String groupOf(Waves.Wave wave) {
+        if (Waves.isFlagged(wave)) {
+            return s(R.string.find_group_check);
+        }
+        if (wave.band == Waves.Band.BLUETOOTH) {
+            return "Bluetooth";
+        }
+        return "Wi-Fi";
+    }
+
+    /** Prima i sospetti, poi le reti Wi-Fi, poi il Bluetooth: ogni gruppo dal più forte. */
+    private List<Waves.Wave> grouped(List<Waves.Wave> waves) {
+        List<Waves.Wave> ordered = new ArrayList<Waves.Wave>();
+        String[] names = {s(R.string.find_group_check), "Wi-Fi", "Bluetooth"};
+        for (String name : names) {
+            for (Waves.Wave wave : waves) {
+                if (groupOf(wave).equals(name)) {
+                    ordered.add(wave);
+                }
+            }
+        }
+        return ordered;
     }
 
     private void addTargetCard() {
@@ -747,7 +832,12 @@ class SignalPages {
         if (turning && finder.stops() > 0) {
             leadStops(now, heading);
         }
-        finderView.show(finder, heading, turning);
+        boolean spots = isScanned() && !turning;
+        if (spots) {
+            leadSpots(now);
+        }
+        finderView.show(finder, heading, turning, spots,
+            Finder.nearLevel(0, targetFrequency));
         int icon = R.drawable.ic_search;
         float rotation = 0;
         String text;
@@ -758,6 +848,18 @@ class SignalPages {
         } else if (turning && finder.stops() > 0) {
             text = stopTitle();
             detail = stopDetail(now);
+        } else if (spots && (isAsking(now) || motion.steps().wantsMeasure(now))) {
+            text = s(R.string.find_spot_hold);
+            detail = s(R.string.find_spot_hold_text);
+            if (!isAsking(now) && live.scans().nextAt(now) > now) {
+                detail = s(R.string.find_scan_quota);
+            }
+        } else if (spots && !finder.spots().isEmpty()) {
+            text = spotTitle();
+            detail = spotDetail();
+        } else if (spots && motion.steps().works(now)) {
+            text = s(R.string.find_spot_walk);
+            detail = s(R.string.find_spot_walk_text);
         } else if (!finder.hasSignal()) {
             text = s(R.string.find_waiting);
             detail = s(R.string.find_waiting_ble);
@@ -782,8 +884,7 @@ class SignalPages {
             }
         } else {
             Finder.Trend trend = finder.trend(now);
-            detail = s(R.string.find_now_it_is,
-                RadioRules.nearness((int) Math.round(finder.level()), ui.lang));
+            detail = s(R.string.find_now_it_is, nearness());
             if (trend == Finder.Trend.CLOSER) {
                 text = s(R.string.find_closer);
                 icon = R.drawable.ic_back;
@@ -890,6 +991,14 @@ class SignalPages {
                     next = now;
                 }
             }
+        } else if (isScanned() && motion.steps().works(now)) {
+            if (isAsking(now)) {
+                return s(R.string.find_measuring_now);
+            }
+            if (!motion.steps().wantsMeasure(now)) {
+                return s(R.string.find_spot_when_still);
+            }
+            next = live.scans().nextAt(now);
         } else if (isScanned()) {
             next = live.nextPeriodicScan(now);
         }
@@ -898,6 +1007,98 @@ class SignalPages {
             return s(R.string.find_measuring_now);
         }
         return s(R.string.find_next_reading, seconds);
+    }
+
+    // ---------------------------------------------------------------- punti
+
+    private String nearness() {
+        return RadioRules.nearness(Finder.nearLevel(finder.level(), targetFrequency), ui.lang);
+    }
+
+    /** Vero mentre si aspetta il risultato della ricerca chiesta in questo punto. */
+    private boolean isAsking(long now) {
+        return spotAsked > spotDone && now - spotAsked < SCAN_AGAIN_MS;
+    }
+
+    /**
+     * Le ricerche si chiedono da fermi, dopo qualche passo: così ognuna misura un punto nuovo.
+     * Se l'accelerometro manca o tace si torna alle ricerche a tempo.
+     */
+    private void leadSpots(long now) {
+        Finder.Steps steps = motion.steps();
+        live.setPeriodic(!steps.works(now));
+        if (steps.wantsMeasure(now) && !isAsking(now) && live.scans().nextAt(now) <= now) {
+            askSpot(now);
+        }
+    }
+
+    private void askSpot(long now) {
+        if (live.scanNow()) {
+            spotAsked = now;
+            motion.steps().mark(now);
+        }
+    }
+
+    /** Il pulsante, per chi vuole decidere da sé dove misurare. */
+    private void measureNow() {
+        long now = SystemClock.elapsedRealtime();
+        if (isAsking(now)) {
+            return;
+        }
+        if (live.scans().nextAt(now) <= now) {
+            askSpot(now);
+        }
+        long wait = (live.scans().nextAt(now) - now + 999) / 1000;
+        if (!isAsking(now) && wait > 0) {
+            host.toast(s(R.string.find_measure_wait, wait));
+        }
+        updateFinder();
+    }
+
+    private String spotTitle() {
+        int delta = finder.spotDelta();
+        switch (finder.change()) {
+            case STRONGER:
+                return s(R.string.find_spot_stronger, delta);
+            case MAYBE_STRONGER:
+                return s(R.string.find_spot_maybe_stronger, delta);
+            case SAME:
+                return s(R.string.find_spot_same);
+            case MAYBE_WEAKER:
+                return s(R.string.find_spot_maybe_weaker, delta);
+            case WEAKER:
+                return s(R.string.find_spot_weaker, delta);
+            default:
+                return s(R.string.find_spot_first);
+        }
+    }
+
+    private String spotDetail() {
+        String detail;
+        switch (finder.change()) {
+            case STRONGER:
+                detail = s(R.string.find_spot_stronger_text);
+                break;
+            case MAYBE_STRONGER:
+            case MAYBE_WEAKER:
+                detail = s(R.string.find_spot_maybe_text);
+                break;
+            case SAME:
+                detail = s(R.string.find_spot_same_text);
+                break;
+            case WEAKER:
+                detail = s(R.string.find_spot_weaker_text);
+                break;
+            default:
+                return s(R.string.find_now_it_is, nearness()) + " "
+                    + s(R.string.find_spot_first_text);
+        }
+        List<Finder.Sample> spots = finder.spots();
+        int below = (int) Math.round(finder.bestSpot() - spots.get(spots.size() - 1).level);
+        if (below <= 0) {
+            return detail + " " + s(R.string.find_strongest_spot);
+        }
+        return detail + " " + s(R.string.find_spot_below_best, below);
     }
 
     private String technicalText(double heading) {

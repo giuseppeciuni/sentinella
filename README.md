@@ -93,6 +93,28 @@ quanti secondi arriva la prossima misura. Sono quattro tappe, circa mezzo minuto
 concede quattro ricerche ogni due minuti; sei per la rete a cui il telefono è collegato, che si
 legge ogni tre secondi.
 
+Per avvicinarsi a una rete a cui il telefono **non** è collegato le ricerche si spendono dove ti
+fermi: l'accelerometro (nessun permesso) capisce quando, dopo qualche passo, stai fermo per circa
+un secondo e mezzo, e solo allora misuro. Ogni misura si confronta con quella di prima: sotto i
+4 dB è rumore («Come prima»), fra 4 e 8 dB è solo «forse», oltre è «più forte» o «più debole».
+Con una sola ricerca per punto, a parità di distanza, il fading porta una differenza di almeno
+4 dB quasi una volta su due. Le ultime misure si vedono come barre, la più forte piena. C'è anche
+«Misura adesso»; senza accelerometro si misura a tempo, come prima.
+
+Per Bluetooth e rete collegata il livello è la **mediana** delle letture degli ultimi 3 secondi
+(almeno tre), e «ti stai avvicinando» viene dalla **pendenza mediana** (Theil-Sen) su almeno
+quattro letture: 4 dB lungo la finestra. Parole, onda e beep usano lo stesso livello. Scelti su
+una simulazione (300 camminate da 90 s a 1 m/s verso e via dalla sorgente, fading di Rice K=3 dB
+per ciascuno dei tre canali, ombra del corpo 6 dB): con annunci ogni 0,2-0,5 s il ritardo medio
+scende da 3,7 a 1,1 s e il tempo in cui si dice la direzione sbagliata dal 29% al 6-12%; ogni
+secondo da 3,4 a 1,7 s e dal 27% al 16%. Con letture ogni 2-3 s nessun metodo fa miracoli: la
+pendenza aspetta più a lungo (circa 4 s) ma sbaglia molto meno (dal 22% al 7% per la rete
+collegata). Per le parole sulla distanza il 5 GHz conta 6 dB in più: alla stessa distanza arriva
+più debole del 2,4 GHz.
+
+Nell'elenco da scegliere vengono prima i segnali da controllare, poi i più forti; se sono più di
+sei, divisi in «Da controllare», Wi-Fi e Bluetooth.
+
 ### Cerca un obiettivo
 
 Serve per le telecamere che in rete non si vedono: spente, con scheda di memoria, con una SIM. Un

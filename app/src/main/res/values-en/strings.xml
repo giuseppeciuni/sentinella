@@ -251,6 +251,28 @@
     <string name="find_compass_silent_text">Move the phone drawing a figure eight in the air, away from metal objects. Without a compass I cannot tell which way you face: meanwhile use “Get closer”.</string>
     <string name="find_tech_throttle_on">Android limit: 4 Wi-Fi searches every 2 min (Developer options › Wi-Fi scan throttling)</string>
     <string name="find_tech_throttle_off">Wi-Fi scan limit switched off in Developer options</string>
+    <string name="find_spot_walk">Take a few steps and stop</string>
+    <string name="find_spot_walk_text">I measure when you stop: Android allows few Wi-Fi scans, so I use them where you stand still.</string>
+    <string name="find_spot_hold">Hold still: measuring</string>
+    <string name="find_spot_hold_text">Keep the phone in front of you for a few seconds.</string>
+    <string name="find_spot_when_still">I measure when you stop</string>
+    <string name="find_spot_first">First measure done</string>
+    <string name="find_spot_first_text">Take a few steps and stop: I will tell you if it is stronger.</string>
+    <string name="find_spot_stronger">Stronger than before (+%1$d dB)</string>
+    <string name="find_spot_stronger_text">Keep going this way.</string>
+    <string name="find_spot_maybe_stronger">Maybe stronger (+%1$d dB)</string>
+    <string name="find_spot_maybe_weaker">Maybe weaker (%1$d dB)</string>
+    <string name="find_spot_maybe_text">A small difference: a single measure can be off by a few dB. Take a few more steps the same way.</string>
+    <string name="find_spot_same">Same as before</string>
+    <string name="find_spot_same_text">Less than 4 dB apart: that is just noise. Try another direction.</string>
+    <string name="find_spot_weaker">Weaker (%1$d dB)</string>
+    <string name="find_spot_weaker_text">Go back.</string>
+    <string name="find_spot_below_best">The strongest spot so far gave %1$d dB more.</string>
+    <string name="find_measure_now">Measure now</string>
+    <string name="find_measure_wait">Android lets me scan again in %1$d s</string>
+    <string name="find_last_spots">last measures, the strongest is solid</string>
+    <string name="find_group_check">To check</string>
+    <string name="find_to_check">to check</string>
 
     <!-- Cerca un obiettivo -->
     <string name="lens_title">Find a lens</string>

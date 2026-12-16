@@ -871,6 +871,65 @@ public class ScannerTest {
         check("Ricomincia il giro: tutto vuoto, si riparte dalla prima tappa", "0 0 HOLD",
             stops.measuredSectors() + " " + stops.stopsDone() + " " + stops.stop());
 
+        // Bluetooth a -60 dBm con un buco di 12 dB ogni tre annunci, poi ci si avvicina
+        Finder holes = new Finder();
+        long clock = 0;
+        Finder.Trend still = Finder.Trend.STEADY;
+        for (int index = 0; index < 30; index++) {
+            int hole = 0;
+            if (index % 3 == 2) {
+                hole = 12;
+            }
+            holes.add(clock, -60 - hole);
+            if (holes.trend(clock) != Finder.Trend.STEADY) {
+                still = holes.trend(clock);
+            }
+            clock = clock + 300;
+        }
+        double steady = holes.level();
+        long start = clock;
+        while (holes.trend(clock) != Finder.Trend.CLOSER && clock - start < 5000) {
+            holes.add(clock, (int) Math.round(-60 + 3 * (clock - start) / 1000.0));
+            clock = clock + 300;
+        }
+        check("Mediana: i buchi non abbassano il livello né inventano un andamento",
+            "-60 STEADY", Math.round(steady) + " " + still);
+        check("Pendenza: a 3 dB al secondo «ti stai avvicinando» entro due secondi", true,
+            clock - start <= 2000);
+
+        // Accelerometro: due secondi di passi, poi fermi
+        Finder.Steps steps = new Finder.Steps();
+        long tick = 0;
+        for (; tick < 2000; tick = tick + 20) {
+            steps.add(tick, 0, 9.8 + 2.5 * Math.sin(tick / 1000.0 * 2 * Math.PI * 1.8), 1);
+        }
+        boolean walking = steps.isStill(tick);
+        for (; tick < 4000; tick = tick + 20) {
+            steps.add(tick, 0, 9.8 + 0.05 * Math.sin(tick / 37.0), 1);
+        }
+        boolean wants = steps.wantsMeasure(tick);
+        steps.mark(tick);
+        for (; tick < 9000; tick = tick + 20) {
+            steps.add(tick, 0, 9.8 + 0.05 * Math.sin(tick / 37.0), 1);
+        }
+        check("Passi e soste: misura da fermi dopo qualche passo, non due volte nello stesso punto",
+            "false true true false", walking + " " + wants + " " + steps.isStill(tick) + " "
+            + steps.wantsMeasure(tick));
+
+        Finder spots = new Finder();
+        spots.addSpot(0, -72);
+        Finder.Change first = spots.change();
+        spots.addSpot(1000, -66);
+        Finder.Change maybe = spots.change();
+        spots.addSpot(2000, -68);
+        Finder.Change same = spots.change();
+        spots.addSpot(3000, -77);
+        check("Punti: confronto con il punto di prima e con il migliore",
+            "FIRST MAYBE_STRONGER SAME WEAKER -66", first + " " + maybe + " " + same + " "
+            + spots.change() + " " + Math.round(spots.bestSpot()));
+        check("5 GHz: alla stessa distanza 6 dB in meno, le parole lo correggono", "-64 -58",
+            Finder.nearLevel(-64, 2437) + " " + Finder.nearLevel(-64, 5200));
+
         ZoneId rome = ZoneId.of("Europe/Rome");
         long seen = ZonedDateTime.of(2026, 12, 14, 18, 22, 0, 0, rome).toInstant().toEpochMilli();
         long now = ZonedDateTime.of(2026, 12, 15, 9, 5, 0, 0, rome).toInstant().toEpochMilli();

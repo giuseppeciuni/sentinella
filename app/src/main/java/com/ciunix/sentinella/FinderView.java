@@ -17,7 +17,8 @@ import java.util.List;
 /**
  * Grafici per trovare a piedi la sorgente di un segnale:
  * - avvicinarsi: una sola grande onda che cresce, con il punto più alto raggiunto finora e
- *   l'andamento dell'ultimo mezzo minuto;
+ *   l'andamento dell'ultimo mezzo minuto, oppure, per le reti lette con una ricerca, le
+ *   ultime misure una accanto all'altra;
  * - direzione: un ventaglio intorno a chi tiene il telefono, più lungo da dove il segnale
  *   arriva più forte. In alto c'è sempre ciò che si ha davanti.
  */
@@ -36,6 +37,9 @@ class FinderView extends View {
     private Finder finder = new Finder();
     private double heading = Double.NaN;
     private boolean turning = false;
+    private boolean spots = false;
+    /** dB da togliere ai confini delle distanze: il 5 GHz arriva più debole. */
+    private int shift = 0;
 
     FinderView(Context context, Ui ui) {
         super(context);
@@ -50,10 +54,14 @@ class FinderView extends View {
             getResources().getDisplayMetrics()));
     }
 
-    void show(Finder newFinder, double newHeading, boolean isTurning) {
+    /** bySpots: misure a punti invece dell'andamento; bandShift: vedi Finder.nearLevel. */
+    void show(Finder newFinder, double newHeading, boolean isTurning, boolean bySpots,
+              int bandShift) {
         finder = newFinder;
         heading = newHeading;
         turning = isTurning;
+        spots = bySpots;
+        shift = bandShift;
         invalidate();
     }
 
@@ -88,7 +96,7 @@ class FinderView extends View {
         text.setColor(Ui.NIGHT_SOFT);
         text.setTextAlign(Paint.Align.RIGHT);
         for (int band : BANDS) {
-            float y = yOf(band, top, base);
+            float y = yOf(band - shift, top, base);
             canvas.drawLine(0, y, getWidth(), y, stroke);
             canvas.drawText(RadioRules.nearnessShort(band, ui.lang), getWidth(), y - ui.dp(6),
                 text);
@@ -124,7 +132,11 @@ class FinderView extends View {
         stroke.setColor(Ui.NIGHT_AXIS);
         stroke.setStrokeWidth(ui.dp(1.5f));
         canvas.drawLine(0, base, getWidth(), base, stroke);
-        drawHistory(canvas, getHeight() - history, getHeight() - ui.dp(2));
+        if (spots) {
+            drawSpots(canvas, getHeight() - history, getHeight() - ui.dp(2));
+        } else {
+            drawHistory(canvas, getHeight() - history, getHeight() - ui.dp(2));
+        }
     }
 
     private static float yOf(double power, float top, float base) {
@@ -175,6 +187,34 @@ class FinderView extends View {
         canvas.drawCircle(lastX, lastY, ui.dp(7), fill);
         fill.setColor(Ui.MINT);
         canvas.drawCircle(lastX, lastY, ui.dp(5), fill);
+    }
+
+    /**
+     * Le ultime misure come barre separate, la più recente a destra: quattro valori ogni due
+     * minuti non fanno una curva. La più forte da quando si cerca è piena, le altre velate.
+     */
+    private void drawSpots(Canvas canvas, float top, float base) {
+        text.setTextAlign(Paint.Align.LEFT);
+        text.setColor(Ui.NIGHT_SOFT);
+        canvas.drawText(getContext().getString(R.string.find_last_spots), 0, top - ui.dp(8),
+            text);
+        stroke.setColor(Ui.NIGHT_AXIS);
+        stroke.setStrokeWidth(ui.dp(1));
+        canvas.drawLine(0, base, getWidth(), base, stroke);
+        List<Finder.Sample> samples = finder.spots();
+        float slot = getWidth() / (float) Finder.SPOTS;
+        float gap = ui.dp(6);
+        for (int index = 0; index < samples.size(); index++) {
+            Finder.Sample sample = samples.get(index);
+            float right = getWidth() - (samples.size() - 1 - index) * slot;
+            float y = yOf(sample.level, top + ui.dp(4), base);
+            fill.setColor(Ui.MINT);
+            fill.setAlpha(90);
+            if (sample.level >= finder.bestSpot()) {
+                fill.setAlpha(255);
+            }
+            canvas.drawRect(right - slot + gap, y, right - gap, base, fill);
+        }
     }
 
     // ---------------------------------------------------------------- direzione
