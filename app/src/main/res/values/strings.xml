@@ -358,6 +358,7 @@
     <string name="lens_trial">Registra una prova</string>
     <string name="lens_trial_start">Inizia a registrare</string>
     <string name="lens_trial_busy">Registro… resta fermo</string>
+    <string name="lens_trial_ready">Quando l\'oggetto è inquadrato, tocca il pulsante verde con il registratore e tieni fermo il telefono.</string>
     <string name="lens_trial_title">Registra una prova</string>
     <string name="lens_trial_text">Ripeto qui il confronto e per qualche secondo salvo le immagini di ciò che inquadri, con quello che ne ho capito. Servono a migliorare il riconoscimento dei riflessi. Restano su questo telefono finché non le condividi tu, e possono mostrare la stanza: inquadra solo l\'oggetto.</string>
     <string name="lens_trial_question">Nell\'inquadratura c\'è un obiettivo vero?</string>
@@ -370,7 +371,7 @@
     <string name="lens_trial_failed">Non riesco a registrare la prova: forse sul telefono non c\'è più spazio.</string>
     <string name="lens_trial_done">Prova registrata</string>
     <string name="lens_trial_done_text">%1$d immagini, di cui %2$d saltate per non rallentare la ricerca. %3$s.</string>
-    <string name="lens_trial_where">È nella memoria di questa app, sul telefono, e non lo lascia se non la condividi o la salvi altrove. Tengo solo le ultime tre.</string>
+    <string name="lens_trial_where">È nella memoria di questa app, sul telefono, e non lo lascia se non la condividi o la salvi altrove. Tengo solo le ultime dieci.</string>
     <string name="lens_trial_share">Condividi la prova</string>
     <string name="lens_trial_save">Salva in una cartella</string>
     <string name="lens_trial_discard">Scarta</string>

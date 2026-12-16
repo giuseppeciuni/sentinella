@@ -76,6 +76,8 @@ public class LensActivity extends Activity {
     private static final int REQUEST_CAMERA = 1;
     private static final int REQUEST_SAVE_TRIAL = 2;
     private static final int NOTE_LENGTH = 200;
+    /** Sotto l'interruttore dei beep, che sta a 10 dp dall'alto ed è alto 48. */
+    private static final int SIDE_TOP_DP = 66;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     /** Sfondo dei comandi sopra l'anteprima: si leggono e l'immagine si intuisce. */
@@ -712,13 +714,20 @@ public class LensActivity extends Activity {
                 openPage(Page.CLOSE_UP)));
         saveBox = new FrameLayout(this);
         saveReady = false;
-        fillSave();
         if (technical) {
             trialBox = new FrameLayout(this);
-            fillTrial();
+        }
+        if (ui.isCramped()) {
+            addSideButtons(picture);
+        } else if (technical) {
             addPair(buttons, saveBox, trialBox);
         } else {
             buttons.addView(saveBox, ui.below(10));
+        }
+        fillSave();
+        fillTrial();
+        if (pending != null && ui.isCramped()) {
+            toast(s(R.string.lens_trial_ready));
         }
         LinearLayout stop = ui.button(R.drawable.ic_close, s(R.string.lens_stop), Ui.MINT,
             Ui.NIGHT, openPage(Page.START));
@@ -924,6 +933,35 @@ public class LensActivity extends Activity {
         return text;
     }
 
+    /**
+     * Su uno schermo stretto i pulsanti sotto coprirebbero il suggerimento: «Salva immagine» e
+     * «Registra una prova» diventano icone sopra l'immagine, sotto l'interruttore dei beep.
+     */
+    private void addSideButtons(FrameLayout picture) {
+        LinearLayout column = ui.column();
+        column.addView(saveBox, new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
+        int bottom = SIDE_TOP_DP + 48;
+        if (trialBox != null) {
+            LinearLayout.LayoutParams below = new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48));
+            below.topMargin = ui.dp(10);
+            column.addView(trialBox, below);
+            bottom = bottom + 58;
+        }
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(WRAP, WRAP,
+            Gravity.TOP | Gravity.END);
+        corner.setMargins(0, ui.dp(SIDE_TOP_DP), ui.dp(10), 0);
+        picture.addView(column, corner);
+        glintView.keepEndFree(bottom + 8);
+    }
+
+    /** Pulsante rotondo sopra l'immagine, come quello dei beep. */
+    private FrameLayout sideButton(int drawable, String name, int back, int ink,
+                                   View.OnClickListener listener) {
+        FrameLayout button = ui.iconButton(drawable, name, ink, listener);
+        button.setBackground(ui.pressable(ui.circle(back)));
+        return button;
+    }
+
     // ---------------------------------------------------------------- salvare l'immagine
 
     private boolean isSaveReady() {
@@ -945,13 +983,28 @@ public class LensActivity extends Activity {
         if (saveReady) {
             ink = Ui.NIGHT_TEXT;
         }
-        LinearLayout button = ui.button(R.drawable.ic_save, s(text), Ui.NIGHT_RAISED, ink,
-            new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    savePicture();
-                }
-            });
+        View.OnClickListener listener = new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                savePicture();
+            }
+        };
+        View button;
+        if (ui.isCramped()) {
+            // Mentre salva l'icona diventa un orologio verde: il nome lo dice a chi ascolta
+            int drawable = R.drawable.ic_save;
+            if (saving) {
+                drawable = R.drawable.ic_clock;
+                ink = Ui.MINT;
+            }
+            button = sideButton(drawable, s(text), VEIL, ink, listener);
+            button.setAlpha(1f);
+            if (!saveReady && !saving) {
+                button.setAlpha(0.5f);
+            }
+        } else {
+            button = ui.button(R.drawable.ic_save, s(text), Ui.NIGHT_RAISED, ink, listener);
+        }
         button.setEnabled(saveReady);
         saveBox.addView(button, new FrameLayout.LayoutParams(MATCH, MATCH));
     }
@@ -1019,17 +1072,29 @@ public class LensActivity extends Activity {
             ink = Ui.NIGHT;
             ready = live;
         }
-        LinearLayout button = ui.button(R.drawable.ic_recorder, s(text), back, ink,
-            new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    if (pending == null) {
-                        show(Page.TRIAL);
-                    } else {
-                        record();
-                    }
+        View.OnClickListener listener = new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (pending == null) {
+                    show(Page.TRIAL);
+                } else {
+                    record();
                 }
-            });
+            }
+        };
+        View button;
+        if (ui.isCramped()) {
+            // Pronta: pieno verde; in corso: icona ambra. Il nome lo dice a chi ascolta
+            if (back == Ui.NIGHT_RAISED) {
+                back = VEIL;
+            }
+            if (recorder != null) {
+                ink = Ui.WARN_GLOW;
+            }
+            button = sideButton(R.drawable.ic_recorder, s(text), back, ink, listener);
+        } else {
+            button = ui.button(R.drawable.ic_recorder, s(text), back, ink, listener);
+        }
         button.setEnabled(ready);
         trialBox.addView(button, new FrameLayout.LayoutParams(MATCH, MATCH));
     }
@@ -1062,6 +1127,9 @@ public class LensActivity extends Activity {
         });
         search.record(recorder);
         fillTrial();
+        if (ui.isCramped()) {
+            toast(s(R.string.lens_trial_busy));
+        }
     }
 
     /** Che cosa registro e perché, e le due domande. La fotocamera intanto è spenta. */

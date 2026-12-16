@@ -358,6 +358,7 @@
     <string name="lens_trial">Record a trial</string>
     <string name="lens_trial_start">Start recording</string>
     <string name="lens_trial_busy">Recording… hold still</string>
+    <string name="lens_trial_ready">When the object is framed, tap the green recorder button and hold the phone still.</string>
     <string name="lens_trial_title">Record a trial</string>
     <string name="lens_trial_text">I repeat the check here and, for a few seconds, save the pictures of what you frame, with what I made of them. They help improve how reflections are recognised. They stay on this phone until you share them, and they may show the room: frame only the object.</string>
     <string name="lens_trial_question">Is there a real lens in the frame?</string>
@@ -370,7 +371,7 @@
     <string name="lens_trial_failed">I cannot record the trial: the phone may be out of space.</string>
     <string name="lens_trial_done">Trial recorded</string>
     <string name="lens_trial_done_text">%1$d pictures, %2$d of them skipped so as not to slow the search. %3$s.</string>
-    <string name="lens_trial_where">It is in this app\'s storage, on the phone, and does not leave it unless you share it or save it elsewhere. I keep only the last three.</string>
+    <string name="lens_trial_where">It is in this app\'s storage, on the phone, and does not leave it unless you share it or save it elsewhere. I keep only the last ten.</string>
     <string name="lens_trial_share">Share the trial</string>
     <string name="lens_trial_save">Save to a folder</string>
     <string name="lens_trial_discard">Discard</string>

@@ -52,7 +52,7 @@ class LensRecorder {
     private static final int BUFFERS = 3;
     private static final int QUALITY = 95;
     /** Prove tenute nella cache, compresa quella nuova. */
-    private static final int KEEP = 3;
+    private static final int KEEP = 10;
     private static final String PREFIX = "prova-";
     static final String ZIP = ".zip";
 

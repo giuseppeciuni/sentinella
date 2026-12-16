@@ -42,6 +42,8 @@ class GlintView extends View {
     private final Matrix loupe = new Matrix();
     private final Path round = new Path();
     private int turn = 90;
+    /** Quanto spazio lasciare in alto dalla parte dei pulsanti, prima del tondo. */
+    private int endTopDp = LOUPE_TOP_DP;
 
     /**
      * Due immagini che si danno il cambio: mentre una è sullo schermo l'altra si riempie. waiting
@@ -74,6 +76,12 @@ class GlintView extends View {
         brighter.setScale(1, 1, 1, BRIGHTER);
         picture.setColorFilter(new ColorMatrixColorFilter(brighter));
         ring.setStyle(Paint.Style.STROKE);
+    }
+
+    /** Sopra l'immagine, dalla parte destra, i pulsanti arrivano fin qui: il tondo sta sotto. */
+    void keepEndFree(int topDp) {
+        endTopDp = topDp;
+        invalidate();
     }
 
     /** Ciò che c'è sullo schermo in un momento: i grigi interi, i cerchi e come girarli. */
@@ -210,13 +218,21 @@ class GlintView extends View {
         float half = ui.dp(LOUPE_DP) / 2f;
         float side = ui.dp(LOUPE_SIDE_DP) + half;
         float[] xs = {left + side, right - side};
-        float[] ys = {top + ui.dp(LOUPE_TOP_DP) + half, bottom - side};
+        float start = top + ui.dp(LOUPE_TOP_DP) + half;
+        float end = top + ui.dp(endTopDp) + half;
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         float[] best = null;
         double bestFar = -1;
-        for (float x : xs) {
-            for (float y : ys) {
+        for (int column = 0; column < xs.length; column++) {
+            float x = xs[column];
+            float high = start;
+            if ((column == 1) != rtl) {
+                high = end;
+            }
+            for (float y : new float[] {high, bottom - side}) {
                 double far = Math.hypot(x - target[0], y - target[1]);
-                if (far > bestFar && isClear(x, y, half, centers, wides)) {
+                boolean inside = y <= bottom - side;
+                if (inside && far > bestFar && isClear(x, y, half, centers, wides)) {
                     best = new float[] {x, y};
                     bestFar = far;
                 }
