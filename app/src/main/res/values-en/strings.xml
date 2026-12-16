@@ -753,6 +753,31 @@
     <!-- 3.0 wifi, fine -->
 
     <!-- 3.0 radio -->
+    <string name="radio_bt_radar_empty">No Bluetooth device heard right now</string>
+    <string name="radio_listening">Listening to Bluetooth around here.</string>
+    <string name="radio_nobody">I do not hear any Bluetooth device right now.</string>
+    <string name="radio_look">To look at</string>
+    <string name="radio_others">The others, nearest first</string>
+    <string name="radio_reason_name">camera-like name</string>
+    <string name="radio_reason_maker">camera maker (%1$s)</string>
+    <string name="radio_quiet">heard a moment ago</string>
+    <string name="radio_trackers_one">1 tracker nearby</string>
+    <string name="radio_trackers_many">%1$d trackers nearby</string>
+    <string name="radio_tracker_radar_empty">I do not hear any tracker right now</string>
+    <string name="radio_search_failed">The last search could not use Bluetooth.</string>
+    <string name="radio_tracker_others">Other trackers</string>
+    <string name="radio_tracker_heard">Trackers heard</string>
+    <string name="radio_owner_away">away from its owner</string>
+    <string name="radio_owner_near">near its owner</string>
+    <string name="radio_owner_unknown">nearby</string>
+    <string name="radio_places">seen in %1$d places</string>
+    <string name="radio_staying">near you for %1$s</string>
+    <string name="radio_heard_at">heard %1$s</string>
+    <string name="radio_none_now">I do not hear any tracker right now.</string>
+    <string name="radio_none_search">I do not hear any tracker right now, and the search made %1$s found none.</string>
+    <string name="radio_same_maybe">A tracker changes its address now and then: two rows of the same kind may be the same tracker.</string>
+    <string name="radio_moved_hint">Where there are no Wi-Fi networks, for example in a car</string>
+    <string name="radio_moved_marked">Noted: the next search counts as a new place</string>
     <!-- 3.0 radio, fine -->
 
     <!-- 3.0 stanza -->

@@ -1,20 +1,59 @@
 package com.ciunix.sentinella;
 
+import android.os.SystemClock;
+import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-/** La sezione Bluetooth: gli apparecchi nei paraggi che non sono tracker. */
+/**
+ * La sezione Bluetooth: gli apparecchi nei paraggi che non sono tracker. Prima quelli da
+ * guardare, poi gli altri dal più vicino. Mentre la pagina è aperta le righe restano al loro
+ * posto: chi arriva si mette in fondo al suo gruppo, chi tace sbiadisce e poi se ne va.
+ */
 class BluetoothPages implements Signals.Listener {
 
-    private static final long REBUILD_MS = 4000L;
+    /** Senza letture per tanto tempo la pagina era chiusa: l'ordine riparte da capo. */
+    static final long CLOSED_MS = 15000L;
+    /** Chi tace da tanto lascia l'elenco; prima resta, sbiadito. */
+    static final long GONE_MS = 60000L;
+    /** Trasparenza di una riga che tace. */
+    static final float QUIET_ALPHA = 0.55f;
+
+    /** Un apparecchio dell'elenco, con ciò che serve a tenerlo al suo posto. */
+    private static class Entry {
+        RadioRules.BleDevice device;
+        long heardAt = 0;
+        boolean quiet = false;
+        boolean look = false;
+    }
 
     private final MainActivity host;
     private final Ui ui;
     private final RadarPanel radar;
-    private LinearLayout listBox;
-    private long listTime = 0;
+    private final Map<String, Entry> entries = new HashMap<String, Entry>();
+    private final List<String> lookOrder = new ArrayList<String>();
+    private final List<String> restOrder = new ArrayList<String>();
+    private final List<RadioRules.BleDevice> trackers = new ArrayList<RadioRules.BleDevice>();
+    private long touched = -CLOSED_MS;
+    /** Vero se manca qualcosa per ascoltare: lo dicono già le schede per rimediare. */
+    private boolean blocked = false;
+    private LinearLayout trackerBox;
+    private String trackerLook = "";
+    private TextView note;
+    private TextView lookHeading;
+    private TextView restHeading;
+    private Shelf lookShelf;
+    private Shelf restShelf;
 
     BluetoothPages(MainActivity host, Ui ui) {
         this.host = host;
@@ -25,6 +64,11 @@ class BluetoothPages implements Signals.Listener {
                 return heard();
             }
         });
+        radar.setWaves(new WavePanel(host, ui, true));
+    }
+
+    private String s(int id, Object... args) {
+        return host.getString(id, args);
     }
 
     /** Gli apparecchi sentiti adesso, i sospetti per primi e poi i più vicini. */
@@ -41,37 +85,352 @@ class BluetoothPages implements Signals.Listener {
         Waves.sort(waves);
         List<Radar.Blip> blips = new ArrayList<Radar.Blip>();
         for (Waves.Wave wave : waves) {
-            blips.add(Radar.of(wave, ui.lang));
+            Radar.Blip blip = Radar.of(wave, ui.lang);
+            Verdict.Finding finding = findingOf(wave.key);
+            if (finding != null) {
+                blip = Radar.of(finding, wave.rssi);
+            }
+            blips.add(blip);
         }
         return blips;
     }
 
-    void render() {
-        host.addListeningFixes();
-        radar.addTo(host.root());
-        listBox = ui.column();
-        host.root().addView(listBox, ui.below(0));
-        fillList();
+    /** La voce dell'ultimo controllo con questa chiave: ha una scheda. Oppure null. */
+    static Verdict.Finding findingOf(String key) {
+        Inspector.Outcome outcome = Inspector.getLastOutcome();
+        if (outcome == null || outcome.verdict == null) {
+            return null;
+        }
+        for (Verdict.Finding finding : outcome.verdict.findings) {
+            if (finding.key.equals(key)) {
+                return finding;
+            }
+        }
+        return null;
     }
 
-    private void fillList() {
-        listTime = android.os.SystemClock.elapsedRealtime();
-        listBox.removeAllViews();
-        for (Radar.Blip blip : heard()) {
-            listBox.addView(host.rows().of(blip), ui.below(10));
-        }
+    void render() {
+        blocked = !Inspector.hasLocationPermission(host) || !Inspector.isLocationOn(host)
+            || !Inspector.isBluetoothOn(host);
+        host.addListeningFixes();
+        radar.setEmptyText(s(R.string.radio_bt_radar_empty));
+        radar.addTo(host.root());
+        trackerBox = ui.column();
+        trackerLook = "";
+        host.root().addView(trackerBox, ui.below(0));
+        note = ui.label("", 16, Ui.SOFT, false);
+        note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        host.root().addView(note, ui.below(16));
+        lookHeading = heading(s(R.string.radio_look));
+        LinearLayout lookBox = ui.column();
+        host.root().addView(lookBox, ui.below(0));
+        restHeading = heading(s(R.string.radio_others));
+        LinearLayout restBox = ui.column();
+        host.root().addView(restBox, ui.below(0));
+        lookShelf = new Shelf(ui, lookBox);
+        restShelf = new Shelf(ui, restBox);
+        update();
+    }
+
+    private TextView heading(String text) {
+        TextView view = ui.label(text, 16, Ui.SOFT, true);
+        host.root().addView(view, ui.below(22));
+        return view;
     }
 
     @Override
     public void onSignals() {
         radar.refresh();
-        // Rifare l'elenco a ogni lettura farebbe scappare le righe da sotto il dito
-        if (android.os.SystemClock.elapsedRealtime() - listTime > REBUILD_MS) {
-            fillList();
+        if (note != null) {
+            update();
         }
     }
 
     @Override
     public void onReading(int rssi, long taken) {
+    }
+
+    // ---------------------------------------------------------------- elenco
+
+    /** Rilegge i segnali, tiene fermo l'ordine e aggiorna solo ciò che è cambiato. */
+    private void update() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - touched > CLOSED_MS) {
+            entries.clear();
+            lookOrder.clear();
+            restOrder.clear();
+        }
+        touched = now;
+        trackers.clear();
+        Set<String> heardNow = new HashSet<String>();
+        List<String> fresh = new ArrayList<String>();
+        List<RadioRules.BleDevice> devices = host.signals().devices();
+        if (devices != null) {
+            for (RadioRules.BleDevice device : devices) {
+                if (Section.of(device) == Section.TRACKERS) {
+                    trackers.add(device);
+                    continue;
+                }
+                String key = "ble:" + device.address;
+                Entry entry = entries.get(key);
+                boolean look = device.nameReason != null;
+                if (entry == null) {
+                    entry = new Entry();
+                    entries.put(key, entry);
+                    fresh.add(key);
+                } else if (entry.look != look) {
+                    // Il nome arriva a volte dopo: chi diventa sospetto sale fra quelli da guardare
+                    lookOrder.remove(key);
+                    restOrder.remove(key);
+                    orderOf(look).add(key);
+                }
+                entry.device = device;
+                entry.look = look;
+                entry.heardAt = now;
+                heardNow.add(key);
+            }
+        }
+        // I nuovi, fra loro, dal più vicino; in fondo al loro gruppo, sotto quelli già visti
+        Collections.sort(fresh, new Comparator<String>() {
+            @Override
+            public int compare(String first, String second) {
+                return Integer.compare(entries.get(second).device.rssi,
+                    entries.get(first).device.rssi);
+            }
+        });
+        for (String key : fresh) {
+            orderOf(entries.get(key).look).add(key);
+        }
+        Iterator<Map.Entry<String, Entry>> all = entries.entrySet().iterator();
+        while (all.hasNext()) {
+            Map.Entry<String, Entry> item = all.next();
+            item.getValue().quiet = !heardNow.contains(item.getKey());
+            if (now - item.getValue().heardAt > GONE_MS) {
+                lookOrder.remove(item.getKey());
+                restOrder.remove(item.getKey());
+                all.remove();
+            }
+        }
+        showTrackers();
+        showList();
+    }
+
+    private List<String> orderOf(boolean look) {
+        if (look) {
+            return lookOrder;
+        }
+        return restOrder;
+    }
+
+    private void showList() {
+        Shelf.Maker maker = new Shelf.Maker() {
+            @Override
+            public View row(String key) {
+                return rowOf(key);
+            }
+        };
+        lookShelf.show(lookOrder, looksOf(lookOrder), maker);
+        restShelf.show(restOrder, looksOf(restOrder), maker);
+        lookHeading.setVisibility(visible(!lookOrder.isEmpty()));
+        restHeading.setVisibility(visible(!restOrder.isEmpty()));
+        String text = "";
+        if (!host.signals().hasHeard()) {
+            text = s(R.string.radio_listening);
+        } else if (entries.isEmpty() && trackers.isEmpty() && !blocked) {
+            text = s(R.string.radio_nobody);
+        }
+        note.setText(text);
+        note.setVisibility(visible(!text.isEmpty()));
+    }
+
+    static int visible(boolean shown) {
+        if (shown) {
+            return View.VISIBLE;
+        }
+        return View.GONE;
+    }
+
+    private List<String> looksOf(List<String> keys) {
+        List<String> looks = new ArrayList<String>();
+        for (String key : keys) {
+            Entry entry = entries.get(key);
+            looks.add(stateOf(entry) + "|" + technicalOf(entry) + "|" + entry.quiet + "|"
+                + entry.device.title(ui.lang) + "|" + (findingOf(key) != null));
+        }
+        return looks;
+    }
+
+    private String technicalOf(Entry entry) {
+        if (!host.isTechnical()) {
+            return "";
+        }
+        return Verdict.bleLine(entry.device, ui.lang);
+    }
+
+    /** Perché guardarlo, o che cos'è, e quanto è vicino. */
+    private String stateOf(Entry entry) {
+        RadioRules.BleDevice device = entry.device;
+        String near = RadioRules.nearnessShort(device.rssi, ui.lang);
+        if (entry.quiet) {
+            near = s(R.string.radio_quiet);
+        }
+        String about = "";
+        if (entry.look) {
+            about = s(R.string.radio_reason_name);
+            if (RadioRules.suspiciousName(device.name) == null && !device.maker.isEmpty()) {
+                about = s(R.string.radio_reason_maker, device.maker);
+            }
+        } else {
+            about = RadioRules.symbolOf(device).label(ui.lang);
+            if (about.equals(device.title(ui.lang))) {
+                about = "";
+            }
+        }
+        if (about.isEmpty()) {
+            return near;
+        }
+        return about + " · " + near;
+    }
+
+    private View rowOf(String key) {
+        Entry entry = entries.get(key);
+        final Radar.Blip blip = Radar.of(Waves.of(entry.device, ui.lang), ui.lang);
+        blip.finding = findingOf(key);
+        String name = entry.device.title(ui.lang);
+        String state = stateOf(entry);
+        View badge = badgeOf(ui, blip.tone, blip.symbol, 48);
+        View.OnClickListener open = null;
+        if (blip.finding != null) {
+            badge = ui.badge(blip.finding, 48);
+            open = new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openDetail(blip.finding.key);
+                }
+            };
+        }
+        View row = host.rows().row(badge, host.rows().texts(name, state, technicalOf(entry)),
+            name, name + ", " + state, open, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openLocate(blip);
+                }
+            });
+        if (entry.quiet) {
+            row.setAlpha(QUIET_ALPHA);
+        }
+        return row;
+    }
+
+    /** Disegno di ciò che non ha una voce dell'ultimo controllo: il colore secondo il tono. */
+    static View badgeOf(Ui ui, Waves.Tone tone, Symbol symbol, int sizeDp) {
+        int ink = Ui.NEUTRAL;
+        String mark = "";
+        if (tone == Waves.Tone.ALERT) {
+            ink = Ui.ALERT;
+            mark = "!";
+        } else if (tone == Waves.Tone.WARN) {
+            ink = Ui.WARN;
+        } else if (tone == Waves.Tone.OWN) {
+            ink = Ui.BRAND;
+            mark = Ui.CHECK;
+        }
+        return ui.badge(Ui.drawableOf(symbol), ink, Ui.tintOf(ink), sizeDp, mark);
+    }
+
+    // ---------------------------------------------------------------- tracker
+
+    /** Una riga sola in cima, se si sentono tracker: porta alla loro sezione. */
+    private void showTrackers() {
+        StringBuilder names = new StringBuilder();
+        boolean away = false;
+        List<String> seen = new ArrayList<String>();
+        for (RadioRules.BleDevice device : trackers) {
+            String type = RadioRules.trackerType(device.tracker.type, ui.lang);
+            if (!seen.contains(type)) {
+                seen.add(type);
+            }
+            if (device.tracker.state == RadioRules.OwnerState.SEPARATED) {
+                away = true;
+            }
+        }
+        for (int index = 0; index < seen.size() && index < 3; index++) {
+            if (index > 0) {
+                names.append(", ");
+            }
+            names.append(seen.get(index));
+        }
+        String look = trackers.size() + "|" + names + "|" + away;
+        if (look.equals(trackerLook)) {
+            return;
+        }
+        trackerLook = look;
+        trackerBox.removeAllViews();
+        if (trackers.isEmpty()) {
+            return;
+        }
+        String title = s(R.string.radio_trackers_many, trackers.size());
+        if (trackers.size() == 1) {
+            title = s(R.string.radio_trackers_one);
+        }
+        Waves.Tone tone = Waves.Tone.NORMAL;
+        if (away) {
+            tone = Waves.Tone.WARN;
+        }
+        String state = names.toString();
+        trackerBox.addView(host.rows().row(badgeOf(ui, tone, Symbol.TRACKER, 48),
+            host.rows().texts(title, state, ""), title, title + ", " + state,
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.goTo(Section.TRACKERS);
+                }
+            }, null), ui.below(12));
+    }
+
+    // ---------------------------------------------------------------- righe ferme
+
+    /**
+     * Le righe di un gruppo, nell'ordine dato. Rifà soltanto quelle il cui aspetto è cambiato,
+     * al loro posto: rifare tutto a ogni lettura farebbe scappare le righe da sotto il dito.
+     */
+    static class Shelf {
+
+        /** Costruisce la riga di una chiave. */
+        interface Maker {
+            View row(String key);
+        }
+
+        private final Ui ui;
+        private final LinearLayout box;
+        private final List<String> keys = new ArrayList<String>();
+        private final List<String> looks = new ArrayList<String>();
+
+        Shelf(Ui ui, LinearLayout box) {
+            this.ui = ui;
+            this.box = box;
+        }
+
+        /** wanted: le chiavi in ordine; wantedLooks: per ognuna, ciò che si vede della riga. */
+        void show(List<String> wanted, List<String> wantedLooks, Maker maker) {
+            if (!wanted.equals(keys)) {
+                box.removeAllViews();
+                for (String key : wanted) {
+                    box.addView(maker.row(key), ui.below(10));
+                }
+                keys.clear();
+                keys.addAll(wanted);
+                looks.clear();
+                looks.addAll(wantedLooks);
+                return;
+            }
+            for (int index = 0; index < keys.size(); index++) {
+                if (!wantedLooks.get(index).equals(looks.get(index))) {
+                    box.removeViewAt(index);
+                    box.addView(maker.row(keys.get(index)), index, ui.below(10));
+                    looks.set(index, wantedLooks.get(index));
+                }
+            }
+        }
     }
 }

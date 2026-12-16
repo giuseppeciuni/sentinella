@@ -1,0 +1,297 @@
+package com.ciunix.sentinella;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Application;
+import android.bluetooth.BluetoothAdapter;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+/**
+ * Le sezioni Bluetooth e Tracker: pochi apparecchi, tanti, sospetti, tracker presenti e no, un
+ * tracker che segue, nessuno, senza permesso, Bluetooth spento, grafica tecnica, schermo stretto
+ * e inglese. Protegge due comportamenti: le righe non scappano da sotto il dito mentre i segnali
+ * cambiano, e un tracker visto in più posti sta in cima e lo dice. Le immagini r*.png si guardano.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class RadioLab {
+
+    private static final long MIN = 60000L;
+
+    private MainActivity a;
+
+    private void apri(boolean technical) throws Exception {
+        Aiuti.prepara();
+        Fake.set(Inspector.class, "lastOutcome", null, null);
+        Fake.set(TrackerPages.class, "markedAt", null, 0L);
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
+        a = c.get();
+        c.create().start().resume().visible();
+        if (technical) {
+            Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
+        }
+    }
+
+    private static RadioRules.BleDevice ble(String addr, String name, int rssi, int company) {
+        return Fake.ble(addr, name, rssi, null, 0, company);
+    }
+
+    private static RadioRules.BleDevice airtag(String addr, int rssi, boolean away) {
+        int length = 2;
+        if (away) {
+            length = 0x19;
+        }
+        return Fake.ble(addr, "", rssi, Fake.apple(length, 0x10), 0, 0x4C);
+    }
+
+    /** Tanti apparecchi, nessun tracker. */
+    private static List<RadioRules.BleDevice> tanti() {
+        List<RadioRules.BleDevice> b = new ArrayList<RadioRules.BleDevice>();
+        b.add(ble("D1:00:00:00:00:01", "Galaxy Watch6", -58, 0x75));
+        b.add(ble("D1:00:00:00:00:02", "JBL Flip 6", -66, 0x57));
+        b.add(ble("D1:00:00:00:00:03", "", -72, 0x06));
+        b.add(ble("D1:00:00:00:00:04", "[TV] Samsung 7 Series", -61, 0x75));
+        b.add(ble("D1:00:00:00:00:05", "", -88, 0));
+        b.add(ble("D1:00:00:00:00:06", "Mi Smart Band 8", -79, 0x38F));
+        b.add(ble("D1:00:00:00:00:07", "Bose QC45", -83, 0x9E));
+        b.add(ble("D1:00:00:00:00:08", "", -91, 0x4C));
+        b.add(ble("D1:00:00:00:00:09", "Hue lightstrip", -69, 0x60F));
+        b.add(ble("D1:00:00:00:00:0A", "LE-Bose Home Speaker", -77, 0x9E));
+        b.add(ble("D1:00:00:00:00:0B", "", -95, 0));
+        b.add(ble("D1:00:00:00:00:0C", "Pixel Buds Pro", -74, 0xE0));
+        return b;
+    }
+
+    /** Due che vanno guardati, qualche altro e due tracker. */
+    private static List<RadioRules.BleDevice> sospetti() {
+        List<RadioRules.BleDevice> b = new ArrayList<RadioRules.BleDevice>();
+        b.add(ble("D2:00:00:00:00:01", "MV12345678", -64, 0));
+        b.add(ble("D2:00:00:00:00:02", "", -71, 0x0E25));
+        b.add(ble("D2:00:00:00:00:03", "Galaxy Watch6", -55, 0x75));
+        b.add(ble("D2:00:00:00:00:04", "JBL Flip 6", -80, 0x57));
+        b.add(airtag("D2:00:00:00:00:05", -60, true));
+        b.add(Fake.ble("D2:00:00:00:00:06", "", -77, null, 0xFD5A, 0));
+        return b;
+    }
+
+    /** Un esito con questi apparecchi e questo registro, come dopo «Cerca tracker adesso». */
+    private void esito(List<RadioRules.BleDevice> bluetooth, RadioRules.TrackerLog log,
+                       long ago) throws Exception {
+        Verdict.Input in = new Verdict.Input();
+        in.bluetooth = bluetooth;
+        in.trackerLog = log;
+        Inspector.Outcome o = new Inspector.Outcome();
+        o.input = in;
+        o.verdict = Verdict.build(in);
+        o.time = System.currentTimeMillis() - ago;
+        Fake.set(Inspector.class, "lastOutcome", null, o);
+        Inspector.preferences(a).edit().putString("tracker_log", log.serialize()).commit();
+    }
+
+    /** Un AirTag lontano dal proprietario visto qui e in un altro posto mezz'ora prima. */
+    private static RadioRules.TrackerLog segue(RadioRules.BleDevice tag) {
+        RadioRules.TrackerLog log = new RadioRules.TrackerLog();
+        long now = System.currentTimeMillis();
+        int first = log.resolvePlace(java.util.Arrays.asList("AA:00:00:00:00:01"));
+        log.record(tag, first, now - 45 * MIN);
+        int second = log.resolvePlace(java.util.Arrays.asList("BB:00:00:00:00:02"));
+        log.record(tag, second, now - 20 * MIN);
+        log.record(tag, second, now - MIN);
+        return log;
+    }
+
+    /** Come se la pagina fosse stata chiusa e riaperta: l'ordine riparte. */
+    private void daCapo() throws Exception {
+        Fake.set(BluetoothPages.class, "touched", Fake.get(MainActivity.class, "bluetoothPages",
+            a), -BluetoothPages.CLOSED_MS);
+    }
+
+    private void foto(String name) throws Exception {
+        Shot.take(a, name, false);
+        Shot.take(a, name + "-tutta", true);
+    }
+
+    /** I testi della pagina, nell'ordine in cui si leggono. */
+    private List<String> testi() {
+        List<String> out = new ArrayList<String>();
+        raccogli(a.root(), out);
+        return out;
+    }
+
+    private static void raccogli(View view, List<String> out) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        if (view instanceof TextView) {
+            out.add(((TextView) view).getText().toString());
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                raccogli(group.getChildAt(i), out);
+            }
+        }
+    }
+
+    /** Posizione del nome nella lista sotto il radar (l'ultima volta che compare). */
+    private int posto(String nome) {
+        return testi().lastIndexOf(nome);
+    }
+
+    // ---------------------------------------------------------------- Bluetooth
+
+    @Test public void bluetooth() throws Exception {
+        apri(false);
+        a.goTo(Section.BLUETOOTH);
+        foto("r1-ascolto");
+        Aiuti.senti(a, Fake.networks(), Fake.bluetooth());
+        foto("r2-pochi");
+        daCapo();
+        Aiuti.senti(a, Fake.networks(), tanti());
+        foto("r3-tanti");
+        daCapo();
+        Aiuti.senti(a, Fake.networks(), sospetti());
+        foto("r4-sospetti");
+        View riga = Aiuti.testo(a.root(), "2 tracker nei paraggi");
+        assertNotNull("la riga che porta ai tracker", riga);
+        Aiuti.senti(a, Fake.networks(), new ArrayList<RadioRules.BleDevice>());
+        daCapo();
+        Aiuti.senti(a, Fake.networks(), new ArrayList<RadioRules.BleDevice>());
+        foto("r5-nessuno");
+        assertNotNull(Aiuti.testo(a.root(), "Non sento apparecchi Bluetooth adesso."));
+    }
+
+    /** Mentre la pagina è aperta l'ordine non cambia: i nuovi in fondo, chi tace sbiadisce. */
+    @Test public void righeFerme() throws Exception {
+        apri(false);
+        a.goTo(Section.BLUETOOTH);
+        List<RadioRules.BleDevice> prima = new ArrayList<RadioRules.BleDevice>();
+        prima.add(ble("D3:00:00:00:00:01", "Uno Watch", -60, 0x75));
+        prima.add(ble("D3:00:00:00:00:02", "Due Speaker", -70, 0x57));
+        prima.add(ble("D3:00:00:00:00:03", "Tre Band", -80, 0x38F));
+        Aiuti.senti(a, null, prima);
+        assertTrue(posto("Uno Watch") < posto("Due Speaker"));
+        assertTrue(posto("Due Speaker") < posto("Tre Band"));
+        List<RadioRules.BleDevice> dopo = new ArrayList<RadioRules.BleDevice>();
+        dopo.add(ble("D3:00:00:00:00:03", "Tre Band", -50, 0x38F));
+        dopo.add(ble("D3:00:00:00:00:01", "Uno Watch", -85, 0x75));
+        dopo.add(ble("D3:00:00:00:00:04", "Quattro Buds", -40, 0xE0));
+        Aiuti.senti(a, null, dopo);
+        foto("r6-ferme");
+        assertTrue("l'ordine resta", posto("Uno Watch") < posto("Due Speaker"));
+        assertTrue(posto("Due Speaker") < posto("Tre Band"));
+        assertTrue("il nuovo in fondo", posto("Tre Band") < posto("Quattro Buds"));
+        assertTrue("chi tace resta, sbiadito", posto("Due Speaker") > 0
+            && testi().toString().contains("sentito poco fa"));
+        // Un nome da telecamera che arriva dopo sale fra quelli da guardare
+        dopo.set(1, ble("D3:00:00:00:00:01", "ipcam-uno", -85, 0));
+        Aiuti.senti(a, null, dopo);
+        assertTrue(posto("Da guardare") < posto("ipcam-uno"));
+        assertTrue(posto("ipcam-uno") < posto("Tre Band"));
+    }
+
+    // ---------------------------------------------------------------- Tracker
+
+    @Test public void tracker() throws Exception {
+        apri(false);
+        a.goTo(Section.TRACKERS);
+        Aiuti.senti(a, Fake.networks(), tanti());
+        foto("r7-tracker-nessuno");
+        assertNotNull(Aiuti.testo(a.root(), "Non sento tracker adesso."));
+        esito(tanti(), new RadioRules.TrackerLog(), 3 * MIN);
+        a.render();
+        foto("r8-tracker-ricerca-vuota");
+        RadioRules.BleDevice tag = airtag("D4:00:00:00:00:01", -62, true);
+        List<RadioRules.BleDevice> trovati = sospetti();
+        trovati.add(tag);
+        trovati.add(airtag("D4:00:00:00:00:02", -80, false));
+        esito(trovati, segue(tag), 2 * MIN);
+        a.goTo(Section.TRACKERS);
+        // Adesso si sente l'AirTag che segue e un tracker nuovo; lo SmartTag della ricerca tace
+        List<RadioRules.BleDevice> ora = new ArrayList<RadioRules.BleDevice>();
+        ora.add(airtag("D4:00:00:00:00:01", -58, true));
+        ora.add(airtag("D2:00:00:00:00:05", -66, true));
+        ora.add(Fake.ble("D4:00:00:00:00:09", "", -73, null, 0xFD5A, 0));
+        Aiuti.senti(a, Fake.networks(), ora);
+        foto("r9-tracker-segue");
+        String segue = "visto in 2 posti · lontano dal proprietario · nella stanza";
+        assertNotNull("chi segue lo dice", Aiuti.testo(a.root(), segue));
+        List<String> testi = testi();
+        assertTrue("chi segue sta in cima", testi.indexOf(segue) < testi.indexOf("Altri tracker"));
+        assertNotNull("due righe dello stesso tipo possono essere lo stesso tracker",
+            Aiuti.testo(a.root(), a.getString(R.string.radio_same_maybe)));
+        Aiuti.tocca(Aiuti.testo(a.root(), "Sono in un altro posto"));
+        assertNotNull(Aiuti.testo(a.root(),
+            "Segnato: la prossima ricerca conta come un posto nuovo"));
+    }
+
+    @Test public void senzaPermesso() throws Exception {
+        apri(false);
+        Application app = RuntimeEnvironment.getApplication();
+        Shadows.shadowOf(app).denyPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION);
+        a.goTo(Section.BLUETOOTH);
+        foto("ra-permesso-bluetooth");
+        a.goTo(Section.TRACKERS);
+        foto("ra-permesso-tracker");
+    }
+
+    @Test public void bluetoothSpento() throws Exception {
+        apri(false);
+        Shadows.shadowOf(BluetoothAdapter.getDefaultAdapter()).setEnabled(false);
+        a.goTo(Section.BLUETOOTH);
+        Aiuti.senti(a, Fake.networks(), null);
+        foto("rb-spento-bluetooth");
+        assertNull(Aiuti.testo(a.root(), "Non sento apparecchi Bluetooth adesso."));
+        a.goTo(Section.TRACKERS);
+        foto("rb-spento-tracker");
+    }
+
+    private void giro(String prefix) throws Exception {
+        RadioRules.BleDevice tag = airtag("D4:00:00:00:00:01", -62, true);
+        List<RadioRules.BleDevice> trovati = sospetti();
+        trovati.add(tag);
+        esito(trovati, segue(tag), 2 * MIN);
+        a.goTo(Section.BLUETOOTH);
+        Aiuti.senti(a, Fake.networks(), trovati);
+        foto(prefix + "-bluetooth");
+        a.goTo(Section.TRACKERS);
+        Aiuti.senti(a, Fake.networks(), trovati);
+        foto(prefix + "-tracker");
+    }
+
+    @Test public void tecnica() throws Exception {
+        apri(true);
+        giro("rt");
+    }
+
+    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void stretto() throws Exception {
+        RuntimeEnvironment.setFontScale(1.3f);
+        apri(false);
+        giro("rs");
+    }
+
+    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void inglese() throws Exception {
+        apri(false);
+        giro("re");
+        assertEquals(a.getString(R.string.radio_look), "To look at");
+    }
+}

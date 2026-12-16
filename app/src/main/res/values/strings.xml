@@ -753,6 +753,31 @@
     <!-- 3.0 wifi, fine -->
 
     <!-- 3.0 radio -->
+    <string name="radio_bt_radar_empty">Nessun apparecchio Bluetooth sentito adesso</string>
+    <string name="radio_listening">Ascolto il Bluetooth qui intorno.</string>
+    <string name="radio_nobody">Non sento apparecchi Bluetooth adesso.</string>
+    <string name="radio_look">Da guardare</string>
+    <string name="radio_others">Gli altri, dal più vicino</string>
+    <string name="radio_reason_name">nome da telecamera</string>
+    <string name="radio_reason_maker">marca di telecamere (%1$s)</string>
+    <string name="radio_quiet">sentito poco fa</string>
+    <string name="radio_trackers_one">1 tracker nei paraggi</string>
+    <string name="radio_trackers_many">%1$d tracker nei paraggi</string>
+    <string name="radio_tracker_radar_empty">Non sento tracker adesso</string>
+    <string name="radio_search_failed">L\'ultima ricerca non ha potuto usare il Bluetooth.</string>
+    <string name="radio_tracker_others">Altri tracker</string>
+    <string name="radio_tracker_heard">Tracker sentiti</string>
+    <string name="radio_owner_away">lontano dal proprietario</string>
+    <string name="radio_owner_near">vicino al proprietario</string>
+    <string name="radio_owner_unknown">nei paraggi</string>
+    <string name="radio_places">visto in %1$d posti</string>
+    <string name="radio_staying">vicino a te da %1$s</string>
+    <string name="radio_heard_at">sentito %1$s</string>
+    <string name="radio_none_now">Non sento tracker adesso.</string>
+    <string name="radio_none_search">Non sento tracker adesso, e la ricerca fatta %1$s non ne ha trovati.</string>
+    <string name="radio_same_maybe">Un tracker cambia indirizzo ogni tanto: due righe dello stesso tipo possono essere lo stesso tracker.</string>
+    <string name="radio_moved_hint">Dove non ci sono reti Wi-Fi, per esempio in auto</string>
+    <string name="radio_moved_marked">Segnato: la prossima ricerca conta come un posto nuovo</string>
     <!-- 3.0 radio, fine -->
 
     <!-- 3.0 stanza -->
