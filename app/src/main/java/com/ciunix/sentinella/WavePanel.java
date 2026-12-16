@@ -1,8 +1,8 @@
 package com.ciunix.sentinella;
 
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -15,8 +15,8 @@ import java.util.Map;
 /**
  * Le onde dal vivo di una sezione, l'altra vista del radar: ogni segnale è una parabola, più
  * alta quanto più è forte. Nella grafica tecnica le reti Wi-Fi stanno ognuna sul suo canale.
- * Mentre i segnali arrivano si aggiornano solo il grafico e la scheda: ridisegnando tutto non
- * si riuscirebbe a toccare nulla.
+ * Sta dentro il pannello del radar (RadarPanel.setWaves), che mostra la cosa scelta: qui ci
+ * sono solo il grafico e, nella grafica tecnica, le bande.
  */
 class WavePanel {
 
@@ -31,8 +31,9 @@ class WavePanel {
     private String selected = "";
     private WaveView chart;
     private LinearLayout tabsBox;
-    private LinearLayout chosenBox;
     private TextView freshness;
+    /** Il pannello del radar che la ospita, oppure null se sta da sola. */
+    private RadarPanel owner = null;
     /** Ordine in cui le onde stanno nel grafico semplice. */
     private List<String> order = new ArrayList<String>();
 
@@ -49,59 +50,89 @@ class WavePanel {
         return host.getString(id, args);
     }
 
-    /** Mette il grafico nella pagina, nel punto in cui si è arrivati. */
+    /** La ospita un pannello del radar: è lui a metterla nella pagina e a dire la scelta. */
+    void attach(RadarPanel panel) {
+        owner = panel;
+    }
+
+    /**
+     * Da sola, senza radar: un pannello scuro con le onde. Dentro un pannello del radar non fa
+     * nulla, perché le onde le mostra lui.
+     */
     void addTo(LinearLayout box) {
-        tabsBox = ui.column();
-        box.addView(tabsBox, ui.below(10));
+        if (owner != null) {
+            return;
+        }
         LinearLayout panel = ui.night();
-        panel.setPadding(ui.dp(10), ui.dp(14), ui.dp(10), ui.dp(10));
+        panel.setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(12));
+        panel.addView(build(), ui.below(0));
+        box.addView(panel, ui.below(12));
+        update(selected);
+    }
+
+    /** Il grafico, le bande della grafica tecnica e quanto sono fresche le letture. */
+    View build() {
+        LinearLayout box = ui.column();
+        tabsBox = ui.column();
+        if (owner != null) {
+            // In alto a destra ci sono i tasti del pannello per tornare al radar
+            LinearLayout top = ui.line();
+            top.setMinimumHeight(ui.dp(52));
+            top.addView(tabsBox, ui.rest(0));
+            top.addView(new View(host), new LinearLayout.LayoutParams(ui.dp(104), 1));
+            box.addView(top, ui.below(0));
+        } else {
+            box.addView(tabsBox, ui.below(0));
+        }
         chart = new WaveView(host, ui);
         chart.setPicker(new WaveView.Picker() {
             @Override
             public void onPick(Waves.Wave wave) {
                 selected = wave.key;
-                refresh();
+                if (owner != null) {
+                    owner.choose(wave.key);
+                } else {
+                    update(selected);
+                }
             }
         });
-        int height = 270;
+        int height = 250;
         if (isOnAxis()) {
-            panel.addView(chart, new LinearLayout.LayoutParams(MATCH, ui.dp(height)));
+            box.addView(chart, new LinearLayout.LayoutParams(MATCH, ui.dp(height)));
         } else {
             HorizontalScrollView slider = new HorizontalScrollView(host);
             slider.setFillViewport(true);
             slider.setHorizontalScrollBarEnabled(false);
             slider.addView(chart, new ViewGroup.LayoutParams(WRAP, MATCH));
-            panel.addView(slider, new LinearLayout.LayoutParams(MATCH, ui.dp(height)));
+            box.addView(slider, new LinearLayout.LayoutParams(MATCH, ui.dp(height)));
         }
-        box.addView(panel, ui.below(12));
-        chosenBox = ui.column();
-        box.addView(chosenBox, ui.below(0));
-        freshness = ui.label("", 14, Ui.SOFT, false);
-        box.addView(freshness, ui.below(12));
+        freshness = ui.label("", 12, Ui.NIGHT_SOFT, false);
+        freshness.setGravity(Gravity.CENTER);
+        box.addView(freshness, ui.below(8));
         renderBands();
-        refresh();
+        return box;
     }
 
-    /** I segnali sono cambiati, o la scelta. */
+    /** I segnali sono cambiati: dentro il radar aggiorna tutto il pannello. */
     void refresh() {
+        if (owner != null) {
+            owner.refresh();
+        } else {
+            update(selected);
+        }
+    }
+
+    /** Ridisegna il grafico con questa scelta. */
+    void update(String key) {
         if (chart == null) {
             return;
         }
+        selected = key;
         List<Waves.Wave> waves = new ArrayList<Waves.Wave>();
         for (Waves.Wave wave : allWaves()) {
             if (isShown(wave)) {
                 waves.add(wave);
             }
-        }
-        Waves.Wave chosen = null;
-        for (Waves.Wave wave : waves) {
-            if (wave.key.equals(selected)) {
-                chosen = wave;
-            }
-        }
-        if (chosen == null && !waves.isEmpty()) {
-            chosen = waves.get(0);
-            selected = chosen.key;
         }
         if (isOnAxis()) {
             chart.showOnAxis(waves, Waves.axisFor(band, waves));
@@ -109,7 +140,6 @@ class WavePanel {
             chart.showSide(stable(waves), false);
         }
         chart.select(selected);
-        renderChosen(chosen);
         renderFreshness(waves);
     }
 
@@ -156,14 +186,13 @@ class WavePanel {
             names.add(item.label);
         }
         tabsBox.addView(ui.segments(null, names.toArray(new String[0]),
-            Math.max(0, bands.indexOf(band)), false, new Ui.Choice() {
+            Math.max(0, bands.indexOf(band)), true, new Ui.Choice() {
                 @Override
                 public void onChosen(int index) {
                     band = bands.get(index);
-                    selected = "";
-                    refresh();
+                    update(selected);
                 }
-            }));
+            }), ui.below(0));
     }
 
     private boolean hasSixGigahertz() {
@@ -213,52 +242,6 @@ class WavePanel {
         }
         order = kept;
         return ordered;
-    }
-
-    private void renderChosen(final Waves.Wave wave) {
-        chosenBox.removeAllViews();
-        if (wave == null) {
-            return;
-        }
-        LinearLayout box = ui.card();
-        LinearLayout line = ui.line();
-        line.addView(waveBadge(wave, 50));
-        LinearLayout texts = ui.column();
-        texts.addView(ui.lines(ui.label(wave.label, 18, Ui.TEXT, true), 2));
-        String about = RadioRules.nearness(wave.rssi, ui.lang);
-        if (wave.tone == Waves.Tone.OWN) {
-            about = s(R.string.wave_connected_network) + " · " + about;
-        } else if (!wave.symbol.label(ui.lang).equals(wave.label)) {
-            about = wave.symbol.label(ui.lang) + " · " + about;
-        }
-        texts.addView(ui.label(about, 15, Ui.SOFT, false));
-        if (host.isTechnical()) {
-            texts.addView(ui.mono(wave.technical, 12, Ui.SOFT), ui.below(4));
-        }
-        line.addView(texts, ui.rest(12));
-        box.addView(line);
-        box.addView(ui.primary(R.drawable.ic_locate, s(R.string.locate_action),
-            new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                host.openLocate(Radar.of(wave, ui.lang));
-            }
-        }), ui.below(12));
-        chosenBox.addView(box, ui.below(12));
-    }
-
-    private FrameLayout waveBadge(Waves.Wave wave, int sizeDp) {
-        int ink = Ui.NEUTRAL;
-        String mark = "";
-        if (wave.tone == Waves.Tone.ALERT) {
-            ink = Ui.ALERT;
-            mark = "!";
-        } else if (wave.tone == Waves.Tone.WARN) {
-            ink = Ui.WARN;
-        } else if (wave.tone == Waves.Tone.OWN) {
-            ink = Ui.BRAND;
-        }
-        return ui.badge(Ui.drawableOf(wave.symbol), ink, Ui.tintOf(ink), sizeDp, mark);
     }
 
     private void renderFreshness(List<Waves.Wave> waves) {

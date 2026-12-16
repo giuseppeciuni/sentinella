@@ -695,6 +695,13 @@
     <string name="wifi_tab_movements">Movimenti</string>
 
     <!-- 3.0 radar -->
+    <string name="radar_dots">Più deboli: %1$d</string>
+    <string name="radar_described">Radar, cose intorno: %1$d.</string>
+    <string name="radar_described_flagged">Da guardare: %1$s.</string>
+    <string name="radar_described_chosen">Scelto: %1$s, %2$s.</string>
+    <string name="radar_show_radar">Mostra il radar</string>
+    <string name="radar_show_waves">Mostra le onde</string>
+    <string name="radar_open_card">Apri la scheda di %1$s</string>
     <!-- 3.0 radar, fine -->
 
     <!-- 3.0 localizza -->

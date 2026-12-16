@@ -17,4 +17,5 @@ public class Canvas {
     public Canvas(Bitmap bitmap) { }
     public boolean clipRect(RectF rect) { return false; }
     public void drawRect(RectF rect, Paint paint) { }
+    public void drawArc(android.graphics.RectF rectF, float number, float number2, boolean flag, android.graphics.Paint paint) { }
 }

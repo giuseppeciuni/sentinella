@@ -20,4 +20,5 @@ public class Paint {
     public float measureText(String text) { return 0; }
     public ColorFilter setColorFilter(ColorFilter filter) { return filter; }
     public float getTextSize() { return 0; }
+    public android.graphics.Shader setShader(android.graphics.Shader shader) { return null; }
 }

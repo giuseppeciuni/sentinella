@@ -7,4 +7,7 @@ public class RectF {
     public final float centerX() { return 0; }
     public final float centerY() { return 0; }
     public RectF() { }
+    public float left;
+    public float right;
+    public static boolean intersects(android.graphics.RectF rectF, android.graphics.RectF rectF2) { return false; }
 }

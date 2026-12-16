@@ -695,6 +695,13 @@
     <string name="wifi_tab_movements">Activity</string>
 
     <!-- 3.0 radar -->
+    <string name="radar_dots">Weaker ones: %1$d</string>
+    <string name="radar_described">Radar, things around: %1$d.</string>
+    <string name="radar_described_flagged">To look at: %1$s.</string>
+    <string name="radar_described_chosen">Chosen: %1$s, %2$s.</string>
+    <string name="radar_show_radar">Show the radar</string>
+    <string name="radar_show_waves">Show the waves</string>
+    <string name="radar_open_card">Open the details of %1$s</string>
     <!-- 3.0 radar, fine -->
 
     <!-- 3.0 localizza -->
