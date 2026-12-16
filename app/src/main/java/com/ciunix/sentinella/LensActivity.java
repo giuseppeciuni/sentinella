@@ -296,9 +296,20 @@ public class LensActivity extends Activity {
         closeUp = null;
         surface = null;
         live = false;
-        shooting = false;
+        dropShot();
         tilt.disable();
         keepScreenOn(false);
+    }
+
+    /**
+     * La fotocamera si chiude con una foto chiesta e non ancora arrivata: la foto non ci sarà, e
+     * chi ha toccato «Foto» deve saperlo invece di crederla nel controllo guidato.
+     */
+    private void dropShot() {
+        if (shooting) {
+            shooting = false;
+            toast(s(R.string.lens_photo_failed));
+        }
     }
 
     private void keepScreenOn(boolean on) {
@@ -1014,7 +1025,7 @@ public class LensActivity extends Activity {
                 camera.stop();
                 closeUp = null;
                 live = false;
-                shooting = false;
+                dropShot();
                 fillPhoto();
             }
         }
