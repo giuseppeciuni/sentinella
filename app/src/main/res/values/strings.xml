@@ -735,6 +735,31 @@
     <!-- 3.0 guscio, fine -->
 
     <!-- 3.0 controllo -->
+    <string name="controllo_wifi_purpose">Chi è collegato a questa rete</string>
+    <string name="controllo_bluetooth_purpose">Apparecchi Bluetooth qui intorno</string>
+    <string name="controllo_trackers_purpose">Tracker che potrebbero seguirti</string>
+    <string name="controllo_in_network">%1$d in rete</string>
+    <string name="controllo_networks">%1$d reti vicine</string>
+    <string name="controllo_no_wifi">Non collegato al Wi-Fi</string>
+    <string name="controllo_nearby">%1$d nei paraggi</string>
+    <string name="controllo_none_heard">Nessuno sentito</string>
+    <string name="controllo_not_checked">Non controllato</string>
+    <string name="controllo_strongest">Il più forte: %1$d dBm</string>
+    <string name="controllo_more">e altre %1$d</string>
+    <string name="controllo_more_one">e un\'altra</string>
+    <string name="controllo_room_never">Controllo guidato: mai fatto</string>
+    <string name="controllo_room_at">Controllo guidato in corso: punto %1$d di %2$d</string>
+    <string name="controllo_room_last">Ultimo controllo guidato: %1$s</string>
+    <string name="controllo_guard_on">Attivo, ogni 5-10 minuti</string>
+    <string name="controllo_guard_mute">Attivo, ma le notifiche sono spente</string>
+    <string name="controllo_guard_turn_on">Attiva il controllo continuo</string>
+    <string name="controllo_guard_turn_off">Spegni il controllo continuo</string>
+    <string name="controllo_guard_every">Ogni 5-10 minuti, anche a schermo spento, guardo la rete e cerco i tracker.</string>
+    <string name="controllo_sounds_heard">Un beep lo sente anche chi è vicino, o chi ascolta la stanza.</string>
+    <string name="controllo_notifications">Notifiche</string>
+    <string name="controllo_notifications_on">Accese</string>
+    <string name="controllo_notifications_off">Spente: il controllo continuo non può avvisarti</string>
+    <string name="controllo_version">Sentinella %1$s</string>
     <!-- 3.0 controllo, fine -->
 
     <!-- 3.0 wifi -->

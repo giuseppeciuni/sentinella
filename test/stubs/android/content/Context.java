@@ -23,6 +23,7 @@ public abstract class Context {
     public abstract boolean stopService(Intent service);
     public abstract void startActivity(Intent intent);
     public abstract String getPackageName();
+    public abstract android.content.pm.PackageManager getPackageManager();
     public String getString(int resId) { return ""; }
     public String getString(int resId, Object... formatArgs) { return ""; }
     public abstract android.content.res.Resources getResources();

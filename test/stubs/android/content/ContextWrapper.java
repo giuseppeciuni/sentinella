@@ -12,6 +12,7 @@ public class ContextWrapper extends Context {
     public boolean stopService(Intent service) { return false; }
     public void startActivity(Intent intent) { }
     public String getPackageName() { return null; }
+    public android.content.pm.PackageManager getPackageManager() { return null; }
     public android.content.res.Resources getResources() { return null; }
     public android.content.res.AssetManager getAssets() { return null; }
     public java.io.File getFilesDir() { return null; }

@@ -735,6 +735,31 @@
     <!-- 3.0 guscio, fine -->
 
     <!-- 3.0 controllo -->
+    <string name="controllo_wifi_purpose">Who is on this network</string>
+    <string name="controllo_bluetooth_purpose">Bluetooth devices around you</string>
+    <string name="controllo_trackers_purpose">Trackers that might follow you</string>
+    <string name="controllo_in_network">%1$d on the network</string>
+    <string name="controllo_networks">%1$d networks around</string>
+    <string name="controllo_no_wifi">Not connected to Wi-Fi</string>
+    <string name="controllo_nearby">%1$d nearby</string>
+    <string name="controllo_none_heard">None heard</string>
+    <string name="controllo_not_checked">Not checked</string>
+    <string name="controllo_strongest">Strongest: %1$d dBm</string>
+    <string name="controllo_more">and %1$d more</string>
+    <string name="controllo_more_one">and 1 more</string>
+    <string name="controllo_room_never">Guided check: never done</string>
+    <string name="controllo_room_at">Guided check in progress: step %1$d of %2$d</string>
+    <string name="controllo_room_last">Last guided check: %1$s</string>
+    <string name="controllo_guard_on">On, every 5-10 minutes</string>
+    <string name="controllo_guard_mute">On, but notifications are off</string>
+    <string name="controllo_guard_turn_on">Turn on continuous check</string>
+    <string name="controllo_guard_turn_off">Turn off continuous check</string>
+    <string name="controllo_guard_every">Every 5-10 minutes, even with the screen off, I look at the network and search for trackers.</string>
+    <string name="controllo_sounds_heard">A beep can be heard by anyone nearby, or by whoever is listening to the room.</string>
+    <string name="controllo_notifications">Notifications</string>
+    <string name="controllo_notifications_on">On</string>
+    <string name="controllo_notifications_off">Off: the continuous check cannot warn you</string>
+    <string name="controllo_version">Sentinella %1$s</string>
     <!-- 3.0 controllo, fine -->
 
     <!-- 3.0 wifi -->
