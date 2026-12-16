@@ -158,18 +158,23 @@ class DevicePages {
         List<Radar.Blip> blips = new ArrayList<Radar.Blip>();
         Census.Net net = Inspector.shownNet(host);
         if (net != null) {
-            for (Item item : items(net)) {
+            List<Item> items = items(net);
+            List<NetworkScanner.Device> others = new ArrayList<NetworkScanner.Device>();
+            for (Item item : items) {
+                others.add(item.entry.device);
+            }
+            for (Item item : items) {
                 if (item.state != Census.State.OFFLINE) {
-                    blips.add(Radar.of(item.finding, rssiOf(item.finding)));
+                    blips.add(Radar.of(item.finding, rssiOf(item.finding, others)));
                 }
             }
         }
         return blips;
     }
 
-    private int rssiOf(Verdict.Finding finding) {
-        SameDevice.Match match = SameDevice.find(finding.device, host.signals().networks(),
-            host.signals().devices());
+    private int rssiOf(Verdict.Finding finding, List<NetworkScanner.Device> others) {
+        SameDevice.Match match = SameDevice.find(finding.device, others,
+            host.signals().networks(), host.signals().devices());
         if (match == null) {
             return Radar.UNHEARD;
         }

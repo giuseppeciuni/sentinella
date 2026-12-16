@@ -715,21 +715,13 @@ public class MainActivity extends Activity {
         open(PAGE_DETAIL);
     }
 
-    /** «Localizza» una cosa trovata: segue il suo segnale, o la cerca per esclusione. */
+    /** «Localizza» una cosa trovata: il segnale di un apparecchio di rete lo trova la pagina. */
     void openLocate(Verdict.Finding finding) {
         LocatePages.Target target = new LocatePages.Target();
         target.name = finding.name;
         target.symbol = finding.symbol;
         target.signal = finding.signal;
         target.device = finding.device;
-        if (finding.device != null && target.signal.isEmpty()) {
-            SameDevice.Match match = SameDevice.find(finding.device, signals.networks(),
-                signals.devices());
-            if (match != null) {
-                target.signal = match.signal;
-                target.guess = !match.sure;
-            }
-        }
         openLocate(target);
     }
 

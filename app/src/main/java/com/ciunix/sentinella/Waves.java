@@ -186,9 +186,8 @@ public class Waves {
         wave.band = bandOf(net);
         wave.center = net.middle();
         wave.width = net.width;
-        if (net.cameraReason != null) {
-            wave.tone = Tone.ALERT;
-        } else if (net.twinReason != null) {
+        // Un nome o una marca sono un indizio, non una prova: ambra, come nell'esito (Verdict)
+        if (net.cameraReason != null || net.twinReason != null) {
             wave.tone = Tone.WARN;
         } else if (net.connected) {
             wave.tone = Tone.OWN;
@@ -203,10 +202,9 @@ public class Waves {
         wave.technical = Verdict.bleLine(device, lang);
         wave.symbol = RadioRules.symbolOf(device);
         wave.rssi = device.rssi;
-        if (device.nameReason != null) {
-            wave.tone = Tone.ALERT;
-        } else if (device.tracker != null
-                && device.tracker.state == RadioRules.OwnerState.SEPARATED) {
+        boolean away = device.tracker != null
+            && device.tracker.state == RadioRules.OwnerState.SEPARATED;
+        if (device.nameReason != null || away) {
             wave.tone = Tone.WARN;
         }
         return wave;

@@ -718,8 +718,8 @@
     <string name="localizza_here_text">Stacca dalla presa una cosa alla volta e aspetta: quando smette di rispondere te lo dico.</string>
     <string name="localizza_gone_once">Non risponde: ricontrollo</string>
     <string name="localizza_gone_once_text">Prima di dirtelo voglio sentirlo due volte.</string>
-    <string name="localizza_gone">Non risponde più: era l\'ultima cosa che hai staccato</string>
-    <string name="localizza_gone_text">Per esserne certo riattaccala: se torna a rispondere, è lei.</string>
+    <string name="localizza_gone">Non risponde più: forse è ciò che hai appena staccato</string>
+    <string name="localizza_gone_text">Per averne la certezza riattacca la spina: se torna a rispondere, è quello.</string>
     <string name="localizza_back">Risponde di nuovo</string>
     <string name="localizza_back_text">Se l\'hai appena riattaccata, è proprio quella. Se no, stacca la prossima.</string>
     <string name="localizza_silent">Non risponde</string>
@@ -781,7 +781,7 @@
     <!-- 3.0 radio, fine -->
 
     <!-- 3.0 stanza -->
-    <string name="stanza_lens_text">Trovo il riflesso di un obiettivo, anche a telecamera spenta</string>
+    <string name="stanza_lens_text">Cerco il riflesso di un obiettivo, anche a telecamera spenta</string>
     <string name="stanza_room_text">Dieci punti da guardare, poi un resoconto in PDF</string>
     <string name="stanza_room_doing">In corso: punto %1$d di %2$d, %3$s</string>
     <string name="stanza_room_doing_end">In corso: manca solo la chiusura</string>

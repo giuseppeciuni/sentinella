@@ -718,7 +718,7 @@
     <string name="localizza_here_text">Unplug one thing at a time and wait: I will tell you when it stops answering.</string>
     <string name="localizza_gone_once">No answer: checking again</string>
     <string name="localizza_gone_once_text">I want to hear it twice before telling you.</string>
-    <string name="localizza_gone">It no longer answers: it was the last thing you unplugged</string>
+    <string name="localizza_gone">It no longer answers: maybe it is what you just unplugged</string>
     <string name="localizza_gone_text">To be certain, plug it back in: if it answers again, that is it.</string>
     <string name="localizza_back">It answers again</string>
     <string name="localizza_back_text">If you just plugged it back in, that is the one. If not, unplug the next thing.</string>
@@ -781,7 +781,7 @@
     <!-- 3.0 radio, fine -->
 
     <!-- 3.0 stanza -->
-    <string name="stanza_lens_text">I find the glint of a lens, even with the camera off</string>
+    <string name="stanza_lens_text">I look for the glint of a lens, even with the camera off</string>
     <string name="stanza_room_text">Ten places to look at, then a PDF report</string>
     <string name="stanza_room_doing">In progress: stop %1$d of %2$d, %3$s</string>
     <string name="stanza_room_doing_end">In progress: only closing is left</string>
