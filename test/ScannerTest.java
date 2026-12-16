@@ -64,6 +64,7 @@ public class ScannerTest {
         testAdminPages();
         testCensus();
         testKnownDevices();
+        testVideoPorts();
         testChartsAndTimes();
         testHostLists();
         testScan(keystore);
@@ -676,6 +677,17 @@ public class ScannerTest {
         check("Censimento: salvato e riletto senza perdite", census.serialize(), copy.serialize());
     }
 
+    private static void testVideoPorts() {
+        NetworkScanner.Device camera = device("192.168.1.64", "");
+        String none = String.valueOf(camera.getVideoPort());
+        camera.addPort(80);
+        camera.addPort(8554);
+        String other = String.valueOf(camera.getVideoPort());
+        camera.addPort(554);
+        check("Porta del video: quella normale, oppure quella che ho trovato aperta",
+            "554 8554 554", none + " " + other + " " + camera.getVideoPort());
+    }
+
     private static String knownAs(Census census, String key) {
         Census.Known known = census.knownFor(key);
         if (known == null) {
@@ -725,6 +737,9 @@ public class ScannerTest {
         check("Stesso MAC dietro un ripetitore: la telecamera non eredita il «lo conosco»",
             "Telefono di Anna PHONE / sconosciuto",
             knownAs(shared, phone.key) + " / " + knownAs(shared, spy.key));
+        check("Stesso MAC: chi tiene dati sotto la vecchia chiave lo viene a sapere, una volta",
+            "{mac:" + repeater + "=mac:" + repeater + "@192.168.1.50} {}",
+            shared.takeRenamed() + " " + shared.takeRenamed());
         Census reread = Census.parse(shared.serialize());
         NetworkScanner.Device alone = device("192.168.1.51", repeater);
         visit(reread, 20, present(alone));

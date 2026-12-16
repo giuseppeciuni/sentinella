@@ -48,6 +48,7 @@ public class OnvifTest {
         testHttpDigest();
         testPasswords();
         testForeignAddresses();
+        testWrongAnnouncement();
         testOrder();
         testSilence();
         for (Camera camera : CAMERAS) {
@@ -139,6 +140,15 @@ public class OnvifTest {
             search(camera, RIGHT));
     }
 
+    /** Indirizzo vecchio nell'annuncio: porta e percorso valgono lo stesso, l'host no. */
+    private static void testWrongAnnouncement() throws Exception {
+        Camera camera = new Camera("127.0.0.32");
+        camera.announcedHost = "203.0.113.9";
+        camera.profile("p1", "main", "H264", 1280, 720, "rtsp://127.0.0.32/live");
+        check("Annuncio con un indirizzo vecchio", "H.264 1280x720 main rtsp://127.0.0.32/live",
+            search(camera, RIGHT));
+    }
+
     private static void testOrder() throws Exception {
         Camera camera = new Camera("127.0.0.28");
         camera.profile("a", "foto", "JPEG", 3840, 2160, "rtsp://127.0.0.28/jpeg");
@@ -201,7 +211,8 @@ public class OnvifTest {
         volatile boolean httpOnly = false;
         /** Falso se è una pagina web qualunque. */
         volatile boolean onvif = true;
-        /** Host dichiarato del servizio media. */
+        /** Host dichiarato alla scoperta e host dichiarato del servizio media. */
+        volatile String announcedHost;
         volatile String mediaHost;
         volatile int soapLogins = 0;
         volatile int httpLogins = 0;
@@ -214,6 +225,7 @@ public class OnvifTest {
 
         Camera(String ip) throws IOException {
             this.ip = ip;
+            announcedHost = ip;
             mediaHost = ip;
             server = HttpServer.create(new InetSocketAddress(ip, 0), 0);
             server.createContext("/", this);
@@ -261,7 +273,7 @@ public class OnvifTest {
                     }
                     byte[] reply = ("<?xml version='1.0'?><SOAP-ENV:Envelope><SOAP-ENV:Body>"
                         + "<wsdd:ProbeMatches><wsdd:ProbeMatch><wsdd:XAddrs>"
-                        + "http://[fe80::1]/onvif/device_service http://" + ip + ":" + port()
+                        + "http://[fe80::1]/onvif/device_service http://" + announcedHost + ":" + port()
                         + "/onvif/device_service\n</wsdd:XAddrs></wsdd:ProbeMatch>"
                         + "</wsdd:ProbeMatches></SOAP-ENV:Body></SOAP-ENV:Envelope>")
                         .getBytes(StandardCharsets.UTF_8);

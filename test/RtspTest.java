@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
+import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -41,8 +42,12 @@ public class RtspTest {
         testSizes();
         testSound();
         testSloppyCameras();
+        testH265();
+        testGarbage();
         testSession();
         testRefusals();
+        testStrangers();
+        testStop();
         testAlive();
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failures);
@@ -78,10 +83,24 @@ public class RtspTest {
             read("rtsp://admin:Pa%40ss%2Fw%21@10.0.0.5/x"));
         check("Password con chiocciola", "rtsp://10.0.0.5:554/x admin Pa@ss",
             read("rtsp://admin:Pa@ss@10.0.0.5/x"));
+        check("Password con barra", "rtsp://10.0.0.5:554/x admin a/b",
+            read("rtsp://admin:a/b@10.0.0.5/x"));
+        check("Password con percento", "rtsp://10.0.0.5:554/ admin 100%",
+            read("rtsp://admin:100%@10.0.0.5"));
+        check("IPv6", "rtsp://[fd00::5]:8554/x  ", read("rtsp://[fd00::5]:8554/x"));
+        check("Percorso di una marca nota, ignota", "/Streaming/Channels/101 ",
+            Rtsp.usualPath("Hangzhou Hikvision") + " " + Rtsp.usualPath("Intel"));
+        for (String wrong : new String[] {"", "http://10.0.0.5/", "rtsp://", "rtsp:///x",
+            "rtsp://a b/x", "rtsp://h:99999/x"}) {
+            check("Indirizzo rifiutato: «" + wrong + "»", "null", read(wrong));
+        }
         check("A capo nell'indirizzo: rifiutato", "null", read("rtsp://h/x\r\nTeardown: 1"));
         Rtsp.Address address = Rtsp.Address.parse("rtsp://10.0.0.5/x?y=1");
         String full = address.textWith(new Login(USER, PASSWORD));
         check("Credenziali andata e ritorno", PASSWORD, Rtsp.Address.parse(full).login.password);
+        check("IPv6 di casa e su Internet", "true false",
+            Rtsp.isLocal(InetAddress.getByName("fd00::5")) + " "
+                + Rtsp.isLocal(InetAddress.getByName("2001:db8::1")));
         check("Rete di casa", true, Rtsp.isLocal(InetAddress.getByName("192.168.1.64")));
         check("Internet", false, Rtsp.isLocal(InetAddress.getByName("8.8.8.8")));
     }
@@ -106,6 +125,8 @@ public class RtspTest {
 
     /** I parametri vengono da video veri, codificati con ffmpeg. */
     private static void testSizes() {
+        check("Parametri illeggibili: misura normale", "[1920, 1080, 1, 1]",
+            Arrays.toString(Rtp.sizeH264(hex("6764"))));
         check("H.264 ritagliato da 1088", "[1920, 1080, 1, 1]",
             Arrays.toString(Rtp.sizeH264(hex("6742c0288c680780227e5c0407844235"))));
         check("H.264 con pixel non quadrati", "[704, 576, 12, 11]",
@@ -210,9 +231,86 @@ public class RtspTest {
             rtp(96, 1, 0, true, "658801"), rtp(96, 2, 0, true, "651102"),
             rtp(96, 3, 3600, true, "419a02"), rtp(96, 4, 3600, true, "411103"),
             rtp(96, 5, 7200, true, "419a04")));
+        check("Si comincia da un fotogramma chiave", "K sps pps 658802", frames(
+            rtp(96, 1, 0, true, "419a01"), rtp(96, 2, 3600, true, "658802")));
+        check("Manca la fine: conta il cambio di istante", "K sps pps 658801 | P 419a02", frames(
+            rtp(96, 1, 0, false, "658801"), rtp(96, 2, 3600, false, "419a02"),
+            rtp(96, 3, 7200, false, "419a03")));
+        check("Parametri e immagine in un pezzo solo", "K sps pps 658801", frames(
+            rtp(96, 1, 0, true, SPS + "00000001" + PPS + "00000001658801")));
+        check("Numerazione che ricomincia da zero", "K sps pps 658801 | P 419a02", frames(
+            rtp(96, 65535, 0, true, "658801"), rtp(96, 0, 3600, true, "419a02")));
         check("Pacchetti privati nello stesso canale", "K sps pps 65880102", frames(
             rtp(96, 1, 0, false, "7c858801"), rtp(112, 2, 0, false, "ffff"),
             rtp(96, 3, 0, true, "7c4502")));
+    }
+
+    /** Parametri di un video vero in un pacchetto solo, poi un'immagine chiave in due pezzi. */
+    private static void testH265() {
+        String vps = "40010c02ffff0160000003008000000300000300ba000008110240";
+        String sps = "4201020160000003008000000300000300ba0000a003c08010e5a0811924c2b0101000000300"
+            + "10000003014080";
+        String pps = "4401c0624f053240";
+        Recorder recorder = new Recorder();
+        Rtp.Track track = new Rtp.H265(recorder, 96, 90000, new ArrayList<byte[]>());
+        StringBuilder bundle = new StringBuilder("6001");
+        for (String piece : new String[] {vps, sps, pps}) {
+            bundle.append(String.format("%04x", piece.length() / 2)).append(piece);
+        }
+        for (byte[] packet : new byte[][] {rtp(96, 1, 0, false, bundle.toString()),
+            rtp(96, 2, 0, false, "620193afaa"), rtp(96, 3, 0, true, "620153bb")}) {
+            track.packet(packet, packet.length);
+        }
+        check("H.265: parametri insieme, immagine a pezzi",
+            "H.265 1920x1080 | K vps sps pps 2601afaabb", recorder.all().replace(vps, "vps")
+                .replace(sps, "sps").replace(pps, "pps"));
+    }
+
+    /**
+     * I pacchetti arrivano da un apparecchio che può essere guasto o ostile: qualunque cosa mandi,
+     * nessuna eccezione e nessun fotogramma senza la sua immagine. Casuale ma ripetibile.
+     */
+    private static void testGarbage() {
+        final Random random = new Random(20261216L);
+        final int[] counts = new int[2];
+        Rtsp.Listener listener = new Recorder() {
+            @Override
+            public void onVideo(byte[] unit, long timeUs, boolean key) {
+                counts[0] = counts[0] + 1;
+            }
+
+            @Override
+            public void onAudio(byte[] data, long timeUs) {
+                counts[1] = counts[1] + 1;
+            }
+        };
+        List<byte[]> known = new ArrayList<byte[]>();
+        known.add(hex(SPS));
+        known.add(hex(PPS));
+        Rtp.Track[] tracks = {new Rtp.H264(listener, 96, 90000, known),
+            new Rtp.H265(listener, 96, 90000, known),
+            new Rtp.Aac(listener, 96, 16000, new int[] {13, 3, 3}),
+            new Rtp.G711(listener, 96, 8000, true)};
+        String outcome = "nessuna eccezione";
+        try {
+            for (int round = 0; round < 60000; round++) {
+                byte[] packet = new byte[random.nextInt(80)];
+                random.nextBytes(packet);
+                if (packet.length > 11 && round % 10 != 0) {
+                    // Quasi sempre un'intestazione giusta, così si arriva al contenuto
+                    packet[0] = (byte) 0x80;
+                    packet[1] = (byte) (96 | (packet[1] & 0x80));
+                    packet[2] = (byte) (round / 4 >> 8);
+                    packet[3] = (byte) (round / 4);
+                }
+                tracks[round % 4].packet(packet, packet.length);
+            }
+        } catch (RuntimeException error) {
+            outcome = String.valueOf(error);
+        }
+        check("60.000 pacchetti a caso", "nessuna eccezione", outcome);
+        check("In mezzo, anche fotogrammi e audio", "true true",
+            (counts[0] > 0) + " " + (counts[1] > 0));
     }
 
     // ---------------------------------------------------------------- telecamera finta
@@ -492,9 +590,15 @@ public class RtspTest {
         camera.open = true;
         camera.describeStatus = 404;
         check("Percorso sbagliato", "WRONG_PATH 404 No", outcome(camera, Login.NONE));
+        camera.describeStatus = 453;
+        check("Telecamera occupata", "BUSY 453 No", outcome(camera, Login.NONE));
+        camera.describeStatus = 403;
+        check("Utente senza diritti", "FORBIDDEN 403 No", outcome(camera, Login.NONE));
         camera.describeStatus = 200;
         camera.sdp = "v=0\r\nm=video 0 RTP/AVP 26\r\na=control:trackID=1\r\n";
         check("Formato non leggibile", "UNSUPPORTED MJPEG", outcome(camera, Login.NONE));
+        camera.sdp = "v=0\r\nm=audio 0 RTP/AVP 0\r\na=control:trackID=1\r\n";
+        check("Solo audio", "NO_VIDEO", outcome(camera, Login.NONE));
         camera.server.close();
         String outcome = outcome(camera, Login.NONE);
         check("Porta chiusa", "REFUSED", outcome.split(" ")[0]);
@@ -509,6 +613,84 @@ public class RtspTest {
             return "nessun errore";
         } catch (Rtsp.Failure failure) {
             return failure.problem + " " + failure.detail;
+        }
+    }
+
+    /** Servizio che risponde sempre allo stesso modo, qualunque cosa gli si chieda. */
+    private static ServerSocket stranger(final String reply) throws IOException {
+        final ServerSocket server = new ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"));
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try (Socket client = server.accept()) {
+                    client.getInputStream().read(new byte[1024]);
+                    client.getOutputStream().write(reply.getBytes(StandardCharsets.US_ASCII));
+                    // Resta in linea: deve essere l'app a capire che non è una telecamera
+                    Thread.sleep(3000);
+                } catch (Exception ignored) {
+                    // Il cliente ha già capito
+                }
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
+        return server;
+    }
+
+    private static Rtsp sessionWith(ServerSocket server) {
+        return new Rtsp(PC, Rtsp.Address.parse("rtsp://127.0.0.1:" + server.getLocalPort() + "/"),
+            new Login(USER, PASSWORD));
+    }
+
+    private static void testStrangers() throws Exception {
+        StringBuilder endless = new StringBuilder("RTSP/1.0 200 OK\r\nX: ");
+        while (endless.length() < 100000) {
+            endless.append("riempitivo");
+        }
+        String[][] cases = {
+            {"Sulla porta c'è un sito", "HTTP/1.1 400 Bad Request\r\n\r\n", "NOT_RTSP"},
+            {"Riga senza fine", endless.toString(), "NOT_RTSP"},
+            {"Testo enorme annunciato", "RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Length: 999999999"
+                + "\r\n\r\n", "NOT_RTSP"}
+        };
+        for (String[] one : cases) {
+            String outcome = "nessun errore";
+            long start = System.nanoTime();
+            try (ServerSocket server = stranger(one[1])) {
+                sessionWith(server).play(new Recorder());
+            } catch (Rtsp.Failure failure) {
+                outcome = failure.problem.toString();
+            }
+            boolean quick = System.nanoTime() - start < 2000000000L;
+            check(one[0] + ": capito subito", one[2] + " true", outcome + " " + quick);
+        }
+    }
+
+    /** Chi chiude la schermata mentre ci si collega non deve aspettare né ricevere errori. */
+    private static void testStop() throws Exception {
+        try (ServerSocket mute = stranger("")) {
+            final Rtsp session = sessionWith(mute);
+            Thread closer = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Thread.sleep(300);
+                    } catch (InterruptedException ignored) {
+                        // Il collaudo è finito
+                    }
+                    session.stop();
+                }
+            });
+            closer.start();
+            long start = System.nanoTime();
+            String outcome = "nessun errore";
+            try {
+                session.play(new Recorder());
+            } catch (Rtsp.Failure failure) {
+                outcome = failure.problem.toString();
+            }
+            check("Chiusura mentre ci si collega", "nessun errore true",
+                outcome + " " + (System.nanoTime() - start < 1500000000L));
         }
     }
 
