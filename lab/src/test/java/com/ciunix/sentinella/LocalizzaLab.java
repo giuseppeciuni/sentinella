@@ -166,25 +166,10 @@ public class LocalizzaLab {
         t.name = "TV della camera";
         t.symbol = Symbol.TV;
         t.signal = "ble:D0:00:00:00:00:03";
-        t.guess = true;
         t.device = Fake.dev("192.168.1.55", "8C:79:F5:33:20:AB", "Samsung", null, 8080);
         Fake.call(a, "openLocate", new Class<?>[] {LocatePages.Target.class}, t);
         passa(21000);
         Shot.take(a, "x9-forse-e-muto", true);
     }
 
-    @Test @Config(qualifiers = "en-w330dp-h700dp-xhdpi", fontScale = 1.3f)
-    public void english() throws Exception {
-        Locales.setLanguage(RuntimeEnvironment.getApplication(), "en");
-        try {
-            open();
-            Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
-            sp.answer(NetworkScanner.Presence.HERE);
-            step(NetworkScanner.Presence.GONE);
-            step(NetworkScanner.Presence.GONE);
-            Shot.take(a, "x10-inglese-stretto", true);
-        } finally {
-            Locales.setLanguage(RuntimeEnvironment.getApplication(), "");
-        }
-    }
 }

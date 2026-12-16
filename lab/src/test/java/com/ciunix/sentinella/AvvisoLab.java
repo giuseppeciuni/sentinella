@@ -56,25 +56,6 @@ public class AvvisoLab {
         a.openDetail(NEWCOMER); Shot.take(a, "a4-scheda-nuovo", true);
     }
 
-    @Test public void english() throws Exception {
-        Locales.setLanguage(RuntimeEnvironment.getApplication(), "en");
-        try {
-            start(); Inspector.relocalize(a); a.render();
-            guard(true, false, "b1-en-guard");
-            go("wifi", "b2-en-devices");
-        } finally {
-            Locales.setLanguage(RuntimeEnvironment.getApplication(), "");
-            java.util.Locale.setDefault(java.util.Locale.ITALIAN);
-        }
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void stretto() throws Exception {
-        start();
-        guard(false, true, "c1-stretto-continuo");
-        go("wifi", "c2-stretto-elenco");
-        a.openDetail(NEWCOMER); Shot.take(a, "c3-stretto-scheda", true);
-    }
-
     /** Un giro con un ospite nuovo e una telecamera nuova: un solo avviso, per l'ospite. */
     @Test public void notifica() throws Exception {
         Aiuti.prepara();

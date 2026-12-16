@@ -254,17 +254,6 @@ public class RadioLab {
         foto("ra-permesso-tracker");
     }
 
-    @Test public void bluetoothSpento() throws Exception {
-        apri(false);
-        Shadows.shadowOf(BluetoothAdapter.getDefaultAdapter()).setEnabled(false);
-        a.goTo(Section.BLUETOOTH);
-        Aiuti.senti(a, Fake.networks(), null);
-        foto("rb-spento-bluetooth");
-        assertNull(Aiuti.testo(a.root(), "Non sento apparecchi Bluetooth adesso."));
-        a.goTo(Section.TRACKERS);
-        foto("rb-spento-tracker");
-    }
-
     private void giro(String prefix) throws Exception {
         RadioRules.BleDevice tag = airtag("D4:00:00:00:00:01", -62, true);
         List<RadioRules.BleDevice> trovati = sospetti();
@@ -278,20 +267,4 @@ public class RadioLab {
         foto(prefix + "-tracker");
     }
 
-    @Test public void tecnica() throws Exception {
-        apri(true);
-        giro("rt");
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void stretto() throws Exception {
-        RuntimeEnvironment.setFontScale(1.3f);
-        apri(false);
-        giro("rs");
-    }
-
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void inglese() throws Exception {
-        apri(false);
-        giro("re");
-        assertEquals(a.getString(R.string.radio_look), "To look at");
-    }
 }

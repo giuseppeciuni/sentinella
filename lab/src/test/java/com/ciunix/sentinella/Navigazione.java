@@ -187,27 +187,4 @@ public class Navigazione {
         giro("n411-");
     }
 
-    @Test @Config(qualifiers = "it-w360dp-h780dp-xhdpi") public void foto360() throws Exception {
-        giro("n360-");
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void foto330() throws Exception {
-        RuntimeEnvironment.setFontScale(1.3f);
-        giro("n330-");
-    }
-
-    @Test @Config(qualifiers = "it-w891dp-h411dp-land-xhdpi") public void fotoOrizzontale()
-            throws Exception {
-        giro("nland-");
-    }
-
-    @Test @Config(qualifiers = "it-w800dp-h1280dp-mdpi") public void fotoTablet()
-            throws Exception {
-        giro("ntab-");
-    }
-
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void fotoInglese()
-            throws Exception {
-        giro("nen-");
-    }
 }

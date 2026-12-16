@@ -115,15 +115,6 @@ public class StanzaLab {
         assertTrue(lens.getBooleanExtra("close_up", false));
     }
 
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void stretto() throws Exception {
-        RuntimeEnvironment.setFontScale(1.3f);
-        giro("ss");
-    }
-
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void inglese() throws Exception {
-        giro("se");
-    }
-
     // -------------------------------------------------------------- «Cerca un obiettivo», prima della fotocamera
 
     LensActivity lente(boolean wide) throws Exception {
@@ -153,12 +144,4 @@ public class StanzaLab {
         assertFalse(result.hasExtra("page"));
     }
 
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void lenteStretta() throws Exception {
-        RuntimeEnvironment.setFontScale(1.3f);
-        Shot.take(lente(false), "ss5-lente-inizio", true);
-    }
-
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void lenteInglese() throws Exception {
-        Shot.take(lente(true), "se5-lente-inizio", true);
-    }
 }

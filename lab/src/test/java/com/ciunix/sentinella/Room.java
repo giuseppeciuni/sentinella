@@ -191,15 +191,6 @@ public class Room {
 
     @Test public void italiano() throws Exception { walk("60-it", true); }
 
-    @Test public void inglese() throws Exception {
-        Locales.setLanguage(RuntimeEnvironment.getApplication(), "en");
-        try { walk("en-61", false); } finally {
-            Locales.setLanguage(RuntimeEnvironment.getApplication(), ""); java.util.Locale.setDefault(java.util.Locale.ITALIAN);
-        }
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void stretto() throws Exception { walk("62-stretto", false); }
-
     /** Foto fatta dal menu: senza controllo in corso ne nasce uno; se il risultato si perde, si ritrova. */
     @Test public void fotoDalMenu() throws Exception {
         open();

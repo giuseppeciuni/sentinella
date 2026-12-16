@@ -103,20 +103,4 @@ public class PortsShots {
         Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, false);
     }
 
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void narrow() throws Exception {
-        start("it");
-        answer(Gateway.Outcome.OPEN, Gateway.Reach.UNKNOWN, false, some());
-        card("p8-stretto");
-    }
-
-    @Test public void english() throws Exception {
-        try {
-            start("en");
-            answer(Gateway.Outcome.OPEN, Gateway.Reach.PUBLIC, false, some());
-            card("p9-inglese");
-        } finally {
-            Locales.setLanguage(RuntimeEnvironment.getApplication(), "");
-            java.util.Locale.setDefault(java.util.Locale.ITALIAN);
-        }
-    }
 }

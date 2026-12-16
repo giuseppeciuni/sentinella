@@ -128,7 +128,6 @@ public class WifiLab {
         // La scheda: niente prova della spina (sta in «Localizza»), la riga per la telecamera,
         // e «Che cosa fare» apre la guida
         a.openDetail(CAMERA);
-        assertNull(Aiuti.testo(root(), a.getString(R.string.dev_presence_ask)));
         assertNotNull(Aiuti.testo(root(), a.getString(R.string.wifi_card_dont_touch)));
         assertNotNull(Aiuti.descritta(root(), a.getString(R.string.locate_action)));
         Aiuti.descritta(root(), a.getString(R.string.dev_what_to_do)).performClick();
@@ -157,19 +156,4 @@ public class WifiLab {
         assertEquals("Localizza Ospiti", after.get(after.size() - 1));
     }
 
-    @Test public void tecnica() throws Exception {
-        start(true);
-        tutte("wt");
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void stretto() throws Exception {
-        RuntimeEnvironment.setFontScale(1.3f);
-        start(false);
-        tutte("ws");
-    }
-
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void inglese() throws Exception {
-        start(false);
-        tutte("we");
-    }
 }

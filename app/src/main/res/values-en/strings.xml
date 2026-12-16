@@ -748,7 +748,7 @@
     <string name="stanza_start_text">One stop at a time, about ten minutes. At the end, a report with the photos.</string>
     <string name="stanza_lens_how">Lights low, from half a metre, one object at a time.</string>
     <string name="stanza_lens_none">No circle does not mean no camera.</string>
-    <string name="stanza_lens_warning">Epilepsy or trouble with flashes: choose the steady light. If you feel unwell, cover one eye and stop everything.</string>
+    <string name="stanza_lens_warning">If anyone in the room, you included, has epilepsy or cannot bear flashes, choose the steady light. If you feel unwell, cover one eye with your hand, turn away and stop everything.</string>
     <!-- 3.0 stanza, fine -->
 
     <!-- 3.0 guida -->

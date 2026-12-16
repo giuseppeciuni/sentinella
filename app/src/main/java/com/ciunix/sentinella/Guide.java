@@ -815,6 +815,12 @@ public class Guide {
                     "With flashes, about two a second and only while the phone is still, I "
                     + "tell glints apart better. Steady light is for those who cannot bear "
                     + "flashes."),
+                step(Advice.Sign.ALERT, lang, "Epilessia: solo luce fissa",
+                    "Vale anche per chi è nella stanza con te. Se ti senti male copri un occhio "
+                    + "con la mano, girati dall'altra parte e ferma tutto.",
+                    "Epilepsy: steady light only",
+                    "This also applies to whoever is in the room with you. If you feel unwell, "
+                    + "cover one eye with your hand, turn away and stop everything."),
                 step(Advice.Sign.TORCH, lang, "Abbassa le luci",
                     "La torcia deve essere la luce più forte. Una luce debole può restare "
                     + "accesa.",

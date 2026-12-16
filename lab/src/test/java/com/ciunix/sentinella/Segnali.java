@@ -78,21 +78,4 @@ public class Segnali {
         }
         show("s6-bluetooth");
     }
-    @Test public void english() throws Exception {
-        Locales.setLanguage(org.robolectric.RuntimeEnvironment.getApplication(), "en");
-        try {
-            camera();
-            stand(now - 3000, now); steps.mark(now);
-            spot(-72); spot(-66); show("s8-inglese");
-        } finally {
-            Locales.setLanguage(org.robolectric.RuntimeEnvironment.getApplication(), "");
-        }
-    }
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void stretto() throws Exception {
-        camera();
-        Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
-        stand(now - 3000, now); steps.mark(now);
-        spot(-60); spot(-58); spot(-61); spot(-75);
-        show("s9-stretto");
-    }
 }

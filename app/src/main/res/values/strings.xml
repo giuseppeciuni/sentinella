@@ -748,7 +748,7 @@
     <string name="stanza_start_text">Un punto alla volta, circa dieci minuti. Alla fine, un resoconto con le foto.</string>
     <string name="stanza_lens_how">Luci basse, da mezzo metro, un oggetto alla volta.</string>
     <string name="stanza_lens_none">Nessun cerchio non vuol dire nessuna telecamera.</string>
-    <string name="stanza_lens_warning">Epilessia o fastidio per i lampi: scegli la luce fissa. Se ti senti male, copri un occhio e ferma tutto.</string>
+    <string name="stanza_lens_warning">Se tu o chi è nella stanza avete l\'epilessia o non sopportate i lampi, scegli la luce fissa. Se ti senti male copri un occhio con la mano, girati e ferma tutto.</string>
     <!-- 3.0 stanza, fine -->
 
     <!-- 3.0 guida -->

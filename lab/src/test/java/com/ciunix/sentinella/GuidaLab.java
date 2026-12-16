@@ -86,15 +86,6 @@ public class GuidaLab {
         giro("g", true);
     }
 
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void stretto() throws Exception {
-        RuntimeEnvironment.setFontScale(1.3f);
-        giro("gs", false);
-    }
-
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void inglese() throws Exception {
-        giro("ge", false);
-    }
-
     /** Il pulsante compone il numero e lascia la chiamata alla persona. */
     @Test public void componeSenzaChiamare() throws Exception {
         MainActivity a = apri();

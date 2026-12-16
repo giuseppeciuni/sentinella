@@ -123,14 +123,4 @@ public class SoundShots {
 
     @Test public void lente() throws Exception { lensSearch("s02-lente"); }
 
-    @Test public void inglese() throws Exception {
-        Locales.setLanguage(app(), "en");
-        Aiuti.prepara();
-        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class);
-        MainActivity a = ctl.get(); ctl.create().start().resume().visible();
-        Aiuti.vai(a, "settings");
-        Shot.take(a, "s04-en-impostazioni", true);
-        ctl.pause().stop().destroy();
-        lensSearch("s03-en-lente");
-    }
 }

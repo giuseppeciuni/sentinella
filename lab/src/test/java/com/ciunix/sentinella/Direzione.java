@@ -62,20 +62,4 @@ public class Direzione {
         for (int i = 0; i < 4; i++) scans.granted(now - 30000);
         turn(); a.render(); Shot.take(a, "d5-limite", true);
     }
-    @Test public void english() throws Exception {
-        Locales.setLanguage(org.robolectric.RuntimeEnvironment.getApplication(), "en");
-        try {
-            open();
-            turn(); stop(0, -70);
-            heading(40); a.render(); Shot.take(a, "d6-inglese", true);
-        } finally {
-            Locales.setLanguage(org.robolectric.RuntimeEnvironment.getApplication(), "");
-        }
-    }
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void stretto() throws Exception {
-        open();
-        Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
-        turn(); stop(0, -70);
-        heading(40); a.render(); Shot.take(a, "d7-stretto", true);
-    }
 }

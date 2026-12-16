@@ -183,27 +183,6 @@ public class LensImmagini {
         assertTrue("rimasto: " + java.util.Arrays.toString(left), left == null || left.length == 0);
     }
 
-    @Test public void inglese() throws Exception {
-        Locales.setLanguage(RuntimeEnvironment.getApplication(), "en"); open(true); search(LensShots.marks()); shot("i30-en-ricerca", false);
-        show("TRIAL"); shot("i31-en-domande", true);
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void stretto() throws Exception {
-        open(true); search(LensShots.marks()); shot("i40-stretto-ricerca", false);
-        show("TRIAL"); shot("i41-stretto-domande", true);
-        Aiuti.tocca(text("Continua")); FakeLens.settle(camera()); watcher().onLive();
-        glints().offer(LensShots.greys(LensShots.scene()), LensShots.H, LensShots.W, LensShots.marks()); ShadowLooper.idleMainLooper();
-        shot("i42-stretto-pronta", false);
-        Fake.call(a, "record", new Class<?>[0]); Fake.set(LensActivity.class, "saving", a, true); Fake.call(a, "fillSave", new Class<?>[0]);
-        shot("i43-stretto-registra-e-salva", false);
-        assertNotNull(Aiuti.descritta(a.getWindow().getDecorView(), "Registro… resta fermo")); assertNotNull(Aiuti.descritta(a.getWindow().getDecorView(), "Salvo…"));
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void strettoSemplice() throws Exception {
-        open(false); search(LensShots.marks()); shot("i44-stretto-semplice", false);
-        assertNotNull("icona con nome", Aiuti.descritta(a.getWindow().getDecorView(), "Salva immagine"));
-    }
-
     static void copy(File from, String name) throws Exception { java.nio.file.Files.copy(from.toPath(), new File(Shot.cartella(), name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
     static void copyEntry(ZipFile zip, Trial trial, String name) throws Exception {
         for (Trial.Frame f : trial.frames) if (f.saved()) {

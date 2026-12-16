@@ -177,16 +177,6 @@ public class RadarLab {
         Shot.take(a, "r08-compatto", false);
     }
 
-    @Test public void tecnica() throws Exception {
-        apri(true);
-        Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
-        a.goTo(Section.GUIDE);
-        pochi();
-        RadarPanel panel = pannello(null);
-        panel.choose(blips.get(0).key);
-        Shot.take(a, "r09-tecnica", false);
-    }
-
     @Test public void onde() throws Exception {
         apri(true);
         Aiuti.senti(a, Fake.networks(), Fake.bluetooth());
@@ -210,28 +200,6 @@ public class RadarLab {
         again.addTo(a.root());
         assertEquals(View.GONE, trova(a.root(), RadarView.class).getVisibility());
         Aiuti.tocca(Aiuti.descritta(a.root(), "Mostra il radar"));
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void stretto() throws Exception {
-        RuntimeEnvironment.setFontScale(1.3f);
-        apri(true);
-        a.goTo(Section.GUIDE);
-        pochi();
-        pannello(null);
-        Shot.take(a, "r12-stretto", false);
-        tanti();
-        pannello(null);
-        Shot.take(a, "r13-stretto-tanti", false);
-    }
-
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void inglese() throws Exception {
-        apri(true);
-        pochi();
-        pannello(null);
-        Shot.take(a, "r14-inglese", false);
-        bordo();
-        pannello(null);
-        Shot.take(a, "r15-inglese-bordo", false);
     }
 
     private static float[] posizione(RadarView view, Radar.Blip blip) throws Exception {

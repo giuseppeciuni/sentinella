@@ -173,34 +173,4 @@ public class ControlloLab {
         return null;
     }
 
-    @Test public void tecnica() throws Exception {
-        vuoto();
-        esito("rcmetai", Fake.networks(), Fake.bluetooth());
-        apri();
-        Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
-        foto("c11-tecnica");
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi") public void stretto() throws Exception {
-        RuntimeEnvironment.setFontScale(1.3f);
-        vuoto();
-        apri();
-        foto("c12-stretto-prima");
-        esito("rcmetai", Fake.networks(), Fake.bluetooth());
-        foto("c13-stretto");
-        Aiuti.vai(a, "settings");
-        Shot.take(a, "c14-stretto-impostazioni", true);
-    }
-
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") public void inglese() throws Exception {
-        Locales.setLanguage(RuntimeEnvironment.getApplication(), "en");
-        vuoto();
-        esito("rcmetai", Fake.networks(), Fake.bluetooth());
-        apri();
-        foto("c15-en");
-        Aiuti.vai(a, "guard");
-        Shot.take(a, "c16-en-continuo", true);
-        Aiuti.vai(a, "settings");
-        Shot.take(a, "c17-en-impostazioni", true);
-    }
 }

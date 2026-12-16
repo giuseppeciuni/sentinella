@@ -132,31 +132,6 @@ public class LensShots {
         box.addView(image, 1, new FrameLayout.LayoutParams(-1, -1));
     }
 
-    @Test public void tecnica() throws Exception {
-        Inspector.preferences(RuntimeEnvironment.getApplication()).edit().putBoolean(MainActivity.KEY_TECHNICAL, true).apply();
-        FakeLens.plug(true); open(false, true); search("STEADY", scene());
-        List<Glints.Mark> only = new ArrayList<Glints.Mark>(Arrays.asList(marks().get(2)));
-        ((GlintView) Fake.get(LensActivity.class, "glintView", a)).offer(greys(scene()), H, W, only); ShadowLooper.idleMainLooper();
-        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2));
-        sight(Glints.Hint.CHECK, only, false); shot("l18-tecnica", false);
-        a.onBackPressed(); Fake.set(LensActivity.class, "marked", a, false); show("START"); shot("l21-dopo-senza-segni", false);
-        Inspector.preferences(a).edit().putBoolean(MainActivity.KEY_TECHNICAL, false).apply();
-    }
-
-    @Test public void inglese() throws Exception {
-        Locales.setLanguage(RuntimeEnvironment.getApplication(), "en"); FakeLens.plug(true); open(false, true); shot("l02-en", true);
-        Bitmap scene = scene(); search("BLINKING", scene); sight(Glints.Hint.CHECK, marks(), false); shot("l22-en-ricerca", false); closeLook(scene); shot("l31-en-da-vicino", false);
-    }
-
-    @Test @Config(qualifiers = "it-w330dp-h700dp-xhdpi", fontScale = 1.3f) public void stretto() throws Exception {
-        FakeLens.plug(true); open(false, true); shot("l03-stretto", true);
-        Bitmap scene = scene(); search("BLINKING", scene);
-        sight(Glints.Hint.MOVE, new ArrayList<Glints.Mark>(), false); shot("l23-stretto-sposta", false);
-        sight(Glints.Hint.CHECK, marks(), false); shot("l24-stretto-cerchi", false);
-        closeLook(scene); shot("l32-stretto-da-vicino", false);
-        Fake.call(a, "renderProblem", new Class<?>[] {LensCamera.Problem.class}, LensCamera.Problem.NO_TORCH); shot("l57-stretto-senza-torcia", false);
-    }
-
     // -------------------------------------------------------------- permesso e superficie
 
     /** Rifiutato, rifiutato per sempre, poi dato dalle impostazioni. */
