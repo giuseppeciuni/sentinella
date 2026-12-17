@@ -36,6 +36,11 @@ class Grant {
         return "";
     }
 
+    /** Vero se l'abbiamo avuto sotto cifratura: quella TV non si cerca più in chiaro. */
+    boolean isSecure() {
+        return !print.isEmpty();
+    }
+
     /** Ciò che non ha la forma di un gettone non si salva: lo ha scritto la TV. */
     static void save(Dialect.Memory memory, String name, String print, String token) {
         if (token.matches("[!-~]{1,500}")) {

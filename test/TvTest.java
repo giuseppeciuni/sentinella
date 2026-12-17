@@ -8,8 +8,10 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -463,6 +465,148 @@ public class TvTest {
         remote.close();
     }
 
+    // ---------------------------------------------------------------- LG
+
+    /** Come la TV finta di aiowebostv. */
+    private static class Lg extends Tv {
+        volatile boolean accepts = true;
+        volatile boolean blocksSigned = false;
+        volatile boolean isBooting = false;
+        volatile String pad;
+
+        Lg() throws IOException {
+            super();
+            pad = "wss://" + host.getHostAddress() + ":3001/resources/a1/netinput.pointer.sock";
+        }
+
+        @Override
+        void serve(int port, Socket socket) throws Exception {
+            Screen screen = new Screen(socket);
+            if (!screen.path.equals("/")) {
+                got.add(screen.path);
+            }
+            while (true) {
+                String text = screen.read();
+                got.add(text);
+                Json json = Json.parse(text);
+                String type = json.get("type").text();
+                String id = Json.quote(json.get("id").text());
+                if (type.equals("hello")) {
+                    screen.write("{\"type\":\"hello\",\"id\":\"hello\",\"payload\":{}}");
+                } else if (type.equals("register")) {
+                    register(screen, json.get("payload"));
+                } else if (text.contains("getPointerInputSocket")) {
+                    answer(screen, id, "\"socketPath\":\"" + pad + "\",");
+                } else if (text.contains("getVolume")) {
+                    answer(screen, id, "\"volumeStatus\":{\"volume\":12,\"muteStatus\":false},");
+                } else if (text.contains("channelUp")) {
+                    screen.write("{\"type\":\"error\",\"id\":" + id + ",\"error\":\"500\"}");
+                } else if (text.contains("turnOff")) {
+                    return;
+                } else if (type.equals("request")) {
+                    answer(screen, id, "");
+                }
+            }
+        }
+
+        private void answer(Screen screen, String id, String fields) throws IOException {
+            screen.write("{\"type\":\"response\",\"id\":" + id + ",\"payload\":{" + fields
+                + "\"returnValue\":true}}");
+        }
+
+        private void register(Screen screen, Json payload) throws Exception {
+            String error = "{\"type\":\"error\",\"id\":\"register_0\",\"error\":\"403\"}";
+            if (isBooting || blocksSigned && payload.get("manifest").has("signatures")) {
+                screen.write(error);
+                return;
+            }
+            if (!payload.get("client-key").text().equals("chiave-1")) {
+                screen.write("{\"type\":\"response\",\"id\":\"register_0\",\"payload\":"
+                    + "{\"pairingType\":\"PROMPT\",\"returnValue\":true}}");
+                person.called.await(3, TimeUnit.SECONDS);
+            }
+            if (!accepts) {
+                screen.write(error);
+                return;
+            }
+            screen.write("{\"type\":\"registered\",\"id\":\"register_0\",\"payload\":"
+                + "{\"client-key\":\"chiave-1\"}}");
+        }
+    }
+
+    /** Le richieste di entrare arrivate, ognuna come impronta: sono lunghe duemila lettere. */
+    private static List<String> registrations(Tv tv) throws Exception {
+        List<String> prints = new ArrayList<String>();
+        for (String text : tv.got(1)) {
+            if (text.contains("register_0")) {
+                byte[] print = MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8));
+                prints.add(Facts.hex(print, 0, 4, 4).replace(" ", ""));
+            }
+        }
+        tv.got.clear();
+        return prints;
+    }
+
+    private static void testLg(Identity first, Identity second) throws Exception {
+        // Impronte dei messaggi di aiowebostv: con e senza firma, la prima volta e la seconda
+        String signed = "B2889E45";
+        String known = "C74C4F56";
+        String unsigned = "C262DB02";
+        Lg tv = new Lg();
+        ServerSocket server = tv.listen(3001, first);
+        Dialect remote = LgTv.find(tv.target());
+        check("LG: riconosciuta con un saluto", remote != null && tv.got(1).equals(
+            Arrays.asList("{\"id\": \"hello\", \"type\": \"hello\", \"payload\": {}}")));
+        tv.got.clear();
+        check("LG: la prima volta chiede il permesso, con il messaggio di aiowebostv",
+            remote.open(tv.person) == Dialect.Reply.DONE && tv.person.times == 1
+            && registrations(tv).equals(Arrays.asList(signed)));
+        check("LG: un ordine e un tasto, uno per tocco, come quelli di aiowebostv",
+            remote.press(RemoteKey.VOLUME_UP) == Dialect.Reply.DONE
+            && remote.press(RemoteKey.UP) == Dialect.Reply.SENT && tv.got(2).equals(Arrays.asList(
+                "{\"id\": 1, \"type\": \"request\", \"uri\": \"ssap://audio/volumeUp\", "
+                + "\"payload\": {}}", "type:button\nname:UP\n\n")));
+        check("LG: dice il volume, e se la TV rifiuta un ordine si sa",
+            remote.state(Lang.of("en")).equals("Volume 12")
+            && remote.press(RemoteKey.CHANNEL_UP) == Dialect.Reply.REFUSED);
+        check("LG: spegnendosi chiude senza rispondere, ed è riuscito",
+            remote.press(RemoteKey.OFF) == Dialect.Reply.DONE);
+        remote.close();
+
+        tv.got.clear();
+        tv.person = new Person();
+        tv.pad = "wss://127.0.0.1:3001/resources/a1/netinput.pointer.sock";
+        remote = LgTv.find(tv.target());
+        check("LG: la seconda volta manda la chiave e non chiede nulla",
+            remote.open(tv.person) == Dialect.Reply.DONE && tv.person.times == 0
+            && registrations(tv).equals(Arrays.asList(known)));
+        check("LG: il canale dei tasti su un altro apparecchio non si apre",
+            !remote.keys().contains(RemoteKey.UP) && remote.keys().contains(RemoteKey.OFF)
+            && remote.press(RemoteKey.UP) == Dialect.Reply.REFUSED && tv.got(0).isEmpty());
+        remote.close();
+
+        tv.isBooting = true;
+        final Dialect early = LgTv.find(tv.target());
+        check("LG: mentre si accende rifiuta tutti, ma la chiave si tiene", new Doomed() {
+            @Override
+            void run() throws IOException {
+                early.open(null);
+            }
+        } .failsWithin(1000) && tv.memory.get("lg").endsWith(" chiave-1"));
+        tv.isBooting = false;
+
+        server.close();
+        tv.listen(3001, second);
+        tv.got.clear();
+        tv.blocksSigned = true;
+        tv.accepts = false;
+        check("LG: a un altro certificato la chiave non va; firma rifiutata, una volta senza",
+            LgTv.find(tv.target()).open(tv.person) == Dialect.Reply.REFUSED
+            && tv.person.times == 1
+            && registrations(tv).equals(Arrays.asList(signed, unsigned)));
+    }
+
     /** Chiudere la pagina mentre la TV aspetta un sì libera subito chi aspettava. */
     private static void testClose(Identity identity) throws Exception {
         final Samsung tv = new Samsung();
@@ -498,6 +642,7 @@ public class TvTest {
         Identity second = Identity.create();
         testWs();
         testSamsung(first, second);
+        testLg(first, second);
         testClose(first);
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failed);

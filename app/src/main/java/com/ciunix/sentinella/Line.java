@@ -6,8 +6,6 @@ import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -96,6 +94,10 @@ abstract class Line {
 
     /** Si collega e saluta, entro il tempo dato. Se non riesce la linea è chiusa. */
     final void open(final int timeoutMs) throws IOException {
+        // Per un socket zero vuol dire aspettare per sempre
+        if (timeoutMs <= 0) {
+            throw new SocketTimeoutException("Tempo finito");
+        }
         long end = deadline(timeoutMs);
         Thread thread = new Thread(new Runnable() {
             @Override
@@ -324,42 +326,6 @@ abstract class Line {
         } finally {
             writeSince = 0;
             writing.unlock();
-        }
-    }
-
-    // ---------------------------------------------------------------- linee di un telecomando
-
-    /**
-     * Le linee aperte di un telecomando. Si chiudono da qualunque thread, anche mentre un altro
-     * si sta collegando: nessuna resta aperta, e dopo close() non se ne aprono più.
-     */
-    static class Group {
-        private final List<Line> lines = new ArrayList<Line>();
-        private boolean closed = false;
-
-        /** Apre una linea e la tiene fra quelle da chiudere. */
-        void open(Line line, int timeoutMs) throws IOException {
-            synchronized (this) {
-                if (closed) {
-                    throw new IOException("Telecomando chiuso");
-                }
-                lines.add(line);
-            }
-            line.open(timeoutMs);
-        }
-
-        /** Chiude le linee di adesso: ci si può ricollegare. */
-        synchronized void drop() {
-            for (Line line : lines) {
-                line.close();
-            }
-            lines.clear();
-        }
-
-        /** Chiude per sempre. */
-        synchronized void close() {
-            closed = true;
-            drop();
         }
     }
 }

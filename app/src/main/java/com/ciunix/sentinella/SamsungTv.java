@@ -19,7 +19,7 @@ import java.util.Map;
  * segnalazioni di chi la usa.
  * Nessuna classe Android: tutto si collauda su un PC.
  */
-class SamsungTv extends Dialect {
+class SamsungTv extends TvDialect {
 
     private static final int SECURE = 8002;
     private static final int CLEAR = 8001;
@@ -30,7 +30,6 @@ class SamsungTv extends Dialect {
     private static final String MEMORY = "samsung";
     private static final Map<RemoteKey, String> CODES = codes();
 
-    private final Line.Group lines = new Line.Group();
     private volatile Channel channel = null;
 
     private SamsungTv(Target target) {
@@ -168,18 +167,18 @@ class SamsungTv extends Dialect {
 
     @Override
     Reply open(Prompt prompt) throws IOException {
-        lines.drop();
+        drop();
         Grant grant = Grant.read(target.memory, MEMORY);
         Channel next = new Channel(target, SECURE, true, grant);
         try {
-            lines.open(next, CONNECT_MS);
+            connect(next, CONNECT_MS);
         } catch (IOException error) {
             // Le TV con il gettone rifiutano la porta in chiaro: ci si va solo se è l'unica
-            if (next.isReached()) {
+            if (next.isReached() || grant.isSecure()) {
                 throw error;
             }
             next = new Channel(target, CLEAR, false, grant);
-            lines.open(next, CONNECT_MS);
+            connect(next, CONNECT_MS);
         }
         String verdict = next.await(QUICK_MS);
         if (verdict.isEmpty()) {
@@ -187,7 +186,7 @@ class SamsungTv extends Dialect {
             verdict = next.await(CONSENT_MS);
         }
         if (!verdict.equals(Channel.ENTER)) {
-            lines.drop();
+            drop();
             if (next.secure && verdict.equals(Channel.NO)) {
                 // Un gettone rifiutato non vale più: la prossima volta la TV farà la domanda
                 target.memory.put(MEMORY, null);
@@ -220,10 +219,5 @@ class SamsungTv extends Dialect {
             + "\"DataOfCmd\": \"" + code + "\", \"Option\": \"false\", "
             + "\"TypeOfRemote\": \"SendRemoteKey\"}}");
         return Reply.SENT;
-    }
-
-    @Override
-    void close() {
-        lines.close();
     }
 }
