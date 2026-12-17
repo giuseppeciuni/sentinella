@@ -95,6 +95,8 @@ public class Chime {
 
     private static final String AIRTAG_TYPE = "AirTag";
     private static final String AIRPODS_TYPE = "AirPods";
+    /** Un Tile non suona per gli altri: per il proprietario, con la sua chiave, c'è TileTalk. */
+    static final String TILE_TYPE = "Tile";
     /** Tipi, come li chiama RadioRules, che offrono la funzione a chiunque li trovi. */
     private static final List<String> OPEN_TYPES = Arrays.asList(AIRTAG_TYPE, AIRPODS_TYPE,
         "Accessorio della rete Apple Dov'è", "Tracker", "Tracker della rete Apple",
@@ -122,11 +124,11 @@ public class Chime {
                 "A SmartTag does not ring for other apps. Samsung's SmartThings app can make it "
                 + "ring, with “Unknown tag alerts”.");
         }
-        if (tracker.type.equals("Tile")) {
-            return lang.pick("Un Tile suona solo per il suo proprietario. L'app Tile può dirti se "
-                + "ce n'è uno che si sposta con te: la funzione è «Scan and Secure».",
-                "A Tile only rings for its owner. The Tile app can tell you whether one is moving "
-                + "along with you: the function is “Scan and Secure”.");
+        if (tracker.type.equals(TILE_TYPE)) {
+            return lang.pick("Un Tile suona solo per il suo proprietario. Se non è tuo, l'app Tile "
+                + "può dirti se ce n'è uno che si sposta con te: la funzione è «Scan and Secure».",
+                "A Tile only rings for its owner. If it is not yours, the Tile app can tell you "
+                + "whether one is moving along with you: the function is “Scan and Secure”.");
         }
         if (tracker.type.equals("Chipolo")) {
             return lang.pick("Questo Chipolo usa la rete del suo produttore: suona solo per il "

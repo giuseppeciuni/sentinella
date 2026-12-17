@@ -380,6 +380,17 @@
     <string name="ring_busy_text">Aspetta mezzo minuto e riprova. Se non basta, spegnilo e riaccendilo.</string>
     <string name="ring_unavailable">Non posso usare il Bluetooth</string>
     <string name="ring_unavailable_text">Servono Bluetooth e posizione accesi, e i permessi «Posizione» e «Dispositivi nelle vicinanze».</string>
+    <string name="tile_key_add">È mio: ho la sua chiave</string>
+    <string name="tile_key_change">Cambia la chiave</string>
+    <string name="tile_key_forget">Dimentica la chiave</string>
+    <string name="tile_key_title">La chiave del tuo Tile</string>
+    <string name="tile_key_text">Un Tile obbedisce solo a chi ha la sua chiave: 24 caratteri che stanno nell\'account con cui l\'hai attivato, e che l\'app Tile non mostra. Come averla è scritto nella Guida, in «Fai suonare il tuo Tile». Resta su questo telefono.</string>
+    <string name="tile_key_hint">AAECAwQFBgcICQoLDA0ODw==</string>
+    <string name="tile_key_bad">Non è una chiave di un Tile: sono 24 caratteri, e gli ultimi due sono ==.</string>
+    <string name="tile_wrong">La chiave non è la sua</string>
+    <string name="tile_wrong_text">Il Tile l\'ha rifiutata. Se ne hai più di uno, forse è quella di un altro. Se l\'hai attivato di nuovo, ne ha una nuova.</string>
+    <string name="tile_busy_text">Avvicinati e riprova. Se sul telefono c\'è l\'app Tile può tenerlo occupato: forzane la chiusura dalle impostazioni, poi riprova.</string>
+    <string name="tile_refused_text">Ha accettato la chiave, ma non ha voluto suonare. Riprova; se non basta, prova dalla sua app.</string>
 
     <!-- Controllo guidato della stanza -->
     <string name="room_title">Controllo guidato</string>

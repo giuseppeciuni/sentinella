@@ -23,6 +23,7 @@ qualcosa è fallito.
 | `FactsTest` | schede tecniche: annunci Bluetooth e Wi-Fi veri per formato, anche tagliati o rovinati; ciò che non ha un formato certo resta in byte |
 | `PingTest` | che cosa si dice di chi risponde, di chi smette e di chi non ha mai risposto; che cosa resta di un dispositivo tolto dall'elenco |
 | `RemoteTest` | pulsanti della persona: un codice scritto a metà non parte, un codice ha una misura, la memoria rovinata non fa danni; quali funzioni Bluetooth non si comandano mai; pulsanti web, TCP e UDP contro un apparecchio finto, spediti una volta sola |
+| `TileTest` | dialogo con un Tile contro le risposte note di python-tile-ble, byte per byte; chiave sbagliata, rifiuto, messaggi rotti |
 | `WebTest` | ciò che sta sotto i telecomandi di rete: una richiesta parte una volta sola e non segue rinvii; un JSON rotto o fatto per far danni vale niente |
 | `RouterStepsTest` | passi per sospendere e bloccare: la marca dalle risposte del router, gli stessi passi nelle due lingue, mai una password suggerita |
 | `GuideTest` | guida: ogni capitolo ha titolo, introduzione, promessa e parti, con gli stessi passi nelle due lingue; nessun testo vuoto o oltre 260 caratteri; «sicuro» e «safe» solo negati; «Se trovi qualcosa» è il primo dell'indice; ogni sezione e il suo capitolo si ritrovano |
@@ -35,7 +36,8 @@ alcune prove possono fallire: guarda il messaggio prima di toccare il codice.
 
 Nessun collaudo ha un telefono. Restano da provare sul telefono, e lo si dice sempre:
 - fotocamera e torcia (`Lens*`): tempi, modelli, chiusure, permessi;
-- Bluetooth: ricerca, collegamento e suono dei tracker (`BleSession`, `Ringer`);
+- Bluetooth: ricerca, collegamento e suono dei tracker (`BleSession`, `Ringer`); un Tile vero non ha
+  mai ricevuto un comando da qui, e `tools/ChiaveTile.java` ha parlato solo con un server finto;
 - Wi-Fi vero: limiti delle ricerche, `bindProcessToNetwork`, reti che isolano i client;
 - radar e «Localizza» con segnali veri: quanto ballano, se le fasce corrispondono alle stanze,
   se `SameDevice` abbina gli apparecchi veri (e non quelli sbagliati), la ricerca per esclusione
@@ -75,7 +77,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (98 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (100 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
@@ -102,6 +104,7 @@ di `AGENTS.md`). Errori tipici:
   | video: avvio, errori, chiusura | `LettoreVideo` | |
   | aperto verso Internet | `PortsShots` | `p1` - `p7` |
   | far suonare un tracker | `RingLab` | |
+  | far suonare un Tile proprio, con la sua chiave: un Tile finto che rifà ogni firma | `TileLab` | `tile` |
   | controllo guidato, resoconto, PDF | `Room` | |
   | suoni | `SoundShots` | `s01`, `s02` |
   | «Cerca un obiettivo»: pagine | `LensShots` | `l` |

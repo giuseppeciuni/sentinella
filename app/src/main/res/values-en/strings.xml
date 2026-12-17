@@ -380,6 +380,17 @@
     <string name="ring_busy_text">Wait half a minute and try again. If that is not enough, turn it off and on again.</string>
     <string name="ring_unavailable">I cannot use Bluetooth</string>
     <string name="ring_unavailable_text">Bluetooth and location must be on, with the “Location” and “Nearby devices” permissions.</string>
+    <string name="tile_key_add">It is mine: I have its key</string>
+    <string name="tile_key_change">Change the key</string>
+    <string name="tile_key_forget">Forget the key</string>
+    <string name="tile_key_title">Your Tile\'s key</string>
+    <string name="tile_key_text">A Tile only obeys whoever has its key: 24 characters kept in the account you activated it with, which the Tile app does not show. How to get it is in the Guide, under “Make your own Tile ring”. It stays on this phone.</string>
+    <string name="tile_key_hint">AAECAwQFBgcICQoLDA0ODw==</string>
+    <string name="tile_key_bad">That is not a Tile key: it is 24 characters long, and the last two are ==.</string>
+    <string name="tile_wrong">That is not its key</string>
+    <string name="tile_wrong_text">The Tile rejected it. If you have more than one, it may be the key of another. If you activated it again, it has a new one.</string>
+    <string name="tile_busy_text">Get closer and try again. If the Tile app is on the phone it may be keeping it busy: force it to stop in the settings, then try again.</string>
+    <string name="tile_refused_text">It accepted the key, but would not ring. Try again; if that does not help, try its own app.</string>
 
     <!-- Controllo guidato della stanza -->
     <string name="room_title">Guided check</string>

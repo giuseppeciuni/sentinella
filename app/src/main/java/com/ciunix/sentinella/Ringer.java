@@ -29,7 +29,8 @@ import java.util.UUID;
 
 /**
  * Fa suonare un tracker: lo cerca, si collega, accende le risposte, manda il comando, ascolta che
- * cosa risponde e chiude. Le regole stanno in Chime, qui c'è solo il Bluetooth.
+ * cosa risponde e chiude. Le regole stanno in Chime, qui c'è solo il Bluetooth. Con un Tile della
+ * persona, che obbedisce solo alla sua chiave, il dialogo lo fa TileTalk: qui lo si porta.
  *
  * Android consegna ogni cosa su un thread diverso, a volte tardi e a volte due volte. Qui tutto
  * torna in fila su un thread solo: ogni passo trova concluso quello prima, e chi arriva tardi non
@@ -64,6 +65,8 @@ class Ringer {
         UNCONFIRMED,
         /** Ha risposto di no. */
         REFUSED,
+        /** È un Tile, e la chiave scritta dalla persona non è la sua. */
+        WRONG_KEY,
         /** Non offre nessuna delle funzioni aperte a tutti. */
         CLOSED,
         /** Nessun annuncio: è lontano, spento, o ha cambiato identità. */
@@ -176,6 +179,10 @@ class Ringer {
     private List<Chime.Function> functions = new ArrayList<Chime.Function>();
     private Chime.Function function = null;
     private BluetoothGattCharacteristic characteristic = null;
+    /** Null se il tracker non è un Tile con la sua chiave. */
+    private final TileTalk tile;
+    /** Un messaggio per il Tile che Android non ha ancora potuto spedire. */
+    private byte[] unsent = null;
     /** Vero da quando un comando è partito: da lì può aver suonato. */
     private boolean commanded = false;
     private boolean stopSent = false;
@@ -229,10 +236,21 @@ class Ringer {
     };
 
     Ringer(Context context, String address, RadioRules.Tracker tracker, Watcher watcher) {
+        this(context, address, tracker, null, watcher);
+    }
+
+    /** tileKey: la chiave di un Tile della persona, null per ogni altro tracker. */
+    Ringer(Context context, String address, RadioRules.Tracker tracker, byte[] tileKey,
+           Watcher watcher) {
         this.context = context.getApplicationContext();
         this.address = address;
         this.tracker = tracker;
         this.watcher = watcher;
+        if (tileKey == null) {
+            this.tile = null;
+        } else {
+            this.tile = new TileTalk(tileKey);
+        }
     }
 
     // ---------------------------------------------------------------- comandi
@@ -533,9 +551,60 @@ class Ringer {
             names.append(service.getUuid().toString(), 0, 8).append(' ');
         }
         note(names.toString());
+        if (tile != null) {
+            openTile();
+            return;
+        }
         functions = Chime.functions(tracker, services);
         if (!next()) {
             end(Stage.CLOSED);
+        }
+    }
+
+    // ---------------------------------------------------------------- Tile della persona
+
+    /** Accende le risposte; il dialogo comincia in command(), quando sono accese. */
+    private void openTile() {
+        characteristic = tilePart(TileTalk.ANSWER);
+        if (characteristic == null || tilePart(TileTalk.COMMAND) == null) {
+            end(Stage.CLOSED);
+        } else if (!turnOnReplies()) {
+            end(broken(Stage.SILENT));
+        }
+    }
+
+    private BluetoothGattCharacteristic tilePart(UUID id) {
+        BluetoothGattService service = gatt.getService(TileTalk.SERVICE);
+        if (service == null) {
+            return null;
+        }
+        return service.getCharacteristic(id);
+    }
+
+    /** Se un'altra scrittura è ancora in viaggio non parte: ci riprovo alla sua conferma. */
+    private void tell(byte[] message) {
+        if (message != null && !write(message)) {
+            unsent = message;
+        }
+    }
+
+    private void onTile(byte[] value) {
+        byte[] next = tile.hear(value);
+        if (next != null) {
+            commanded = tile.hasAsked();
+            enter(Phase.ANSWER);
+            tell(next);
+        }
+        TileTalk.State told = tile.state();
+        if (told == TileTalk.State.WRONG_KEY) {
+            end(Stage.WRONG_KEY);
+        } else if (told == TileTalk.State.REFUSED) {
+            end(Stage.REFUSED);
+        } else if (told == TileTalk.State.STOPPED) {
+            end(Stage.STOPPED);
+        } else if (told == TileTalk.State.RINGING && phase == Phase.ANSWER) {
+            show(Stage.RINGING);
+            enter(Phase.SOUND);
         }
     }
 
@@ -595,6 +664,12 @@ class Ringer {
     }
 
     private void command() {
+        if (tile != null) {
+            characteristic = tilePart(TileTalk.COMMAND);
+            enter(Phase.ANSWER);
+            tell(tile.begin());
+            return;
+        }
         enter(Phase.DELIVERY);
         if (write(function.start)) {
             commanded = true;
@@ -605,7 +680,11 @@ class Ringer {
 
     private void onDelivered(int status) {
         note("= " + status);
-        if (phase == Phase.SILENCE) {
+        if (tile != null) {
+            byte[] left = unsent;
+            unsent = null;
+            tell(left);
+        } else if (phase == Phase.SILENCE) {
             sendStop();
         } else if (phase == Phase.DELIVERY) {
             // In un'altra fase la risposta è arrivata prima di questa conferma
@@ -634,6 +713,10 @@ class Ringer {
 
     private void onAnswer(BluetoothGattCharacteristic speaker, byte[] value) {
         note("< " + hex(value));
+        if (tile != null) {
+            onTile(value);
+            return;
+        }
         for (Chime.Function candidate : Chime.Function.values()) {
             if (candidate.characteristic.equals(speaker.getUuid())) {
                 onReply(candidate, speaker, Chime.read(candidate, value));
@@ -682,13 +765,17 @@ class Ringer {
         if (phase == Phase.SILENCE) {
             return;
         }
-        if (!commanded || function.stop == null) {
+        if (!commanded || (tile == null && function.stop == null)) {
             end(Stage.STOPPED);
             return;
         }
         show(Stage.STOPPING);
         enter(Phase.SILENCE);
-        sendStop();
+        if (tile != null) {
+            tell(tile.stop());
+        } else {
+            sendStop();
+        }
     }
 
     /** Se un'altra scrittura è ancora in viaggio non parte: ci riprovo alla sua conferma. */
@@ -703,6 +790,10 @@ class Ringer {
     private boolean write(byte[] value) {
         note("> " + hex(value));
         int type = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;
+        if (tile != null) {
+            // Il suo canale dei comandi non dà conferme: la risposta è un messaggio a parte
+            type = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             return gatt.writeCharacteristic(characteristic, value, type)
                 == BluetoothStatusCodes.SUCCESS;
@@ -744,6 +835,9 @@ class Ringer {
             if (!next()) {
                 listen();
             }
+        } else if (phase == Phase.SOUND && tile != null) {
+            // Un Tile non dice quando ha finito, né quanto dura: gli chiedo di smettere
+            hush();
         } else if (phase == Phase.SOUND && stage == Stage.RINGING) {
             // Nessun suono dura tanto: ha finito e non l'ha detto
             end(Stage.FINISHED);
@@ -824,7 +918,7 @@ class Ringer {
     private void show(Stage next) {
         stage = next;
         final Stage shown = next;
-        final boolean stoppable = function != null && function.stop != null;
+        final boolean stoppable = tile != null || (function != null && function.stop != null);
         final String text = trace.toString();
         main.post(new Runnable() {
             @Override

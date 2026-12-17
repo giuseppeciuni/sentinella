@@ -1262,7 +1262,8 @@ class DevicePages implements Signals.Listener {
                 host.render();
             }
         });
-        if (finding.tracker && !finding.trusted) {
+        // Un Tile tiene sempre lo stesso indirizzo
+        if (finding.tracker && !finding.trusted && !ring.isTile()) {
             addNote(s(R.string.dev_tracker_address_note));
         }
     }

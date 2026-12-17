@@ -6,9 +6,12 @@ import android.content.res.ColorStateList;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.List;
@@ -17,6 +20,7 @@ import java.util.List;
  * Riquadro «Fallo suonare», uguale nella scheda di un tracker e nella ricerca a piedi. Chiede
  * conferma ogni volta, racconta a che punto è Ringer e dice sempre che cosa conviene fare.
  * Chi lascia la pagina ferma anche il suono: il pulsante «Ferma» sta solo qui.
+ * Un Tile suona solo con la sua chiave: chi è il proprietario la scrive qui, una volta.
  */
 class RingPanel {
 
@@ -95,6 +99,7 @@ class RingPanel {
         if (outcome != null) {
             learn(outcome.input.bluetooth);
         }
+        learn(host.signals().devices());
         if (stage == Ringer.Stage.UNAVAILABLE) {
             host.addListeningFixes();
         }
@@ -146,8 +151,71 @@ class RingPanel {
 
     // ---------------------------------------------------------------- suono
 
+    boolean isTile() {
+        return tracker != null && tracker.type.equals(Chime.TILE_TYPE);
+    }
+
+    /** La chiave di questo Tile, null se non è un Tile o la persona non l'ha scritta. */
+    private byte[] tileKey() {
+        if (!isTile()) {
+            return null;
+        }
+        return TileTalk.key(RemoteStore.tileKey(host, key));
+    }
+
+    private void askTileKey() {
+        final EditText field = ui.field(s(R.string.tile_key_hint), "");
+        field.setContentDescription(s(R.string.tile_key_title));
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        LinearLayout content = ui.column();
+        content.setPadding(ui.dp(24), ui.dp(8), ui.dp(24), 0);
+        content.addView(ui.label(s(R.string.tile_key_text), 16, Ui.TEXT, false));
+        content.addView(field, ui.below(12));
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(content);
+        AlertDialog.Builder builder = new AlertDialog.Builder(host)
+            .setTitle(s(R.string.tile_key_title))
+            .setView(scroll)
+            .setPositiveButton(s(R.string.rem_save), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    saveTileKey(field.getText().toString().trim());
+                }
+            })
+            .setNegativeButton(s(R.string.action_cancel), null);
+        if (tileKey() != null) {
+            builder.setNeutralButton(s(R.string.tile_key_forget),
+                new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        RemoteStore.saveTileKey(host, key, "");
+                        stage = null;
+                        draw();
+                    }
+                });
+        }
+        builder.show();
+    }
+
+    private void saveTileKey(String typed) {
+        if (TileTalk.key(typed) == null) {
+            host.toast(s(R.string.tile_key_bad));
+            return;
+        }
+        RemoteStore.saveTileKey(host, key, typed);
+        // Chi ha la chiave è il proprietario: non è un tracker da segnalare
+        Inspector.setTrusted(host, key, true);
+        stage = null;
+        host.render();
+    }
+
     /** Prima di ogni suono, anche quando si riprova: intorno può essere cambiato chi c'è. */
     private void ask() {
+        if (tileKey() != null) {
+            // È suo: non c'è nessuno da cui guardarsi
+            start();
+            return;
+        }
         String text = s(R.string.ring_confirm_text);
         if (Chime.offer(tracker) == Chime.Offer.MAYBE) {
             text = text + "\n\n" + s(R.string.ring_confirm_maybe);
@@ -169,12 +237,13 @@ class RingPanel {
         if (isBusy() || box.getWindowVisibility() != View.VISIBLE) {
             return;
         }
-        ringer = new Ringer(host, key.substring(PREFIX.length()), tracker, new Ringer.Watcher() {
-            @Override
-            public void onStage(Ringer.Stage newStage, boolean canStop, String newTrace) {
-                tell(newStage, canStop, newTrace);
-            }
-        });
+        ringer = new Ringer(host, key.substring(PREFIX.length()), tracker, tileKey(),
+            new Ringer.Watcher() {
+                @Override
+                public void onStage(Ringer.Stage newStage, boolean canStop, String newTrace) {
+                    tell(newStage, canStop, newTrace);
+                }
+            });
         stage = Ringer.Stage.SEARCHING;
         trace = "";
         onBusy(true);
@@ -221,12 +290,20 @@ class RingPanel {
             back = Ui.NIGHT_RAISED;
             soft = Ui.NIGHT_SOFT;
         }
-        if (Chime.offer(tracker) == Chime.Offer.NO) {
+        boolean mine = tileKey() != null;
+        if (mine || Chime.offer(tracker) != Chime.Offer.NO) {
+            box.addView(ui.button(R.drawable.ic_volume, s(R.string.ring_button), back, ink,
+                askListener), ui.below(12));
+        } else {
             box.addView(ui.label(Chime.whyNot(tracker, ui.lang), 15, soft, false), ui.below(14));
-            return;
         }
-        box.addView(ui.button(R.drawable.ic_volume, s(R.string.ring_button), back, ink,
-            askListener), ui.below(12));
+        if (isTile() && !night) {
+            int text = R.string.tile_key_add;
+            if (mine) {
+                text = R.string.tile_key_change;
+            }
+            box.addView(ui.secondary(R.drawable.ic_key, s(text), keyListener), ui.below(12));
+        }
     }
 
     private void drawStage() {
@@ -288,12 +365,23 @@ class RingPanel {
             case UNCONFIRMED:
                 return new int[] {R.string.ring_unconfirmed, R.string.ring_unconfirmed_text};
             case REFUSED:
+                if (tileKey() != null) {
+                    return new int[] {R.string.ring_refused, R.string.tile_refused_text};
+                }
                 return new int[] {R.string.ring_refused, R.string.ring_refused_text};
             case CLOSED:
                 return new int[] {R.string.ring_closed, R.string.ring_closed_text};
+            case WRONG_KEY:
+                return new int[] {R.string.tile_wrong, R.string.tile_wrong_text};
             case NOT_FOUND:
+                if (tileKey() != null) {
+                    return new int[] {R.string.ring_not_found, R.string.tile_busy_text};
+                }
                 return new int[] {R.string.ring_not_found, R.string.ring_not_found_text};
             case SILENT:
+                if (tileKey() != null) {
+                    return new int[] {R.string.ring_silent, R.string.tile_busy_text};
+                }
                 return new int[] {R.string.ring_silent, R.string.ring_silent_text};
             case BUSY:
                 return new int[] {R.string.ring_busy, R.string.ring_busy_text};
@@ -366,6 +454,9 @@ class RingPanel {
         } else if (mayHaveRung()) {
             card.addView(button(R.drawable.ic_volume, R.string.ring_again, false, askListener),
                 ui.below(14));
+        } else if (stage == Ringer.Stage.WRONG_KEY) {
+            card.addView(button(R.drawable.ic_key, R.string.tile_key_change, false, keyListener),
+                ui.below(14));
         } else if (stage != Ringer.Stage.STOPPING && stage != Ringer.Stage.CLOSED) {
             card.addView(button(R.drawable.ic_refresh, R.string.action_retry, false, askListener),
                 ui.below(14));
@@ -387,6 +478,13 @@ class RingPanel {
         }
         return ui.button(icon, s(text), back, ink, listener);
     }
+
+    private final View.OnClickListener keyListener = new View.OnClickListener() {
+        @Override
+        public void onClick(View view) {
+            askTileKey();
+        }
+    };
 
     private final View.OnClickListener askListener = new View.OnClickListener() {
         @Override

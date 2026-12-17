@@ -253,8 +253,19 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 ## Tracker
 
 - **Aggiungere un comando "utile" a un tracker** → solo la funzione di suono aperta a chi non è il
-  proprietario (DULT, Dov'è FD44, AirTag di prima generazione). Niente comandi del proprietario,
-  niente richiesta d'identità, niente Pebblebee FA25. Mai suonare da soli o più volte. (`Chime`)
+  proprietario (DULT, Dov'è FD44, AirTag di prima generazione). Niente richiesta d'identità, niente
+  Pebblebee FA25, e un comando del proprietario solo per un Tile della persona, con la chiave del suo
+  account: lo dimostra la chiave, che nessun altro ha. Mai suonare da soli o più volte. (`Chime`,
+  `TileTalk`)
+- **Prendere la chiave di un Tile dai server di Tile, dall'app** → vorrebbe dire la password della
+  persona in un'app che promette di non parlare con nessuno. La prende lei, sul suo computer, con
+  `tools/ChiaveTile.java`, e la scrive qui. (`RingPanel.askTileKey`)
+- **Aspettare che un Tile dica di aver finito** → non lo dice, e quanto suona non è scritto da
+  nessuna parte: dopo 35 s gli si chiede di smettere. Il numero di quel comando è dedotto
+  (`TileTalk.SONG_STOP`): la pagina dice «gli ho chiesto di smettere», mai «ha smesso».
+- **Ripetere o saltare un messaggio firmato** → il Tile li conta, e chiude dicendo che la chiave è
+  sbagliata anche se è giusta. Un messaggio che Android non spedisce resta in attesa, uguale, fino
+  alla conferma di quello prima. (`Ringer.tell`)
 - **Scegliere il protocollo dall'annuncio** → conta che cosa offre il tracker dopo il
   collegamento (`Chime.functions`): un AirTag di seconda generazione si annuncia come un
   accessorio qualunque.

@@ -13,6 +13,7 @@ public class AlertDialog extends Dialog implements DialogInterface {
         public Builder setItems(CharSequence[] items, DialogInterface.OnClickListener listener) { return this; }
         public Builder setPositiveButton(CharSequence text, DialogInterface.OnClickListener listener) { return this; }
         public Builder setNegativeButton(CharSequence text, DialogInterface.OnClickListener listener) { return this; }
+        public Builder setNeutralButton(CharSequence text, DialogInterface.OnClickListener listener) { return this; }
         public Builder setOnCancelListener(DialogInterface.OnCancelListener onCancelListener) { return this; }
         public AlertDialog show() { return null; }
     }

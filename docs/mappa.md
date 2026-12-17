@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 114 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 115 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -185,10 +185,13 @@ Radio e tracker
 - `BleSession`: una ricerca Bluetooth LE, per un controllo (`start`) o dal vivo (`startLive`). Da
   `Inspector`, `LiveSignals`.
 - `Chime` **M**: le regole per far suonare un tracker (funzioni, comandi, lettura della risposta).
-- `Ringer`: il collegamento GATT che esegue `Chime`, su un suo thread. Da `RingPanel`;
+- `TileTalk` **M**: il dialogo con un Tile della persona, ogni comando firmato con la sua chiave. Da
+  `Ringer`, quando ha una chiave; `RingPanel` la chiede, `RemoteStore` la tiene cifrata.
+- `Ringer`: il collegamento GATT che esegue `Chime` o `TileTalk`, su un suo thread. Da `RingPanel`;
   `GuardService` ne guarda `isBusy()`.
-- `RingPanel`: il riquadro «Fallo suonare». Da `DevicePages` (scheda tracker) e `LocatePages`,
-  che mentre suona mette in pausa l'ascolto (`onBusy` → `Signals.pause`).
+- `RingPanel`: il riquadro «Fallo suonare», e per un Tile «È mio: ho la sua chiave». Da `DevicePages`
+  (scheda tracker) e `LocatePages`, che mentre suona mette in pausa l'ascolto (`onBusy` →
+  `Signals.pause`).
 
 Video di una telecamera propria
 - `CameraActivity`: la pagina del video, con indirizzo e credenziali scritte dalla persona. Da
