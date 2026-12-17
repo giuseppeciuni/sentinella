@@ -168,10 +168,10 @@ On the card of every device on the network, under **On the network**.
 
 The **router** does both, with its password and on its own page: the app changes nothing, neither
 in the router nor in the device. It gives you the address to look for, ready to copy, and where to
-tap: it recognises some thirty brands and operators (FRITZ!Box, TIM, Vodafone, Fastweb, Sky,
-WINDTRE, TP-Link, ASUS, NETGEAR and others), with the words of their help pages; for the rest it has
-the steps that work almost everywhere. Then it opens the router's page. If the router is not yours,
-ask your host.
+tap. For some twenty brands and operators (FRITZ!Box, TIM, Vodafone, Sky, WINDTRE, TP-Link, ASUS,
+NETGEAR and others) it has the steps in the words of their help pages; for the others, including
+most Fastweb routers, the steps that work almost everywhere. Then it opens the router's page. If
+the router is not yours, ask your host.
 
 - With a camera, **evidence first**: whoever watches may notice it went offline.
 - Either way the device stays on, and if it records on a memory card it goes on.

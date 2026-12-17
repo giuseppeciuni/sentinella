@@ -168,10 +168,11 @@ Nella scheda di ogni dispositivo della rete, sotto **Nella rete**.
   Internet, e i passi lo dicono.
 
 Le fa il **router**, con la sua password e nella sua pagina: l'app non cambia nulla, né nel router
-né nell'apparecchio. Ti dà l'indirizzo da cercare, pronto da copiare, e dove si tocca: riconosce
-una trentina di marche e operatori (FRITZ!Box, TIM, Vodafone, Fastweb, Sky, WINDTRE, TP-Link, ASUS,
-NETGEAR e altri), con le parole delle loro pagine di aiuto; per le altre ha i passi che valgono
-quasi ovunque. Poi apre la pagina del router. Se il router non è tuo, chiedi a chi ti ospita.
+né nell'apparecchio. Ti dà l'indirizzo da cercare, pronto da copiare, e dove si tocca. Per una
+ventina di marche e operatori (FRITZ!Box, TIM, Vodafone, Sky, WINDTRE, TP-Link, ASUS, NETGEAR e
+altri) ha i passi con le parole delle loro pagine di aiuto; per gli altri, compresi quasi tutti i
+router Fastweb, i passi che valgono quasi ovunque. Poi apre la pagina del router. Se il router non
+è tuo, chiedi a chi ti ospita.
 
 - Davanti a una telecamera **prima le prove**: chi la guarda può accorgersi che si è staccata.
 - In tutti e due i casi l'apparecchio resta acceso, e se registra su una scheda di memoria continua.
