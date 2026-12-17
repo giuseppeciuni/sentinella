@@ -55,8 +55,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Ottantadue file sorgente.
-  - Trentuno **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Novantasette file sorgente.
+  - Trentanove **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
     `Lang`; `Section` (le sezioni), `Radar` (dove va ogni punto del radar), `SameDevice` (il
     segnale proprio di un apparecchio di rete), `Guide` (la guida); per il video `Link` (la rete
@@ -64,8 +64,11 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     fotogrammi), `Onvif` (la ricerca dell'indirizzo); `Xml` (le risposte di telecamere e router),
     `Gateway` (le domande al router), `Chime` (il suono dei tracker), `Glints` con
     `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi degli obiettivi), `Trial` (una
-    prova registrata), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`.
-  - Cinquantuno **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
+    prova registrata), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`;
+    `Facts` con `BleFacts`, `WifiFacts` e `LanFacts` (le schede tecniche), `Ports` (porte e
+    protocolli di un apparecchio), `Trace` (il percorso), `Ping` (i conti di una serie di ping),
+    `RouterSteps` (dove si tocca nella pagina del router).
+  - Cinquantotto **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
     guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
     guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
     le sezioni `HomePages`, `WifiPages`, `DevicePages`, `BluetoothPages`, `TrackerPages`,
@@ -77,7 +80,10 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     lingua), `Ui`, `StripView`; `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`,
     `LensJob`, `LensSpecs`, `GlintView`, `LensPicture` e `LensRecorder` (la ricerca degli
     obiettivi: fotocamera, torcia, sguardo da vicino, immagini salvate, prove registrate);
-    `Ringer` e `RingPanel` (far suonare un tracker); `RoomPages`, `RoomParts`, `RoomStore`,
+    `Ringer` e `RingPanel` (far suonare un tracker); `TechPages` (le informazioni tecniche),
+    `Echo` (un ping legato al Wi-Fi), `PingPanel` e `PingView` (la sua pagina), `BleReader`
+    (chiedi all'apparecchio), `Pairing` (accoppia), `BlockPages` (sospendi e blocca, dal router);
+    `RoomPages`, `RoomParts`, `RoomStore`,
     `Report`, `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua
     condivisione); `Beeper` (i beep).
 

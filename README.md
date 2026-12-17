@@ -34,7 +34,7 @@ are to look at.
 | **Room** | “Find a lens” with torch and camera, the guided check in ten stops with its PDF, “Look closely”, a radar of what transmits strongly enough to be in this room. |
 | **Guide** | Ten chapters, “If you find something” first. The **?** at the top of each page opens the chapter for that page. |
 | **Locate** | From any row: a large radar for one thing, to walk up to it; “Which way?” to find the direction by turning around; for devices the phone cannot hear, a search by unplugging one thing at a time. |
-| **Every card** | Tap any row (network device, Bluetooth device, network, tracker) for its card: what it is, “Locate”, what to do. “Technical information” always gives every detail at expert level, with “Copy all”. For network devices, “Ports and protocols” (which ports are open and what speaks there) and “Route” (the path from the phone to it, inside the local network only). For a Bluetooth device that is not a tracker, “Pair”, through Android's own window, after a warning. |
+| **Every card** | Tap any row (network device, Bluetooth device, network, tracker) for its card: what it is, “Locate”, what to do. “Technical information” always gives every detail at expert level, with “Copy all”. For network devices, “Ping” (does it answer, how fast; with a beep that helps you find its plug), “Ports and protocols” (which ports are open and what speaks there) and “Route” (the path from the phone to it, inside the local network only); “Pause its Internet” and “Block from the router”, which the router does with its own password, with the steps to follow; “Remove from the list” for what has left. For a Bluetooth device that is not a tracker, “Pair”, through Android's own window, after a warning. |
 | **Settings** | Simple or Technical, language, sounds, notifications, the continuous check, the version number. |
 
 Every function in detail is in the [manual](docs/en/manual.md).
@@ -79,7 +79,7 @@ Sentinella is not on the Play Store: you install the file yourself. The reason i
 4. If Android says the browser or the file manager is not allowed to install apps, tap
    **Settings**, turn on **Install unknown apps** for that app, and go back.
 5. Tap **Install**, then **Open**. When the app asks for **Location**, allow it: the
-   [permissions](#permissions-and-why) section says why.
+   [permissions](#permissions) section says why.
 
 ### Warnings you may see
 
@@ -136,7 +136,7 @@ pictures you saved to a folder of your choice stay there.
 If you have ten more minutes, the **guided check** in *Room* takes you through ten stops and gives
 you a PDF. Before going to sleep you can turn on the **continuous check** in *Check*.
 
-## Permissions and why
+## Permissions
 
 | Permission | Why |
 |---|---|

@@ -25,7 +25,7 @@ hand are in the [guide](guide.md); how it is built and tested is in
 14. [What it cannot detect](#what-it-cannot-detect)
 
 The permissions and why each is needed are in the README, under
-[Permissions](../../README.md#permissions-and-why).
+[Permissions](../../README.md#permissions).
 
 ## How the app is laid out
 
@@ -157,11 +157,30 @@ Mini P2P cameras usually have none: they are run from their maker's app.
 - It runs in a **separate process** from the app. When you close it, cookies and cache are
   deleted.
 
-### Block from the router
+### Pause its Internet, Block from the router, Remove from the list
 
-If you have access to the router, **Block from the router** opens the router's page and tells you
-which address to look for in the list of connected devices. If the router is not yours, ask your
-host.
+On the card of every device on the network, under **On the network**.
+
+- **Pause its Internet**: the device stays on the network, but no longer reaches the Internet
+  through that router.
+- **Block from the router**: the router no longer lets it on the network.
+
+The **router** does both, with its password and on its own page: the app changes nothing, neither
+in the router nor in the device. It gives you the address to look for, ready to copy, and where to
+tap (for your router's brand, if the app recognises it), then opens the router's page. If the
+router is not yours, ask your host.
+
+- With a camera, **evidence first**: whoever watches may notice it went offline.
+- Either way the device stays on, and if it records on a memory card it goes on.
+- An address made up by the device (phones do it) may change: then the block no longer works. The
+  app says so when that is the case.
+- After a block the [ping](#ping) goes quiet; a pause cannot be seen from the phone, because on the
+  network the device keeps answering. You undo it in the same place, on the router's page.
+
+**Remove from the list** only concerns the app and is for what is no longer on the network: it
+deletes its history on this network and, unless it is also on another one, the name you gave it. If
+it comes back, it shows up as new. What is on the network now is not removed: it would come back at
+the next check, and a suspicious device still connected must not vanish with a tap.
 
 ### Video from your own camera
 
@@ -382,14 +401,14 @@ follow that. At the end, put everything back, except what does not convince you.
 
 ## The card of every thing
 
-> This part describes functions being written now for the version after 3.0-prova: names and
-> details may still change.
-
 Tapping **any** row opens the card of that thing: a device on the network, a Bluetooth device, a
-network, a tracker, heard live or found by a check. It holds, where they apply and in this order:
-**Locate**; what to do if it is suspicious; **Pair** (Bluetooth devices that are not trackers);
-**Make it ring** (trackers); the other actions (“I know it”, administration page, video, block
-from the router); **Technical information**, always.
+network, a tracker, heard live or found by a check. It holds, where they apply: **Locate**; what to
+do if it is suspicious; **Pair** (Bluetooth devices that are not trackers); **Make it ring**
+(trackers); the other actions (“I know it”, administration page, video, finding its lens); for a
+device on the network the group **On the network**
+([pause, block, remove](#pause-its-internet-block-from-the-router-remove-from-the-list)); and last
+**Technical data**: technical information, always, and for a device on the network ping, ports and
+route. The card of something heard live stays open even when it goes quiet.
 
 ### Technical information
 
@@ -406,18 +425,36 @@ services by name only; it reads nothing else (it might be someone's health data)
 stops if the device asks for pairing or a password, and disconnects after a few seconds, because
 while it is connected its owner may be unable to use it.
 
+If the router lets connections from the Internet through to that device, the ports are here too, as
+the router declares them.
+
 None of this is saved on the phone beyond what is saved already, and nothing leaves it unless you
 copy or share it.
+
+### Ping
+
+On the card of a device on the network: one question a second, and in front of you whether it
+answers, how fast, and how the last minute went (average, minimum, maximum, answers over
+questions).
+
+- It helps you tell **which plug is its own**: with **Beep** every answer makes a sound, and you
+  unplug one thing at a time without looking at the screen. When it misses three in a row the app
+  says it stopped, and that the plug is *probably* that one: plug it back in and see whether it
+  answers again.
+- One that never answers **is not necessarily off**: many devices ignore ping on purpose, or sleep
+  to save battery.
+- The beep starts off. The questions stay on the local network and stop when you leave the page, or
+  if the phone changes network.
 
 ### Ports and protocols
 
 On the card of a device on the network: which ports are open and what really speaks there, shown
 as it arrives.
 
-- First the well-known ports, about a hundred: a few seconds.
-- Then, only if you choose it, after a warning, **all of them** (1 to 65535): several minutes, and
-  some cheap devices may stall. Do it only on a device of yours or of the place where you are
-  staying.
+- First the well-known ports, about a hundred: some twenty seconds at most.
+- Then, only if you choose it, after a warning, **all of them** (1 to 65535): up to ten minutes, and
+  some cheap devices may stall. If time runs out, or you stop it, the list is incomplete and the app
+  says so. Do it only on a device of yours or of the place where you are staying.
 - For each open port: number, protocol, how it was recognised (“from the answer” or only “from
   the number”), version or greeting, TLS version and certificate.
 - To recognise a protocol the app asks only harmless questions: it waits for the device to speak
@@ -438,7 +475,8 @@ towards the Internet**: the app promises that nothing leaves the local network.
 For a Bluetooth device that is not a tracker, **Pair** asks Android to pair it with the phone.
 First the app explains what that means; then Android shows its own window and asks for any codes.
 The app never tries a code, never pairs by itself, never repeats the request, and never offers it
-for a tracker.
+for a tracker. To undo a pairing, go to the phone's Bluetooth settings: the card takes you there
+with one tap.
 
 ## Continuous check
 

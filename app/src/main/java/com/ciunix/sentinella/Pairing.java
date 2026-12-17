@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import android.app.AlertDialog;
+import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -146,6 +147,17 @@ class Pairing {
             key = finding.key;
             state = null;
         }
+        boolean paired = state == State.PAIRED || state == State.ALREADY;
+        if (isBonded()) {
+            // Anche al ritorno dalla finestra di Android, se ha coperto la pagina: la risposta
+            // allora non è arrivata qui, ma il telefono la sa
+            if (!paired && state != State.WAITING) {
+                state = State.ALREADY;
+            }
+        } else if (paired) {
+            // Tolto nelle impostazioni del telefono
+            state = null;
+        }
         name = finding.name;
         camera = finding.symbol.isCamera();
         box = new Box();
@@ -167,6 +179,24 @@ class Pairing {
         if (box != null) {
             draw();
         }
+    }
+
+    /** Vero se il telefono ha già questo apparecchio fra i suoi. */
+    private boolean isBonded() {
+        try {
+            BluetoothAdapter adapter = Inspector.bluetoothAdapter(host);
+            if (adapter == null || adapter.getBondedDevices() == null) {
+                return false;
+            }
+            for (BluetoothDevice bonded : adapter.getBondedDevices()) {
+                if (key.equals(PREFIX + bonded.getAddress())) {
+                    return true;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Permesso tolto in questo momento: non si può sapere
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- accoppiamento

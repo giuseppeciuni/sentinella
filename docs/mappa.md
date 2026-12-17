@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 82 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 97 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -39,10 +39,10 @@ Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `
   `DevicePages`), «Reti vicine» (radar con le onde come seconda vista, elenco che tiene il posto),
   «Chi va e viene» (`DevicePages.renderMovements`).
 - `DevicePages`: elenco dei dispositivi a gruppi («Da guardare» da `Overview`, «Adesso non ci
-  sono» piegato, «Aperto verso Internet» che si apre sul posto), movimenti, la scheda di una cosa
-  trovata (`renderDetail`: chi è, «Localizza», «Non toccarla», «Che cosa fare», azioni), la pagina
-  del nome (`renderName`), i punti del radar dei dispositivi (`blips`). Da `WifiPages` e
-  `MainActivity`.
+  sono» piegato, «Aperto verso Internet» che si apre sul posto), movimenti, la scheda di **ogni**
+  cosa, trovata da un controllo o sentita dal vivo (`renderDetail`: chi è, «Localizza», «Non
+  toccarla», «Che cosa fare», azioni, «Nella rete», «Dati tecnici»), la pagina del nome
+  (`renderName`), i punti del radar dei dispositivi (`blips`). Da `WifiPages` e `MainActivity`.
 - `StripView`: la barra di una giornata di un dispositivo. Da `DevicePages`.
 - `BluetoothPages`: Bluetooth che non sono tracker; radar con le onde, «Da guardare» e gli altri
   dal più vicino, righe ferme (`Shelf`), una riga che porta ai tracker se se ne sentono.
@@ -104,8 +104,32 @@ Rete ed esito
   (un `Link` legato al Wi-Fi) e `preferences()`. Da quasi tutte le classi Android.
 
 Censimento
-- `Census` **M**: per ogni rete chi c'era, quando è entrato e uscito, chi è conosciuto. Da
-  `Inspector` (scrive), `DevicePages`, `Overview`, `GuardService`, `CameraActivity`, `RoomCheck`.
+- `Census` **M**: per ogni rete chi c'era, quando è entrato e uscito, chi è conosciuto;
+  `Census.remove` toglie un dispositivo («Togli dall'elenco»). Da `Inspector` (scrive),
+  `DevicePages`, `Overview`, `GuardService`, `CameraActivity`, `RoomCheck`.
+
+Scheda tecnica e azioni su una cosa trovata
+- `Facts` **M**: una scheda tecnica, a gruppi di nome e valore; `text()` per «Copia tutto». La
+  riempiono le quattro classi qui sotto e `BleReader`; la mostra `TechPages`.
+- `BleFacts` **M**: l'annuncio Bluetooth letto byte per byte. `WifiFacts` **M**: ciò che dichiara
+  una rete vicina. `LanFacts` **M**: ciò che un dispositivo della rete ha risposto, con la domanda
+  da cui viene. Da `TechPages`; i dati della rete in uso li dà `Inspector.connectionFacts`.
+- `TechPages`: la pagina `PAGE_TECH`, quattro forme (`Mode`: FACTS, PING, PORTS, PATH). Ogni
+  domanda parte da un tocco e si ferma uscendo (`leave`). Da `DevicePages`, `BlockPages`.
+- `Ports` **M**: le porte di un solo apparecchio e che cosa ci parla, con domande innocue. Da
+  `Inspector.examine`.
+- `Trace` **M**: il percorso a salti con il comando `ping`, solo nella rete locale. Da
+  `Inspector.trace`; la sua riserva di ping serve anche a `Echo`.
+- `Ping` **M**: i conti di una serie di ping e che cosa vuol dire. `Echo`: una domanda, con un socket
+  legato al Wi-Fi. Da `Inspector.ping`. `PingPanel`: la pagina, con il beep; `PingView`: l'ultimo
+  minuto disegnato. Da `TechPages`.
+- `BleReader`: «Chiedi all'apparecchio», legge le poche cose aperte a tutti e si scollega. Da
+  `TechPages`.
+- `Pairing`: il riquadro «Accoppia»; fa tutto Android, nella sua finestra. Da `DevicePages`, mai per
+  un tracker.
+- `BlockPages`: `PAGE_BLOCK`, «Sospendi Internet» e «Blocca dal router»: l'indirizzo da copiare, i
+  passi, la pagina del router. `RouterSteps` **M**: dove si tocca, per marca. Lo fa la persona con la
+  password del router; l'app non cambia nulla.
 
 Guida
 - `Guide` **M**: tutte le spiegazioni e i tutorial, dieci capitoli (`Topic`: START, RADAR, WIFI,
@@ -175,15 +199,17 @@ Controllo guidato
 Servizi comuni
 - `Ui`: colori, testi, pulsanti, icone, segni delle cose trovate. `Locales`: lingua scelta.
   `Beeper`: i suoni.
-- `AdminActivity`: pagina web di un apparecchio, nel processo `:pagina`. Da `DevicePages`.
+- `AdminActivity`: pagina web di un apparecchio, nel processo `:pagina`. Da `DevicePages`,
+  `BlockPages` (quella del router).
 
 ## Pagine e pila
 
 `MainActivity.pages` è una pila di nomi di pagina (`PAGE_*`). In fondo c'è sempre una sezione:
 `PAGE_HOME` (Controllo), `PAGE_WIFI`, `PAGE_BLUETOOTH`, `PAGE_TRACKERS`, `PAGE_LOOK` (Stanza),
 `PAGE_GUIDE`. Sopra, le pagine aperte da lì: `PAGE_DETAIL` (scheda), `PAGE_NAME` («Lo conosco»),
-`PAGE_LOCATE`, `PAGE_ROOM` (controllo guidato o resoconto), `PAGE_CHAPTER` (capitolo o passi di
-una cosa trovata), `PAGE_GUARD`, `PAGE_SETTINGS`.
+`PAGE_TECH` (informazioni tecniche, ping, porte, percorso), `PAGE_BLOCK` (sospendi o blocca dal
+router), `PAGE_LOCATE`, `PAGE_ROOM` (controllo guidato o resoconto), `PAGE_CHAPTER` (capitolo o
+passi di una cosa trovata), `PAGE_GUARD`, `PAGE_SETTINGS`.
 - `open(page)` mette in cima e ricorda lo scorrimento della pagina di sotto (`offsets`); `back()`
   toglie la cima e ritrova lo scorrimento quando la pagina è misurata (`pendingOffset`).
 - `goTo(section)` (barra laterale, schede del Controllo, «Vai a» della guida) svuota la pila e
@@ -196,8 +222,8 @@ una cosa trovata), `PAGE_GUARD`, `PAGE_SETTINGS`.
   la pagina. A fine controllo non si ridisegnano `PAGE_NAME` (si sta scrivendo) né `PAGE_LOCATE`.
 - Che cosa si ritrova dopo che Android ha ricreato la schermata (`onSaveInstanceState` salva la
   pagina in cima e la sezione): la sezione; sopra, solo `PAGE_ROOM` (sopra la Stanza),
-  `PAGE_SETTINGS`, `PAGE_GUARD`. Scheda, nome, «Localizza» e capitolo non si riaprono: la cosa che
-  mostravano era in un campo e si è persa.
+  `PAGE_SETTINGS`, `PAGE_GUARD`. Scheda, dati tecnici, blocco, nome, «Localizza» e capitolo non si
+  riaprono: la cosa che mostravano era in un campo e si è persa.
 - Da un Intent esterno (`MainActivity` è esportata) si apre solo il Controllo, o la sezione Wi-Fi
   se l'extra `page` vale `wifi` (notifica dei dispositivi nuovi): nessuna delle due fa nulla da sé.
 
@@ -208,6 +234,10 @@ una cosa trovata), `PAGE_GUARD`, `PAGE_SETTINGS`.
 | `sentinella-check` | `Inspector.startCheck` | controllo avviato a mano |
 | `sentinella-guard` | `GuardService` | giri e controllo a ogni rete |
 | `sentinella-presence` | `Inspector.checkPresence` | «Localizza» per esclusione: una domanda per volta |
+| `sentinella-examine`, `sentinella-porte` | `Inspector.examine`, `Ports` | porte e protocolli di un apparecchio |
+| `sentinella-trace`, `sentinella-ping` | `Inspector.trace`, `Inspector.ping` | percorso; un ping al secondo |
+| `sentinella-connection` | `TechPages` | dati della rete in uso |
+| `sentinella-read` | `BleReader` | collegamento a un apparecchio Bluetooth |
 | pool del `NetworkScanner`, `sentinella-udp` | `NetworkScanner` | sonde in parallelo, ascolto UDP |
 | `sentinella-ring` | `Ringer` | collegamento a un tracker |
 | `sentinella-live` | `LiveSignals` | ricerche e letture Wi-Fi dal vivo, elenco Bluetooth ogni secondo |

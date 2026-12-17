@@ -161,6 +161,53 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   servizio con un'apertura accesa (`readReach`): sugli altri, dietro il NAT dell'operatore, potrebbe
   aprire una porta di prova (RFC 6970, 4.2). L'indirizzo non si conserva.
 
+## Scheda tecnica e azioni
+
+- **Fermare un apparecchio in un modo che non sia il suo router** → sospendere Internet e bloccare li
+  fa solo il router, nella sua pagina e con la sua password, e li fa la persona: qui ci sono
+  l'indirizzo e i passi. Qualunque altra strada sarebbe un disturbo o una modifica alle cose degli
+  altri (regole 2 e 3). Davanti a una telecamera prima le prove: chi la guarda può accorgersi che si
+  è staccata. (`BlockPages`, `RouterSteps`)
+- **Promettere che sospeso o bloccato voglia dire fermo** → resta acceso, può registrare sulla sua
+  scheda, e un MAC inventato può cambiare. Dopo una sospensione il telefono non vede nulla di
+  diverso: si dice. (`BlockPages`)
+- **Togliere dall'elenco chi è in rete** → al controllo dopo ricompare, e un sospetto ancora
+  collegato sparirebbe per un tocco. Si toglie solo chi è uscito (`State.ONLINE` porta al router);
+  il nome e le credenziali se ne vanno solo se non è in un'altra rete. (`Inspector.remove`,
+  `Census.remove`)
+- **Usare il comando `ping` per sapere se uno risponde** → è un altro processo e non eredita il
+  legame con il Wi-Fi: con i dati mobili accesi cercherebbe lì un apparecchio di casa. `Echo` apre
+  il socket nell'app e lo lega alla rete; il comando resta come riserva e per il percorso, che ne ha
+  bisogno per il numero di salti. (`Echo`, `Trace`)
+- **Leggere il silenzio del ping come "spento"** → molti apparecchi lo ignorano di proposito. Si dice
+  «Non risponde», «Ha smesso» solo dopo tre silenzi e solo se prima rispondeva, e che la spina è
+  quella solo *probabilmente*. (`Ping.meaning`, `Ping.explain`)
+- **Scrivere qualcosa a una porta per riconoscerla** → una stampante stampa tutto ciò che arriva
+  alla 9100, un database o un accesso remoto registra un tentativo. Su `NO_TALK` si ascolta e basta;
+  altrove solo domande pubbliche, mai un accesso nemmeno vuoto. (`Ports`)
+- **Provare tutte le porte da soli, o senza dirlo** → certi apparecchi economici si bloccano: parte
+  solo da un tocco, con l'avviso accanto, e dura al massimo dieci minuti (`ALL_MS`). Se finisce il
+  tempo o lo si ferma l'elenco è a metà e la pagina lo scrive (`examinedPartly`). (`Ports`,
+  `TechPages`)
+- **Azzerare un «ferma» quando il lavoro comincia** → chi esce dalla pagina prima che il thread abbia
+  avuto il suo turno lo lascerebbe correre da solo. Ogni avvio e ogni arresto cambiano un numero
+  (`examineRun`, `traceRun`, `pingRun`) e il lavoro va avanti solo se il numero è ancora il suo.
+  (`Inspector`)
+- **Accoppiare da soli, riprovare, o proporlo per un tracker** → un accoppiamento dà accesso a
+  contatti e messaggi, e un secondo tentativo può sembrare un attacco. Lo chiede la persona, dopo un
+  avviso; i codici li vede solo lei, nella finestra di Android. Se quella finestra copre la pagina la
+  risposta si perde: al ritorno si guarda fra gli apparecchi già accoppiati. (`Pairing`)
+- **Leggere da un apparecchio Bluetooth tutto ciò che offre** → fra i servizi aperti ci sono battito,
+  peso, glicemia di qualcuno. Solo `BleReader.ALLOWED` (nome, aspetto, scheda del produttore,
+  batteria); degli altri il nome del servizio. Niente scritture, niente risposte accese; se chiede un
+  codice ci si ferma; l'ascolto si mette in pausa (`Signals.pause`), perché la radio è una.
+- **Dire da che indirizzo viene un annuncio guardando i bit** → i due bit alti dicono statico,
+  risolvibile o no solo se l'indirizzo è casuale, e prima di Android 15 (`getAddressType`) un'app non
+  può saperlo: la scheda lo scrive invece di indovinare. (`BleFacts`)
+- **Aggiungere lavoro a ogni annuncio sentito** → ne arrivano centinaia al secondo. Dell'annuncio si
+  tengono i byte, e si leggono quando si apre la scheda; non più di 400 apparecchi (`MAX_SEEN`).
+  (`BleSession`)
+
 ## Tracker
 
 - **Aggiungere un comando "utile" a un tracker** → solo la funzione di suono aperta a chi non è il

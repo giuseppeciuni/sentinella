@@ -36,7 +36,7 @@ sull'icona dice quante cose ci sono da guardare.
 | **Stanza** | «Cerca un obiettivo» con torcia e fotocamera, il controllo guidato in dieci punti con il suo PDF, «Guarda da vicino», un radar di ciò che trasmette abbastanza forte da essere in questa stanza. |
 | **Guida** | Dieci capitoli, primo «Se trovi qualcosa». Il **?** in alto in ogni pagina apre il capitolo di quella pagina. |
 | **Localizza** | Da ogni riga: un radar grande per una cosa sola, per arrivarci; «Da che parte?» per trovare la direzione girandosi; per i dispositivi che il telefono non sente, una ricerca staccando una spina alla volta. |
-| **Ogni scheda** | Tocca qualunque riga (dispositivo della rete, apparecchio Bluetooth, rete, tracker) per la sua scheda: che cos'è, «Localizza», che cosa fare. «Informazioni tecniche» dà sempre ogni particolare al livello esperto, con «Copia tutto». Per i dispositivi della rete, «Porte e protocolli» (quali porte sono aperte e che cosa ci parla) e «Percorso» (la strada dal telefono fino a lui, solo dentro la rete locale). Per un apparecchio Bluetooth che non è un tracker, «Accoppia», con la finestra di Android, dopo un avviso. |
+| **Ogni scheda** | Tocca qualunque riga (dispositivo della rete, apparecchio Bluetooth, rete, tracker) per la sua scheda: che cos'è, «Localizza», che cosa fare. «Informazioni tecniche» dà sempre ogni particolare al livello esperto, con «Copia tutto». Per i dispositivi della rete, «Ping» (se risponde e in quanto; con un beep che aiuta a trovare la sua spina), «Porte e protocolli» (quali porte sono aperte e che cosa ci parla) e «Percorso» (la strada dal telefono fino a lui, solo dentro la rete locale); «Sospendi Internet» e «Blocca dal router», che fa il router con la sua password, con i passi da seguire; «Togli dall'elenco» per chi se n'è andato. Per un apparecchio Bluetooth che non è un tracker, «Accoppia», con la finestra di Android, dopo un avviso. |
 | **Impostazioni** | Semplice o Tecnica, lingua, suoni, notifiche, il controllo continuo, il numero di versione. |
 
 Ogni funzione nei particolari è nel [manuale](docs/it/manuale.md).
@@ -84,7 +84,7 @@ Sentinella non è sul Play Store: il file lo installi tu. Il motivo è negli
 4. Se Android dice che il browser o il gestore dei file non può installare app, tocca
    **Impostazioni**, accendi **Installa app sconosciute** per quell'app e torna indietro.
 5. Tocca **Installa**, poi **Apri**. Quando l'app chiede la **Posizione**, consentila: il perché è
-   in [permessi](#permessi-a-che-cosa-servono).
+   in [permessi](#permessi).
 
 ### Avvisi che puoi vedere
 
@@ -144,7 +144,7 @@ backup del telefono. I PDF e le immagini che hai salvato in una cartella scelta 
 Con altri dieci minuti, il **controllo guidato** in *Stanza* ti accompagna in dieci punti e ti dà
 un PDF. Prima di dormire puoi attivare il **controllo continuo** in *Controllo*.
 
-## Permessi: a che cosa servono
+## Permessi
 
 | Permesso | Perché |
 |---|---|

@@ -25,7 +25,7 @@ nella [guida](guida.md); come è fatta dentro, come si compila e come si prova �
 14. [Che cosa non può rilevare](#che-cosa-non-può-rilevare)
 
 I permessi e il loro perché sono nel README, alla voce
-[Permessi](../../README.it.md#permessi-a-che-cosa-servono).
+[Permessi](../../README.it.md#permessi).
 
 ## Come è fatta l'app
 
@@ -158,10 +158,30 @@ Le mini telecamere P2P di solito non ne hanno una: si comandano dall'app di chi 
   apre. Serve che il telefono sia sullo stesso Wi-Fi.
 - Gira in un **processo separato** dall'app. Quando la chiudi, cookie e cache vengono cancellati.
 
-### Blocca dal router
+### Sospendi Internet, Blocca dal router, Togli dall'elenco
 
-Se hai accesso al router, **Blocca dal router** apre la pagina del router e ti dice quale indirizzo
-cercare nell'elenco dei dispositivi collegati. Se il router non è tuo, chiedi a chi ti ospita.
+Nella scheda di ogni dispositivo della rete, sotto **Nella rete**.
+
+- **Sospendi Internet**: l'apparecchio resta in rete, ma da quel router non esce più su Internet.
+- **Blocca dal router**: il router non lo fa più entrare in rete.
+
+Le fa il **router**, con la sua password e nella sua pagina: l'app non cambia nulla, né nel router
+né nell'apparecchio. Ti dà l'indirizzo da cercare, pronto da copiare, e dove si tocca di solito
+(per la marca del tuo router, se la riconosce), poi apre la pagina del router. Se il router non è
+tuo, chiedi a chi ti ospita.
+
+- Davanti a una telecamera **prima le prove**: chi la guarda può accorgersi che si è staccata.
+- In tutti e due i casi l'apparecchio resta acceso, e se registra su una scheda di memoria continua.
+- Un indirizzo inventato dall'apparecchio (succede con i telefoni) può cambiare: allora il blocco
+  non vale più. L'app lo dice quando è così.
+- Dopo un blocco il [ping](#ping) tace; una sospensione dal telefono non si vede, perché in rete
+  l'apparecchio continua a rispondere. Si torna indietro dallo stesso posto, nella pagina del
+  router.
+
+**Togli dall'elenco** riguarda solo l'app e vale per chi non è più in rete: cancella la sua storia
+in questa rete e, se non è anche in un'altra, il nome che gli hai dato. Se torna, ricompare come
+nuovo. Chi è in rete adesso non si toglie: ricomparirebbe al controllo dopo, e un sospetto ancora
+collegato non deve sparire per un tocco.
 
 ### Il video di una telecamera tua
 
@@ -387,15 +407,14 @@ seguire quello. Alla fine rimetti tutto com'era, salvo ciò che non ti convince.
 
 ## La scheda di ogni cosa
 
-> Questa parte descrive funzioni che si stanno scrivendo ora per la versione che segue la
-> 3.0-prova: nomi e particolari possono ancora cambiare.
-
 Toccando **qualunque** riga si apre la scheda di quella cosa: un dispositivo della rete, un
 apparecchio Bluetooth, una rete, un tracker, sentito dal vivo o trovato da un controllo. Contiene,
-per quanto si applica e in quest'ordine: **Localizza**; che cosa fare se è sospetto; **Accoppia**
-(apparecchi Bluetooth che non sono tracker); **Fallo suonare** (tracker); le altre azioni
-(«Lo conosco», pagina di amministrazione, video, blocco dal router); **Informazioni tecniche**,
-sempre.
+per quanto si applica: **Localizza**; che cosa fare se è sospetto; **Accoppia** (apparecchi
+Bluetooth che non sono tracker); **Fallo suonare** (tracker); le altre azioni («Lo conosco», pagina
+di amministrazione, video, ricerca del suo obiettivo); per un dispositivo della rete il gruppo
+**Nella rete** ([sospendi, blocca, togli](#sospendi-internet-blocca-dal-router-togli-dallelenco));
+infine **Dati tecnici**: informazioni tecniche, sempre, e per un dispositivo della rete ping, porte
+e percorso. La scheda di una cosa sentita dal vivo resta aperta anche quando tace.
 
 ### Informazioni tecniche
 
@@ -413,17 +432,34 @@ salute di qualcuno), non scrive nulla, si ferma se l'apparecchio chiede un accop
 password, e si scollega dopo pochi secondi, perché mentre è collegato il suo proprietario potrebbe
 non riuscire a usarlo.
 
+Se il router lascia passare verso quell'apparecchio chi arriva da Internet, qui ci sono anche le
+porte, come le dichiara il router.
+
 Nulla di tutto questo si salva sul telefono oltre a ciò che si salva già, e nulla esce se non lo
 copi o lo condividi tu.
+
+### Ping
+
+Sulla scheda di un dispositivo della rete: una domanda al secondo, e sotto gli occhi se risponde,
+in quanto tempo e com'è andato l'ultimo minuto (media, minimo, massimo, risposte su domande).
+
+- Serve a capire **quale spina è la sua**: con **Beep** accendi un suono a ogni risposta e stacchi
+  una spina alla volta senza guardare lo schermo. Quando tace tre volte di fila l'app dice che ha
+  smesso, e che la spina è *probabilmente* quella: riattaccala e guarda se riprende.
+- Chi non risponde mai **non è per forza spento**: molti apparecchi ignorano il ping di proposito, o
+  dormono per risparmiare batteria.
+- Il beep all'inizio è spento. Le domande restano nella rete locale e si fermano quando esci dalla
+  pagina, o se il telefono cambia rete.
 
 ### Porte e protocolli
 
 Sulla scheda di un dispositivo della rete: quali porte sono aperte e che cosa ci parla davvero,
 mostrato man mano che arriva.
 
-- Prima le porte note, circa cento: qualche secondo.
-- Poi, solo se lo scegli tu, dopo un avviso, **tutte** (da 1 a 65535): alcuni minuti, e certi
-  apparecchi economici possono bloccarsi. Fallo solo su un apparecchio tuo o del posto in cui stai.
+- Prima le porte note, circa cento: una ventina di secondi al massimo.
+- Poi, solo se lo scegli tu, dopo un avviso, **tutte** (da 1 a 65535): fino a dieci minuti, e certi
+  apparecchi economici possono bloccarsi. Se il tempo finisce, o lo fermi, l'elenco è incompleto e
+  l'app lo dice. Fallo solo su un apparecchio tuo o del posto in cui stai.
 - Per ogni porta aperta: numero, protocollo, come è stato riconosciuto («dalla risposta» o solo
   «dal numero»), versione o messaggio di presentazione, versione TLS e certificato.
 - Per riconoscere un protocollo l'app fa solo domande innocue: aspetta che l'apparecchio parli per
@@ -444,7 +480,8 @@ risponde: non si può dire». Funziona solo verso indirizzi della rete locale tr
 Per un apparecchio Bluetooth che non è un tracker, **Accoppia** chiede ad Android di accoppiarlo
 con il telefono. Prima l'app spiega che cosa vuol dire; poi è Android a mostrare la sua finestra e a
 chiedere gli eventuali codici. L'app non prova mai un codice, non accoppia da sola, non ripete la
-richiesta, e non lo propone mai per un tracker.
+richiesta, e non lo propone mai per un tracker. Per annullare un accoppiamento si va nelle
+impostazioni Bluetooth del telefono: la scheda ci porta con un tocco.
 
 ## Controllo continuo
 

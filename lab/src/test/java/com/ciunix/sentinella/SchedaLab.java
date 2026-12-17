@@ -4,15 +4,18 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
 import android.app.AlertDialog;
+import android.bluetooth.BluetoothAdapter;
 import android.view.View;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -98,6 +101,12 @@ public class SchedaLab {
             Shot.take(a, names[i], true);
         }
         assertNotNull(Aiuti.testo(root(), "Nessuna risposta"));
+        // Il telefono ce l'ha già: lo dice, anche se la sua finestra aveva coperto la risposta
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        Shadows.shadowOf(adapter).setBondedDevices(
+            Collections.singleton(adapter.getRemoteDevice(SPEAKER)));
+        a.render();
+        assertNotNull(Aiuti.testo(root(), "Già accoppiato"));
     }
 
     @Test

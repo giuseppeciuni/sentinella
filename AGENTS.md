@@ -26,7 +26,10 @@ Prodotto:
 1. Mai provare o indovinare una password, mai aggirare un accesso: è illegale e tradisce lo scopo.
 2. Mai disturbare segnali radio (jamming): è illegale e colpisce anche altri.
 3. Mai cambiare apparecchi o impostazioni altrui. Al router solo le quattro domande di lettura di
-   `Gateway.Action`; a un tracker solo il suono aperto a tutti (`Chime`): sono le uniche eccezioni.
+   `Gateway.Action`; a un tracker solo il suono aperto a tutti (`Chime`); a un altro Bluetooth, solo
+   se la persona lo chiede, la lettura dei dati aperti a tutti (`BleReader.ALLOWED`) e
+   l'accoppiamento di Android (`Pairing`). Sospendere Internet a un apparecchio o bloccarlo lo fa il
+   router, dalla sua pagina e con la sua password, per mano della persona: l'app dà i passi.
 4. Mai scrivere "sicuro", "pulito", "nessuna telecamera". L'esito migliore è "Nessun sospetto
    trovato": l'app non vede ciò che è spento o nascosto bene, e chi legge si fiderebbe.
 5. Una cosa trovata è "da verificare" finché non è certa: un falso allarme spaventa e un indizio
@@ -190,6 +193,9 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Sezione Wi-Fi, censimento e storico | `WifiPages`, `DevicePages`, `Census`, `StripView`, `Times` | Censimento |
 | Controllo continuo | `GuardService`, `Inspector`, `SettingsPages` | Controllo continuo |
 | Aperto verso Internet | `Gateway`, `Xml` | Router |
+| Informazioni tecniche di ogni cosa | `TechPages`, `Facts`, `BleFacts`, `WifiFacts`, `LanFacts`, `BleReader` | Scheda tecnica e azioni |
+| Ping, porte e protocolli, percorso | `TechPages`, `Ping`, `Echo`, `PingPanel`, `PingView`, `Ports`, `Trace`, `Inspector` | Scheda tecnica e azioni |
+| Accoppia; sospendi, blocca, togli dall'elenco | `Pairing`, `BlockPages`, `RouterSteps`, `DevicePages`, `Census` | Scheda tecnica e azioni |
 | Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `TrackerPages`, `RadioRules`, `BleSession`, `Chime`, `Ringer`, `RingPanel` | Tracker |
 | Radar di ogni sezione | `Radar`, `RadarView`, `RadarPanel`, `WavePanel`, `Waves`, `WaveView` | Localizza e radar |
 | «Localizza» | `LocatePages`, `SameDevice`, `Finder`, `FinderView`, `LiveSignals`, `Motion`, `Compass` | Localizza e radar |
@@ -238,6 +244,8 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | PDF scritto qui (`Pdf`), non `PdfDocument` | quello salva le foto non compresse: decine di MB |
 | Al router solo 4 domande di lettura, mai `GetSpecificPortMappingEntry` | su certi router quella apre una porta |
 | Solo suono aperto a tutti per i tracker; niente comando Pebblebee FA25 | non è una funzione dichiarata per chi non è il proprietario |
+| «Blocca» e «Sospendi Internet» sono passi da fare nella pagina del router, non un comando dell'app | lo fa chi ha la password del router; qualunque altra strada è un disturbo o una modifica alle cose altrui |
+| Porte, percorso e ping solo verso la rete locale, e solo a richiesta | nulla esce dalla rete; certi apparecchi si bloccano |
 | Fotocamera: stesse richieste su tutti i telefoni, esposizione automatica | l'esposizione manuale spegne la torcia sui telefoni vecchi |
 | Torcia: al massimo due lampi al secondo, e luce fissa come scelta pari | rischio per chi soffre di epilessia |
 | Motore dei riflessi: niente altre regolazioni su simulatori | campo più stretto, soglie più basse e prove sommate sono stati provati e non migliorano sulle scene mai viste |

@@ -216,8 +216,30 @@ The network the phone is connected to, its router and the networks nearby.
   I open it only if you ask, and I try no passwords: go in only if it is yours or you were given it. Many cameras only work from their maker's app.
 - **The video of your own camera**  
   On a camera you marked as yours, “Show the video” uses the address and credentials you know, once only, and only on the local network.
-- **Block from the router**  
-  With the router's password you can block a device: I tell you which address to look for. If the router is not yours, ask your host.
+
+### Learn more about a device
+
+- **Technical information**  
+  At the bottom of every card, always at expert level: addresses, maker, names, services, certificates. “Copy all” puts them on the clipboard.
+- **Ping**  
+  I ask it every second whether it answers, and how fast. With the beep you unplug one thing at a time without looking: when it goes quiet, that was probably its plug. One that never answers is not necessarily off.
+- **Ports and protocols**  
+  Which ports are open and what answers there: I only ask, never log in. All the ports only on a device of yours or of the place where you are staying: some cheap devices stall.
+- **Route**  
+  The path from the phone to the device, only inside the local network: it tells whether there is another router in between.
+- **Remove from the list**  
+  For what is no longer on the network: I delete its history on this network. It only concerns the app: if it comes back, it shows up as new.
+
+### Stop a device from the router
+
+1. **Evidence first**  
+   If it is a camera, photograph it as it is: whoever watches may notice it went offline.
+2. **The router does it, with its password**  
+   On the card tap “Pause its Internet” or “Block from the router”: you find the address to copy and the steps. If the router is not yours, ask your host.
+3. **What changes**  
+   Paused, it stays on the network but no longer reaches the Internet. Blocked, it no longer gets on the network. Either way it stays on, and if it records on a memory card it goes on.
+4. **Check, and undo it if needed**  
+   After a block the ping goes quiet. A pause cannot be seen from here. You undo it in the same place, on the router's page.
 
 ### Open to the Internet
 
@@ -277,6 +299,13 @@ Headphones, watches, phones, TVs: whatever announces itself over Bluetooth near 
    Walk slowly and watch the dot: how to do it is in the chapter “Reading the radar”.
 3. **The waves**  
    Instead of the radar you can see the waves: the higher the wave, the closer it is.
+
+### Connecting to a device
+
+- **Pair, only if it is yours**  
+  On the card. Android does everything, in its own window: you see the codes, I do not. Afterwards the phone and the device recognise each other. I never offer it for a tracker.
+- **Ask the device**  
+  In the technical information: I connect for a few seconds and read only what it shows to everybody, such as name, maker and battery. I write nothing and, if it asks for a code, I stop.
 
 ## Trackers
 
@@ -458,7 +487,7 @@ Everything stays on the phone: no data leaves the local network.
 - **I do not record where you are**  
   The “Location” permission only serves to read networks and Bluetooth. I recognise tracker places by the visible Wi-Fi networks.
 - **I read, I do not change**  
-  I only ask the router reading questions. To a tracker I only send the command to ring, when you ask. I try no passwords.
+  I only ask the router and the devices reading questions. To a tracker I only send the command to ring, when you ask. I try no passwords.
 - **Camera images**  
   They stay on the screen: I neither save nor send them. Only the photos and images you save are kept.
 - **Photos and reports**  
@@ -474,5 +503,7 @@ Everything stays on the phone: no data leaves the local network.
 
 - **A network's history**  
   You lose arrivals, departures and devices seen on that network. The names you gave stay.
+- **One device**  
+  With “Remove from the list”, once it is no longer on the network. Its name stays only if it is also on another network.
 - **A guided check**  
   I delete answers, notes, photos and PDF. What you already shared or saved elsewhere stays where it is.

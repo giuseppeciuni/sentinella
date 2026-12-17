@@ -582,13 +582,71 @@ public class Guide {
                     + "e le credenziali che conosci, una volta sola, e solo in rete locale.",
                     "The video of your own camera",
                     "On a camera you marked as yours, “Show the video” uses the address and "
-                    + "credentials you know, once only, and only on the local network."),
-                step(Advice.Sign.ROUTER, lang, "Blocca dal router",
-                    "Con la password del router puoi bloccare un apparecchio: ti dico quale "
-                    + "indirizzo cercare. Se il router non è tuo, chiedi a chi ti ospita.",
-                    "Block from the router",
-                    "With the router's password you can block a device: I tell you which "
-                    + "address to look for. If the router is not yours, ask your host.")),
+                    + "credentials you know, once only, and only on the local network.")),
+            why(lang.pick("Sapere di più di un apparecchio", "Learn more about a device"),
+                step(Advice.Sign.TECHNICAL, lang, "Informazioni tecniche",
+                    "In fondo a ogni scheda, sempre al livello esperto: indirizzi, produttore, "
+                    + "nomi, servizi, certificati. «Copia tutto» li mette negli appunti.",
+                    "Technical information",
+                    "At the bottom of every card, always at expert level: addresses, maker, "
+                    + "names, services, certificates. “Copy all” puts them on the clipboard."),
+                step(Advice.Sign.WAVES, lang, "Ping",
+                    "Gli chiedo ogni secondo se risponde, e in quanto tempo. Con il beep stacchi "
+                    + "una spina alla volta senza guardare: quando tace, probabilmente era la "
+                    + "sua. Chi tace sempre non è per forza spento.",
+                    "Ping",
+                    "I ask it every second whether it answers, and how fast. With the beep you "
+                    + "unplug one thing at a time without looking: when it goes quiet, that was "
+                    + "probably its plug. One that never answers is not necessarily off."),
+                step(Advice.Sign.SEARCH, lang, "Porte e protocolli",
+                    "Quali porte sono aperte e che cosa ci risponde: chiedo soltanto, mai un "
+                    + "accesso. Tutte le porte solo su un apparecchio tuo o del posto in cui "
+                    + "stai: certi apparecchi economici si bloccano.",
+                    "Ports and protocols",
+                    "Which ports are open and what answers there: I only ask, never log in. All "
+                    + "the ports only on a device of yours or of the place where you are "
+                    + "staying: some cheap devices stall."),
+                step(Advice.Sign.ROUTER, lang, "Percorso",
+                    "La strada dal telefono all'apparecchio, solo dentro la rete locale: dice se "
+                    + "c'è un altro router in mezzo.",
+                    "Route",
+                    "The path from the phone to the device, only inside the local network: it "
+                    + "tells whether there is another router in between."),
+                step(Advice.Sign.CHECKLIST, lang, "Togli dall'elenco",
+                    "Per chi non è più in rete: cancello la sua storia in questa rete. Vale solo "
+                    + "per l'app: se torna, ricompare come nuovo.",
+                    "Remove from the list",
+                    "For what is no longer on the network: I delete its history on this network. "
+                    + "It only concerns the app: if it comes back, it shows up as new.")),
+            how(lang.pick("Fermare un apparecchio dal router", "Stop a device from the router"),
+                step(Advice.Sign.PHOTO, lang, "Prima le prove",
+                    "Se è una telecamera, fotografala com'è: chi la guarda può accorgersi che si "
+                    + "è staccata.",
+                    "Evidence first",
+                    "If it is a camera, photograph it as it is: whoever watches may notice it "
+                    + "went offline."),
+                step(Advice.Sign.ROUTER, lang, "Lo fa il router, con la sua password",
+                    "Nella scheda tocca «Sospendi Internet» o «Blocca dal router»: trovi "
+                    + "l'indirizzo da copiare e i passi. Se il router non è tuo, chiedi a chi ti "
+                    + "ospita.",
+                    "The router does it, with its password",
+                    "On the card tap “Pause its Internet” or “Block from the router”: you find "
+                    + "the address to copy and the steps. If the router is not yours, ask your "
+                    + "host."),
+                step(Advice.Sign.GLOBE, lang, "Che cosa cambia",
+                    "Sospeso, resta in rete ma non esce più su Internet. Bloccato, non entra più "
+                    + "in rete. In tutti e due i casi resta acceso, e se registra su una scheda "
+                    + "di memoria continua.",
+                    "What changes",
+                    "Paused, it stays on the network but no longer reaches the Internet. "
+                    + "Blocked, it no longer gets on the network. Either way it stays on, and if "
+                    + "it records on a memory card it goes on."),
+                step(Advice.Sign.WAVES, lang, "Controlla, e se serve torna indietro",
+                    "Dopo un blocco il ping tace. Una sospensione da qui non si vede. Si torna "
+                    + "indietro dallo stesso posto, nella pagina del router.",
+                    "Check, and undo it if needed",
+                    "After a block the ping goes quiet. A pause cannot be seen from here. You "
+                    + "undo it in the same place, on the router's page.")),
             why(lang.pick("Aperto verso Internet", "Open to the Internet"),
                 step(Advice.Sign.GLOBE, lang, "Chiedo al router che cosa lascia entrare",
                     "Nel controllo completo: quali porte apre verso Internet e verso chi. Leggo "
@@ -716,7 +774,24 @@ public class Guide {
                     "Al posto del radar puoi vedere le onde: più alta è l'onda, più è vicino.",
                     "The waves",
                     "Instead of the radar you can see the waves: the higher the wave, the "
-                    + "closer it is.")));
+                    + "closer it is.")),
+            why(lang.pick("Collegarsi a un apparecchio", "Connecting to a device"),
+                step(Advice.Sign.BLUETOOTH, lang, "Accoppia, solo se è tuo",
+                    "Nella scheda. Fa tutto Android, nella sua finestra: i codici li vedi tu, io "
+                    + "no. Dopo, il telefono e l'apparecchio si riconoscono da soli. Per un "
+                    + "tracker non lo propongo mai.",
+                    "Pair, only if it is yours",
+                    "On the card. Android does everything, in its own window: you see the codes, "
+                    + "I do not. Afterwards the phone and the device recognise each other. I "
+                    + "never offer it for a tracker."),
+                step(Advice.Sign.TECHNICAL, lang, "Chiedi all'apparecchio",
+                    "Nelle informazioni tecniche: mi collego pochi secondi e leggo solo ciò che "
+                    + "mostra a tutti, come nome, produttore e batteria. Non scrivo nulla e, se "
+                    + "chiede un codice, smetto.",
+                    "Ask the device",
+                    "In the technical information: I connect for a few seconds and read only "
+                    + "what it shows to everybody, such as name, maker and battery. I write "
+                    + "nothing and, if it asks for a code, I stop.")));
     }
 
     // ---------------------------------------------------------------- tracker
@@ -1066,11 +1141,12 @@ public class Guide {
                     "The “Location” permission only serves to read networks and Bluetooth. I "
                     + "recognise tracker places by the visible Wi-Fi networks."),
                 step(Advice.Sign.ROUTER, lang, "Leggo, non cambio",
-                    "Al router faccio solo domande di lettura. A un tracker mando solo il "
-                    + "comando per farlo suonare, quando lo chiedi tu. Non provo password.",
+                    "Al router e agli apparecchi faccio solo domande di lettura. A un tracker "
+                    + "mando solo il comando per farlo suonare, quando lo chiedi tu. Non provo "
+                    + "password.",
                     "I read, I do not change",
-                    "I only ask the router reading questions. To a tracker I only send the "
-                    + "command to ring, when you ask. I try no passwords."),
+                    "I only ask the router and the devices reading questions. To a tracker I "
+                    + "only send the command to ring, when you ask. I try no passwords."),
                 step(Advice.Sign.LENS, lang, "Le immagini della fotocamera",
                     "Restano sullo schermo: non le salvo e non le invio. Restano solo le foto e "
                     + "le immagini che salvi tu.",
@@ -1108,6 +1184,12 @@ public class Guide {
                     "A network's history",
                     "You lose arrivals, departures and devices seen on that network. The names "
                     + "you gave stay."),
+                step(Advice.Sign.DEVICES, lang, "Un dispositivo solo",
+                    "Con «Togli dall'elenco», quando non è più in rete. Il suo nome resta solo se "
+                    + "è anche in un'altra rete.",
+                    "One device",
+                    "With “Remove from the list”, once it is no longer on the network. Its name "
+                    + "stays only if it is also on another network."),
                 step(Advice.Sign.CHECKLIST, lang, "Un controllo guidato",
                     "Cancello risposte, note, foto e PDF. Ciò che hai già condiviso o salvato "
                     + "altrove resta dov'è.",

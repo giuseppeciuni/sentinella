@@ -216,8 +216,30 @@ La rete a cui è collegato il telefono, il suo router e le reti nei paraggi.
   La apro solo se lo chiedi, e non provo password: entra solo se è tuo o te l'hanno data. Molte telecamere si comandano solo dall'app di chi le fa.
 - **Il video di una telecamera tua**  
   Su una telecamera che hai segnato come tua, «Mostra il video» usa l'indirizzo e le credenziali che conosci, una volta sola, e solo in rete locale.
-- **Blocca dal router**  
-  Con la password del router puoi bloccare un apparecchio: ti dico quale indirizzo cercare. Se il router non è tuo, chiedi a chi ti ospita.
+
+### Sapere di più di un apparecchio
+
+- **Informazioni tecniche**  
+  In fondo a ogni scheda, sempre al livello esperto: indirizzi, produttore, nomi, servizi, certificati. «Copia tutto» li mette negli appunti.
+- **Ping**  
+  Gli chiedo ogni secondo se risponde, e in quanto tempo. Con il beep stacchi una spina alla volta senza guardare: quando tace, probabilmente era la sua. Chi tace sempre non è per forza spento.
+- **Porte e protocolli**  
+  Quali porte sono aperte e che cosa ci risponde: chiedo soltanto, mai un accesso. Tutte le porte solo su un apparecchio tuo o del posto in cui stai: certi apparecchi economici si bloccano.
+- **Percorso**  
+  La strada dal telefono all'apparecchio, solo dentro la rete locale: dice se c'è un altro router in mezzo.
+- **Togli dall'elenco**  
+  Per chi non è più in rete: cancello la sua storia in questa rete. Vale solo per l'app: se torna, ricompare come nuovo.
+
+### Fermare un apparecchio dal router
+
+1. **Prima le prove**  
+   Se è una telecamera, fotografala com'è: chi la guarda può accorgersi che si è staccata.
+2. **Lo fa il router, con la sua password**  
+   Nella scheda tocca «Sospendi Internet» o «Blocca dal router»: trovi l'indirizzo da copiare e i passi. Se il router non è tuo, chiedi a chi ti ospita.
+3. **Che cosa cambia**  
+   Sospeso, resta in rete ma non esce più su Internet. Bloccato, non entra più in rete. In tutti e due i casi resta acceso, e se registra su una scheda di memoria continua.
+4. **Controlla, e se serve torna indietro**  
+   Dopo un blocco il ping tace. Una sospensione da qui non si vede. Si torna indietro dallo stesso posto, nella pagina del router.
 
 ### Aperto verso Internet
 
@@ -277,6 +299,13 @@ Cuffie, orologi, telefoni, TV: ciò che si annuncia via Bluetooth vicino a te.
    Cammina piano e guarda il punto: come fare è nel capitolo «Leggere il radar».
 3. **Le onde**  
    Al posto del radar puoi vedere le onde: più alta è l'onda, più è vicino.
+
+### Collegarsi a un apparecchio
+
+- **Accoppia, solo se è tuo**  
+  Nella scheda. Fa tutto Android, nella sua finestra: i codici li vedi tu, io no. Dopo, il telefono e l'apparecchio si riconoscono da soli. Per un tracker non lo propongo mai.
+- **Chiedi all'apparecchio**  
+  Nelle informazioni tecniche: mi collego pochi secondi e leggo solo ciò che mostra a tutti, come nome, produttore e batteria. Non scrivo nulla e, se chiede un codice, smetto.
 
 ## Tracker
 
@@ -458,7 +487,7 @@ Tutto resta sul telefono: nessun dato esce dalla rete locale.
 - **Non registro dove sei**  
   Il permesso «Posizione» serve solo a leggere reti e Bluetooth. I posti dei tracker li riconosco dalle reti Wi-Fi visibili.
 - **Leggo, non cambio**  
-  Al router faccio solo domande di lettura. A un tracker mando solo il comando per farlo suonare, quando lo chiedi tu. Non provo password.
+  Al router e agli apparecchi faccio solo domande di lettura. A un tracker mando solo il comando per farlo suonare, quando lo chiedi tu. Non provo password.
 - **Le immagini della fotocamera**  
   Restano sullo schermo: non le salvo e non le invio. Restano solo le foto e le immagini che salvi tu.
 - **Foto e resoconti**  
@@ -474,5 +503,7 @@ Tutto resta sul telefono: nessun dato esce dalla rete locale.
 
 - **Lo storico di una rete**  
   Perdi entrate, uscite e dispositivi visti in quella rete. I nomi che hai dato restano.
+- **Un dispositivo solo**  
+  Con «Togli dall'elenco», quando non è più in rete. Il suo nome resta solo se è anche in un'altra rete.
 - **Un controllo guidato**  
   Cancello risposte, note, foto e PDF. Ciò che hai già condiviso o salvato altrove resta dov'è.
