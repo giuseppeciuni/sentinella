@@ -314,6 +314,10 @@ class GuidePages {
                 return R.drawable.ic_wifi_trap;
             case ALERT:
                 return R.drawable.ic_alert;
+            case REMOTE:
+                return R.drawable.ic_remote;
+            case KEY:
+                return R.drawable.ic_key;
             default:
                 return Ui.drawableOf(sign);
         }

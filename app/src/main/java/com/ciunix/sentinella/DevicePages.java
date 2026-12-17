@@ -1262,7 +1262,7 @@ class DevicePages implements Signals.Listener {
                 host.render();
             }
         });
-        // Un Tile tiene sempre lo stesso indirizzo
+        // Un Tile di solito tiene lo stesso indirizzo
         if (finding.tracker && !finding.trusted && !ring.isTile()) {
             addNote(s(R.string.dev_tracker_address_note));
         }

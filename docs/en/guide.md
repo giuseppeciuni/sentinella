@@ -306,6 +306,19 @@ Headphones, watches, phones, TVs: whatever announces itself over Bluetooth near 
   On the card. Android does everything, in its own window: you see the codes, I do not. Afterwards the phone and the device recognise each other. I never offer it for a tracker.
 - **Ask the device**  
   In the technical information: I connect for a few seconds and read only what it shows to everybody, such as name, maker and battery. I write nothing and, if it asks for a code, I stop.
+- **Unpair**  
+  On the same card, even if the device is silent now: the phone forgets it and no longer connects by itself. If the device remembers the phone too, remove it there as well.
+
+### Control your own device
+
+1. **Pair it, then tap “Remote control”**  
+   It is on the card of every paired device. Commands only leave if you marked it as yours, one for each tap, never on my own. If it is connected to another phone, disconnect it there first.
+2. **Ready-made commands**  
+   They are few, because few are the same for every maker: make it ring or buzz, set its clock. The volume of speakers and headphones already follows the phone's own keys.
+3. **Make your own buttons**  
+   With “New button” you see the functions that accept commands: pick one, type the code and a name. The code comes from the maker, or from someone who already studied that model: I cannot guess it.
+4. **A wrong code can block it**  
+   Try it while you watch the device, above all if it moves, heats or opens something. Update functions, medical devices and trackers are never controlled from here.
 
 ## Trackers
 
@@ -332,6 +345,8 @@ AirTag, SmartTag, Tile, Chipolo, Pebblebee and the others that announce themselv
   If you still do not know where it is, get closer and make it ring again. Some never confirm: then keep listening.
 - **It may refuse**  
   Usually if its owner is near, or was until recently: try again in half an hour. SmartTag, Tile and some Chipolo ring only for their owner.
+- **Make your own Tile ring**  
+  It takes its key, which sits in your account. I do not talk to Tile's servers: read it from a computer with “ChiaveTile”, which comes with Sentinella's code, and type it on the card. Treat it like a password.
 - **Silence proves nothing**  
   The speaker may be covered, broken or disconnected. Look for it by following the signal too.
 
@@ -340,7 +355,7 @@ AirTag, SmartTag, Tile, Chipolo, Pebblebee and the others that announce themselv
 - **They change identity**  
   About every 15 minutes if the owner is near, every 24 hours if far. Over time I recognise only those away from their owner, which are also the ones used to follow someone.
 - **“It's mine” lasts about a day**  
-  Then your tracker changes address and I may no longer recognise it as yours.
+  Then your tracker changes address and I may no longer recognise it as yours. A Tile usually keeps the same one.
 - **On my own too**  
   With the continuous check I search for trackers about every 15 minutes.
 

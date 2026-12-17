@@ -793,7 +793,48 @@ public class Guide {
                     "Ask the device",
                     "In the technical information: I connect for a few seconds and read only "
                     + "what it shows to everybody, such as name, maker and battery. I write "
-                    + "nothing and, if it asks for a code, I stop.")));
+                    + "nothing and, if it asks for a code, I stop."),
+                step(Advice.Sign.UNPLUG, lang, "Disaccoppia",
+                    "Nella stessa scheda, anche se adesso l'apparecchio tace: il telefono lo "
+                    + "dimentica e non si collega più da solo. Se anche l'apparecchio ricorda il "
+                    + "telefono, toglilo pure da lì.",
+                    "Unpair",
+                    "On the same card, even if the device is silent now: the phone forgets it and "
+                    + "no longer connects by itself. If the device remembers the phone too, "
+                    + "remove it there as well.")),
+            how(lang.pick("Comandare un apparecchio tuo", "Control your own device"),
+                step(Advice.Sign.REMOTE, lang, "Accoppialo, poi tocca «Telecomando»",
+                    "È nella scheda di ogni apparecchio accoppiato. I comandi partono solo se lo "
+                    + "hai segnato come tuo, uno per ogni tocco, mai di mia iniziativa. Se è "
+                    + "collegato a un altro telefono, prima scollegalo da lì.",
+                    "Pair it, then tap “Remote control”",
+                    "It is on the card of every paired device. Commands only leave if you marked "
+                    + "it as yours, one for each tap, never on my own. If it is connected to "
+                    + "another phone, disconnect it there first."),
+                step(Advice.Sign.VOLUME, lang, "I comandi già pronti",
+                    "Sono pochi, perché pochi sono uguali per ogni marca: farlo suonare o "
+                    + "vibrare, mettergli l'ora. Di casse e cuffie il volume lo comandano già i "
+                    + "tasti del telefono.",
+                    "Ready-made commands",
+                    "They are few, because few are the same for every maker: make it ring or "
+                    + "buzz, set its clock. The volume of speakers and headphones already follows "
+                    + "the phone's own keys."),
+                step(Advice.Sign.TECHNICAL, lang, "Fai i tuoi pulsanti",
+                    "Con «Nuovo pulsante» vedi le funzioni che accettano comandi: ne scegli una, "
+                    + "scrivi il codice e un nome. Il codice lo dà il produttore, o chi ha già "
+                    + "studiato quel modello: io non posso indovinarlo.",
+                    "Make your own buttons",
+                    "With “New button” you see the functions that accept commands: pick one, "
+                    + "type the code and a name. The code comes from the maker, or from someone "
+                    + "who already studied that model: I cannot guess it."),
+                step(Advice.Sign.ALERT, lang, "Un codice sbagliato può bloccarlo",
+                    "Provalo mentre guardi l'apparecchio, soprattutto se muove, scalda o apre "
+                    + "qualcosa. Le funzioni di aggiornamento, gli apparecchi medici e i tracker "
+                    + "non si comandano mai da qui.",
+                    "A wrong code can block it",
+                    "Try it while you watch the device, above all if it moves, heats or opens "
+                    + "something. Update functions, medical devices and trackers are never "
+                    + "controlled from here.")));
     }
 
     // ---------------------------------------------------------------- tracker
@@ -851,6 +892,14 @@ public class Guide {
                     "It may refuse",
                     "Usually if its owner is near, or was until recently: try again in half an "
                     + "hour. SmartTag, Tile and some Chipolo ring only for their owner."),
+                step(Advice.Sign.KEY, lang, "Fai suonare il tuo Tile",
+                    "Serve la sua chiave, che sta nel tuo account. Con i server di Tile non "
+                    + "parlo: la leggi da un computer con «ChiaveTile», che sta con il codice di "
+                    + "Sentinella, e la scrivi nella scheda. Trattala come una password.",
+                    "Make your own Tile ring",
+                    "It takes its key, which sits in your account. I do not talk to Tile's "
+                    + "servers: read it from a computer with “ChiaveTile”, which comes with "
+                    + "Sentinella's code, and type it on the card. Treat it like a password."),
                 step(Advice.Sign.MUTE, lang, "Il silenzio non dimostra nulla",
                     "L'altoparlante può essere coperto, guasto o scollegato. Cercalo anche "
                     + "seguendo il segnale.",
@@ -868,10 +917,10 @@ public class Guide {
                     + "ones used to follow someone."),
                 step(Advice.Sign.CHECKLIST, lang, "«È mio» dura circa un giorno",
                     "Poi il tuo tracker cambia indirizzo e potrei non riconoscerlo più come "
-                    + "tuo.",
+                    + "tuo. Un Tile di solito tiene lo stesso.",
                     "“It's mine” lasts about a day",
                     "Then your tracker changes address and I may no longer recognise it as "
-                    + "yours."),
+                    + "yours. A Tile usually keeps the same one."),
                 step(Advice.Sign.GUARD, lang, "Anche da solo",
                     "Con il controllo continuo cerco i tracker ogni 15 minuti circa.",
                     "On my own too",

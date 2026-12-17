@@ -306,6 +306,19 @@ Cuffie, orologi, telefoni, TV: ciò che si annuncia via Bluetooth vicino a te.
   Nella scheda. Fa tutto Android, nella sua finestra: i codici li vedi tu, io no. Dopo, il telefono e l'apparecchio si riconoscono da soli. Per un tracker non lo propongo mai.
 - **Chiedi all'apparecchio**  
   Nelle informazioni tecniche: mi collego pochi secondi e leggo solo ciò che mostra a tutti, come nome, produttore e batteria. Non scrivo nulla e, se chiede un codice, smetto.
+- **Disaccoppia**  
+  Nella stessa scheda, anche se adesso l'apparecchio tace: il telefono lo dimentica e non si collega più da solo. Se anche l'apparecchio ricorda il telefono, toglilo pure da lì.
+
+### Comandare un apparecchio tuo
+
+1. **Accoppialo, poi tocca «Telecomando»**  
+   È nella scheda di ogni apparecchio accoppiato. I comandi partono solo se lo hai segnato come tuo, uno per ogni tocco, mai di mia iniziativa. Se è collegato a un altro telefono, prima scollegalo da lì.
+2. **I comandi già pronti**  
+   Sono pochi, perché pochi sono uguali per ogni marca: farlo suonare o vibrare, mettergli l'ora. Di casse e cuffie il volume lo comandano già i tasti del telefono.
+3. **Fai i tuoi pulsanti**  
+   Con «Nuovo pulsante» vedi le funzioni che accettano comandi: ne scegli una, scrivi il codice e un nome. Il codice lo dà il produttore, o chi ha già studiato quel modello: io non posso indovinarlo.
+4. **Un codice sbagliato può bloccarlo**  
+   Provalo mentre guardi l'apparecchio, soprattutto se muove, scalda o apre qualcosa. Le funzioni di aggiornamento, gli apparecchi medici e i tracker non si comandano mai da qui.
 
 ## Tracker
 
@@ -332,6 +345,8 @@ AirTag, SmartTag, Tile, Chipolo, Pebblebee e gli altri che si annunciano via Blu
   Se non sai ancora dov'è, avvicinati e fallo suonare di nuovo. Alcuni non confermano mai: allora resta in ascolto.
 - **Può rifiutare**  
   Di solito se il proprietario è vicino, o lo era da poco: riprova fra mezz'ora. SmartTag, Tile e certi Chipolo suonano solo per il proprietario.
+- **Fai suonare il tuo Tile**  
+  Serve la sua chiave, che sta nel tuo account. Con i server di Tile non parlo: la leggi da un computer con «ChiaveTile», che sta con il codice di Sentinella, e la scrivi nella scheda. Trattala come una password.
 - **Il silenzio non dimostra nulla**  
   L'altoparlante può essere coperto, guasto o scollegato. Cercalo anche seguendo il segnale.
 
@@ -340,7 +355,7 @@ AirTag, SmartTag, Tile, Chipolo, Pebblebee e gli altri che si annunciano via Blu
 - **Cambiano identità**  
   Circa ogni 15 minuti se il proprietario è vicino, ogni 24 ore se è lontano. Nel tempo riconosco solo quelli lontani dal proprietario, che sono anche quelli usati per seguire qualcuno.
 - **«È mio» dura circa un giorno**  
-  Poi il tuo tracker cambia indirizzo e potrei non riconoscerlo più come tuo.
+  Poi il tuo tracker cambia indirizzo e potrei non riconoscerlo più come tuo. Un Tile di solito tiene lo stesso.
 - **Anche da solo**  
   Con il controllo continuo cerco i tracker ogni 15 minuti circa.
 

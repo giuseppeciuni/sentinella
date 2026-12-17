@@ -18,7 +18,7 @@ public class Advice {
         CAMERA, MINI_CAMERA, WIFI, DEVICES, TAG,
         // Questi li usa solo la guida, che sceglie da sé il loro disegno (GuidePages.iconOf)
         LOCATE, RADAR, WAVES, ROUTER, GLOBE, SHIELD, CLOCK, BLUETOOTH, VOLUME, GUARD, CHECKLIST,
-        LENS, TECHNICAL, HELP, WIFI_TRAP, ALERT
+        LENS, TECHNICAL, HELP, WIFI_TRAP, ALERT, REMOTE, KEY
     }
 
     /** Un passo da fare. */
