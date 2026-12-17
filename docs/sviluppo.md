@@ -55,8 +55,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centodue file sorgente.
-  - Quarantaquattro **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Centoquattordici file sorgente.
+  - Quarantotto **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
     `Lang`; `Section` (le sezioni), `Radar` (dove va ogni punto del radar), `SameDevice` (il
     segnale proprio di un apparecchio di rete), `Guide` (la guida); per il video `Link` (la rete
@@ -68,9 +68,11 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     `Facts` con `BleFacts`, `WifiFacts` e `LanFacts` (le schede tecniche), `Ports` (porte e
     protocolli di un apparecchio), `Trace` (il percorso), `Ping` (i conti di una serie di ping),
     `RouterSteps` (dove si tocca nella pagina del router); per i telecomandi `RemoteKey` (i
-    tasti), `Dialect` (un modo di comandare), `Web` (una richiesta HTTP mai ripetuta), `Tls` (la
-    cifratura) e `Json` (le risposte).
-  - Cinquantotto **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
+    tasti), `Dialect` (un modo di comandare), `Dialects` (quali parla un apparecchio), `Web` (una
+    richiesta HTTP mai ripetuta), `Tls` (la cifratura), `Json` (le risposte), `BleRules` (quali
+    funzioni Bluetooth accettano un comando), `RemoteButton` e `NetCommand` (i pulsanti della
+    persona).
+  - Sessantasei **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
     guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
     guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
     le sezioni `HomePages`, `WifiPages`, `DevicePages`, `BluetoothPages`, `TrackerPages`,
@@ -84,7 +86,10 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     obiettivi: fotocamera, torcia, sguardo da vicino, immagini salvate, prove registrate);
     `Ringer` e `RingPanel` (far suonare un tracker); `TechPages` (le informazioni tecniche),
     `Echo` (un ping legato al Wi-Fi), `PingPanel` e `PingView` (la sua pagina), `BleReader`
-    (chiedi all'apparecchio), `Pairing` (accoppia), `BlockPages` (sospendi e blocca, dal router);
+    (chiedi all'apparecchio), `Pairing` (accoppia e disaccoppia), `Bonds` (gli accoppiati),
+    `BlockPages` (sospendi e blocca, dal router); `RemotePages` e `ButtonPage` (il telecomando e i
+    suoi pulsanti), `RemoteLink` con `BleLink`, `SerialLink` e `NetLink` (i collegamenti),
+    `RemoteStore` (ciò che si ricorda di ogni apparecchio comandato);
     `RoomPages`, `RoomParts`, `RoomStore`,
     `Report`, `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua
     condivisione); `Beeper` (i beep).

@@ -197,6 +197,11 @@ public class Ports {
         return ports;
     }
 
+    /** Vero per le porte a cui non si scrive: stampano, registrano un accesso o si bloccano. */
+    static boolean isDelicate(int port) {
+        return NO_TALK.contains(port);
+    }
+
     // ---------------------------------------------------------------- scansione
 
     /**

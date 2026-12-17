@@ -1,0 +1,400 @@
+package com.ciunix.sentinella;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.AlertDialog;
+import android.app.Application;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCallback;
+import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattDescriptor;
+import android.bluetooth.BluetoothGattService;
+import android.content.Intent;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.annotation.RealObject;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowBluetoothGatt;
+import org.robolectric.shadows.ShadowSystemClock;
+
+/**
+ * «Telecomando» e «Disaccoppia». Protegge ciò che può fare un danno: un tocco manda solo il codice
+ * scritto, alla funzione scelta, una volta sola; le funzioni di aggiornamento non si possono
+ * scegliere; nessun collegamento prima che la persona dica che l'apparecchio è suo; mai un
+ * telecomando per un tracker, una telecamera o un apparecchio non accoppiato. Le immagini
+ * tel*.png si guardano.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi", shadows = {TelecomandoLab.Wire.class})
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class TelecomandoLab {
+
+    private static final String LAMP = "A4:C1:38:00:00:07";
+    private static final String SPEAKER = "D1:00:00:00:00:02";
+    private static final String TAG = "C1:00:00:00:00:09";
+    private static final String CAMERA = "mac:44:19:B6:12:34:56";
+    private static final String TV = "mac:8C:79:F5:33:20:AB";
+
+    /** Ciò che l'apparecchio finto ha ricevuto: funzione, poi byte. */
+    static final List<String> RECEIVED = Collections.synchronizedList(new ArrayList<String>());
+    static int links = 0;
+    static int closes = 0;
+
+    /** Una luce: comandi in FFF3, risposte da FFF1, e l'aggiornamento del produttore di Nordic. */
+    @Implements(BluetoothGatt.class)
+    public static class Wire extends ShadowBluetoothGatt {
+        @RealObject BluetoothGatt real;
+        private BluetoothGattCallback callback;
+        private final List<BluetoothGattService> offered = new ArrayList<BluetoothGattService>();
+
+        @Override
+        public void setGattCallback(BluetoothGattCallback newCallback) {
+            callback = newCallback;
+            links = links + 1;
+            BluetoothGattService light = new BluetoothGattService(BleRules.id("FFF0"), 0);
+            light.addCharacteristic(item("FFF1", 0x10 | 0x02, null));
+            light.addCharacteristic(item("FFF3", 0x08 | 0x02, "Comandi"));
+            light.addCharacteristic(item("FFF4", 0x04, null));
+            BluetoothGattService update = new BluetoothGattService(BleRules.id("FE59"), 0);
+            update.addCharacteristic(new BluetoothGattCharacteristic(
+                UUID.fromString("8EC90003-F315-4F60-9FB8-838830DAEA50"), 0x08, 16));
+            offered.addAll(Arrays.asList(light, update));
+            binder(() -> callback.onConnectionStateChange(real, 0, 2));
+        }
+
+        private static BluetoothGattCharacteristic item(String id, int can, String label) {
+            BluetoothGattCharacteristic item =
+                new BluetoothGattCharacteristic(BleRules.id(id), can, 17);
+            if ((can & 0x10) != 0) {
+                item.addDescriptor(new BluetoothGattDescriptor(BleRules.id("2902"), 16));
+            }
+            if (label != null) {
+                BluetoothGattDescriptor name = new BluetoothGattDescriptor(BleRules.id("2901"), 1);
+                item.addDescriptor(name);
+            }
+            return item;
+        }
+
+        @Implementation
+        @Override
+        protected boolean discoverServices() {
+            binder(() -> callback.onServicesDiscovered(real, 0));
+            return true;
+        }
+
+        @Implementation
+        @Override
+        protected List<BluetoothGattService> getServices() {
+            return offered;
+        }
+
+        @Implementation
+        protected boolean readDescriptor(BluetoothGattDescriptor descriptor) {
+            binder(() -> callback.onDescriptorRead(real, descriptor, 0, "Comandi".getBytes()));
+            return true;
+        }
+
+        @Implementation
+        protected boolean readCharacteristic(BluetoothGattCharacteristic item) {
+            binder(() -> callback.onCharacteristicRead(real, item, new byte[] {0x7E, 1}, 0));
+            return true;
+        }
+
+        @Implementation
+        @Override
+        protected boolean setCharacteristicNotification(BluetoothGattCharacteristic c, boolean on) {
+            return true;
+        }
+
+        @Implementation(minSdk = 33)
+        @Override
+        protected int writeDescriptor(BluetoothGattDescriptor descriptor, byte[] value) {
+            binder(() -> callback.onDescriptorWrite(real, descriptor, 0));
+            return 0;
+        }
+
+        @Implementation(minSdk = 33)
+        @Override
+        protected int writeCharacteristic(BluetoothGattCharacteristic item, byte[] value, int type) {
+            RECEIVED.add(BleRules.shortOf(item.getUuid()) + " " + RingLab.hex(value));
+            binder(() -> callback.onCharacteristicWrite(real, item, 0));
+            return 0;
+        }
+
+        @Implementation
+        @Override
+        protected void disconnect() {
+        }
+
+        @Implementation
+        @Override
+        protected void close() {
+            closes = closes + 1;
+        }
+
+        /** Android risponde da thread suoi. */
+        private static void binder(Runnable job) {
+            new Thread(job, "binder").start();
+        }
+    }
+
+    private MainActivity a;
+    private BluetoothAdapter adapter;
+
+    @Before
+    public void apri() throws Exception {
+        RECEIVED.clear();
+        links = 0;
+        closes = 0;
+        Aiuti.prepara();
+        Application app = RuntimeEnvironment.getApplication();
+        shadowOf(app).grantPermissions("android.permission.BLUETOOTH_SCAN",
+            "android.permission.BLUETOOTH_CONNECT");
+        adapter = BluetoothAdapter.getDefaultAdapter();
+        BluetoothDevice lamp = adapter.getRemoteDevice(LAMP);
+        shadowOf(lamp).setName("Luce letto");
+        shadowOf(lamp).setType(BluetoothDevice.DEVICE_TYPE_LE);
+        shadowOf(adapter).setBondedDevices(Collections.singleton(lamp));
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
+        a = c.get();
+        c.create().start().resume().visible();
+        Fake.install(a);
+        Inspector.relocalize(a);
+        a.goTo(Section.BLUETOOTH);
+        List<RadioRules.BleDevice> near = new ArrayList<RadioRules.BleDevice>();
+        near.add(Fake.ble(SPEAKER, "JBL Flip 6", -61, null, 0, 0x57));
+        near.add(Fake.ble(TAG, "", -70, Fake.apple(2, 0x10), 0, 0x4C));
+        Aiuti.senti(a, Fake.networks(), near);
+    }
+
+    private View root() {
+        return a.getWindow().getDecorView();
+    }
+
+    private RemotePages pages() throws Exception {
+        return (RemotePages) Fake.get(MainActivity.class, "remotePages", a);
+    }
+
+    /** Il tempo passa, per la pagina e per il thread del collegamento. */
+    private void passa(long ms) throws Exception {
+        for (long step = 0; step < ms; step = step + 100) {
+            RemoteLink link = pages().link();
+            ShadowSystemClock.advanceBy(Duration.ofMillis(100));
+            if (link != null && link.worker != null && link.worker.getLooper().getThread().isAlive()) {
+                // Le risposte arrivano da un altro thread: un attimo vero perché si mettano in fila
+                Thread.sleep(3);
+                shadowOf(link.worker.getLooper()).idle();
+            }
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    private static List<EditText> campi(View view) {
+        List<EditText> found = new ArrayList<EditText>();
+        if (view instanceof EditText) {
+            found.add((EditText) view);
+        } else if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                found.addAll(campi(((ViewGroup) view).getChildAt(i)));
+            }
+        }
+        return found;
+    }
+
+    private void tocca(String text) {
+        View view = Aiuti.testo(root(), text);
+        assertNotNull("c'è «" + text + "»", view);
+        Aiuti.tocca(view);
+    }
+
+    @Test
+    public void unPulsanteMandaSoloIlSuoCodice() throws Exception {
+        assertNotNull("un accoppiato c'è anche se tace", Aiuti.testo(root(), "Luce letto"));
+        Shot.take(a, "tel1-accoppiati", true);
+        tocca("Luce letto");
+        Shot.take(a, "tel2-scheda-accoppiato", true);
+        tocca("Telecomando");
+        assertEquals("prima chiede se è suo", 0, links);
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE)
+            .performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        passa(4000);
+        assertNotNull(Aiuti.testo(root(), "Pronto"));
+        Shot.take(a, "tel3-telecomando", true);
+        assertEquals("guardare non manda nulla", "[]", RECEIVED.toString());
+
+        tocca("Nuovo pulsante");
+        assertNull("mai l'aggiornamento", Aiuti.testo(root(),
+            "8EC90003-F315-4F60-9FB8-838830DAEA50"));
+        List<EditText> fields = campi(root());
+        fields.get(0).setText("Accendi");
+        tocca("Comandi");
+        tocca("Leggi il valore di adesso");
+        passa(300);
+        Shot.take(a, "tel4-pulsante", true);
+        fields.get(1).setText("7e0004 0");
+        tocca("Prova");
+        passa(300);
+        assertEquals("un codice a metà non parte", "[]", RECEIVED.toString());
+        fields.get(1).setText("7e0004 01");
+        tocca("Prova");
+        passa(300);
+        assertEquals("[0xFFF3 7E 00 04 01]", RECEIVED.toString());
+        assertNotNull("dice com'è andata", Aiuti.testo(root(), "Ricevuto."));
+        tocca("Salva");
+        shadowOf(Looper.getMainLooper()).idle();
+        tocca("Accendi");
+        passa(300);
+        assertEquals("[0xFFF3 7E 00 04 01, 0xFFF3 7E 00 04 01]", RECEIVED.toString());
+        Shot.take(a, "tel5-con-pulsante", true);
+        assertEquals("sempre lo stesso collegamento", 1, links);
+
+        RemoteLink link = pages().link();
+        a.goTo(Section.CHECK);
+        for (int i = 0; i < 30 && link.worker.getLooper().getThread().isAlive(); i++) {
+            ShadowSystemClock.advanceBy(Duration.ofMillis(100));
+            try {
+                shadowOf(link.worker.getLooper()).idle();
+            } catch (RuntimeException quitting) {
+                // Il thread sta finendo
+            }
+            Thread.sleep(3);
+        }
+        assertEquals("andando via si chiude", 1, closes);
+        assertEquals("e nulla riparte", 2, RECEIVED.size());
+    }
+
+    @Test
+    public void disaccoppia() throws Exception {
+        BluetoothDevice lamp = adapter.getRemoteDevice(LAMP);
+        tocca("Luce letto");
+        tocca("Disaccoppia");
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE)
+            .performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        // Il telefono non lo lascia fare: si va nelle impostazioni
+        assertNotNull(Aiuti.testo(root(), "Da qui non ci riesco"));
+        assertNotNull(Aiuti.testo(root(), "Impostazioni Bluetooth"));
+        Shot.take(a, "tel6-non-riesco", true);
+
+        a.goTo(Section.BLUETOOTH);
+        shadowOf(lamp).setCreatedBond(true);
+        tocca("Luce letto");
+        a.openDetail("ble:" + SPEAKER);
+        a.openDetail("ble:" + LAMP);
+        tocca("Disaccoppia");
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE)
+            .performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull(Aiuti.testo(root(), "Lo sto disaccoppiando"));
+        shadowOf(adapter).setBondedDevices(new HashSet<BluetoothDevice>());
+        RuntimeEnvironment.getApplication().sendBroadcast(
+            new Intent(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+                .putExtra(BluetoothDevice.EXTRA_DEVICE, lamp)
+                .putExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull(Aiuti.testo(root(), "Disaccoppiato"));
+        assertNull("non si comanda più", Aiuti.testo(root(), "Telecomando"));
+        Shot.take(a, "tel7-disaccoppiato", true);
+    }
+
+    @Test
+    public void maiACiòCheNonÈSuo() throws Exception {
+        a.openDetail("ble:" + TAG);
+        assertNull("mai un tracker", Aiuti.testo(root(), "Telecomando"));
+        a.openDetail("ble:" + SPEAKER);
+        assertNull("mai senza accoppiamento", Aiuti.testo(root(), "Telecomando"));
+        // Nemmeno per un'altra strada: la pagina aperta su un apparecchio non suo non si collega
+        a.openRemote("ble:" + LAMP);
+        passa(500);
+        a.openRemote("ble:" + TAG);
+        passa(500);
+        assertEquals(0, links);
+        a.goTo(Section.WIFI);
+        a.openDetail(CAMERA);
+        assertNull("mai una telecamera", Aiuti.testo(root(), "Telecomando"));
+        a.openDetail("mac:10:20:30:00:00:01");
+        assertNull("mai il router", Aiuti.testo(root(), "Telecomando"));
+        a.openDetail(TV);
+        assertNotNull("una TV sì", Aiuti.testo(root(), "Telecomando"));
+    }
+
+    /** Un collegamento finto con tutti i tasti, per guardare la pagina. */
+    private static class Finto extends RemoteLink {
+        Finto(MainActivity host, Watcher watcher, List<RemoteKey> all) {
+            super(host, Lang.IT, "finto", watcher);
+            state = State.READY;
+            title = "TV Samsung";
+            keys = all;
+        }
+
+        @Override
+        void begin() {
+        }
+
+        @Override
+        void finish() {
+            quit();
+        }
+
+        @Override
+        void send(String target, byte[] code) {
+        }
+    }
+
+    @Test
+    public void tuttiITasti() throws Exception {
+        a.goTo(Section.WIFI);
+        a.openDetail(TV);
+        tocca("Telecomando");
+        passa(300);
+        Shot.take(a, "tel8-tv-cerco", true);
+        pages().stopLink();
+        Finto link = new Finto(a, (RemoteLink.Watcher) Fake.get(RemotePages.class, "watcher",
+            pages()), Arrays.asList(RemoteKey.values()));
+        Fake.set(RemotePages.class, "link", pages(), link);
+        a.render();
+        Shot.take(a, "tel9-tutti-i-tasti", true);
+        // Una riga con un posto vuoto si schiacciava a un pixel, con i tasti dentro
+        int touch = Math.round(48 * a.getResources().getDisplayMetrics().density);
+        for (RemoteKey key : RemoteKey.values()) {
+            View tile = Aiuti.descritta(root(), key.label(Lang.IT));
+            if (key != RemoteKey.POWER && key != RemoteKey.PLAY_PAUSE) {
+                assertNotNull(key + " c'è", tile);
+                assertTrue(key + " si può toccare", tile.getHeight() >= touch);
+            }
+        }
+        link.state = RemoteLink.State.CODE;
+        a.render();
+        Shot.take(a, "tela-codice", true);
+        Fake.set(RemotePages.class, "link", pages(), null);
+    }
+}

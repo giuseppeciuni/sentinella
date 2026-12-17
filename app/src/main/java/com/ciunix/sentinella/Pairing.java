@@ -1,7 +1,6 @@
 package com.ciunix.sentinella;
 
 import android.app.AlertDialog;
-import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -16,7 +15,8 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 /**
- * Riquadro «Accoppia» nella scheda di un apparecchio Bluetooth che non è un tracker.
+ * Riquadro «Accoppia» nella scheda di un apparecchio Bluetooth che non è un tracker; se è già
+ * accoppiato, «Telecomando» e «Disaccoppia».
  * L'accoppiamento è quello di Android: la persona lo chiede, legge che cosa vuol dire, e Android
  * mostra la sua finestra e chiede i codici. L'app non vede e non scrive nessun codice, non riprova
  * da sola e non lo propone mai per un tracker.
@@ -26,6 +26,8 @@ class Pairing {
     private static final String PREFIX = "ble:";
     /** Senza notizie per un minuto la finestra è stata ignorata, o l'apparecchio non risponde. */
     private static final long ANSWER_MS = 60000L;
+    /** Per disaccoppiare non c'è nessuna finestra: Android risponde subito, o non risponde. */
+    private static final long LEAVE_MS = 8000L;
     /**
      * Perché un accoppiamento è finito male. Non è nelle costanti pubbliche di Android ma c'è da
      * sempre: 4 l'apparecchio non risponde, 6 il tempo è scaduto. Gli altri sono dei rifiuti.
@@ -45,7 +47,13 @@ class Pairing {
         /** Adesso non si sente: non ho l'apparecchio con il tipo di indirizzo giusto. */
         UNHEARD,
         /** Android non ha cominciato: Bluetooth spento o occupato. */
-        FAILED
+        FAILED,
+        /** Gli ho chiesto di dimenticarlo. */
+        LEAVING,
+        /** Non è più accoppiato. */
+        FREE,
+        /** Questo telefono non lascia disaccoppiare alle app: si fa nelle impostazioni. */
+        STUCK
     }
 
     /** Il tentativo in corso in tutta l'app, oppure null. Solo dal thread grafico. */
@@ -55,8 +63,7 @@ class Pairing {
     private final Ui ui;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String key = "";
-    private String name = "";
-    private boolean camera = false;
+    private Verdict.Finding finding = null;
     private State state = null;
     private LinearLayout box = null;
     private BluetoothDevice device = null;
@@ -98,7 +105,11 @@ class Pairing {
             }
             int bond = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE,
                 BluetoothDevice.BOND_NONE);
-            if (bond == BluetoothDevice.BOND_BONDED) {
+            if (state == State.LEAVING) {
+                if (bond == BluetoothDevice.BOND_NONE) {
+                    finish(State.FREE);
+                }
+            } else if (bond == BluetoothDevice.BOND_BONDED) {
                 finish(State.PAIRED);
             } else if (bond == BluetoothDevice.BOND_NONE) {
                 int reason = intent.getIntExtra(EXTRA_REASON, 0);
@@ -114,8 +125,16 @@ class Pairing {
     private final Runnable noAnswer = new Runnable() {
         @Override
         public void run() {
-            if (current == Pairing.this) {
+            if (current != Pairing.this) {
+                return;
+            }
+            if (state != State.LEAVING) {
                 finish(State.SILENT);
+            } else if (isBonded()) {
+                finish(State.STUCK);
+            } else {
+                // L'avviso di Android si è perso, ma il telefono non lo ricorda più
+                finish(State.FREE);
             }
         }
     };
@@ -141,25 +160,24 @@ class Pairing {
     // ---------------------------------------------------------------- pagina
 
     /** Aggiunge il riquadro alla pagina; ciò che era in corso continua. */
-    void addTo(Verdict.Finding finding) {
+    void addTo(Verdict.Finding newFinding) {
+        finding = newFinding;
         if (!finding.key.equals(key)) {
             leave();
             key = finding.key;
             state = null;
         }
-        boolean paired = state == State.PAIRED || state == State.ALREADY;
+        boolean paired = isPaired(state);
         if (isBonded()) {
             // Anche al ritorno dalla finestra di Android, se ha coperto la pagina: la risposta
             // allora non è arrivata qui, ma il telefono la sa
-            if (!paired && state != State.WAITING) {
+            if (!paired && state != State.WAITING && state != State.LEAVING) {
                 state = State.ALREADY;
             }
         } else if (paired) {
             // Tolto nelle impostazioni del telefono
             state = null;
         }
-        name = finding.name;
-        camera = finding.symbol.isCamera();
         box = new Box();
         host.root().addView(box, ui.below(0));
         draw();
@@ -183,31 +201,23 @@ class Pairing {
 
     /** Vero se il telefono ha già questo apparecchio fra i suoi. */
     private boolean isBonded() {
-        try {
-            BluetoothAdapter adapter = Inspector.bluetoothAdapter(host);
-            if (adapter == null || adapter.getBondedDevices() == null) {
-                return false;
-            }
-            for (BluetoothDevice bonded : adapter.getBondedDevices()) {
-                if (key.equals(PREFIX + bonded.getAddress())) {
-                    return true;
-                }
-            }
-        } catch (RuntimeException ignored) {
-            // Permesso tolto in questo momento: non si può sapere
-        }
-        return false;
+        return Bonds.get(host, key) != null;
+    }
+
+    /** Gli stati in cui l'apparecchio è accoppiato, e si può comandare o disaccoppiare. */
+    private static boolean isPaired(State state) {
+        return state == State.PAIRED || state == State.ALREADY || state == State.STUCK;
     }
 
     // ---------------------------------------------------------------- accoppiamento
 
     private void ask() {
         String text = s(R.string.pair_confirm_text);
-        if (camera) {
+        if (finding.symbol.isCamera()) {
             text = s(R.string.pair_confirm_camera);
         }
         new AlertDialog.Builder(host)
-            .setTitle(s(R.string.pair_confirm_title, name))
+            .setTitle(s(R.string.pair_confirm_title, finding.name))
             .setMessage(text)
             .setPositiveButton(s(R.string.pair_button), new DialogInterface.OnClickListener() {
                 @Override
@@ -219,9 +229,61 @@ class Pairing {
             .show();
     }
 
+    /** Vero se si può cominciare: la pagina si vede, e nessun altro sta usando la radio. */
+    private boolean mayStart() {
+        return !isBusy() && !Ringer.isBusy() && !BleReader.isBusy() && box != null
+            && box.getWindowVisibility() == View.VISIBLE;
+    }
+
+    /** Da qui ogni notizia di Android su questo apparecchio riguarda il tentativo. */
+    private void begin(State first, long limitMs) {
+        current = this;
+        // Cercare mentre si accoppia riesce male: l'ascolto si ferma e riparte dopo
+        onBusy(true);
+        host.registerReceiver(bonds,
+            new IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED));
+        registered = true;
+        handler.postDelayed(noAnswer, limitMs);
+        state = first;
+        draw();
+    }
+
+    private void askToLeave() {
+        new AlertDialog.Builder(host)
+            .setTitle(s(R.string.pair_unbond_title, finding.name))
+            .setMessage(s(R.string.pair_unbond_text))
+            .setPositiveButton(s(R.string.pair_unbond), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    unbond();
+                }
+            })
+            .setNegativeButton(s(R.string.action_cancel), null)
+            .show();
+    }
+
+    private void unbond() {
+        if (!mayStart()) {
+            return;
+        }
+        device = Bonds.get(host, key);
+        if (device == null) {
+            show(State.FREE);
+            return;
+        }
+        try {
+            begin(State.LEAVING, LEAVE_MS);
+            if (!Bonds.remove(device)) {
+                finish(State.STUCK);
+            }
+        } catch (RuntimeException error) {
+            // Bluetooth spento o permesso tolto in questo momento
+            finish(State.STUCK);
+        }
+    }
+
     private void start() {
-        if (isBusy() || Ringer.isBusy() || BleReader.isBusy() || box == null
-                || box.getWindowVisibility() != View.VISIBLE) {
+        if (!mayStart()) {
             return;
         }
         if (!Inspector.isBluetoothOn(host)) {
@@ -239,15 +301,7 @@ class Pairing {
                 show(State.ALREADY);
                 return;
             }
-            current = this;
-            // Cercare mentre si accoppia riesce male: l'ascolto si ferma e riparte dopo
-            onBusy(true);
-            host.registerReceiver(bonds,
-                new IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED));
-            registered = true;
-            handler.postDelayed(noAnswer, ANSWER_MS);
-            state = State.WAITING;
-            draw();
+            begin(State.WAITING, ANSWER_MS);
             if (!device.createBond()) {
                 finish(State.FAILED);
             }
@@ -306,10 +360,11 @@ class Pairing {
         LinearLayout line = ui.line();
         int ink = Ui.WARN;
         int icon = R.drawable.ic_info;
-        if (state == State.WAITING) {
+        boolean waiting = state == State.WAITING || state == State.LEAVING;
+        if (waiting) {
             ink = Ui.BRAND;
             icon = R.drawable.ic_bluetooth;
-        } else if (state == State.PAIRED || state == State.ALREADY) {
+        } else if (state == State.PAIRED || state == State.ALREADY || state == State.FREE) {
             ink = Ui.BRAND;
             icon = R.drawable.ic_check;
         }
@@ -317,25 +372,52 @@ class Pairing {
         line.addView(ui.label(s(words[0]), 18, Ui.TEXT, true), ui.rest(12));
         card.addView(line);
         card.addView(ui.label(s(words[1]), 16, Ui.TEXT, false), ui.below(10));
-        if (state == State.PAIRED || state == State.ALREADY) {
-            card.addView(ui.button(R.drawable.ic_gear, s(R.string.pair_settings), Ui.BRAND_TINT,
-                Ui.BRAND, new View.OnClickListener() {
+        if (isPaired(state)) {
+            addPaired(card);
+        } else if (!waiting) {
+            // Un altro tentativo solo se la persona lo chiede, e con la conferma di nuovo
+            String again = s(R.string.action_retry);
+            if (state == State.FREE) {
+                again = s(R.string.pair_again);
+            }
+            card.addView(ui.secondary(R.drawable.ic_refresh, again, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    ask();
+                }
+            }), ui.below(14));
+        }
+        box.addView(card, ui.below(10));
+    }
+
+    /** Che cosa si può fare con un apparecchio accoppiato: comandarlo, o lasciarlo. */
+    private void addPaired(LinearLayout card) {
+        if (RemotePages.suits(finding)) {
+            card.addView(ui.primary(R.drawable.ic_remote, s(R.string.rem_title),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.askRemote(finding);
+                    }
+                }), ui.below(14));
+        }
+        if (state == State.STUCK) {
+            card.addView(ui.secondary(R.drawable.ic_gear, s(R.string.pair_settings),
+                new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         openSettings();
                     }
-                }), ui.below(14));
-        } else if (state != State.WAITING) {
-            // Un altro tentativo solo se la persona lo chiede, e con la conferma di nuovo
-            card.addView(ui.button(R.drawable.ic_refresh, s(R.string.action_retry), Ui.BRAND_TINT,
-                Ui.BRAND, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        ask();
-                    }
-                }), ui.below(14));
+                }), ui.below(10));
+            return;
         }
-        box.addView(card, ui.below(10));
+        card.addView(ui.secondary(R.drawable.ic_unplug, s(R.string.pair_unbond),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    askToLeave();
+                }
+            }), ui.below(10));
     }
 
     private int[] words() {
@@ -352,6 +434,12 @@ class Pairing {
                 return new int[] {R.string.pair_silent, R.string.pair_silent_text};
             case UNHEARD:
                 return new int[] {R.string.pair_unheard, R.string.pair_unheard_text};
+            case LEAVING:
+                return new int[] {R.string.pair_unbonding, R.string.pair_unbonding_text};
+            case FREE:
+                return new int[] {R.string.pair_free, R.string.pair_free_text};
+            case STUCK:
+                return new int[] {R.string.pair_stuck, R.string.pair_stuck_text};
             default:
                 return new int[] {R.string.pair_failed, R.string.pair_failed_text};
         }
@@ -362,7 +450,7 @@ class Pairing {
             host.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
         } catch (RuntimeException error) {
             // Qualche telefono non ha questa pagina: resta la strada a mano
-            host.toast(s(R.string.pair_done_text));
+            host.toast(s(R.string.fix_open_phone_settings));
         }
     }
 }

@@ -60,7 +60,6 @@ class BleReader {
     private static final int MAX_BYTES = 64;
     private static final int MAX_TEXT = 64;
 
-    private static final String BASE = "-0000-1000-8000-00805f9b34fb";
     /** Le sole caratteristiche lette, nell'ordine: servizio, caratteristica. */
     private static final int[][] ALLOWED = {
         {0x1800, 0x2A00}, {0x1800, 0x2A01},
@@ -283,15 +282,15 @@ class BleReader {
                 }
                 count = count + 1;
                 // Il nome a sinistra, l'UUID lungo a destra dove può andare a capo
-                listed.add(serviceName(service.getUuid()), shortOf(service.getUuid()));
+                listed.add(serviceName(service.getUuid()), BleRules.shortOf(service.getUuid()));
             }
         }
         for (int[] pair : ALLOWED) {
-            BluetoothGattService service = gatt.getService(uuid(pair[0]));
+            BluetoothGattService service = gatt.getService(idOf(pair[0]));
             if (service == null) {
                 continue;
             }
-            BluetoothGattCharacteristic item = service.getCharacteristic(uuid(pair[1]));
+            BluetoothGattCharacteristic item = service.getCharacteristic(idOf(pair[1]));
             if (item != null
                     && (item.getProperties() & BluetoothGattCharacteristic.PROPERTY_READ) != 0) {
                 queue.add(item);
@@ -337,7 +336,7 @@ class BleReader {
 
     /** Ciò che l'apparecchio scrive è ostile: lunghezza limitata, testo ripulito. */
     private void describe(UUID uuid, byte[] value) {
-        int code = codeOf(uuid);
+        int code = BleRules.codeOf(uuid);
         if (code == 0x2A01) {
             if (value.length >= 2) {
                 int appearance = (value[0] & 0xFF) | (value[1] & 0xFF) << 8;
@@ -429,10 +428,11 @@ class BleReader {
 
     /** Nome dei servizi più comuni (Bluetooth SIG); gli altri restano con il loro UUID. */
     private String serviceName(UUID uuid) {
-        if (!isStandard(uuid)) {
+        int code = BleRules.codeOf(uuid);
+        if (code < 0) {
             return lang.pick("servizio del produttore", "vendor service");
         }
-        switch (codeOf(uuid)) {
+        switch (code) {
             case 0x1800:
                 return "Generic Access";
             case 0x1801:
@@ -468,28 +468,8 @@ class BleReader {
         }
     }
 
-    private static UUID uuid(int code) {
-        return UUID.fromString(String.format(Locale.ROOT, "0000%04x", code) + BASE);
-    }
-
-    private static boolean isStandard(UUID uuid) {
-        String text = uuid.toString().toLowerCase(Locale.ROOT);
-        return text.startsWith("0000") && text.endsWith(BASE);
-    }
-
-    private static int codeOf(UUID uuid) {
-        if (!isStandard(uuid)) {
-            return -1;
-        }
-        return Integer.parseInt(uuid.toString().substring(4, 8), 16);
-    }
-
-    /** 0x180A per i servizi standard, l'UUID intero per gli altri. */
-    private static String shortOf(UUID uuid) {
-        if (isStandard(uuid)) {
-            return "0x" + uuid.toString().substring(4, 8).toUpperCase(Locale.ROOT);
-        }
-        return uuid.toString().toUpperCase(Locale.ROOT);
+    private static UUID idOf(int code) {
+        return BleRules.id(String.format(Locale.ROOT, "%04x", code));
     }
 
     private static String hex4(int value) {

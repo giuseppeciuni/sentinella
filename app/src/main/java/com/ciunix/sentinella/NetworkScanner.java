@@ -2759,6 +2759,11 @@ public class NetworkScanner {
         return shared;
     }
 
+    /** Chi sta adesso a ogni indirizzo, secondo il telefono: indirizzo IP e MAC. */
+    static Map<String, String> neighbours() {
+        return new SystemNeighbours().read();
+    }
+
     /** Legge la tabella dei vicini del sistema. Su alcune versioni di Android è vietato. */
     private static class SystemNeighbours implements NeighbourSource {
         @Override

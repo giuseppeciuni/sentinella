@@ -1,15 +1,12 @@
 package com.ciunix.sentinella;
 
 import android.app.AlertDialog;
-import android.content.Context;
 import android.content.DialogInterface;
 import android.os.SystemClock;
 import android.text.InputType;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -119,7 +116,8 @@ class DevicePages implements Signals.Listener {
 
     /**
      * La cosa di una chiave, cercata in quest'ordine: il censimento, l'ultimo controllo, ciò che
-     * si sente adesso, e per ultima quella che si sentiva quando la scheda era aperta.
+     * si sente adesso, quella che si sentiva quando la scheda era aperta, e per ultimo un
+     * apparecchio accoppiato con il telefono che adesso tace.
      */
     Verdict.Finding findingFor(String key) {
         Census census = Inspector.census(host);
@@ -140,6 +138,14 @@ class DevicePages implements Signals.Listener {
         }
         if (finding == null && kept != null && kept.key.equals(key)) {
             finding = kept;
+        }
+        if (finding == null && key.startsWith("ble:")) {
+            finding = Bonds.describe(host, key, ui.lang);
+            kept = finding;
+        }
+        if (finding != null && finding.source == Verdict.Source.BLUETOOTH) {
+            // Ciò che si sente dal vivo non passa dal controllo, che è chi lo sa
+            finding.trusted = Inspector.trustedKeys(host).contains(key);
         }
         if (finding != null && !finding.signal.isEmpty()
                 && host.signals().rssiOf(finding.signal) != Radar.UNHEARD) {
@@ -1097,6 +1103,14 @@ class DevicePages implements Signals.Listener {
             text = s(R.string.dev_change_name);
         }
         addAction(icon, text, nameListener(finding));
+        if (RemotePages.suits(finding)) {
+            addAction(R.drawable.ic_remote, s(R.string.rem_title), new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.askRemote(finding);
+                }
+            });
+        }
         List<NetworkScanner.WebPage> pages = finding.device.getPages();
         if (!pages.isEmpty()) {
             addAction(R.drawable.ic_gear, s(R.string.dev_admin_page),
@@ -1415,16 +1429,9 @@ class DevicePages implements Signals.Listener {
         LinearLayout box = ui.card();
         TextView label = ui.label(s(R.string.name_label), 16, Ui.TEXT, true);
         box.addView(label);
-        final EditText field = new EditText(host);
-        field.setId(View.generateViewId());
-        label.setLabelFor(field.getId());
-        field.setText(name);
-        field.setHint(s(R.string.name_hint));
-        field.setSingleLine(true);
+        final EditText field = ui.field(s(R.string.name_hint), name);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        field.setTextColor(Ui.TEXT);
-        field.setHintTextColor(0xFF6B7A75);
+        label.setLabelFor(field.getId());
         box.addView(field, ui.below(4));
         box.addView(ui.label(s(R.string.name_type), 16, Ui.TEXT, true), ui.below(16));
         LinearLayout grid = ui.column();
@@ -1452,9 +1459,7 @@ class DevicePages implements Signals.Listener {
     }
 
     private void close(EditText field) {
-        InputMethodManager keyboard =
-            (InputMethodManager) host.getSystemService(Context.INPUT_METHOD_SERVICE);
-        keyboard.hideSoftInputFromWindow(field.getWindowToken(), 0);
+        ui.hideKeyboard(field);
         host.onBackPressed();
     }
 

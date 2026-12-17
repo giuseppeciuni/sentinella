@@ -135,7 +135,7 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (94 prove, circa 3 minuti),
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (98 prove, circa 4 minuti),
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
@@ -200,7 +200,9 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Informazioni tecniche di ogni cosa | `TechPages`, `Facts`, `BleFacts`, `WifiFacts`, `LanFacts`, `BleReader` | Scheda tecnica e azioni |
 | Ping, porte e protocolli, percorso | `TechPages`, `Ping`, `Echo`, `PingPanel`, `PingView`, `Ports`, `Trace`, `Inspector` | Scheda tecnica e azioni |
 | Accoppia; sospendi, blocca, togli dall'elenco | `Pairing`, `BlockPages`, `RouterSteps`, `DevicePages`, `Census` | Scheda tecnica e azioni |
-| Telecomando: tasti, modi di comandare, ciò che sta sotto | `RemoteKey`, `Dialect`, `Web`, `Tls`, `Json` | Telecomando |
+| Telecomando: pagina, pulsanti della persona, accoppiati | `RemotePages`, `ButtonPage`, `RemoteButton`, `RemoteStore`, `Bonds` | Telecomando |
+| Telecomando: collegamenti Bluetooth | `RemoteLink`, `BleLink`, `SerialLink`, `BleRules` | Telecomando |
+| Telecomando: apparecchi della rete | `NetLink`, `NetCommand`, `Dialects`, `Dialect`, `RemoteKey`, `Web`, `Tls`, `Json` | Telecomando |
 | Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `TrackerPages`, `RadioRules`, `BleSession`, `Chime`, `Ringer`, `RingPanel` | Tracker |
 | Radar di ogni sezione | `Radar`, `RadarView`, `RadarPanel`, `WavePanel`, `Waves`, `WaveView` | Localizza e radar |
 | «Localizza» | `LocatePages`, `SameDevice`, `Finder`, `FinderView`, `LiveSignals`, `Motion`, `Compass` | Localizza e radar |

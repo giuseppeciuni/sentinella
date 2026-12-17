@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 102 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 114 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -125,13 +125,33 @@ Scheda tecnica e azioni su una cosa trovata
   minuto disegnato. Da `TechPages`.
 - `BleReader`: «Chiedi all'apparecchio», legge le poche cose aperte a tutti e si scollega. Da
   `TechPages`.
-- `Pairing`: il riquadro «Accoppia»; fa tutto Android, nella sua finestra. Da `DevicePages`, mai per
-  un tracker.
+- `Pairing`: il riquadro «Accoppia»; fa tutto Android, nella sua finestra. A chi è già accoppiato
+  offre «Telecomando» e «Disaccoppia». Da `DevicePages`, mai per un tracker.
+- `Bonds`: gli apparecchi accoppiati con il telefono, anche quando tacciono, e il modo di farli
+  dimenticare. Da `DevicePages`, `BluetoothPages`, `Pairing`, `RemotePages`.
 - `BlockPages`: `PAGE_BLOCK`, «Sospendi Internet» e «Blocca dal router»: l'indirizzo da copiare, i
   passi, la pagina del router. `RouterSteps` **M**: dove si tocca, per marca. Lo fa la persona con la
   password del router; l'app non cambia nulla.
 
 Telecomandi
+- `RemotePages`: la pagina `PAGE_REMOTE`, «Telecomando»: a che punto è il collegamento, i tasti a
+  gruppi, i pulsanti della persona. `suits` dice per quali cose ha senso; `ask` chiede se
+  l'apparecchio è suo prima del primo collegamento. Tiene il `RemoteLink` in corso:
+  `MainActivity.render` lo apre quando la pagina si vede e lo chiude appena la si lascia.
+- `ButtonPage`: la pagina `PAGE_BUTTON`, dove la persona fa o cambia un pulsante: nome, funzione,
+  codice. Usa il collegamento di `RemotePages`.
+- `RemoteLink`: un collegamento come lo vede la pagina (`State`, `Result`, `Watcher`), con il suo
+  thread. Tre modi: `BleLink`, Bluetooth a basso consumo, una richiesta per volta; `SerialLink`, la
+  porta seriale del Bluetooth classico; `NetLink`, un apparecchio della rete.
+- `BleRules` **M**: quali funzioni Bluetooth accettano un comando e quali mai, come si chiamano, i
+  comandi standard già pronti. Da `BleLink`, `SerialLink`, `ButtonPage`, `BleReader`.
+- `RemoteButton` **M**: un pulsante della persona: legge il codice come lo scrivono i manuali, salva
+  e rilegge. `NetCommand` **M**: un pulsante per la rete (web, TCP o UDP), sempre e solo verso lo
+  stesso apparecchio, e il segnale che lo accende.
+- `RemoteStore`: pulsanti, permessi dati dalle TV e chiave del Tile, sotto la chiave
+  dell'apparecchio. Da `RemotePages`; `Inspector` li rinomina e li toglie con il dispositivo.
+- `Dialects` **M**: prova tutti i modi di comandare un apparecchio della rete e dice quali parla. Da
+  `NetLink`.
 - `RemoteKey` **M**: i tasti, gli stessi per ogni marca, a gruppi e con il nome nelle due lingue.
 - `Dialect` **M**: un modo di comandare un apparecchio della rete, uno standard o la lingua di una
   marca. Ogni sottoclasse ne parla uno: `find` dice se l'apparecchio lo parla, `open` si collega,
@@ -216,8 +236,9 @@ Servizi comuni
 `PAGE_HOME` (Controllo), `PAGE_WIFI`, `PAGE_BLUETOOTH`, `PAGE_TRACKERS`, `PAGE_LOOK` (Stanza),
 `PAGE_GUIDE`. Sopra, le pagine aperte da lì: `PAGE_DETAIL` (scheda), `PAGE_NAME` («Lo conosco»),
 `PAGE_TECH` (informazioni tecniche, ping, porte, percorso), `PAGE_BLOCK` (sospendi o blocca dal
-router), `PAGE_LOCATE`, `PAGE_ROOM` (controllo guidato o resoconto), `PAGE_CHAPTER` (capitolo o
-passi di una cosa trovata), `PAGE_GUARD`, `PAGE_SETTINGS`.
+router), `PAGE_REMOTE` (telecomando) con `PAGE_BUTTON` (un suo pulsante), `PAGE_LOCATE`,
+`PAGE_ROOM` (controllo guidato o resoconto), `PAGE_CHAPTER` (capitolo o passi di una cosa trovata),
+`PAGE_GUARD`, `PAGE_SETTINGS`.
 - `open(page)` mette in cima e ricorda lo scorrimento della pagina di sotto (`offsets`); `back()`
   toglie la cima e ritrova lo scorrimento quando la pagina è misurata (`pendingOffset`).
 - `goTo(section)` (barra laterale, schede del Controllo, «Vai a» della guida) svuota la pila e
@@ -227,11 +248,12 @@ passi di una cosa trovata), `PAGE_GUARD`, `PAGE_SETTINGS`.
 - `render()` ridisegna la pagina in cima per intero: rifà `Overview`, la barra laterale (nascosta
   su «Localizza», che è a tutto schermo e scura), i colori, la barra in alto (indietro o menu,
   titolo, grafica tecnica, «?» che apre il capitolo della pagina: `helpOf`), poi l'ascolto, poi
-  la pagina. A fine controllo non si ridisegnano `PAGE_NAME` (si sta scrivendo) né `PAGE_LOCATE`.
+  la pagina. A fine controllo non si ridisegnano `PAGE_NAME` e `PAGE_BUTTON` (si sta scrivendo),
+  `PAGE_REMOTE` (i tasti scapperebbero da sotto il dito) né `PAGE_LOCATE`.
 - Che cosa si ritrova dopo che Android ha ricreato la schermata (`onSaveInstanceState` salva la
   pagina in cima e la sezione): la sezione; sopra, solo `PAGE_ROOM` (sopra la Stanza),
-  `PAGE_SETTINGS`, `PAGE_GUARD`. Scheda, dati tecnici, blocco, nome, «Localizza» e capitolo non si
-  riaprono: la cosa che mostravano era in un campo e si è persa.
+  `PAGE_SETTINGS`, `PAGE_GUARD`. Scheda, dati tecnici, blocco, telecomando, nome, «Localizza» e
+  capitolo non si riaprono: la cosa che mostravano era in un campo e si è persa.
 - Da un Intent esterno (`MainActivity` è esportata) si apre solo il Controllo, o la sezione Wi-Fi
   se l'extra `page` vale `wifi` (notifica dei dispositivi nuovi): nessuna delle due fa nulla da sé.
 
@@ -248,6 +270,8 @@ passi di una cosa trovata), `PAGE_GUARD`, `PAGE_SETTINGS`.
 | `sentinella-read` | `BleReader` | collegamento a un apparecchio Bluetooth |
 | pool del `NetworkScanner`, `sentinella-udp` | `NetworkScanner` | sonde in parallelo, ascolto UDP |
 | `sentinella-ring` | `Ringer` | collegamento a un tracker |
+| `sentinella-remote`, `sentinella-serial` | `BleLink` e `NetLink`, `SerialLink` | telecomando: un comando per volta |
+| `sentinella-close` | `NetLink` | chiude un collegamento che sta ancora aspettando |
 | `sentinella-live` | `LiveSignals` | ricerche e letture Wi-Fi dal vivo, elenco Bluetooth ogni secondo |
 | `sentinella-fotocamera` | `LensCamera` | tutto ciò che tocca la fotocamera |
 | `sentinella-immagine` | `LensPicture` | «Salva immagine» |
@@ -273,6 +297,8 @@ Tutto nella memoria privata dell'app; `allowBackup="false"`. Nulla va nella gall
 | Censimento | `files/censimento.txt` | testo, scritto con `AtomicFile` |
 | Preferenze | `shared_prefs/sentinella.xml` | `Inspector.preferences(ctx)` |
 | Flussi video | preferenze, chiave `stream:<chiave apparecchio>` | `2\|b64(url)\|b64(utente)\|password\|b64(ip)` |
+| Pulsanti del telecomando | preferenze, chiave `buttons:<chiave apparecchio>` | JSON, versione 1 (`RemoteButton.save`) |
+| Permessi dati da una TV, chiave del Tile | preferenze, `tokens:<chiave>` e `tile:<chiave>` | testo cifrato da `Vault` |
 | Controlli guidati | `files/stanze/<inizio ms>/controllo.txt` più le foto | testo |
 | Foto senza controllo | `files/stanze/sciolte/` | JPEG |
 | Resoconti | `cache/resoconti/<inizio>/Sentinella-<Luogo>-aaaa-MM-gg.pdf` | PDF; bozza `.parte` |
@@ -309,6 +335,7 @@ Chiavi delle preferenze
 | `room_saving` | `ReportPage` | resoconto in attesa di essere salvato |
 | `room_place` | `RoomPages` | ultimo luogo scritto |
 | `stream:<chiave>` | `Streams` | flusso di una telecamera propria |
+| `buttons:<chiave>`, `tokens:<chiave>`, `tile:<chiave>` | `RemoteStore` | telecomandi e Tile della persona |
 
 ## Dal tocco alla notifica
 

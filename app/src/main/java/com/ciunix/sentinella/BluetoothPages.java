@@ -1,5 +1,6 @@
 package com.ciunix.sentinella;
 
+import android.bluetooth.BluetoothDevice;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -12,14 +13,16 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * La sezione Bluetooth: gli apparecchi nei paraggi che non sono tracker. Prima quelli da
- * guardare, poi gli altri dal più vicino. Mentre la pagina è aperta le righe restano al loro
- * posto: chi arriva si mette in fondo al suo gruppo, chi tace sbiadisce e poi se ne va.
+ * guardare, poi quelli accoppiati con il telefono, che si possono comandare e restano in elenco
+ * anche se tacciono, poi gli altri dal più vicino. Mentre la pagina è aperta le righe restano al
+ * loro posto: chi arriva si mette in fondo al suo gruppo, chi tace sbiadisce e poi se ne va.
  */
 class BluetoothPages implements Signals.Listener {
 
@@ -60,8 +63,13 @@ class BluetoothPages implements Signals.Listener {
     private TextView note;
     private TextView lookHeading;
     private TextView restHeading;
+    private TextView bondHeading;
     private Shelf lookShelf;
     private Shelf restShelf;
+    private Shelf bondShelf;
+    /** Gli accoppiati con il telefono, per chiave e in ordine di nome. Riletti a ogni render. */
+    private final Map<String, Verdict.Finding> bonded =
+        new LinkedHashMap<String, Verdict.Finding>();
 
     BluetoothPages(MainActivity host, Ui ui) {
         this.host = host;
@@ -132,6 +140,15 @@ class BluetoothPages implements Signals.Listener {
         lookHeading = heading(s(R.string.radio_look));
         LinearLayout lookBox = ui.column();
         host.root().addView(lookBox, ui.below(0));
+        bonded.clear();
+        for (BluetoothDevice device : Bonds.all(host)) {
+            String key = Bonds.keyOf(device);
+            bonded.put(key, Bonds.describe(host, key, ui.lang));
+        }
+        bondHeading = heading(s(R.string.radio_paired));
+        LinearLayout bondBox = ui.column();
+        host.root().addView(bondBox, ui.below(0));
+        bondShelf = new Shelf(ui, bondBox);
         restHeading = heading(s(R.string.radio_others));
         LinearLayout restBox = ui.column();
         host.root().addView(restBox, ui.below(0));
@@ -253,13 +270,20 @@ class BluetoothPages implements Signals.Listener {
         List<String> look = new ArrayList<String>(lookOrder);
         look.addAll(pastOrder);
         lookShelf.show(look, looksOf(look), maker);
-        restShelf.show(restOrder, looksOf(restOrder), maker);
+        List<String> own = new ArrayList<String>(bonded.keySet());
+        own.removeAll(look);
+        bondShelf.show(own, looksOf(own), maker);
+        List<String> rest = new ArrayList<String>(restOrder);
+        rest.removeAll(own);
+        restShelf.show(rest, looksOf(rest), maker);
         lookHeading.setVisibility(visible(!look.isEmpty()));
-        restHeading.setVisibility(visible(!restOrder.isEmpty()));
+        bondHeading.setVisibility(visible(!own.isEmpty()));
+        restHeading.setVisibility(visible(!rest.isEmpty()));
         String text = "";
         if (!host.signals().hasHeard()) {
             text = s(R.string.radio_listening);
-        } else if (entries.isEmpty() && pastOrder.isEmpty() && trackers.isEmpty() && !blocked) {
+        } else if (entries.isEmpty() && pastOrder.isEmpty() && trackers.isEmpty() && !blocked
+                && bonded.isEmpty()) {
             text = s(R.string.radio_nobody);
         }
         note.setText(text);
@@ -277,6 +301,10 @@ class BluetoothPages implements Signals.Listener {
         List<String> looks = new ArrayList<String>();
         for (String key : keys) {
             Entry entry = entries.get(key);
+            if (entry == null && bonded.containsKey(key)) {
+                looks.add("bonded");
+                continue;
+            }
             if (entry == null) {
                 looks.add("past|" + pastState());
                 continue;
@@ -313,10 +341,24 @@ class BluetoothPages implements Signals.Listener {
                 about = "";
             }
         }
+        if (bonded.containsKey("ble:" + device.address)) {
+            near = s(R.string.radio_paired_state) + " · " + near;
+        }
         if (about.isEmpty()) {
             return near;
         }
         return about + " · " + near;
+    }
+
+    /** Un accoppiato che tace. Uno solo classico non si annuncia mai: non si dice che tace. */
+    private View bondedRow(final Verdict.Finding finding) {
+        String state = s(R.string.radio_paired_quiet);
+        if (finding.signal.isEmpty()) {
+            state = s(R.string.radio_paired_state);
+        }
+        return host.rows().row(ui.badge(finding, 48),
+            host.rows().texts(finding.name, state, finding.technical), finding.name,
+            finding.name + ", " + state, host.rows().opener(finding.key), null);
     }
 
     /** Quando l'ha sentito l'ultimo controllo: adesso non si sente, quindi niente «Localizza». */
@@ -345,6 +387,9 @@ class BluetoothPages implements Signals.Listener {
 
     private View rowOf(String key) {
         Entry entry = entries.get(key);
+        if (entry == null && bonded.containsKey(key)) {
+            return bondedRow(bonded.get(key));
+        }
         if (entry == null) {
             return pastRow(past.get(key));
         }

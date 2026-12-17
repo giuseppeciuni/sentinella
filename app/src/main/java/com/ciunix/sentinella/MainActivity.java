@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
     static final String PAGE_CHAPTER = "chapter";
     static final String PAGE_TECH = "tech";
     static final String PAGE_BLOCK = "block";
+    static final String PAGE_REMOTE = "remote";
+    static final String PAGE_BUTTON = "button";
     static final String PAGE_SETTINGS = "settings";
     /** Pagina da riaprire: la chiede una notifica (solo PAGE_WIFI) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
@@ -94,6 +96,8 @@ public class MainActivity extends Activity {
     private SettingsPages settingsPages;
     private TechPages techPages;
     private BlockPages blockPages;
+    private RemotePages remotePages;
+    private ButtonPage buttonPage;
     private LocatePages locatePages;
     private Signals signals;
     private Rows rows;
@@ -143,7 +147,8 @@ public class MainActivity extends Activity {
             }
             // Non ridisegno dove l'utente sta scrivendo o seguendo un segnale
             String page = currentPage();
-            if (!PAGE_NAME.equals(page) && !PAGE_LOCATE.equals(page)) {
+            if (!PAGE_NAME.equals(page) && !PAGE_LOCATE.equals(page)
+                    && !PAGE_REMOTE.equals(page) && !PAGE_BUTTON.equals(page)) {
                 render();
             }
         }
@@ -178,6 +183,9 @@ public class MainActivity extends Activity {
         settingsPages = new SettingsPages(this, ui);
         techPages = new TechPages(this, ui, devicePages);
         blockPages = new BlockPages(this, ui, devicePages);
+        remotePages = new RemotePages(this, ui, devicePages);
+        buttonPage = new ButtonPage(this, ui, remotePages);
+        remotePages.setEditor(buttonPage);
         locatePages = new LocatePages(this, ui);
         beeper = new Beeper(this);
         buildShell();
@@ -264,6 +272,7 @@ public class MainActivity extends Activity {
         started = false;
         Inspector.setWatcher(null);
         locatePages.stopListening();
+        remotePages.stopLink();
         // Da nascosta l'app non ascolta, e nessuna pagina riceve più nulla
         signals.setListener(null);
         signals.stop();
@@ -281,7 +290,7 @@ public class MainActivity extends Activity {
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         applyMargins();
-        if (started && !PAGE_NAME.equals(currentPage())) {
+        if (started && !PAGE_NAME.equals(currentPage()) && !PAGE_BUTTON.equals(currentPage())) {
             render();
         }
     }
@@ -505,6 +514,12 @@ public class MainActivity extends Activity {
         }
         if (PAGE_BLOCK.equals(page)) {
             return blockPages.title();
+        }
+        if (PAGE_REMOTE.equals(page)) {
+            return getString(R.string.rem_title);
+        }
+        if (PAGE_BUTTON.equals(page)) {
+            return buttonPage.title();
         }
         if (PAGE_LOCATE.equals(page)) {
             return getString(R.string.locate_action);
@@ -773,6 +788,16 @@ public class MainActivity extends Activity {
         open(PAGE_BLOCK);
     }
 
+    /** Apre il telecomando di una cosa; la prima volta chiede se è della persona. */
+    void askRemote(Verdict.Finding finding) {
+        remotePages.ask(finding);
+    }
+
+    void openRemote(String key) {
+        remotePages.setTarget(key);
+        open(PAGE_REMOTE);
+    }
+
     /** Apre i dati di una cosa: la scheda tecnica, il ping, le porte o il percorso. */
     void openTech(String key, TechPages.Mode mode) {
         techPages.setKey(key, mode);
@@ -843,6 +868,10 @@ public class MainActivity extends Activity {
             techPages.render();
         } else if (PAGE_BLOCK.equals(page)) {
             blockPages.render();
+        } else if (PAGE_REMOTE.equals(page)) {
+            remotePages.render();
+        } else if (PAGE_BUTTON.equals(page)) {
+            buttonPage.render();
         } else if (PAGE_ROOM.equals(page)) {
             roomPages.render();
         } else if (PAGE_GUARD.equals(page)) {
@@ -856,6 +885,11 @@ public class MainActivity extends Activity {
             locatePages.startListening();
         } else {
             locatePages.stopListening();
+        }
+        if (started && (PAGE_REMOTE.equals(page) || PAGE_BUTTON.equals(page))) {
+            remotePages.startLink();
+        } else {
+            remotePages.stopLink();
         }
     }
 

@@ -16,4 +16,8 @@ public final class BluetoothDevice implements android.os.Parcelable {
     public int getBondState() { return BOND_NONE; }
     public int getType() { return 0; }
     public int getAddressType() { return 0; }
+    public static final int DEVICE_TYPE_CLASSIC = 1;
+    public String getName() { return null; }
+    public android.os.ParcelUuid[] getUuids() { return null; }
+    public BluetoothSocket createRfcommSocketToServiceRecord(java.util.UUID uuid) throws java.io.IOException { return null; }
 }

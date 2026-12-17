@@ -1,0 +1,188 @@
+package com.ciunix.sentinella;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Un pulsante fatto dalla persona: come si chiama, a che funzione dell'apparecchio parla e che cosa
+ * le manda. Qui si legge il codice come lo si scrive a mano o lo si copia da un manuale, e si
+ * salvano e rileggono i pulsanti di un apparecchio.
+ * Nessuna classe Android: tutto si collauda su un PC.
+ */
+class RemoteButton {
+
+    /** Quanti byte può avere un codice: di più non sono un comando. */
+    static final int MAX_BYTES = 200;
+    static final int MAX_NAME = 24;
+    static final int MAX_BUTTONS = 40;
+    private static final int MAX_TARGET = 300;
+
+    String name = "";
+    /** Dove va: lo scrive BleRules.Function, SerialLink o NetCommand. */
+    String target = "";
+    byte[] code = new byte[0];
+    /** Vero se il codice è stato scritto come testo: così lo si ritrova aprendo il pulsante. */
+    boolean text = false;
+
+    // ---------------------------------------------------------------- codice
+
+    /**
+     * Il codice scritto a mano; null se non si capisce o è troppo lungo.
+     * asText falso: cifre esadecimali come si trovano nei manuali ("7E 00 04", "7e0004",
+     * "0x7E, 0x00", "7E:00"). Vero: testo, con \r \n \t \\ e \x7E per ciò che non si scrive.
+     */
+    static byte[] read(String typed, boolean asText) {
+        byte[] found;
+        if (asText) {
+            found = readText(typed);
+        } else {
+            found = readHex(typed);
+        }
+        if (found == null || found.length > MAX_BYTES) {
+            return null;
+        }
+        return found;
+    }
+
+    private static byte[] readHex(String typed) {
+        StringBuilder digits = new StringBuilder();
+        for (String word : typed.trim().split("[\\s,;:._-]+")) {
+            String part = word.toLowerCase(Locale.ROOT);
+            if (part.startsWith("0x") || part.startsWith("\\x")) {
+                part = part.substring(2).replace("0x", "").replace("\\x", "");
+                if (part.length() == 1) {
+                    // 0x1 è un byte piccolo; un 1 nudo può essere un codice lasciato a metà
+                    part = "0" + part;
+                }
+            }
+            if (!part.matches("[0-9a-f]*") || part.length() % 2 != 0) {
+                return null;
+            }
+            digits.append(part);
+        }
+        byte[] found = new byte[digits.length() / 2];
+        for (int index = 0; index < found.length; index++) {
+            found[index] = (byte) Integer.parseInt(
+                digits.substring(index * 2, index * 2 + 2), 16);
+        }
+        return found;
+    }
+
+    private static byte[] readText(String typed) {
+        byte[] raw = typed.getBytes(StandardCharsets.UTF_8);
+        byte[] out = new byte[raw.length];
+        int count = 0;
+        for (int at = 0; at < raw.length; at++) {
+            int value = raw[at];
+            if (value == '\\') {
+                if (at + 1 >= raw.length) {
+                    return null;
+                }
+                at = at + 1;
+                if (raw[at] == 'r') {
+                    value = '\r';
+                } else if (raw[at] == 'n') {
+                    value = '\n';
+                } else if (raw[at] == 't') {
+                    value = '\t';
+                } else if (raw[at] == '\\') {
+                    value = '\\';
+                } else if (raw[at] == 'x' && at + 2 < raw.length) {
+                    int high = Character.digit(raw[at + 1], 16);
+                    int low = Character.digit(raw[at + 2], 16);
+                    if (high < 0 || low < 0) {
+                        return null;
+                    }
+                    value = high * 16 + low;
+                    at = at + 2;
+                } else {
+                    return null;
+                }
+            }
+            out[count] = (byte) value;
+            count = count + 1;
+        }
+        byte[] found = new byte[count];
+        System.arraycopy(out, 0, found, 0, count);
+        return found;
+    }
+
+    /** Il codice da mostrare nella casella dove si scrive: riletto dà gli stessi byte. */
+    static String write(byte[] code, boolean asText) {
+        if (!asText) {
+            return Facts.hex(code, 0, code.length, MAX_BYTES);
+        }
+        StringBuilder out = new StringBuilder();
+        for (byte one : code) {
+            if (one == '\\') {
+                out.append("\\\\");
+            } else if (one == '\r') {
+                out.append("\\r");
+            } else if (one == '\n') {
+                out.append("\\n");
+            } else if (one >= 0x20 && one < 0x7F) {
+                out.append((char) one);
+            } else {
+                out.append(String.format(Locale.ROOT, "\\x%02X", one & 0xFF));
+            }
+        }
+        return out.toString();
+    }
+
+    /** Vero se sono tutti caratteri che si leggono: una risposta così si mostra come testo. */
+    static boolean isReadable(byte[] code) {
+        for (byte one : code) {
+            if ((one < 0x20 || one == 0x7F) && one != '\r' && one != '\n' && one != '\t') {
+                return false;
+            }
+        }
+        return code.length > 0;
+    }
+
+    // ---------------------------------------------------------------- memoria
+
+    /** Tutti i pulsanti di un apparecchio in un testo solo. */
+    static String save(List<RemoteButton> buttons) {
+        StringBuilder out = new StringBuilder("{\"v\":1,\"buttons\":[");
+        String comma = "";
+        for (RemoteButton button : buttons) {
+            out.append(comma).append("{\"name\":").append(Json.quote(button.name))
+                .append(",\"target\":").append(Json.quote(button.target))
+                .append(",\"code\":\"").append(write(button.code, false))
+                .append("\",\"text\":").append(button.text).append('}');
+            comma = ",";
+        }
+        return out.append("]}").toString();
+    }
+
+    /** Vuoto se non c'è nulla o non si capisce; un pulsante rovinato si salta. */
+    static List<RemoteButton> load(String saved) {
+        List<RemoteButton> found = new ArrayList<RemoteButton>();
+        Json list = Json.parse(saved).get("buttons");
+        for (int index = 0; index < Math.min(list.size(), MAX_BUTTONS); index++) {
+            Json item = list.at(index);
+            byte[] code = read(item.get("code").text(), false);
+            RemoteButton button = new RemoteButton();
+            button.name = shorten(item.get("name").text());
+            button.target = item.get("target").text();
+            button.text = item.get("text").isTrue();
+            if (code != null && !button.name.isEmpty() && !button.target.isEmpty()
+                    && button.target.length() <= MAX_TARGET) {
+                button.code = code;
+                found.add(button);
+            }
+        }
+        return found;
+    }
+
+    /** Il nome come sta su un pulsante: una riga sola, non troppo lunga. */
+    static String shorten(String name) {
+        String tidy = name.replaceAll("\\s+", " ").trim();
+        if (tidy.length() > MAX_NAME) {
+            return tidy.substring(0, MAX_NAME).trim();
+        }
+        return tidy;
+    }
+}

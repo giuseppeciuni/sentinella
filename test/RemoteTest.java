@@ -1,0 +1,168 @@
+package com.ciunix.sentinella;
+
+import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.GregorianCalendar;
+import java.util.List;
+import java.util.TimeZone;
+import java.util.UUID;
+
+/**
+ * Collaudi del telecomando fatto dalla persona: il codice scritto a mano diventa proprio quei byte,
+ * i pulsanti salvati si ritrovano, le funzioni e le porte pericolose non si possono scegliere.
+ */
+public class RemoteTest {
+
+    private static int passed = 0;
+    private static int failed = 0;
+
+    private static void check(String name, boolean good) {
+        if (good) {
+            passed = passed + 1;
+            System.out.println("OK   " + name);
+        } else {
+            failed = failed + 1;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static boolean reads(String typed, boolean text, int... wanted) {
+        byte[] found = RemoteButton.read(typed, text);
+        if (found == null || found.length != wanted.length) {
+            return false;
+        }
+        for (int index = 0; index < wanted.length; index++) {
+            if ((found[index] & 0xFF) != wanted[index]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void testCode() {
+        check("Codice come nei manuali", reads("7E 00 04 f0", false, 0x7E, 0, 4, 0xF0)
+            && reads("7e0004F0", false, 0x7E, 0, 4, 0xF0)
+            && reads("0x7E, 0x00,0x04", false, 0x7E, 0, 4)
+            && reads("\\x7e\\x00", false, 0x7E, 0) && reads(" 7E:00-04 ", false, 0x7E, 0, 4)
+            && reads("0x1, 0xa", false, 1, 10));
+        check("Un codice a metà non si indovina", RemoteButton.read("7E 000", false) == null
+            && RemoteButton.read("7E 00 0", false) == null
+            && RemoteButton.read("1 2 a", false) == null
+            && RemoteButton.read("accendi", false) == null
+            && RemoteButton.read("\\x7", true) == null && RemoteButton.read("\\q", true) == null);
+        check("Testo con ciò che non si scrive", reads("AT\\r\\n\\x01\\\\", true, 'A', 'T', 13,
+            10, 1, '\\') && reads("è", true, 0xC3, 0xA8));
+        char[] many = new char[402];
+        Arrays.fill(many, '0');
+        check("Un codice ha una misura massima",
+            RemoteButton.read(new String(many, 0, 400), false).length == 200
+            && RemoteButton.read(new String(many), false) == null);
+    }
+
+    private static void testMemory() {
+        RemoteButton first = new RemoteButton();
+        first.name = "Luce \"forte\"\\";
+        first.target = "gatt/a/b/0";
+        first.code = new byte[] {0, (byte) 0xFF, '\\', 'a'};
+        first.text = true;
+        RemoteButton empty = new RemoteButton();
+        empty.name = "Accendi";
+        empty.target = "http/80/GET//relay/0?turn=on";
+        List<RemoteButton> found = RemoteButton.load(
+            RemoteButton.save(Arrays.asList(first, empty)));
+        check("I pulsanti si ritrovano uguali", found.size() == 2
+            && found.get(0).name.equals(first.name) && found.get(0).target.equals(first.target)
+            && Arrays.equals(found.get(0).code, first.code) && found.get(0).text
+            && found.get(1).code.length == 0 && !found.get(1).text
+            && Arrays.equals(RemoteButton.read(RemoteButton.write(first.code, true), true),
+                first.code));
+        check("Una memoria rovinata non fa danni", RemoteButton.load("").isEmpty()
+            && RemoteButton.load("{\"buttons\":[{\"name\":\"a\",\"target\":\"b\",\"code\":\"zz\"}"
+                + "]}").isEmpty());
+    }
+
+    private static BleRules.Function function(String service, String id, int properties) {
+        return new BleRules.Function(BleRules.id(service), BleRules.id(id), 0, properties);
+    }
+
+    private static void testRules() {
+        BleRules.Function lamp = function("ffd5", "ffd9", BleRules.WRITE_SILENT);
+        BleRules.Function sensor = function("ffd0", "ffd4", BleRules.NOTIFY | BleRules.READ);
+        BleRules.Function update = function("fe59", "8ec90001-f315-4f60-9fb8-838830daea50",
+            BleRules.WRITE);
+        BleRules.Function keys = function("1812", "2a4d", BleRules.WRITE | BleRules.READ);
+        BleRules.Function name = function("1800", "2a00", BleRules.WRITE);
+        BleRules.Function alert = function("1802", "2a06", BleRules.WRITE_SILENT);
+        BleRules.Function away = function("1803", "2a06", BleRules.WRITE);
+        BleRules.Function clock = function("1805", "2a2b", BleRules.WRITE);
+        List<BleRules.Function> all = Arrays.asList(lamp, sensor, update, keys, name, alert, away,
+            clock);
+        check("Si comanda solo ciò che accetta comandi e non è riservato",
+            BleRules.usable(all).equals(Arrays.asList(lamp, alert, away, clock)));
+        List<String> ready = new ArrayList<String>();
+        for (BleRules.Ready command : BleRules.ready(all, Lang.IT)) {
+            ready.add(command.function.service.toString().substring(4, 8) + command.name);
+        }
+        check("Comandi pronti: avviso e orologio, non il servizio della distanza",
+            ready.toString().equals("[1802Fallo suonare o vibrare, 1802Avviso leggero, "
+                + "1802Ferma l'avviso, 1805Metti l'ora del telefono]"));
+        List<UUID> pump = Arrays.asList(BleRules.id("1800"), BleRules.id("fe81"));
+        List<UUID> tile = Arrays.asList(BleRules.id("feed"));
+        check("Apparecchi medici e tracker non si comandano",
+            BleRules.refusal(pump, Lang.IT).contains("medico")
+            && BleRules.refusal(tile, Lang.IT).contains("tracker")
+            && BleRules.refusal(Arrays.asList(lamp.service), Lang.IT) == null);
+        Calendar sunday = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
+        sunday.set(2026, Calendar.DECEMBER, 20, 23, 5, 9);
+        check("Ora nel formato dello standard", Arrays.equals(BleRules.clock(sunday),
+            new byte[] {(byte) 0xEA, 7, 12, 20, 23, 5, 9, 7, 0, 1}));
+    }
+
+    private static byte[] bytes(String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static void testNetwork() throws Exception {
+        Link link = new WebTest.PcLink();
+        InetAddress here = InetAddress.getByName("127.0.0.1");
+        WebTest.Device relay = new WebTest.Device("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+        NetCommand web = NetCommand.of("web/" + relay.port() + "/POST//relay/0?turn=on");
+        NetCommand.Answer answer = web.send(link, here, bytes("{\"on\":true}"));
+        check("Pulsante web: una richiesta sola, con il suo corpo", !answer.refused
+            && answer.status == 200 && relay.requests.size() == 1
+            && relay.requests.get(0).startsWith("POST /relay/0?turn=on HTTP/1.1\r\n")
+            && relay.requests.get(0).contains("Content-Type: application/json\r\n")
+            && relay.requests.get(0).endsWith("\r\n\r\n{\"on\":true}"));
+        WebTest.Device amplifier = new WebTest.Device("PWON\r");
+        NetCommand tcp = NetCommand.of("tcp/" + amplifier.port());
+        check("Pulsante TCP: i byte, e la risposta", new String(
+            tcp.send(link, here, bytes("PWON\r")).value, StandardCharsets.UTF_8).equals("PWON\r")
+            && amplifier.requests.equals(Arrays.asList("PWON\r")));
+        check("Le porte che stampano o fanno entrare non si usano",
+            NetCommand.of("tcp/9100").problem(Lang.IT) != null
+            && NetCommand.of("tcp/22").problem(Lang.IT) != null
+            && NetCommand.of("tcp/23").problem(Lang.IT) == null
+            && NetCommand.of("web/80/GET//a b").problem(Lang.IT) != null
+            && NetCommand.of("web/80/DELETE//a").problem(Lang.IT) != null
+            && NetCommand.of("gatt/a/b/0") == null);
+        byte[] wake = NetCommand.wakePacket("AA:bb:0C:00:01:ff");
+        check("Segnale per accendere dalla rete", wake.length == 102 && wake[5] == -1
+            && wake[6] == (byte) 0xAA && wake[101] == -1 && wake[96] == (byte) 0xAA
+            && NetCommand.wakePacket("AA:BB") == null);
+    }
+
+    public static void main(String[] args) throws Exception {
+        testCode();
+        testMemory();
+        testRules();
+        testNetwork();
+        System.out.println();
+        System.out.println("Controlli superati: " + passed + ", falliti: " + failed);
+        if (failed > 0) {
+            System.exit(1);
+        }
+    }
+}

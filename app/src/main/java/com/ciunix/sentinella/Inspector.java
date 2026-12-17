@@ -819,6 +819,7 @@ public class Inspector {
             saveCensus(context);
             for (Map.Entry<String, String> change : live.takeRenamed().entrySet()) {
                 Streams.rename(context, change.getKey(), change.getValue());
+                RemoteStore.rename(context, change.getKey(), change.getValue());
             }
         }
     }
@@ -861,7 +862,8 @@ public class Inspector {
 
     /**
      * L'utente non riconosce più un dispositivo: torna a essere segnalato se è sospetto. Se era
-     * una sua telecamera se ne vanno anche le credenziali: da qui non si potrebbero più cancellare.
+     * una sua telecamera se ne vanno anche le credenziali, e se aveva un telecomando i pulsanti e
+     * i permessi: da qui non si potrebbero più cancellare.
      */
     public static void forget(Context context, String key) {
         synchronized (CENSUS_LOCK) {
@@ -869,6 +871,7 @@ public class Inspector {
             saveCensus(context);
         }
         Streams.forget(context, key);
+        RemoteStore.forget(context, key);
         rebuildVerdict(context);
     }
 
@@ -889,6 +892,7 @@ public class Inspector {
         }
         if (forgotten) {
             Streams.forget(context, key);
+            RemoteStore.forget(context, key);
         }
         rebuildVerdict(context);
     }

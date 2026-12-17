@@ -22,6 +22,7 @@ qualcosa è fallito.
 | `LocateTest` | `SameDevice`: abbina per indirizzo vicino e per indirizzo nel nome, dice «probabile» quando lo è, e **non** abbina indirizzi casuali, nomi generici, nomi uguali di due apparecchi |
 | `FactsTest` | schede tecniche: annunci Bluetooth e Wi-Fi veri per formato, anche tagliati o rovinati; ciò che non ha un formato certo resta in byte |
 | `PingTest` | che cosa si dice di chi risponde, di chi smette e di chi non ha mai risposto; che cosa resta di un dispositivo tolto dall'elenco |
+| `RemoteTest` | pulsanti della persona: un codice scritto a metà non parte, un codice ha una misura, la memoria rovinata non fa danni; quali funzioni Bluetooth non si comandano mai; pulsanti web, TCP e UDP contro un apparecchio finto, spediti una volta sola |
 | `WebTest` | ciò che sta sotto i telecomandi di rete: una richiesta parte una volta sola e non segue rinvii; un JSON rotto o fatto per far danni vale niente |
 | `RouterStepsTest` | passi per sospendere e bloccare: la marca dalle risposte del router, gli stessi passi nelle due lingue, mai una password suggerita |
 | `GuideTest` | guida: ogni capitolo ha titolo, introduzione, promessa e parti, con gli stessi passi nelle due lingue; nessun testo vuoto o oltre 260 caratteri; «sicuro» e «safe» solo negati; «Se trovi qualcosa» è il primo dell'indice; ogni sezione e il suo capitolo si ritrovano |
@@ -45,7 +46,8 @@ Nessun collaudo ha un telefono. Restano da provare sul telefono, e lo si dice se
   aiuto delle marche e mai seguiti su un router;
 - ping, porte e percorso su una rete vera, con i dati mobili accesi; quanto reggono gli apparecchi
   economici a «Tutte le porte»;
-- «Accoppia» e «Chiedi all'apparecchio»: finestre, codici e tempi di Android 8-16;
+- «Accoppia», «Disaccoppia» e «Chiedi all'apparecchio»: finestre, codici e tempi di Android 8-16;
+- il telecomando: nessun apparecchio vero, Bluetooth o di rete, ha mai ricevuto un comando da qui;
 - aspetto delle pagine su schermi e caratteri diversi, barra laterale compresa (il laboratorio
   aiuta, non sostituisce).
 
@@ -73,7 +75,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (94 prove, circa 3 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (98 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
@@ -89,6 +91,7 @@ di `AGENTS.md`). Errori tipici:
   | Wi-Fi: in rete, reti vicine, movimenti, scheda di una cosa | `WifiLab` | `w` |
   | Bluetooth e Tracker, righe ferme, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` |
   | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli | `SchedaLab` | `t1` - `t9`, `ta` - `ti` |
+  | telecomando: un tocco manda solo il codice scritto, mai senza «È mio», ogni tasto è alto abbastanza; «Disaccoppia» | `TelecomandoLab` | `tel` |
   | Stanza, inizio del controllo guidato e di «Cerca un obiettivo» | `StanzaLab` | `s1` - `s5` |
   | Guida, «Componi il 112» | `GuidaLab` | `g` |
   | «Localizza»: avvicinati | `Segnali` | `s1` - `s6` |

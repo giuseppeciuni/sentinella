@@ -15,6 +15,9 @@ import java.util.TreeSet;
  */
 public class Verdict {
 
+    /** Un apparecchio Bluetooth solo classico, come lo numera Android. */
+    private static final int CLASSIC = 1;
+
     /** Esito complessivo, dal più grave al meno grave. */
     public enum Level { ALERT, WARN, INCOMPLETE, CLEAR }
 
@@ -764,6 +767,33 @@ public class Verdict {
         if (!device.maker.isEmpty()) {
             finding.details.add(lang.pick("Produttore: ", "Maker: ") + device.maker);
         }
+        finding.details.add(lang.pick("Indirizzo Bluetooth: ", "Bluetooth address: ")
+            + device.address);
+        return finding;
+    }
+
+    /**
+     * La scheda di un apparecchio accoppiato con il telefono che adesso tace: niente segnale e
+     * niente sospetti, perché l'ha scelto chi usa il telefono. Uno solo classico non si annuncia
+     * mai, quindi non si può nemmeno seguire.
+     */
+    public static Finding describePaired(RadioRules.BleDevice device, Lang lang) {
+        Finding finding = new Finding();
+        finding.source = Source.BLUETOOTH;
+        finding.key = "ble:" + device.address;
+        if (device.kind != CLASSIC) {
+            finding.signal = finding.key;
+        }
+        finding.name = device.title(lang);
+        finding.symbol = RadioRules.symbolOf(device);
+        finding.type = finding.symbol.label(lang);
+        finding.title = lang.pick("Accoppiato con il telefono", "Paired with the phone");
+        finding.subtitle = finding.name;
+        finding.technical = device.address;
+        finding.what = lang.pick("Un apparecchio accoppiato con questo telefono. Adesso non lo "
+            + "sento: è spento, lontano, o già collegato.",
+            "A device paired with this phone. I cannot hear it now: it is off, far away, or "
+            + "already connected.");
         finding.details.add(lang.pick("Indirizzo Bluetooth: ", "Bluetooth address: ")
             + device.address);
         return finding;

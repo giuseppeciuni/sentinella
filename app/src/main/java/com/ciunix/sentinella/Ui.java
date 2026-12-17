@@ -12,6 +12,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -28,6 +30,8 @@ class Ui {
     static final int TEXT = 0xFF14201D;
     static final int SOFT = 0xFF465651;
     static final int LINE = 0xFFD3DFDB;
+    /** L'esempio scritto in una casella ancora vuota. */
+    private static final int HINT = 0xFF6B7A75;
     static final int BRAND = 0xFF0F5C50;
     static final int BRAND_TINT = 0xFFD6E8E3;
     static final int ALERT = 0xFFB3261E;
@@ -419,6 +423,25 @@ class Ui {
         }
         makeButton(box, text, listener);
         return box;
+    }
+
+    /** Casella dove si scrive, su una riga. Chi la usa le dà il tipo di tastiera e un nome. */
+    EditText field(String hint, String text) {
+        EditText field = new EditText(context);
+        field.setId(View.generateViewId());
+        field.setText(text);
+        field.setHint(hint);
+        field.setSingleLine(true);
+        field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        field.setTextColor(TEXT);
+        field.setHintTextColor(HINT);
+        return field;
+    }
+
+    void hideKeyboard(View field) {
+        InputMethodManager keyboard =
+            (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        keyboard.hideSoftInputFromWindow(field.getWindowToken(), 0);
     }
 
     LinearLayout primary(int drawable, String text, View.OnClickListener listener) {

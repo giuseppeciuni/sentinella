@@ -210,6 +210,34 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 
 ## Telecomando
 
+- **Mandare un codice che la persona non ha finito di scrivere** («7E 00 04 0» completato con uno
+  zero) → arriva un comando che nessuno voleva, e un codice sbagliato può bloccare l'apparecchio.
+  Ciò che non si capisce non parte, e si dice perché. (`RemoteButton.read`)
+- **Rimandare un comando che non ha avuto risposta** → può essere arrivato: un cancello si
+  richiuderebbe. Un tocco, un comando; se il collegamento cade mentre parte si dice che non si sa, e
+  ciò che era in attesa si butta. Ci si ricollega da soli solo prima di essere stati pronti.
+  (`RemoteLink`, `BleLink.drop`)
+- **Offrire ogni funzione che si può scrivere** → fra quelle c'è l'aggiornamento del programma, e un
+  comando lì può lasciare l'apparecchio spento per sempre; altre le tiene Android. I servizi
+  riservati sono elencati uno per uno, con la fonte; apparecchi medici e tracker non si comandano
+  affatto. (`BleRules.limit`, `BleRules.refusal`)
+- **Comandare un apparecchio solo segnato «È mio», o solo accoppiato** → servono tutte e due le cose:
+  l'ha deciso il proprietario. L'accoppiamento prova che l'apparecchio ha accettato il telefono, il
+  segno che la persona lo dichiara suo. (`RemotePages.startLink`)
+- **Cercare fra i segnali un apparecchio accoppiato** → da collegato di solito non si annuncia più, e
+  uno classico mai: non avrebbe una scheda, e non si potrebbe né comandare né disaccoppiare.
+  Si chiedono ad Android. (`Bonds`)
+- **Contare su `removeBond`** → c'è in ogni versione ma non è pubblico, e un telefono può non
+  lasciarlo usare: se risponde no, o se il telefono dopo 8 s lo ricorda ancora, si manda alle
+  impostazioni. (`Bonds.remove`, `Pairing`)
+- **Chiedere le funzioni appena collegati a un accoppiato** → Android può dare l'elenco che ricorda
+  da prima. Si aspettano 1600 ms, come la libreria di Nordic. (`BleLink.SETTLE_MS`)
+- **Chiudere l'attesa con la prima risposta che arriva** → la misura dei messaggi Android la dice
+  anche da sé, e sembrerebbe la conferma di un comando. Ogni risposta vale solo per la richiesta del
+  suo tipo. (`BleLink.Kind`)
+- **Dare un'altezza sua a un posto vuoto in una riga di tasti** → la riga prende quella, e i tasti
+  accanto si schiacciano a un pixel: le frecce su e giù non c'erano, e tutto compilava.
+  (`RemotePages.addGroup`; lo prova `TelecomandoLab.tuttiITasti`)
 - **Mandare un comando con `HttpURLConnection`** → se la connessione cade può ripetere la richiesta
   da sé, e un «accendi o spegni» arrivato due volte lascia tutto com'era. Si usa `Web`, che spedisce
   una volta sola e non segue rinvii: un apparecchio non deve poter mandare il telefono altrove.

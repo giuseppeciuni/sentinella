@@ -5,4 +5,5 @@ public class BluetoothGattDescriptor {
     public static final byte[] ENABLE_NOTIFICATION_VALUE = {1, 0};
     public static final byte[] ENABLE_INDICATION_VALUE = {2, 0};
     public boolean setValue(byte[] value) { return false; }
+    public byte[] getValue() { return null; }
 }

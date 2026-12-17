@@ -77,6 +77,32 @@ public enum RemoteKey {
         return lang.pick(italian, english);
     }
 
+    /** Che cosa c'è scritto sul tasto quando non ha un disegno: corto, sta in un terzo di riga. */
+    public String face(Lang lang) {
+        switch (this) {
+            case VOLUME_UP:
+                return "Volume +";
+            case VOLUME_DOWN:
+                return "Volume −";
+            case CHANNEL_UP:
+                return lang.pick("Canale +", "Channel +");
+            case CHANNEL_DOWN:
+                return lang.pick("Canale −", "Channel −");
+            case MUTE:
+                return lang.pick("Muto", "Mute");
+            case WARMER:
+                return "+1°";
+            case COOLER:
+                return "−1°";
+            case FAN_UP:
+                return lang.pick("Aria +", "Air +");
+            case FAN_DOWN:
+                return lang.pick("Aria −", "Air −");
+            default:
+                return label(lang);
+        }
+    }
+
     /** Il tasto di una cifra da 0 a 9. */
     static RemoteKey digit(int number) {
         return values()[DIGIT_0.ordinal() + number];

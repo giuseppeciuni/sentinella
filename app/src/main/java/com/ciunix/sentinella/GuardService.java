@@ -277,7 +277,8 @@ public class GuardService extends Service {
         // Non disturbo un controllo avviato dall'utente, né un tracker che sta suonando: mentre è
         // collegato tace, e questo giro non lo troverebbe più. Lo stesso mentre la persona chiede
         // i dati a un apparecchio o lo accoppia: la ricerca disturberebbe il collegamento
-        if (Inspector.isRunning() || Ringer.isBusy() || BleReader.isBusy() || Pairing.isBusy()) {
+        if (Inspector.isRunning() || Ringer.isBusy() || BleReader.isBusy() || Pairing.isBusy()
+                || RemoteLink.isBusy()) {
             return;
         }
         long now = SystemClock.elapsedRealtime();

@@ -8,4 +8,5 @@ public class Handler {
     public final boolean postDelayed(Runnable r, long delayMillis) { return true; }
     public final void removeCallbacks(Runnable r) { }
     public final void removeCallbacksAndMessages(Object token) { }
+    public final Looper getLooper() { return null; }
 }

@@ -12,4 +12,6 @@ public class BluetoothGattCharacteristic {
     public byte[] getValue() { return null; }
     public boolean setValue(byte[] value) { return false; }
     public static final int PROPERTY_READ = 2;
+    public static final int WRITE_TYPE_NO_RESPONSE = 1;
+    public BluetoothGattService getService() { return null; }
 }
