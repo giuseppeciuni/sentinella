@@ -33,6 +33,8 @@ class LgTv extends TvDialect {
     private static final int FIND_MS = 2800;
     private static final int CONNECT_MS = 6000;
     private static final int ANSWER_MS = 5000;
+    /** Per un tasto: di solito risponde subito, e intanto la persona non può premere altro. */
+    private static final int PRESS_MS = 3000;
     private static final int CONSENT_MS = 60000;
     private static final String MEMORY = "lg";
 
@@ -351,7 +353,7 @@ class LgTv extends TvDialect {
         orders.order(ORDERS.get(key));
         Json answer;
         try {
-            answer = orders.answer(ANSWER_MS);
+            answer = orders.answer(PRESS_MS);
         } catch (IOException fallen) {
             if (key == RemoteKey.OFF) {
                 // Spegnendosi può chiudere prima di rispondere: ha fatto ciò che doveva

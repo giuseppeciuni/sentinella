@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -37,7 +39,8 @@ import javax.net.ssl.X509TrustManager;
  * una volta sola, e una TV ostile finisce in un errore, in fretta.
  *
  * I messaggi attesi non li ha scritti chi ha scritto le classi: li hanno prodotti, con gli stessi
- * dati, le librerie che le persone usano con TV vere (samsungtvws, aiowebostv, androidtvremote2).
+ * dati, le librerie che le persone usano con TV vere (samsungtvws, aiowebostv, androidtvremote2,
+ * pychromecast).
  */
 public class TvTest {
 
@@ -794,6 +797,91 @@ public class TvTest {
         check("Android TV: senza le due porte non è lei", AndroidTv.find(tv.target()) == null);
     }
 
+    // ---------------------------------------------------------------- Cast
+
+    private static class Speaker extends Tv {
+        private static final String SPACE = "urn:x-cast:com.google.cast.";
+        /** Il primo messaggio sul canale dell'apparecchio, byte per byte. */
+        private volatile String first = "";
+
+        Speaker() throws IOException {
+            super();
+        }
+
+        @Override
+        void serve(int port, Socket socket) throws Exception {
+            DataInputStream input = new DataInputStream(socket.getInputStream());
+            OutputStream output = socket.getOutputStream();
+            say(output, SPACE + "tp.heartbeat", "{\"type\":\"PING\"}");
+            while (true) {
+                byte[] data = new byte[input.readInt()];
+                input.readFully(data);
+                Proto message = Proto.parse(data);
+                Json json = Json.parse(message.text(6));
+                got.add(message.text(3) + " " + message.text(6));
+                if (first.isEmpty() && message.text(4).endsWith("receiver")) {
+                    first = hex(data);
+                }
+                String number = ",\"requestId\":" + json.get("requestId").text() + "}";
+                if (message.text(4).equals(SPACE + "receiver")) {
+                    say(output, message.text(4), "{\"type\":\"RECEIVER_STATUS\",\"status\":{"
+                        + "\"applications\":[{\"namespaces\":[{\"name\":\"" + SPACE
+                        + "media\"}],\"sessionId\":\"sessione\",\"transportId\":"
+                        + "\"web-5\"}],\"volume\":{\"level\":0.35,\"muted\":"
+                        + json.get("volume").get("muted").isTrue() + "}}" + number);
+                } else if (json.get("type").text().equals("QUEUE_UPDATE")) {
+                    say(output, message.text(4), "{\"type\":\"INVALID_REQUEST\"" + number);
+                } else if (message.text(4).equals(SPACE + "media")) {
+                    say(output, message.text(4), "{\"type\":\"MEDIA_STATUS\",\"status\":[{"
+                        + "\"mediaSessionId\":7,\"supportedMediaCommands\":65}]" + number);
+                }
+            }
+        }
+
+        private static void say(OutputStream output, String space, String json)
+                throws IOException {
+            byte[] data = new Proto().put(1, 0).put(2, from(space)).put(3, "*").put(4, space)
+                .put(5, 0).put(6, json).bytes();
+            output.write(new byte[] {0, 0, (byte) (data.length >> 8), (byte) data.length});
+            output.write(data);
+        }
+
+        private static String from(String space) {
+            if (space.endsWith("media")) {
+                return "web-5";
+            }
+            return "receiver-0";
+        }
+    }
+
+    private static void testCast(Identity identity) throws Exception {
+        Speaker speaker = new Speaker();
+        speaker.listen(8009, identity);
+        Dialect remote = Cast.find(speaker.target());
+        check("Cast: riconosciuto chiedendogli come sta, e risponde ai suoi ping", remote != null
+            && speaker.got(3).contains("receiver-0 {\"type\": \"PONG\"}")
+            && speaker.first.equals("0800120873656e6465722d301a0a72656365697665722d30222375726e3a"
+                + "782d636173743a636f6d2e676f6f676c652e636173742e7265636569766572280032267b227479"
+                + "7065223a20224745545f535441545553222c2022726571756573744964223a20317d"));
+        check("Cast: i tasti sono quelli che l'app in corso accetta",
+            remote.open(null) == Dialect.Reply.DONE && remote.state(Lang.IT).equals("Volume 35")
+            && remote.keys().equals(Arrays.asList(RemoteKey.VOLUME_UP, RemoteKey.VOLUME_DOWN,
+                RemoteKey.MUTE, RemoteKey.PLAY, RemoteKey.PAUSE, RemoteKey.STOP, RemoteKey.NEXT)));
+        speaker.got(1);
+        speaker.got.clear();
+        check("Cast: ogni tasto un comando, come quelli di pychromecast; un no si sa",
+            remote.press(RemoteKey.MUTE) == Dialect.Reply.DONE
+            && remote.press(RemoteKey.PAUSE) == Dialect.Reply.DONE
+            && remote.press(RemoteKey.NEXT) == Dialect.Reply.REFUSED
+            && remote.press(RemoteKey.PREVIOUS) == Dialect.Reply.REFUSED
+            && speaker.got(3).equals(Arrays.asList("receiver-0 {\"type\": \"SET_VOLUME\", "
+                + "\"volume\": {\"muted\": true}, \"requestId\": 3}", "web-5 {\"type\": "
+                + "\"PAUSE\", \"mediaSessionId\": 7, \"requestId\": 4, \"sessionId\": "
+                + "\"sessione\"}", "web-5 {\"type\": \"QUEUE_UPDATE\", \"jump\": 1, "
+                + "\"mediaSessionId\": 7, \"requestId\": 5, \"sessionId\": \"sessione\"}")));
+        remote.close();
+    }
+
     /** Chiudere la pagina mentre la TV aspetta un sì libera subito chi aspettava. */
     private static void testClose(Identity identity) throws Exception {
         final Samsung tv = new Samsung();
@@ -803,7 +891,13 @@ public class TvTest {
         final Dialect.Prompt leaving = new Dialect.Prompt() {
             @Override
             public void onConsent() {
-                remote.close();
+                // Da un altro thread, quando questo sta già aspettando la TV
+                new Timer(true).schedule(new TimerTask() {
+                    @Override
+                    public void run() {
+                        remote.close();
+                    }
+                }, 200);
             }
         };
         check("Chiudere interrompe l'attesa, e dopo non ci si ricollega", new Doomed() {
@@ -831,6 +925,7 @@ public class TvTest {
         testSamsung(first, second);
         testLg(first, second);
         testAndroid(first, second);
+        testCast(first);
         testClose(first);
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failed);
