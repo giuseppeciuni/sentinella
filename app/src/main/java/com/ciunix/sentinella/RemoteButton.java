@@ -17,7 +17,8 @@ class RemoteButton {
     static final int MAX_BYTES = 200;
     static final int MAX_NAME = 24;
     static final int MAX_BUTTONS = 40;
-    private static final int MAX_TARGET = 300;
+    /** Oltre, un pulsante salvato non si rilegge: NetCommand lo dice prima. */
+    static final int MAX_TARGET = 300;
 
     String name = "";
     /** Dove va: lo scrive BleRules.Function, SerialLink o NetCommand. */
@@ -51,13 +52,9 @@ class RemoteButton {
         for (String word : typed.trim().split("[\\s,;:._-]+")) {
             String part = word.toLowerCase(Locale.ROOT);
             if (part.startsWith("0x") || part.startsWith("\\x")) {
-                part = part.substring(2).replace("0x", "").replace("\\x", "");
-                if (part.length() == 1) {
-                    // 0x1 è un byte piccolo; un 1 nudo può essere un codice lasciato a metà
-                    part = "0" + part;
-                }
+                part = readMarked(part.substring(2));
             }
-            if (!part.matches("[0-9a-f]*") || part.length() % 2 != 0) {
+            if (part == null || !part.matches("[0-9a-f]*") || part.length() % 2 != 0) {
                 return null;
             }
             digits.append(part);
@@ -68,6 +65,24 @@ class RemoteButton {
                 digits.substring(index * 2, index * 2 + 2), 16);
         }
         return found;
+    }
+
+    /**
+     * Ciò che segue un primo 0x o \x, dove altri possono stare attaccati: 0x10x2 sono i due byte
+     * 1 e 2, non un 12. Null se fra due segni manca il numero, o è a metà.
+     */
+    private static String readMarked(String marked) {
+        StringBuilder digits = new StringBuilder();
+        for (String number : marked.split("0x|\\\\x", -1)) {
+            if (number.length() == 1) {
+                // 0x1 è un byte piccolo; un 1 nudo può essere un codice lasciato a metà
+                digits.append('0');
+            } else if (number.isEmpty() || number.length() % 2 != 0) {
+                return null;
+            }
+            digits.append(number);
+        }
+        return digits.toString();
     }
 
     private static byte[] readText(String typed) {

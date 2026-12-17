@@ -141,7 +141,7 @@ Telecomandi
 - `ButtonPage`: la pagina `PAGE_BUTTON`, dove la persona fa o cambia un pulsante: nome, funzione,
   codice. Usa il collegamento di `RemotePages`.
 - `RemoteLink`: un collegamento come lo vede la pagina (`State`, `Result`, `Watcher`), con il suo
-  thread. Tre modi: `BleLink`, Bluetooth a basso consumo, una richiesta per volta; `SerialLink`, la
+  thread e la fila dei tocchi (`queue`, `forget`). Tre modi: `BleLink`, Bluetooth a basso consumo, una richiesta per volta; `SerialLink`, la
   porta seriale del Bluetooth classico; `NetLink`, un apparecchio della rete.
 - `BleRules` **M**: quali funzioni Bluetooth accettano un comando e quali mai, come si chiamano, i
   comandi standard già pronti. Da `BleLink`, `SerialLink`, `ButtonPage`, `BleReader`.

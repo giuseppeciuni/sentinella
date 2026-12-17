@@ -1,6 +1,10 @@
 package com.ciunix.sentinella;
 
+import java.io.IOException;
+import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -53,6 +57,10 @@ public class RemoteTest {
             && RemoteButton.read("1 2 a", false) == null
             && RemoteButton.read("accendi", false) == null
             && RemoteButton.read("\\x7", true) == null && RemoteButton.read("\\q", true) == null);
+        check("Due numeri attaccati restano due", reads("0x10x2", false, 1, 2)
+            && reads("\\x1\\x2", false, 1, 2) && reads("0x7E0x00", false, 0x7E, 0)
+            && RemoteButton.read("0x1000x2", false) == null
+            && RemoteButton.read("0x10x", false) == null);
         check("Testo con ciò che non si scrive", reads("AT\\r\\n\\x01\\\\", true, 'A', 'T', 13,
             10, 1, '\\') && reads("è", true, 0xC3, 0xA8));
         char[] many = new char[402];
@@ -115,6 +123,14 @@ public class RemoteTest {
             BleRules.refusal(pump, Lang.IT).contains("medico")
             && BleRules.refusal(tile, Lang.IT).contains("tracker")
             && BleRules.refusal(Arrays.asList(lamp.service), Lang.IT) == null);
+        check("Nemmeno chi dice di essere un telefono, un router, una telecamera",
+            BleRules.refusal(0x0904, Lang.IT).contains("medico")
+            && BleRules.refusal(0x020C, Lang.IT) != null
+            && BleRules.refusal(0x0300, Lang.IT) != null
+            && BleRules.refusal(0x0430, Lang.IT) != null
+            && BleRules.refusal(0x0620, Lang.IT) != null
+            && BleRules.refusal(0x0414, Lang.IT) == null
+            && BleRules.refusal(0x0680, Lang.IT) == null && BleRules.refusal(0, Lang.IT) == null);
         Calendar sunday = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
         sunday.set(2026, Calendar.DECEMBER, 20, 23, 5, 9);
         check("Ora nel formato dello standard", Arrays.equals(BleRules.clock(sunday),
@@ -141,6 +157,11 @@ public class RemoteTest {
         check("Pulsante TCP: i byte, e la risposta", new String(
             tcp.send(link, here, bytes("PWON\r")).value, StandardCharsets.UTF_8).equals("PWON\r")
             && amplifier.requests.equals(Arrays.asList("PWON\r")));
+        testOutcome(here);
+        char[] many = new char[RemoteButton.MAX_TARGET];
+        Arrays.fill(many, 'a');
+        check("Un indirizzo che poi non si rileggerebbe si rifiuta subito",
+            NetCommand.of("web/80/GET//" + new String(many)).problem(Lang.IT) != null);
         check("Le porte che stampano o fanno entrare non si usano",
             NetCommand.of("tcp/9100").problem(Lang.IT) != null
             && NetCommand.of("tcp/22").problem(Lang.IT) != null
@@ -152,6 +173,43 @@ public class RemoteTest {
         check("Segnale per accendere dalla rete", wake.length == 102 && wake[5] == -1
             && wake[6] == (byte) 0xAA && wake[101] == -1 && wake[96] == (byte) 0xAA
             && NetCommand.wakePacket("AA:BB") == null);
+    }
+
+    /** Non partito, partito, o non si sa: chi apre un cancello deve saperlo prima di ritoccare. */
+    private static void testOutcome(InetAddress here) throws Exception {
+        Link link = new WebTest.PcLink();
+        boolean all = true;
+        for (String said : new String[] {"", "OK\r\n", "HTTP/1.1 200 OK\r\n"}) {
+            WebTest.Device relay = new WebTest.Device(said);
+            NetCommand.Answer answer = NetCommand.of("web/" + relay.port() + "/GET//apri")
+                .send(link, here, new byte[0]);
+            all = all && !answer.lost && !answer.refused && answer.status == 0
+                && relay.requests.size() == 1;
+        }
+        check("Chi esegue e non risponde come una pagina ha ricevuto il comando", all);
+        NetCommand.Answer cut = NetCommand.of("tcp/8899").send(new WebTest.PcLink() {
+            @Override
+            public Socket tcp(InetAddress address, int port, int timeoutMs) {
+                return new Socket() {
+                    @Override
+                    public OutputStream getOutputStream() throws IOException {
+                        throw new IOException("Caduto mentre partiva");
+                    }
+                };
+            }
+        }, here, bytes("APRI"));
+        int closed;
+        try (ServerSocket taken = new ServerSocket(0, 1, here)) {
+            closed = taken.getLocalPort();
+        }
+        boolean refused = false;
+        try {
+            NetCommand.of("tcp/" + closed).send(link, here, bytes("APRI"));
+        } catch (IOException expected) {
+            refused = true;
+        }
+        check("Caduto mentre partiva non si sa; se nessuno apre, non è partito",
+            cut.lost && refused);
     }
 
     public static void main(String[] args) throws Exception {

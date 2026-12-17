@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -23,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.BooleanSupplier;
 
@@ -41,7 +43,8 @@ import org.robolectric.annotation.GraphicsMode;
  * «Telecomando» di un apparecchio della rete, dalla pagina fino ai socket, con apparecchi finti su
  * questo PC. Una TV Samsung chiede il permesso sullo schermo, poi riceve un tasto per ogni tocco,
  * una volta sola, e quando si lascia la pagina il collegamento si chiude. Un climatizzatore Daikin
- * dice come sta, e un tocco cambia solo i gradi. Immagini rete*.png.
+ * dice come sta, e un tocco cambia solo i gradi. Uno spento non è uno sconosciuto, e se il telefono
+ * è in un'altra rete non si cerca nessuno. Immagini rete*.png.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi")
@@ -56,9 +59,18 @@ public class ReteLab {
     private static class Pc implements Link {
         /** Dove sta davvero la porta 80, che qui non si può aprire. */
         private final int web;
+        /** Falso se il telefono è in un'altra rete. */
+        private final boolean near;
+        volatile int asked = 0;
 
-        Pc(int web) {
+        Pc(int web, boolean near) {
             this.web = web;
+            this.near = near;
+        }
+
+        @Override
+        public boolean isNear(InetAddress address) {
+            return near;
         }
 
         @Override
@@ -68,6 +80,7 @@ public class ReteLab {
 
         @Override
         public Socket tcp(InetAddress address, int port, int timeoutMs) throws IOException {
+            asked = asked + 1;
             int real = port;
             if (port == 80) {
                 real = web;
@@ -254,7 +267,7 @@ public class ReteLab {
     }
 
     /** «Telecomando» dalla scheda; poi, al posto del Wi-Fi che qui non c'è, la rete del PC. */
-    private NetLink telecomando(int web) throws Exception {
+    private NetLink telecomando(Pc pc) throws Exception {
         a.openDetail(TV);
         Aiuti.tocca(Aiuti.testo(root(), "Telecomando"));
         finché("senza Wi-Fi non si prova", () -> Aiuti.testo(root(), "Adesso non posso") != null);
@@ -265,7 +278,13 @@ public class ReteLab {
                 RemotePages.class, "watcher", pages)) {
             @Override
             Link link() {
-                return new Pc(web);
+                return pc;
+            }
+
+            @Override
+            Map<String, String> neighbours() {
+                // Il telefono vede il router, e nessuno all'indirizzo di chi è spento
+                return Collections.singletonMap("127.0.0.1", "10:20:30:00:00:01");
             }
         };
         Fake.set(RemotePages.class, "link", pages, link);
@@ -281,13 +300,14 @@ public class ReteLab {
         a.openDetail(SPEAKER);
         assertNotNull("anche a chi non è ancora segnato", Aiuti.testo(root(), "Telecomando"));
         try (Tv tv = new Tv()) {
-            NetLink link = telecomando(1);
+            NetLink link = telecomando(new Pc(1, true));
             Shot.take(a, "rete1-cerco", true);
             finché("la TV chiede il permesso", () -> link.state == RemoteLink.State.CONSENT);
             assertNotNull(Aiuti.testo(root(), "Rispondi sullo schermo dell'apparecchio"));
             Shot.take(a, "rete2-permesso", true);
+            assertFalse("un pulsante suo toccato adesso partirebbe dopo", link.open);
             tv.yes.countDown();
-            finché("poi è pronta", () -> link.state == RemoteLink.State.READY);
+            finché("poi è pronta", () -> link.state == RemoteLink.State.READY && link.open);
             assertNotNull(Aiuti.testo(root(), "Pronto · TV Samsung"));
             assertEquals("guardare non preme nulla", "[]", tv.pressed.toString());
             View volume = Aiuti.descritta(root(), RemoteKey.VOLUME_UP.label(Lang.IT));
@@ -312,7 +332,7 @@ public class ReteLab {
         List<String> orders = Collections.synchronizedList(new ArrayList<String>());
         HttpServer unit = daikin(orders);
         try {
-            NetLink link = telecomando(unit.getAddress().getPort());
+            NetLink link = telecomando(new Pc(unit.getAddress().getPort(), true));
             finché("si riconosce", () -> link.state == RemoteLink.State.READY);
             assertEquals("Acceso, caldo, 21°, in casa 19,5°, aria 3 di 5", link.words);
             assertEquals("guardare non comanda nulla", "[]", orders.toString());
@@ -325,5 +345,22 @@ public class ReteLab {
         } finally {
             unit.stop(0);
         }
+    }
+
+    @Test
+    public void chiÈSpentoOInUnAltraReteLoDice() throws Exception {
+        apri();
+        NetLink off = telecomando(new Pc(1, true));
+        finché("non risponde nessuno", () -> off.state == RemoteLink.State.SILENT);
+        Aiuti.tocca(Aiuti.testo(root(), "Accendi dalla rete"));
+        shadowOf(off.worker.getLooper()).idle();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull("e resta scritto di riprovare fra poco",
+            Aiuti.testo(root(), a.getString(R.string.rem_woken)));
+        Shot.take(a, "rete6-spento", true);
+        Pc elsewhere = new Pc(1, false);
+        NetLink away = telecomando(elsewhere);
+        finché("serve la sua rete", () -> away.state == RemoteLink.State.UNAVAILABLE);
+        assertEquals("a quell'indirizzo c'è un apparecchio di altri", 0, elsewhere.asked);
     }
 }

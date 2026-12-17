@@ -126,6 +126,17 @@ class BleRules {
     private static final Set<UUID> TRACKER = ids("fd5a", "feed", "feec", "fd84", "fcb2", "fd44",
         "15190001-12f4-c226-88ed-2ac5579f2a85", "7dfc9000-7d1c-4951-86aa-8d9728f8d66c");
 
+    // Tipi dell'elenco Class of Device: le prime cifre dicono il genere, le altre quale
+    private static final int MAJOR = 0x1F00;
+    private static final int PHONE = 0x0200;
+    private static final int NETWORK = 0x0300;
+    private static final int IMAGING = 0x0600;
+    private static final int HEALTH = 0x0900;
+    private static final int VIDEO_CAMERA = 0x0430;
+    private static final int CAMCORDER = 0x0434;
+    /** Fra stampanti, scanner e schermi, chi fa foto. */
+    private static final int TAKES_PHOTOS = 0x0020;
+
     private static final UUID ALERT = id("2a06");
     private static final UUID CLOCK = id("2a2b");
     /** Porta seriale del Bluetooth classico (Serial Port Profile). */
@@ -172,14 +183,38 @@ class BleRules {
 
     // ---------------------------------------------------------------- limiti
 
-    /** Perché questo apparecchio non si comanda da qui; null se si può. */
+    /**
+     * Perché non si comanda da qui, da ciò che l'apparecchio dice di essere: la «classe» del
+     * Bluetooth classico (Class of Device, Bluetooth SIG), che Android ricorda da quando lo si è
+     * accoppiato. Null se si può, o se non la dice (0): allora decidono le sue funzioni.
+     */
+    static String refusal(int declared, Lang lang) {
+        int major = declared & MAJOR;
+        if (major == HEALTH) {
+            return medical(lang);
+        }
+        boolean camera = declared == VIDEO_CAMERA || declared == CAMCORDER
+            || (major == IMAGING && (declared & TAKES_PHOTOS) != 0);
+        if (major == PHONE || major == NETWORK || camera) {
+            return lang.pick("Dice di essere un telefono, un router o una telecamera: da qui non "
+                + "si comanda.",
+                "It says it is a phone, a router or a camera: it cannot be controlled from here.");
+        }
+        return null;
+    }
+
+    private static String medical(Lang lang) {
+        return lang.pick("Ha le funzioni di un apparecchio medico o acustico: un codice "
+            + "sbagliato può fare del male a chi lo porta. Da qui non si comanda.",
+            "It has the functions of a medical or hearing device: a wrong code could hurt "
+            + "whoever wears it. It cannot be controlled from here.");
+    }
+
+    /** Lo stesso, dalle funzioni che offre. */
     static String refusal(Collection<UUID> services, Lang lang) {
         for (UUID service : services) {
             if (MEDICAL.contains(service)) {
-                return lang.pick("Ha le funzioni di un apparecchio medico o acustico: un codice "
-                    + "sbagliato può fare del male a chi lo porta. Da qui non si comanda.",
-                    "It has the functions of a medical or hearing device: a wrong code could hurt "
-                    + "whoever wears it. It cannot be controlled from here.");
+                return medical(lang);
             }
         }
         for (UUID service : services) {

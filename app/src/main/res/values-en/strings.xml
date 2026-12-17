@@ -879,7 +879,7 @@
     <!-- telecomando -->
     <string name="rem_title">Remote control</string>
     <string name="rem_mine_title">Is this device yours?</string>
-    <string name="rem_mine_bluetooth">The remote sends it real commands. Use it only if it is yours, or if its owner agrees: I will mark it as yours.</string>
+    <string name="rem_mine_bluetooth">The remote sends it real commands. Use it only if it is yours, or if its owner agrees, and never with a medical device. I will mark it as yours.</string>
     <string name="rem_mine_network">The remote sends it real commands. Use it only if it is yours, or if its owner agrees: I will mark it as one you know.</string>
     <string name="rem_mine_yes">It is mine</string>
     <string name="rem_connecting">Connecting</string>

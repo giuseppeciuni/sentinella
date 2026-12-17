@@ -184,6 +184,11 @@ class BleLink extends RemoteLink {
                     stop(State.UNAVAILABLE, "");
                     return;
                 }
+                String refusal = BleRules.refusal(Bonds.classOf(device), lang);
+                if (refusal != null) {
+                    stop(State.CLOSED, refusal);
+                    return;
+                }
                 linkLimit = SystemClock.elapsedRealtime() + LINK_MS;
                 worker.postDelayed(pulse, PULSE_MS);
                 connect();
@@ -564,6 +569,7 @@ class BleLink extends RemoteLink {
         private final BluetoothGattCharacteristic item;
         private final byte[] code;
         private final boolean confirmed;
+        private final long tapped = SystemClock.elapsedRealtime();
 
         Send(BluetoothGattCharacteristic item, byte[] code) {
             super(Kind.WRITE);
@@ -575,7 +581,8 @@ class BleLink extends RemoteLink {
         @Override
         boolean begin() {
             // Senza conferma Android taglierebbe ciò che non ci sta, e senza dirlo
-            return (confirmed || code.length <= mtu - MTU_HEAD) && write(item, code, confirmed);
+            return !isLate(tapped) && (confirmed || code.length <= mtu - MTU_HEAD)
+                && write(item, code, confirmed);
         }
 
         @Override
@@ -593,6 +600,8 @@ class BleLink extends RemoteLink {
         void lost(boolean left) {
             if (left) {
                 report(Result.UNKNOWN, "");
+            } else if (isLate(tapped)) {
+                reportLate();
             } else if (code.length > mtu - MTU_HEAD) {
                 report(Result.FAILED, lang.pick("Il codice è più lungo di quanto l'apparecchio "
                     + "riceve in una volta.", "The code is longer than the device can receive at "
@@ -726,11 +735,12 @@ class BleLink extends RemoteLink {
         closing = true;
         Job left = job;
         job = null;
-        if (left != null) {
-            left.lost(true);
-        }
         while (!waiting.isEmpty()) {
             waiting.poll().lost(false);
+        }
+        if (left != null) {
+            // Per ultimo, perché resta scritto: questo può essere arrivato
+            left.lost(true);
         }
         show(new Update() {
             @Override

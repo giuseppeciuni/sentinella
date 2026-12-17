@@ -111,14 +111,14 @@ class RemotePages {
 
     /** Vero se ha senso proporlo: mai per telecamere, tracker, router, telefoni. */
     static boolean suits(Verdict.Finding finding) {
-        if (finding.tracker || DevicePages.isCamera(finding)) {
+        if (finding.tracker || DevicePages.isCamera(finding) || finding.symbol == Symbol.PHONE
+                || finding.symbol == Symbol.ROUTER || finding.symbol == Symbol.BABY_MONITOR) {
             return false;
         }
         if (finding.device != null) {
             // Anche se è ancora da guardare: una TV o un altoparlante lo sono per il microfono,
             // finché la persona non li segna. Se sono suoi glielo chiede ask()
-            return !finding.device.gateway && finding.symbol != Symbol.PHONE
-                && finding.symbol != Symbol.ROUTER && finding.symbol != Symbol.BABY_MONITOR;
+            return !finding.device.gateway;
         }
         return finding.source == Verdict.Source.BLUETOOTH && !finding.isActive();
     }

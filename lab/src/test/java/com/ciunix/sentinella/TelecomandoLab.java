@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -9,18 +10,25 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.AlertDialog;
 import android.app.Application;
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothGattCallback;
 import android.bluetooth.BluetoothGattCharacteristic;
 import android.bluetooth.BluetoothGattDescriptor;
 import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothSocket;
 import android.content.Intent;
 import android.os.Looper;
+import android.os.ParcelUuid;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,6 +36,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -43,17 +52,19 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.RealObject;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowBluetoothGatt;
+import org.robolectric.shadows.ShadowBluetoothSocket;
 import org.robolectric.shadows.ShadowSystemClock;
 
 /**
  * «Telecomando» e «Disaccoppia». Protegge ciò che può fare un danno: un tocco manda solo il codice
  * scritto, alla funzione scelta, una volta sola; le funzioni di aggiornamento non si possono
  * scegliere; nessun collegamento prima che la persona dica che l'apparecchio è suo; mai un
- * telecomando per un tracker, una telecamera o un apparecchio non accoppiato. Le immagini
- * tel*.png si guardano.
+ * telecomando per un tracker, una telecamera, un telefono o un apparecchio non accoppiato; un
+ * tocco che aspettava dietro a uno non riuscito non parte più. Le immagini tel*.png si guardano.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi", shadows = {TelecomandoLab.Wire.class})
+@Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi",
+    shadows = {TelecomandoLab.Wire.class, TelecomandoLab.Gate.class})
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class TelecomandoLab {
 
@@ -163,6 +174,57 @@ public class TelecomandoLab {
         /** Android risponde da thread suoi. */
         private static void binder(Runnable job) {
             new Thread(job, "binder").start();
+        }
+    }
+
+    /** Un cancello con la porta seriale: la prima volta è lontano, poi ci si avvicina. */
+    @Implements(BluetoothSocket.class)
+    public static class Gate extends ShadowBluetoothSocket {
+        static volatile boolean near;
+        /** Il telefono ha cominciato a provare; poi, quando ha aspettato abbastanza. */
+        static volatile CountDownLatch trying;
+        static volatile CountDownLatch enough;
+
+        @Implementation
+        @Override
+        protected void connect() throws IOException {
+            if (near) {
+                return;
+            }
+            near = true;
+            trying.countDown();
+            try {
+                enough.await();
+            } catch (InterruptedException stopped) {
+                throw new IOException(stopped);
+            }
+            throw new IOException("read failed, socket might closed or timeout");
+        }
+
+        @Implementation
+        @Override
+        protected OutputStream getOutputStream() {
+            return new OutputStream() {
+                @Override
+                public void write(int one) {
+                }
+
+                @Override
+                public void write(byte[] code) {
+                    RECEIVED.add(new String(code));
+                }
+            };
+        }
+
+        @Implementation
+        @Override
+        protected InputStream getInputStream() {
+            return new ByteArrayInputStream(new byte[0]);
+        }
+
+        @Implementation
+        @Override
+        protected void close() {
         }
     }
 
@@ -345,6 +407,61 @@ public class TelecomandoLab {
         assertNull("mai il router", Aiuti.testo(root(), "Telecomando"));
         a.openDetail(TV);
         assertNotNull("una TV sì", Aiuti.testo(root(), "Telecomando"));
+    }
+
+    /** Una porta seriale, sapendo com'è andato ogni tocco. */
+    private SerialLink porta(String address, int kind, List<RemoteLink.Result> results) {
+        BluetoothDevice device = adapter.getRemoteDevice(address);
+        shadowOf(device).setUuids(new ParcelUuid[] {new ParcelUuid(BleRules.PORT)});
+        shadowOf(device).setBluetoothClass(new BluetoothClass(kind));
+        SerialLink link = new SerialLink(a, device, Lang.IT, new RemoteLink.Watcher() {
+            @Override
+            public void onState() {
+            }
+
+            @Override
+            public void onResult(RemoteLink.Result result, String words) {
+                results.add(result);
+            }
+
+            @Override
+            public void onHeard(byte[] value, boolean asked) {
+            }
+        });
+        link.start();
+        shadowOf(Looper.getMainLooper()).idle();
+        return link;
+    }
+
+    @Test
+    public void ciòCheAspettavaNonPartePiùTardi() throws Exception {
+        List<RemoteLink.Result> results = new ArrayList<RemoteLink.Result>();
+        SerialLink gate = porta("00:21:13:00:00:07", 0, results);
+        String port = gate.functions.get(0).target;
+        Gate.near = false;
+        Gate.trying = new CountDownLatch(1);
+        Gate.enough = new CountDownLatch(1);
+        for (int tap = 0; tap < 3; tap++) {
+            gate.send(port, "APRI".getBytes());
+        }
+        Gate.trying.await();
+        Gate.enough.countDown();
+        shadowOf(gate.worker.getLooper()).idle();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("i tocchi dietro a quello non riuscito si buttano", "[]",
+            RECEIVED.toString());
+        assertEquals("[FAILED]", results.toString());
+        gate.send(port, "APRI".getBytes());
+        shadowOf(gate.worker.getLooper()).idle();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("uno nuovo parte", "[APRI]", RECEIVED.toString());
+        assertEquals("[FAILED, SENT]", results.toString());
+        gate.leave();
+
+        SerialLink phone = porta("00:21:13:00:00:08", BluetoothClass.Device.PHONE_SMART, results);
+        assertEquals("mai un telefono", RemoteLink.State.CLOSED, phone.state);
+        assertFalse(phone.open);
+        phone.leave();
     }
 
     /** Un collegamento finto con tutti i tasti, per guardare la pagina. */

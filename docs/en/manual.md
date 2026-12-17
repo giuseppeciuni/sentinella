@@ -291,7 +291,8 @@ go where there are other people.
 A Tile obeys only whoever has its key: 24 characters that sit in the account you activated it with,
 and that the Tile app does not show. On its card tap **It is mine: I have its key** and type it
 once: it stays encrypted on the phone, and from then on “Make it ring” and “Stop” work as for the
-others. “Forget the key” deletes it.
+others. When it rings it is certainly yours, and the app marks it “It's mine”; if instead it says
+that is not its key, that Tile may be someone else's. “Forget the key” deletes it.
 
 Sentinella does not talk to Tile's servers, so you get the key yourself, from a computer with a JDK
 17 or later and a copy of this repository:
@@ -526,8 +527,9 @@ owner agrees, and marks it.
 
 - One tap sends one command, once. Nothing leaves by itself and nothing is repeated: if the
   connection drops while a command is leaving, the app says it does not know whether it arrived.
-- After every tap it says how it went: “Received” if the device confirmed it, “Sent” if that way of
-  talking gives no confirmation.
+- After every tap it says how it went: “Received” if the device confirmed it, “Sent” if it left but
+  nothing confirmed it, “It was not sent” if the connection never opened.
+- A tap that waits more than 5 seconds behind another one is no longer sent.
 - The connection lasts while you look at the page, and closes when you leave it.
 - Everything stays at home: the app talks only to that device, never to the maker's servers, and
   never tries a password.
@@ -589,9 +591,10 @@ deleted, together with the permissions it gave you.
 
 ### What is never controlled
 
-Cameras, routers, phones, baby monitors, medical and hearing devices. Trackers can only be
-[made to ring](#making-a-tracker-ring). On every other Bluetooth device the functions that change its
-software are left out: a mistake there would break it for good.
+Cameras, routers, phones, baby monitors, medical and hearing devices. The app recognises them from
+what they declare: if a medical device does not say so, it is up to you not to use it from here.
+Trackers can only be [made to ring](#making-a-tracker-ring). On every other Bluetooth device the
+functions that change its software are left out: a mistake there would break it for good.
 
 ## Continuous check
 

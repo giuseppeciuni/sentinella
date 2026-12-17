@@ -216,11 +216,23 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Rimandare un comando che non ha avuto risposta** → può essere arrivato: un cancello si
   richiuderebbe. Un tocco, un comando; se il collegamento cade mentre parte si dice che non si sa, e
   ciò che era in attesa si butta. Ci si ricollega da soli solo prima di essere stati pronti.
-  (`RemoteLink`, `BleLink.drop`)
+  (`RemoteLink.forget`, `BleLink.drop`)
+- **Lasciare in fila i tocchi dietro a qualcosa di lungo** (una porta che non si apre, una TV che
+  chiede il permesso per due minuti) → partirebbero tutti insieme quando la persona non se li aspetta
+  più. Dopo 5 s di attesa un tocco non parte, e la pagina lo dice; finché si aspetta il permesso i
+  pulsanti della persona sono spenti. (`RemoteLink.queue`, `BleLink.Send`, `NetLink.use`)
+- **Dire «Non è partito» quando manca la risposta** → un relè da pochi euro esegue e chiude senza dire
+  nulla: chi legge così tocca un'altra volta, e il cancello si richiude. Non è partito solo se il
+  collegamento non si è aperto; dopo è «Inviato», o «non so» se è caduto mentre partiva.
+  (`NetCommand.send`)
+- **Mandare un comando a un indirizzo ricordato senza guardare la rete** → fuori casa, a
+  quell'indirizzo c'è l'apparecchio di un altro. Prima si controlla che stia nella rete del telefono,
+  poi che il MAC sia ancora il suo. (`NetLink.look`)
 - **Offrire ogni funzione che si può scrivere** → fra quelle c'è l'aggiornamento del programma, e un
   comando lì può lasciare l'apparecchio spento per sempre; altre le tiene Android. I servizi
   riservati sono elencati uno per uno, con la fonte; apparecchi medici e tracker non si comandano
-  affatto. (`BleRules.limit`, `BleRules.refusal`)
+  affatto. Le funzioni non bastano a riconoscerli: un telefono o un misuratore di pressione con la
+  sola porta seriale si scopre dal tipo che dichiara. (`BleRules.limit`, `BleRules.refusal`)
 - **Comandare un apparecchio solo segnato «È mio», o solo accoppiato** → servono tutte e due le cose:
   l'ha deciso il proprietario. L'accoppiamento prova che l'apparecchio ha accettato il telefono, il
   segno che la persona lo dichiara suo. (`RemotePages.startLink`)
@@ -292,6 +304,12 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Prendere la chiave di un Tile dai server di Tile, dall'app** → vorrebbe dire la password della
   persona in un'app che promette di non parlare con nessuno. La prende lei, sul suo computer, con
   `tools/ChiaveTile.java`, e la scrive qui. (`RingPanel.askTileKey`)
+- **Segnare «È mio» un Tile appena la persona scrive una chiave** → se è quella di un altro suo Tile,
+  sparisce dai sospetti proprio quello che qualcuno le ha messo addosso. Lo segna il primo suono
+  confermato, perché obbedisce solo alla sua chiave. (`RingPanel.tell`)
+- **Dire che un Tile ha ricevuto il comando perché il collegamento c'è** → il comando parte solo dopo i
+  saluti; se tace prima, «Non risponde». A ogni nuovo collegamento il dialogo ricomincia da capo: con
+  il canale di prima ogni risposta sembrerebbe di un altro. (`Ringer.expire`, `TileTalk.again`)
 - **Aspettare che un Tile dica di aver finito** → non lo dice, e quanto suona non è scritto da
   nessuna parte: dopo 35 s gli si chiede di smettere. Il numero di quel comando è dedotto
   (`TileTalk.SONG_STOP`): la pagina dice «gli ho chiesto di smettere», mai «ha smesso».

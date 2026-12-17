@@ -4,9 +4,11 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Un apparecchio della persona da comandare, visto dalla pagina del telecomando: a che punto è il
@@ -65,6 +67,13 @@ abstract class RemoteLink {
         void onHeard(byte[] value, boolean asked);
     }
 
+    private static final int MAX_WAITING = 8;
+    /**
+     * Quanto un tocco può aspettare dietro a un altro. Oltre, chi l'ha dato non se l'aspetta più:
+     * un cancello si aprirebbe da solo.
+     */
+    private static final long PATIENCE_MS = 5000L;
+
     /** Quello in corso in tutta l'app, oppure null. Si scrive solo dal thread grafico. */
     private static volatile RemoteLink current = null;
 
@@ -77,6 +86,9 @@ abstract class RemoteLink {
     Handler worker;
     /** Vero quando è finita: ciò che arriva dopo non conta più. */
     volatile boolean over = false;
+    private final AtomicInteger waiting = new AtomicInteger();
+    /** Cambia quando un comando non riesce: i tocchi dati prima non partono più. */
+    private volatile int round = 0;
 
     // Ciò che la pagina disegna
     State state = State.CONNECTING;
@@ -152,6 +164,54 @@ abstract class RemoteLink {
 
     final void quit() {
         thread.quitSafely();
+    }
+
+    /** Mette in fila il comando di un tocco. Dal thread grafico. */
+    final void queue(final Runnable command) {
+        if (waiting.get() >= MAX_WAITING) {
+            report(Result.FAILED, "");
+            return;
+        }
+        waiting.incrementAndGet();
+        final int mine = round;
+        final long tapped = SystemClock.elapsedRealtime();
+        worker.post(new Runnable() {
+            @Override
+            public void run() {
+                waiting.decrementAndGet();
+                if (over || mine != round) {
+                    return;
+                }
+                if (isLate(tapped)) {
+                    reportLate();
+                } else {
+                    command.run();
+                }
+            }
+        });
+    }
+
+    /** Vero se un tocco dato allora ha aspettato troppo: non deve più partire. */
+    static boolean isLate(long tapped) {
+        return SystemClock.elapsedRealtime() - tapped > PATIENCE_MS;
+    }
+
+    final void reportLate() {
+        report(Result.FAILED, lang.pick("Aveva aspettato troppo dietro a un altro tocco.",
+            "It had waited too long behind another tap."));
+    }
+
+    /** Vero se c'è già un altro tocco in fila. */
+    final boolean hasWaiting() {
+        return waiting.get() > 0;
+    }
+
+    /**
+     * Un comando non è riuscito: ciò che aspettava dietro non deve partire più tardi, da solo. Dal
+     * thread a parte.
+     */
+    final void forget() {
+        round = round + 1;
     }
 
     /** Aggiorna i campi sul thread grafico, se c'è ancora chi guarda. */

@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Map;
 
 /**
  * Il telecomando di un apparecchio della rete di casa: cerca un modo di comandarlo fra quelli che
@@ -16,11 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 class NetLink extends RemoteLink {
 
-    private static final int MAX_WAITING = 8;
-
     private final NetworkScanner.Device device;
     private final Dialect.Memory memory;
-    private final AtomicInteger queued = new AtomicInteger();
 
     // Solo per la pagina: i modi trovati, e quello in uso
     List<String> ways = new ArrayList<String>();
@@ -81,6 +78,11 @@ class NetLink extends RemoteLink {
         return Inspector.wifiLink(context);
     }
 
+    /** Chi c'è adesso nella rete: indirizzo e MAC. Vuoto se il telefono non lo lascia leggere. */
+    Map<String, String> neighbours() {
+        return NetworkScanner.neighbours();
+    }
+
     private void look() throws IOException {
         link = link();
         if (link == null || device.ip.isEmpty()) {
@@ -88,6 +90,11 @@ class NetLink extends RemoteLink {
             return;
         }
         InetAddress there = link.resolve(device.ip);
+        if (!link.isNear(there)) {
+            // Il telefono è in un'altra rete: a quell'indirizzo può esserci un apparecchio di altri
+            show(State.UNAVAILABLE, "");
+            return;
+        }
         List<Dialects.Found> all = Dialects.find(new Dialect.Target(link, there, memory));
         found = all;
         if (over) {
@@ -96,7 +103,8 @@ class NetLink extends RemoteLink {
         }
         // Il router può aver dato l'indirizzo a un altro: i comandi sono per il suo, non per chi
         // adesso sta lì. Le domande appena fatte hanno rinfrescato l'elenco dei vicini
-        String now = NetworkScanner.neighbours().get(device.ip);
+        Map<String, String> around = neighbours();
+        String now = around.get(device.ip);
         if (now != null && RadioRules.isMac(device.mac) && !now.equalsIgnoreCase(device.mac)) {
             show(State.CLOSED, lang.pick("A questo indirizzo adesso risponde un altro "
                 + "apparecchio. Rifai un controllo della rete, poi riprova.",
@@ -116,14 +124,20 @@ class NetLink extends RemoteLink {
                 ways = names;
             }
         });
+        if (names.isEmpty() && now == null && !around.isEmpty()) {
+            // Non c'è proprio: dire che non so comandarlo farebbe cercare un'altra app
+            show(State.SILENT, "");
+            return;
+        }
         if (names.isEmpty()) {
-            show(State.CLOSED, lang.pick("Sulla rete di casa non risponde a nessuno dei modi che "
-                + "conosco. Molti apparecchi, e quasi tutti i climatizzatori, prendono comandi "
-                + "solo dai server del produttore: per quelli serve la sua app. Se conosci i suoi "
-                + "comandi puoi farti un pulsante.",
-                "On the home network it answers none of the ways I know. Many devices, and almost "
-                + "all air conditioners, only take commands from their maker's servers: those "
-                + "need the maker's app. If you know its commands you can make your own button."));
+            show(State.CLOSED, lang.pick("Non risponde a nessuno dei modi che conosco. Se è spento "
+                + "accendilo, poi riprova. Molti apparecchi, e quasi tutti i climatizzatori, "
+                + "prendono comandi solo dai server del produttore: per quelli serve la sua app. "
+                + "Se conosci i suoi comandi puoi farti un pulsante.",
+                "It answers none of the ways I know. If it is off turn it on, then try again. Many "
+                + "devices, and almost all air conditioners, only take commands from their maker's "
+                + "servers: those need the maker's app. If you know its commands you can make your "
+                + "own button."));
             return;
         }
         use(0);
@@ -153,14 +167,26 @@ class NetLink extends RemoteLink {
                 keys = new ArrayList<RemoteKey>();
                 state = State.CONNECTING;
                 words = "";
+                // Aspettare un sì sullo schermo può durare due minuti, e i pulsanti della persona
+                // toccati intanto partirebbero tutti insieme alla fine
+                open = false;
             }
         });
-        follow(dialect.open(new Dialect.Prompt() {
-            @Override
-            public void onConsent() {
-                show(State.CONSENT, "");
-            }
-        }));
+        try {
+            follow(dialect.open(new Dialect.Prompt() {
+                @Override
+                public void onConsent() {
+                    show(State.CONSENT, "");
+                }
+            }));
+        } finally {
+            show(new Update() {
+                @Override
+                void apply() {
+                    open = true;
+                }
+            });
+        }
     }
 
     /** Che cosa fare dopo open() o enter(). */
@@ -202,15 +228,9 @@ class NetLink extends RemoteLink {
 
     @Override
     void press(final RemoteKey key) {
-        if (queued.get() >= MAX_WAITING) {
-            report(Result.FAILED, "");
-            return;
-        }
-        queued.incrementAndGet();
-        worker.post(new Task() {
+        queue(new Task() {
             @Override
             void work() throws IOException {
-                queued.decrementAndGet();
                 Dialect.Reply reply = dialect.press(key);
                 if (reply == Dialect.Reply.DONE) {
                     report(Result.DONE, "");
@@ -226,10 +246,8 @@ class NetLink extends RemoteLink {
 
             @Override
             void failed() {
+                forget();
                 report(Result.UNKNOWN, "");
-                // Ciò che aspettava dietro a un comando caduto non deve partire più tardi
-                worker.removeCallbacksAndMessages(null);
-                queued.set(0);
                 show(State.LOST, "");
             }
         });
@@ -257,7 +275,7 @@ class NetLink extends RemoteLink {
 
     @Override
     void send(final String target, final byte[] code) {
-        worker.post(new Task() {
+        queue(new Task() {
             @Override
             void work() throws IOException {
                 NetCommand command = NetCommand.of(target);
@@ -266,7 +284,10 @@ class NetLink extends RemoteLink {
                     return;
                 }
                 NetCommand.Answer answer = command.send(link, address, code);
-                if (answer.refused) {
+                if (answer.lost) {
+                    forget();
+                    report(Result.UNKNOWN, "");
+                } else if (answer.refused) {
                     report(Result.REFUSED, lang.pick("l'apparecchio ha risposto ",
                         "the device answered ") + answer.status);
                 } else if (answer.status > 0) {
@@ -281,12 +302,16 @@ class NetLink extends RemoteLink {
 
             @Override
             void failed() {
+                forget();
                 report(Result.FAILED, "");
             }
         });
     }
 
-    /** Il segnale che sveglia un apparecchio spento: nessuno risponde, si riprova a cercarlo. */
+    /**
+     * Il segnale che sveglia un apparecchio spento. Nessuno risponde: se parte non dico nulla, e
+     * resta scritto di riprovare fra poco.
+     */
     void wake() {
         worker.post(new Task() {
             @Override
@@ -295,7 +320,6 @@ class NetLink extends RemoteLink {
                     throw new IOException("Senza Wi-Fi");
                 }
                 NetCommand.wake(link, device.mac);
-                report(Result.SENT, "");
             }
 
             @Override

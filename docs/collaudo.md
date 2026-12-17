@@ -22,7 +22,7 @@ qualcosa è fallito.
 | `LocateTest` | `SameDevice`: abbina per indirizzo vicino e per indirizzo nel nome, dice «probabile» quando lo è, e **non** abbina indirizzi casuali, nomi generici, nomi uguali di due apparecchi |
 | `FactsTest` | schede tecniche: annunci Bluetooth e Wi-Fi veri per formato, anche tagliati o rovinati; ciò che non ha un formato certo resta in byte |
 | `PingTest` | che cosa si dice di chi risponde, di chi smette e di chi non ha mai risposto; che cosa resta di un dispositivo tolto dall'elenco |
-| `RemoteTest` | pulsanti della persona: un codice scritto a metà non parte, un codice ha una misura, la memoria rovinata non fa danni; quali funzioni Bluetooth non si comandano mai; pulsanti web, TCP e UDP contro un apparecchio finto, spediti una volta sola |
+| `RemoteTest` | pulsanti della persona: un codice scritto a metà non parte, un codice ha una misura, la memoria rovinata non fa danni; quali funzioni e quali tipi di apparecchio Bluetooth non si comandano mai; pulsanti web e TCP contro un apparecchio finto, spediti una volta sola, e la verità su com'è andata: non partito, partito, non si sa |
 | `TileTest` | dialogo con un Tile contro le risposte note di python-tile-ble, byte per byte; chiave sbagliata, rifiuto, messaggi rotti |
 | `TvTest` | telecomandi delle TV contro TV finte (Samsung, LG, Android TV, Google Cast): il permesso chiesto una volta, il gettone mai a un certificato diverso, il codice sbagliato mai spedito, un tasto una volta sola, TV che tacciono o mandano spazzatura |
 | `HomeTest` | stereo e TV UPnP, marche con una richiesta web per tasto, climatizzatori Daikin, Gree ed ECHONET finti: si rilegge prima di comandare, si cambia una cosa sola, un comando non si ripete mai, gli indirizzi altrui non si seguono |
@@ -79,7 +79,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (102 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (105 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
@@ -95,8 +95,8 @@ di `AGENTS.md`). Errori tipici:
   | Wi-Fi: in rete, reti vicine, movimenti, scheda di una cosa | `WifiLab` | `w` |
   | Bluetooth e Tracker, righe ferme, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` |
   | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli | `SchedaLab` | `t1` - `t9`, `ta` - `ti` |
-  | telecomando: un tocco manda solo il codice scritto, mai senza «È mio», ogni tasto è alto abbastanza; «Disaccoppia» | `TelecomandoLab` | `tel` |
-  | telecomando di rete, dalla pagina ai socket, con una TV e un climatizzatore finti: il permesso sullo schermo, un comando per tocco, i tasti fermi sotto il dito, il collegamento chiuso andando via | `ReteLab` | `rete` |
+  | telecomando: un tocco manda solo il codice scritto, mai senza «È mio», mai a un telefono; un tocco in attesa dietro a uno non riuscito non parte più; ogni tasto è alto abbastanza; «Disaccoppia» | `TelecomandoLab` | `tel` |
+  | telecomando di rete, dalla pagina ai socket, con una TV e un climatizzatore finti: il permesso sullo schermo, un comando per tocco, i tasti fermi sotto il dito, il collegamento chiuso andando via; un apparecchio spento, e il telefono in un'altra rete | `ReteLab` | `rete` |
   | Stanza, inizio del controllo guidato e di «Cerca un obiettivo» | `StanzaLab` | `s1` - `s5` |
   | Guida, «Componi il 112» | `GuidaLab` | `g` |
   | «Localizza»: avvicinati | `Segnali` | `s1` - `s6` |
@@ -107,7 +107,7 @@ di `AGENTS.md`). Errori tipici:
   | video: avvio, errori, chiusura | `LettoreVideo` | |
   | aperto verso Internet | `PortsShots` | `p1` - `p7` |
   | far suonare un tracker | `RingLab` | |
-  | far suonare un Tile proprio, con la sua chiave: un Tile finto che rifà ogni firma | `TileLab` | `tile` |
+  | far suonare un Tile proprio, con la sua chiave: un Tile finto che rifà ogni firma, e che tace o cade; è «mio» solo dopo che ha suonato | `TileLab` | `tile` |
   | controllo guidato, resoconto, PDF | `Room` | |
   | suoni | `SoundShots` | `s01`, `s02` |
   | «Cerca un obiettivo»: pagine | `LensShots` | `l` |

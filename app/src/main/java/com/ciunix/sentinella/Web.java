@@ -63,6 +63,18 @@ class Web {
     static Reply ask(Link link, InetAddress host, int port, boolean secure, String method,
                      String path, String headers, String body, int timeoutMs)
             throws IOException {
+        byte[] request = request(host, port, method, path, headers, body);
+        try (Socket socket = open(link, host, port, secure, timeoutMs)) {
+            // Tutto in un colpo: certi apparecchi leggono solo il primo pacchetto
+            socket.getOutputStream().write(request);
+            socket.getOutputStream().flush();
+            return read(socket, method, timeoutMs);
+        }
+    }
+
+    /** I byte di una richiesta. headers e body come in ask(). */
+    static byte[] request(InetAddress host, int port, String method, String path, String headers,
+                          String body) throws IOException {
         // Un a capo nell'indirizzo aggiungerebbe righe, e con loro un'altra richiesta
         if (!path.startsWith("/") || path.matches("(?s).*[\\s\\x00-\\x1F].*")) {
             throw new IOException("Percorso non valido");
@@ -77,24 +89,21 @@ class Web {
         byte[] all = new byte[head.length + content.length];
         System.arraycopy(head, 0, all, 0, head.length);
         System.arraycopy(content, 0, all, head.length, content.length);
-        Socket plain = link.tcp(host, port, CONNECT_MS);
-        try (Socket socket = wrap(plain, host, port, secure, timeoutMs)) {
-            // Tutto in un colpo: certi apparecchi leggono solo il primo pacchetto
-            socket.getOutputStream().write(all);
-            socket.getOutputStream().flush();
-            return read(socket, method, timeoutMs);
-        }
+        return all;
     }
 
-    private static Socket wrap(Socket plain, InetAddress host, int port, boolean secure,
-                               int timeoutMs) throws IOException {
+    /** Il collegamento, ancora senza aver detto nulla. */
+    static Socket open(Link link, InetAddress host, int port, boolean secure, int timeoutMs)
+            throws IOException {
+        Socket plain = link.tcp(host, port, CONNECT_MS);
         if (secure) {
             return Tls.over(plain, host, port, null, timeoutMs);
         }
         return plain;
     }
 
-    private static Reply read(Socket socket, String method, int timeoutMs) throws IOException {
+    /** La risposta a una richiesta appena spedita. */
+    static Reply read(Socket socket, String method, int timeoutMs) throws IOException {
         long end = System.nanoTime() + timeoutMs * 1000000L;
         InputStream input = socket.getInputStream();
         ByteArrayOutputStream data = new ByteArrayOutputStream();

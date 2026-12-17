@@ -7,7 +7,6 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.Socket;
-import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -22,13 +21,16 @@ class NetCommand {
 
     /** Che cosa ne è stato. */
     static class Answer {
+        /** Vero se il collegamento è caduto mentre partiva: non si sa se è arrivato. */
+        final boolean lost;
         final boolean refused;
         /** Quanto l'apparecchio ha risposto; vuoto se tace, e molti tacciono. */
         final byte[] value;
-        /** Codice della risposta web, 0 per TCP e UDP. */
+        /** Codice della risposta web; 0 per TCP e UDP, o se non ha risposto come una pagina. */
         final int status;
 
-        private Answer(boolean refused, byte[] value, int status) {
+        private Answer(boolean lost, boolean refused, byte[] value, int status) {
+            this.lost = lost;
             this.refused = refused;
             this.value = value;
             this.status = status;
@@ -36,6 +38,7 @@ class NetCommand {
     }
 
     private static final int CONNECT_MS = 2000;
+    private static final int WEB_MS = 3000;
     private static final int ANSWER_MS = 1500;
     /** Silenzio che chiude una risposta cominciata. */
     private static final int PAUSE_MS = 200;
@@ -108,25 +111,68 @@ class NetCommand {
         if (way == Way.WEB && !method.matches("GET|POST|PUT")) {
             return lang.pick("Il metodo è GET, POST o PUT.", "The method is GET, POST or PUT.");
         }
+        if (target().length() > RemoteButton.MAX_TARGET) {
+            return lang.pick("L'indirizzo è troppo lungo: al massimo circa "
+                + RemoteButton.MAX_TARGET + " caratteri.", "The address is too long: about "
+                + RemoteButton.MAX_TARGET + " characters at most.");
+        }
         return null;
     }
 
-    /** Manda il comando, una volta. code: i byte, o il corpo della richiesta web. */
+    /**
+     * Manda il comando, una volta. code: i byte, o il corpo della richiesta web. Un errore vuol
+     * dire che non è partito; da quando parte, com'è andata lo dice la risposta.
+     */
     Answer send(Link link, InetAddress host, byte[] code) throws IOException {
         if (problem(Lang.IT) != null) {
             throw new IOException("Comando non valido");
         }
-        if (way == Way.WEB) {
-            String body = new String(code, StandardCharsets.UTF_8);
-            Web.Reply reply = Web.ask(link, host, port, port == 443 || port == 8443, method, path,
-                typeOf(body), body, 3000);
-            byte[] text = reply.text.getBytes(StandardCharsets.UTF_8);
-            return new Answer(!reply.isOk(), cut(text), reply.status);
+        if (way == Way.UDP) {
+            return overUdp(link, host, code);
         }
         if (way == Way.TCP) {
-            return new Answer(false, overTcp(link, host, code), 0);
+            return talk(link.tcp(host, port, CONNECT_MS), code);
         }
-        return new Answer(false, overUdp(link, host, code), 0);
+        String body = new String(code, StandardCharsets.UTF_8);
+        byte[] request = Web.request(host, port, method, path, typeOf(body), body);
+        return talk(Web.open(link, host, port, port == 443 || port == 8443, WEB_MS), request);
+    }
+
+    /** Spedisce e ascolta, poi chiude. */
+    private Answer talk(Socket socket, byte[] message) {
+        try {
+            try {
+                // Tutto in un colpo: certi apparecchi leggono solo il primo pacchetto
+                socket.getOutputStream().write(message);
+                socket.getOutputStream().flush();
+            } catch (IOException cut) {
+                return new Answer(true, false, new byte[0], 0);
+            }
+            if (way == Way.TCP) {
+                return new Answer(false, false, listen(socket), 0);
+            }
+            return page(socket);
+        } finally {
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+                // Già chiusa dall'altra parte
+            }
+        }
+    }
+
+    /**
+     * La risposta web. Un relè da pochi euro esegue e chiude senza dire nulla, o dice solo «OK»:
+     * il comando è partito, e dire di no farebbe toccare un'altra volta chi apre un cancello.
+     */
+    private Answer page(Socket socket) {
+        try {
+            Web.Reply reply = Web.read(socket, method, WEB_MS);
+            byte[] text = reply.text.getBytes(StandardCharsets.UTF_8);
+            return new Answer(false, !reply.isOk(), cut(text), reply.status);
+        } catch (IOException silent) {
+            return new Answer(false, false, new byte[0], 0);
+        }
     }
 
     /** Certi apparecchi leggono il corpo solo se si dice che cos'è: si capisce da come comincia. */
@@ -153,41 +199,39 @@ class NetCommand {
         return first;
     }
 
-    private byte[] overTcp(Link link, InetAddress host, byte[] code) throws IOException {
+    /** Ciò che risponde; chi tace, o chiude di colpo, il comando l'ha ricevuto lo stesso. */
+    private static byte[] listen(Socket socket) {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
-        try (Socket socket = link.tcp(host, port, CONNECT_MS)) {
-            socket.getOutputStream().write(code);
-            socket.getOutputStream().flush();
+        try {
             InputStream input = socket.getInputStream();
             byte[] chunk = new byte[MAX_ANSWER];
             socket.setSoTimeout(ANSWER_MS);
             long end = System.nanoTime() + ANSWER_MS * 1000000L;
             while (data.size() < MAX_ANSWER && System.nanoTime() < end) {
-                int count = read(input, chunk, MAX_ANSWER - data.size());
+                int count = input.read(chunk, 0, MAX_ANSWER - data.size());
                 if (count < 0) {
                     break;
                 }
                 data.write(chunk, 0, count);
                 socket.setSoTimeout(PAUSE_MS);
             }
+        } catch (IOException quiet) {
+            // Vale quello che è arrivato fin qui
         }
         return data.toByteArray();
     }
 
-    /** Come read(), ma -1 anche per chi tace: il comando l'ha ricevuto lo stesso. */
-    private static int read(InputStream input, byte[] chunk, int max) throws IOException {
-        try {
-            return input.read(chunk, 0, max);
-        } catch (SocketTimeoutException quiet) {
-            return -1;
+    private Answer overUdp(Link link, InetAddress host, byte[] code) throws IOException {
+        try (DatagramSocket socket = link.udp()) {
+            socket.send(new DatagramPacket(code, code.length, host, port));
+            return new Answer(false, false, listen(socket, host), 0);
         }
     }
 
-    private byte[] overUdp(Link link, InetAddress host, byte[] code) throws IOException {
-        try (DatagramSocket socket = link.udp()) {
-            socket.send(new DatagramPacket(code, code.length, host, port));
-            long end = System.nanoTime() + ANSWER_MS * 1000000L;
-            DatagramPacket reply = new DatagramPacket(new byte[MAX_ANSWER], MAX_ANSWER);
+    private static byte[] listen(DatagramSocket socket, InetAddress host) {
+        long end = System.nanoTime() + ANSWER_MS * 1000000L;
+        DatagramPacket reply = new DatagramPacket(new byte[MAX_ANSWER], MAX_ANSWER);
+        try {
             while (System.nanoTime() < end) {
                 socket.setSoTimeout((int) Math.max(1, (end - System.nanoTime()) / 1000000L));
                 socket.receive(reply);
@@ -198,7 +242,7 @@ class NetCommand {
                     return value;
                 }
             }
-        } catch (SocketTimeoutException quiet) {
+        } catch (IOException quiet) {
             // Molti non rispondono mai: il comando è partito lo stesso
         }
         return new byte[0];

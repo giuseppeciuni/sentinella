@@ -296,7 +296,8 @@ avviarlo: se temi qualcuno, prima vai dove c'è altra gente.
 Un Tile obbedisce solo a chi ha la sua chiave: 24 caratteri che stanno nell'account con cui l'hai
 attivato e che l'app Tile non mostra. Nella sua scheda tocca **È mio: ho la sua chiave** e scrivila
 una volta sola: resta cifrata sul telefono, e da lì «Fallo suonare» e «Ferma» funzionano come per
-gli altri. «Dimentica la chiave» la cancella.
+gli altri. Quando suona è di certo il tuo, e l'app lo segna «È mio»; se invece dice che la chiave non
+è la sua, quel Tile può essere di qualcun altro. «Dimentica la chiave» la cancella.
 
 Sentinella non parla con i server di Tile, perciò la chiave la prendi tu, da un computer con un JDK
 17 o successivo e una copia di questo repository:
@@ -530,8 +531,9 @@ telefoni o telecamere. La prima volta l'app chiede se l'apparecchio è tuo, o se
 
 - Un tocco manda un comando, una volta sola. Nulla parte da solo e nulla si ripete: se il
   collegamento cade mentre un comando parte, l'app dice che non sa se è arrivato.
-- Dopo ogni tocco dice com'è andata: «Ricevuto» se l'apparecchio l'ha confermato, «Inviato» se quel
-  modo di parlare non dà conferme.
+- Dopo ogni tocco dice com'è andata: «Ricevuto» se l'apparecchio l'ha confermato, «Inviato» se è
+  partito ma nessuno l'ha confermato, «Non è partito» se il collegamento non si è aperto.
+- Un tocco che aspetta più di 5 secondi dietro a un altro non parte più.
 - Il collegamento dura finché guardi la pagina, e si chiude quando la lasci.
 - Tutto resta in casa: l'app parla solo con quell'apparecchio, mai con i server del produttore, e
   non prova mai una password.
@@ -592,9 +594,10 @@ cancellano, insieme ai permessi che ti ha dato.
 
 ### Che cosa non si comanda mai
 
-Telecamere, router, telefoni, baby monitor, apparecchi medici e acustici. Ai tracker si può solo
-[chiedere il suono](#far-suonare-un-tracker). Di ogni altro apparecchio Bluetooth restano fuori le
-funzioni che ne cambiano il programma: un errore lì lo romperebbe per sempre.
+Telecamere, router, telefoni, baby monitor, apparecchi medici e acustici. L'app li riconosce da ciò
+che dichiarano: se un apparecchio medico non lo dice, sta a te non usarlo da qui. Ai tracker si può
+solo [chiedere il suono](#far-suonare-un-tracker). Di ogni altro apparecchio Bluetooth restano fuori
+le funzioni che ne cambiano il programma: un errore lì lo romperebbe per sempre.
 
 ## Controllo continuo
 

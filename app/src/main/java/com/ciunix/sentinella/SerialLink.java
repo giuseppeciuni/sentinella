@@ -14,7 +14,6 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Il telecomando di un apparecchio Bluetooth classico già accoppiato: gli scrive dalla sua porta
@@ -32,11 +31,9 @@ class SerialLink extends RemoteLink {
     private static final long PAUSE_MS = 150L;
     private static final long STEP_MS = 30L;
     private static final int MAX_ANSWER = 512;
-    private static final int MAX_WAITING = 8;
 
     private final BluetoothDevice device;
     private final Handler clock = new Handler(Looper.getMainLooper());
-    private final AtomicInteger queued = new AtomicInteger();
     /** Si chiude da qualunque thread, ed è l'unico modo di interrompere un'attesa. */
     private volatile BluetoothSocket socket = null;
     private String openTarget = "";
@@ -79,6 +76,11 @@ class SerialLink extends RemoteLink {
             show(State.UNAVAILABLE, "");
             return;
         }
+        String refusal = BleRules.refusal(Bonds.classOf(device), lang);
+        if (refusal != null) {
+            show(State.CLOSED, refusal);
+            return;
+        }
         final List<BleRules.Function> ports = portsOf(device);
         if (ports.isEmpty()) {
             show(State.CLOSED, lang.pick("Non offre una porta per ricevere comandi da un'app. "
@@ -99,24 +101,17 @@ class SerialLink extends RemoteLink {
 
     @Override
     void send(final String target, final byte[] code) {
-        if (queued.get() >= MAX_WAITING) {
-            report(Result.FAILED, "");
-            return;
-        }
-        queued.incrementAndGet();
-        worker.post(new Runnable() {
+        queue(new Runnable() {
             @Override
             public void run() {
-                queued.decrementAndGet();
-                if (!over) {
-                    deliver(target, code);
-                }
+                deliver(target, code);
             }
         });
     }
 
     private void deliver(String target, byte[] code) {
         if (!open(target)) {
+            forget();
             report(Result.FAILED, "");
             return;
         }
@@ -138,6 +133,7 @@ class SerialLink extends RemoteLink {
 
     private void lose() {
         cut();
+        forget();
         report(Result.UNKNOWN, "");
         show(State.LOST, "");
     }
@@ -192,7 +188,7 @@ class SerialLink extends RemoteLink {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
         long end = SystemClock.elapsedRealtime() + ANSWER_MS;
         while (!over && SystemClock.elapsedRealtime() < end && data.size() < MAX_ANSWER
-                && queued.get() == 0) {
+                && !hasWaiting()) {
             int count = Math.min(input.available(), MAX_ANSWER - data.size());
             if (count > 0) {
                 byte[] chunk = new byte[count];

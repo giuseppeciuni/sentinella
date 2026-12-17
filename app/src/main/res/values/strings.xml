@@ -879,7 +879,7 @@
     <!-- telecomando -->
     <string name="rem_title">Telecomando</string>
     <string name="rem_mine_title">È un apparecchio tuo?</string>
-    <string name="rem_mine_bluetooth">Il telecomando gli manda comandi veri. Usalo solo se è tuo, o se chi ne è proprietario è d\'accordo: lo segno come tuo.</string>
+    <string name="rem_mine_bluetooth">Il telecomando gli manda comandi veri. Usalo solo se è tuo, o se chi ne è proprietario è d\'accordo, e mai con un apparecchio medico. Lo segno come tuo.</string>
     <string name="rem_mine_network">Il telecomando gli manda comandi veri. Usalo solo se è tuo, o se chi ne è proprietario è d\'accordo: lo segno fra quelli che conosci.</string>
     <string name="rem_mine_yes">È mio</string>
     <string name="rem_connecting">Mi collego</string>

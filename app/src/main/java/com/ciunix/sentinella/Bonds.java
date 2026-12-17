@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
 import android.content.Context;
 
@@ -61,6 +62,19 @@ class Bonds {
             return "";
         }
         return name;
+    }
+
+    /** Che tipo di apparecchio dice di essere, per BleRules.refusal; 0 se non lo dice. */
+    static int classOf(BluetoothDevice device) {
+        try {
+            BluetoothClass declared = device.getBluetoothClass();
+            if (declared != null) {
+                return declared.getDeviceClass();
+            }
+        } catch (RuntimeException ignored) {
+            // Permesso tolto in questo momento: non si può sapere
+        }
+        return 0;
     }
 
     /** La scheda di un apparecchio accoppiato che adesso tace; null se non è accoppiato. */
