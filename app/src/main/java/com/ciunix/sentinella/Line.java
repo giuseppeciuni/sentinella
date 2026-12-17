@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
+import java.security.PublicKey;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -56,6 +57,7 @@ abstract class Line {
     private volatile Socket plain = null;
     private volatile Socket socket = null;
     private volatile String print = "";
+    private volatile PublicKey peer = null;
 
     // Con il lucchetto di questa linea
     private boolean ready = false;
@@ -135,6 +137,11 @@ abstract class Line {
         return print;
     }
 
+    /** La chiave pubblica della TV, null senza cifratura. */
+    final PublicKey peer() {
+        return peer;
+    }
+
     /** Da qualunque thread, anche quello dell'interfaccia: chi aspettava ha subito un errore. */
     final void close() {
         end(null);
@@ -199,6 +206,7 @@ abstract class Line {
         if (secure) {
             SSLSocket cipher = Tls.over(under, target.host, port, own, timeoutMs);
             print = Tls.print(cipher);
+            peer = cipher.getSession().getPeerCertificates()[0].getPublicKey();
             over = cipher;
         }
         over.setSoTimeout(TICK_MS);

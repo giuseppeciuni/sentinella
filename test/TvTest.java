@@ -4,23 +4,30 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.math.BigInteger;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
+import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLServerSocket;
+import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
@@ -83,6 +90,8 @@ public class TvTest {
         /** Ciò che le è arrivato, in ordine. */
         final List<String> got = Collections.synchronizedList(new ArrayList<String>());
         volatile Person person = new Person();
+        private final Map<Integer, ServerSocket> servers = new HashMap<Integer, ServerSocket>();
+        private final Map<Integer, Thread> threads = new HashMap<Integer, Thread>();
 
         Tv() throws IOException {
             count = count + 1;
@@ -97,7 +106,7 @@ public class TvTest {
         abstract void serve(int port, Socket socket) throws Exception;
 
         /** identity: il certificato della TV, null per una porta senza cifratura. */
-        ServerSocket listen(final int port, Identity identity) throws Exception {
+        void listen(final int port, Identity identity) throws Exception {
             final ServerSocket server;
             if (identity == null) {
                 server = new ServerSocket(port, 10, host);
@@ -121,7 +130,14 @@ public class TvTest {
             });
             thread.setDaemon(true);
             thread.start();
-            return server;
+            servers.put(port, server);
+            threads.put(port, thread);
+        }
+
+        /** Chiude una porta. Finché qualcuno ci ascolta il sistema non la lascia riaprire. */
+        void stop(int port) throws Exception {
+            servers.remove(port).close();
+            threads.remove(port).join(2000);
         }
 
         private void answer(final int port, final Socket socket) {
@@ -417,7 +433,7 @@ public class TvTest {
     private static void testSamsung(Identity first, Identity second) throws Exception {
         Samsung tv = new Samsung();
         tv.listen(8001, null);
-        ServerSocket server = tv.listen(8002, first);
+        tv.listen(8002, first);
         Dialect remote = SamsungTv.find(tv.target());
         check("Samsung: riconosciuta con una sola domanda di lettura", remote != null
             && tv.got(1).equals(Collections.singletonList("8001 /api/v2/")));
@@ -442,8 +458,8 @@ public class TvTest {
             && tv.got(2).get(1).equals("8002 " + SAMSUNG_PATH + "&token=12345678"));
         remote.close();
 
-        server.close();
-        server = tv.listen(8002, second);
+        tv.stop(8002);
+        tv.listen(8002, second);
         tv.got.clear();
         check("Samsung: a un altro certificato il gettone non va, si chiede di nuovo",
             SamsungTv.find(tv.target()).open(tv.person) == Dialect.Reply.DONE
@@ -454,7 +470,7 @@ public class TvTest {
             SamsungTv.find(tv.target()).open(tv.person) == Dialect.Reply.REFUSED
             && tv.memory.get("samsung") == null);
 
-        server.close();
+        tv.stop(8002);
         tv.accepts = true;
         tv.got.clear();
         tv.memory.put("samsung", " 12345678");
@@ -554,7 +570,7 @@ public class TvTest {
         String known = "C74C4F56";
         String unsigned = "C262DB02";
         Lg tv = new Lg();
-        ServerSocket server = tv.listen(3001, first);
+        tv.listen(3001, first);
         Dialect remote = LgTv.find(tv.target());
         check("LG: riconosciuta con un saluto", remote != null && tv.got(1).equals(
             Arrays.asList("{\"id\": \"hello\", \"type\": \"hello\", \"payload\": {}}")));
@@ -568,7 +584,7 @@ public class TvTest {
                 "{\"id\": 1, \"type\": \"request\", \"uri\": \"ssap://audio/volumeUp\", "
                 + "\"payload\": {}}", "type:button\nname:UP\n\n")));
         check("LG: dice il volume, e se la TV rifiuta un ordine si sa",
-            remote.state(Lang.of("en")).equals("Volume 12")
+            remote.state(Lang.EN).equals("Volume 12")
             && remote.press(RemoteKey.CHANNEL_UP) == Dialect.Reply.REFUSED);
         check("LG: spegnendosi chiude senza rispondere, ed è riuscito",
             remote.press(RemoteKey.OFF) == Dialect.Reply.DONE);
@@ -596,7 +612,7 @@ public class TvTest {
         } .failsWithin(1000) && tv.memory.get("lg").endsWith(" chiave-1"));
         tv.isBooting = false;
 
-        server.close();
+        tv.stop(3001);
         tv.listen(3001, second);
         tv.got.clear();
         tv.blocksSigned = true;
@@ -605,6 +621,177 @@ public class TvTest {
             LgTv.find(tv.target()).open(tv.person) == Dialect.Reply.REFUSED
             && tv.person.times == 1
             && registrations(tv).equals(Arrays.asList(signed, unsigned)));
+    }
+
+    // ---------------------------------------------------------------- Android TV
+
+    private static class Android extends Tv {
+        private final Identity own;
+        /** I certificati che conosce, e il codice che mostra. */
+        private final Set<Certificate> known =
+            Collections.synchronizedSet(new HashSet<Certificate>());
+        private volatile String code = "";
+
+        Android(Identity own) throws IOException {
+            super();
+            this.own = own;
+        }
+
+        @Override
+        void serve(int port, Socket socket) throws Exception {
+            Certificate client = ((SSLSocket) socket).getSession().getPeerCertificates()[0];
+            DataInputStream input = new DataInputStream(socket.getInputStream());
+            OutputStream output = socket.getOutputStream();
+            if (port == 6467) {
+                pair(client, input, output);
+            } else if (known.contains(client)) {
+                // Configurazione con 639, poi 622, un ping, accesa, volume 12 di 100 muto
+                output.write(bytes("290a2708ff0412220a11534849454c4420416e64726f696420545612064e"
+                    + "56494449413205312e322e33"));
+                got.add(read(input));
+                output.write(bytes("05120308ee04"));
+                got.add(read(input));
+                output.write(bytes("0442020819" + "099203063064380c4001" + "05c202020801"));
+                while (true) {
+                    got.add(read(input));
+                }
+            }
+            // A chi non conosce chiude la porta, senza dire perché
+        }
+
+        private void pair(Certificate client, DataInputStream input, OutputStream output)
+                throws Exception {
+            for (String answer : new String[] {"07080210c8015a00", "10080210c801a20108120408031006"
+                    + "1801", "08080210c801fa0100"}) {
+                got.add(read(input));
+                if (answer.startsWith("08")) {
+                    code = code(client);
+                }
+                output.write(bytes(answer));
+            }
+            String text = read(input);
+            got.add(text);
+            byte[] secret = AndroidTv.secret(code, numbers(client));
+            if (text.equals("2a080210c801c202220a20" + hex(secret))) {
+                known.add(client);
+                output.write(bytes("08080210c801ca0200"));
+            } else {
+                output.write(bytes("050802109203"));
+            }
+        }
+
+        private BigInteger[] numbers(Certificate client) {
+            RSAPublicKey theirs = (RSAPublicKey) client.getPublicKey();
+            RSAPublicKey ours = (RSAPublicKey) own.certificate.getPublicKey();
+            return new BigInteger[] {theirs.getModulus(), theirs.getPublicExponent(),
+                ours.getModulus(), ours.getPublicExponent()};
+        }
+
+        /** Le ultime quattro cifre le sceglie la TV, le prime due vengono dall'impronta. */
+        private String code(Certificate client) throws IOException {
+            for (int first = 0; first < 256; first++) {
+                String code = String.format("%02XABCD", first);
+                if (AndroidTv.secret(code, numbers(client)) != null) {
+                    return code;
+                }
+            }
+            return "";
+        }
+
+        /** Un messaggio con davanti la sua misura, in esadecimale. */
+        private static String read(DataInputStream input) throws IOException {
+            byte[] data = new byte[input.readUnsignedByte() + 1];
+            data[0] = (byte) (data.length - 1);
+            input.readFully(data, 1, data.length - 1);
+            return hex(data);
+        }
+    }
+
+    private static String hex(byte[] data) {
+        StringBuilder out = new StringBuilder();
+        for (byte piece : data) {
+            out.append(String.format("%02x", piece));
+        }
+        return out.toString();
+    }
+
+    private static byte[] bytes(String hex) {
+        byte[] data = new byte[hex.length() / 2];
+        for (int index = 0; index < data.length; index++) {
+            data[index] = (byte) Integer.parseInt(hex.substring(index * 2, index * 2 + 2), 16);
+        }
+        return data;
+    }
+
+    /** Vero se non si legge come protobuf, e lo si dice con un errore di rete. */
+    private static boolean isBroken(final String hex) {
+        return new Doomed() {
+            @Override
+            void run() throws IOException {
+                Proto.parse(bytes(hex)).message(1).message(1);
+            }
+        } .failsWithin(1000);
+    }
+
+    private static void testAndroid(Identity first, Identity second) throws Exception {
+        X509Certificate ours = Identity.read(first.save()).certificate;
+        ours.verify(ours.getPublicKey());
+        ours.checkValidity();
+        check("Il nostro certificato si rilegge, e la firma torna", ours.getVersion() == 3
+            && ours.getSubjectX500Principal().getName().equals("CN=Sentinella")
+            && ours.getBasicConstraints() == 0 && ours.getSubjectAlternativeNames().size() == 1
+            && Identity.read("a b") == null && Identity.read("") == null);
+        check("Messaggi protobuf rotti: un errore", isBroken("0a05ff") && isBroken("0b")
+            && isBroken("0000") && isBroken("08ffffffffffffffffffff01") && isBroken("0a02ffff")
+            && isBroken("0affffffffffffffff7f"));
+        // Numeri scelti a caso, impronta calcolata da androidtvremote2
+        BigInteger[] numbers = {BigInteger.valueOf(0xABC), BigInteger.valueOf(0x11),
+            BigInteger.valueOf(0xFEDC), BigInteger.valueOf(0x10001)};
+        check("Android TV: la prova del codice è quella di androidtvremote2",
+            hex(AndroidTv.secret(" c3abcd", numbers)).equals(
+                "c3daf94aece0bbde30c75f6bdeacfea1a78bf8a56dc1bfb7808f6fe12e45627c")
+            && AndroidTv.secret("C4ABCD", numbers) == null
+            && AndroidTv.secret("12345", numbers) == null);
+
+        Android tv = new Android(first);
+        tv.listen(6467, first);
+        tv.listen(6466, first);
+        Dialect remote = AndroidTv.find(tv.target());
+        check("Android TV: riconosciuta senza mandare nulla",
+            remote != null && tv.got(0).isEmpty());
+        check("Android TV: la prima volta mostra il codice, con i messaggi di androidtvremote2",
+            remote.open(null) == Dialect.Reply.CODE && tv.got(3).equals(Arrays.asList(
+                "1e080210c80152170a0961747672656d6f7465120a53656e74696e656c6c61",
+                "10080210c801a201080a04080310061801", "10080210c801f201080a04080310061001"))
+            && tv.memory.values.isEmpty());
+        tv.got.clear();
+        check("Android TV: un codice scritto male non parte, e si può riscrivere",
+            remote.enter("00ABCE") == Dialect.Reply.REFUSED && tv.got(0).isEmpty()
+            && remote.enter(tv.code.toLowerCase(Locale.ROOT)) == Dialect.Reply.DONE);
+        check("Android TV: risponde alla TV e manda i tasti come androidtvremote2",
+            remote.press(RemoteKey.VOLUME_UP) == Dialect.Reply.SENT
+            && tv.got(5).subList(1, 5).equals(Arrays.asList(
+                "1d0a1b0863121718012201312a0961747672656d6f74653205312e302e30", "0412020863",
+                "044a020819", "06520408181003"))
+            && remote.state(Lang.EN).equals("Muted"));
+        remote.close();
+
+        tv.got.clear();
+        remote = AndroidTv.find(tv.target());
+        check("Android TV: la seconda volta la TV ci riconosce",
+            remote.open(null) == Dialect.Reply.DONE && tv.got(3).size() == 3);
+        remote.close();
+        tv.stop(6466);
+        tv.listen(6466, second);
+        check("Android TV: con un altro certificato si ricomincia dal codice",
+            AndroidTv.find(tv.target()).open(null) == Dialect.Reply.CODE);
+        tv.stop(6466);
+        tv.listen(6466, first);
+        tv.known.clear();
+        check("Android TV: se ci ha dimenticati si ricomincia dal codice",
+            AndroidTv.find(tv.target()).open(null) == Dialect.Reply.CODE);
+        tv.stop(6467);
+        check("Android TV: senza le due porte non è lei", AndroidTv.find(tv.target()) == null);
     }
 
     /** Chiudere la pagina mentre la TV aspetta un sì libera subito chi aspettava. */
@@ -643,6 +830,7 @@ public class TvTest {
         testWs();
         testSamsung(first, second);
         testLg(first, second);
+        testAndroid(first, second);
         testClose(first);
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failed);
