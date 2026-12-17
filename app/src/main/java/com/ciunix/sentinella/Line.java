@@ -30,7 +30,7 @@ abstract class Line {
     private static final int CONNECT_MS = 3000;
     /** Ogni quanto chi ascolta si sveglia, se non arriva nulla. */
     private static final int TICK_MS = 5000;
-    /** Dopo tanto silenzio si chiede alla TV se c'è ancora; dopo il doppio è caduta. */
+    /** Dopo tanto silenzio si chiede alla TV se c'è ancora. */
     private static final int SILENCE_MS = 10000;
     private static final int WRITE_MS = 3000;
     /** Chi manda più di così in dieci secondi non è un telecomando. */
@@ -80,6 +80,14 @@ abstract class Line {
 
     /** La TV tace da un po': le si chiede se c'è ancora, se il protocollo ha un modo. */
     void beat() throws IOException {
+    }
+
+    /**
+     * Quanto silenzio si sopporta prima di dire che la TV è caduta. Di più quando tocca a una
+     * persona, che intanto si alza, guarda lo schermo e scrive un codice.
+     */
+    int patienceMs() {
+        return 2 * SILENCE_MS;
     }
 
     // ---------------------------------------------------------------- apertura e chiusura
@@ -283,7 +291,7 @@ abstract class Line {
                 count = input.read(buffer, 0, buffer.length);
             } catch (SocketTimeoutException silence) {
                 long quietMs = (System.nanoTime() - since) / 1000000L;
-                if (quietMs >= 2 * SILENCE_MS) {
+                if (quietMs >= patienceMs()) {
                     throw silence;
                 }
                 if (quietMs >= SILENCE_MS && !asked) {

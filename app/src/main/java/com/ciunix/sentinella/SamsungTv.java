@@ -145,6 +145,15 @@ class SamsungTv extends TvDialect {
             }
         }
 
+        /** Finché aspetta la persona, una TV potrebbe non rispondere nemmeno ai ping. */
+        @Override
+        synchronized int patienceMs() {
+            if (verdict.isEmpty()) {
+                return 2 * CONSENT_MS;
+            }
+            return super.patienceMs();
+        }
+
         /** Che cosa ha deciso la TV; vuoto se nel tempo dato non ha deciso. */
         synchronized String await(int timeoutMs) throws IOException {
             long end = deadline(timeoutMs);

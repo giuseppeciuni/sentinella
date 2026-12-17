@@ -32,6 +32,8 @@ class AndroidTv extends TvDialect {
     private static final int PAIRING = 6467;
     private static final int CONNECT_MS = 6000;
     private static final int ANSWER_MS = 8000;
+    /** Quanto tempo ha la persona per leggere il codice sulla TV e scriverlo. */
+    private static final int CODE_MS = 300000;
     /** Il nostro certificato con la sua chiave. */
     private static final String IDENTITY = "android";
     /** L'impronta della TV che ci conosce. */
@@ -161,6 +163,11 @@ class AndroidTv extends TvDialect {
 
         Pairing(Target target, Identity own) {
             super(target, PAIRING, own);
+        }
+
+        @Override
+        int patienceMs() {
+            return CODE_MS;
         }
 
         @Override

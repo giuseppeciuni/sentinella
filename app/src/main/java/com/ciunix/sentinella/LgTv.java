@@ -35,7 +35,11 @@ class LgTv extends TvDialect {
     private static final int ANSWER_MS = 5000;
     /** Per un tasto: di solito risponde subito, e intanto la persona non può premere altro. */
     private static final int PRESS_MS = 3000;
-    private static final int CONSENT_MS = 60000;
+    /**
+     * Dopo 120 secondi è la TV a togliere la domanda e a dire di no: smettere prima vorrebbe dire
+     * perdere il sì di chi stava cercando il telecomando. Intanto ai ping risponde.
+     */
+    private static final int CONSENT_MS = 130000;
     private static final String MEMORY = "lg";
 
     private static final String HELLO =

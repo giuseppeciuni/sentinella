@@ -882,8 +882,21 @@ public class TvTest {
         remote.close();
     }
 
+    // ---------------------------------------------------------------- chiusura
+
+    private static int listeners() {
+        int count = 0;
+        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+            if (thread.getName().equals("sentinella-tv")) {
+                count = count + 1;
+            }
+        }
+        return count;
+    }
+
     /** Chiudere la pagina mentre la TV aspetta un sì libera subito chi aspettava. */
     private static void testClose(Identity identity) throws Exception {
+        int before = listeners();
         final Samsung tv = new Samsung();
         tv.listen(8001, null);
         tv.listen(8002, identity);
@@ -916,6 +929,11 @@ public class TvTest {
                 remote.press(RemoteKey.OK);
             }
         } .failsWithin(200));
+        long end = Line.deadline(2000);
+        while (listeners() > before && Line.left(end) > 0) {
+            Thread.sleep(10);
+        }
+        check("Con la chiusura finisce anche il thread che ascoltava", listeners() <= before);
     }
 
     public static void main(String[] args) throws Exception {
