@@ -480,5 +480,9 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   sovrascrive mai una chiave; la decisione è solo del proprietario.
 - **Passare un APK di prova a un'altra persona** → è firmato con la chiave pubblica. Per passare
   da un APK di prova a quello pubblicato bisogna disinstallare (i dati si perdono): dirlo sempre.
+- **Ridurre a pochi colori le immagini dei README** → il rosso dei sospetti diventava l'arancione
+  di «da verificare»: un'informazione falsa. `docs/immagini/` si rifà dalle schermate del
+  laboratorio (`z1`, `z2`, `z6`, `d4-direzione`; in inglese `ze1`, `ze2`, `ze6`,
+  `de4-direzione`), larghe 380 pixel e a colori pieni, quando una di quelle pagine cambia.
 - **Scrivere un segreto nel registro di Actions** → niente `set -x` nei passi con la chiave; le
   password passano a `keytool` con `-storepass:env`, mai sulla riga di comando.

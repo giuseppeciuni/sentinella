@@ -207,8 +207,13 @@ owners; Sentinella is not affiliated with any of them.
 Version **3.1-prova**, a trial version. The engine is tested on a computer against fake devices,
 routers and cameras; the screens are drawn and checked on a computer, without a real camera, torch
 or Bluetooth. Earlier versions were tried in part on one real phone; this one only on a computer.
-It has never been tried on real routers for “Open to the Internet”, on real trackers for “Make it
-ring”, or with many different phone cameras.
+
+It has never been tried:
+- on real routers, for “Open to the Internet” and for the steps of “Pause its Internet” and “Block
+  from the router”, which come from the public pages of makers and operators;
+- with real devices, for “Pair” and “Ping”;
+- with real trackers, for “Make it ring”;
+- with many different phone cameras.
 
 Problems and questions: [GitHub Issues](https://github.com/giuseppeciuni/sentinella/issues).
 

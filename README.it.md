@@ -215,9 +215,14 @@ legami con nessuno di loro.
 Versione **3.1-prova**, una versione di prova. Il motore è collaudato su un computer con
 dispositivi, router e telecamere finti; le schermate sono disegnate e controllate su un computer,
 senza fotocamera, torcia né Bluetooth veri. Le versioni precedenti sono state provate in parte su
-un telefono vero; questa solo su un computer. Non è mai stata provata con router veri per «Aperto
-verso Internet», con tracker veri per «Fallo suonare», né con le fotocamere di molti telefoni
-diversi.
+un telefono vero; questa solo su un computer.
+
+Non è mai stata provata:
+- con router veri, per «Aperto verso Internet» e per i passi di «Sospendi Internet» e «Blocca dal
+  router», presi dalle pagine pubbliche di produttori e operatori;
+- con apparecchi veri, per «Accoppia» e «Ping»;
+- con tracker veri, per «Fallo suonare»;
+- con le fotocamere di molti telefoni diversi.
 
 Problemi e domande: [GitHub Issues](https://github.com/giuseppeciuni/sentinella/issues).
 
