@@ -866,6 +866,248 @@ public class HomeTest {
             && lamp.orders.equals(Arrays.asList("05ff010290016101800130")));
     }
 
+    // ---------------------------------------------------------------- una richiesta per tasto
+
+    /** Un apparecchio fatto di pagine da leggere: ogni altra cosa che riceve è un comando. */
+    private static class Shelf extends Box {
+        final Map<String, String> pages = new ConcurrentHashMap<String, String>();
+        final List<String> orders = Collections.synchronizedList(new ArrayList<String>());
+        /** Ciò che risponde a un comando, null se la risposta si perde. */
+        volatile String verdict = "";
+
+        /** pages: ogni domanda seguita dalla sua risposta. */
+        Shelf(House house, int port, String... pages) throws IOException {
+            for (int index = 0; index < pages.length; index = index + 2) {
+                this.pages.put(pages[index], pages[index + 1]);
+            }
+            house.tcp.put(port, port());
+        }
+
+        @Override
+        String page(String asked, String request) throws IOException {
+            String page = pages.get(asked);
+            if (page != null) {
+                return page;
+            }
+            orders.add((asked + " " + request.split("\r\n\r\n", 2)[1]).trim());
+            if (verdict == null) {
+                throw new IOException("Risposta persa");
+            }
+            return verdict;
+        }
+
+        /** Per ogni riga, tasto e comando atteso: vero se arriva quello, una volta sola. */
+        boolean obeys(Dialect dialect, String[][] rows) throws IOException {
+            boolean same = true;
+            for (String[] row : rows) {
+                orders.clear();
+                Dialect.Reply reply = dialect.press(RemoteKey.valueOf(row[0]));
+                if (reply != Dialect.Reply.DONE || !String.join(" + ", orders).equals(row[1])) {
+                    System.out.println("     " + row[0] + ": " + reply + " " + orders);
+                    same = false;
+                }
+            }
+            return same;
+        }
+    }
+
+    /** Il comando atteso è quello di rokuecp, tranne POWERON, che è di openHAB. */
+    private static void testRoku() throws Exception {
+        House house = new House();
+        Shelf tv = new Shelf(house, 8060, "GET /query/device-info", "<?xml version=\"1.0\" ?>\n"
+            + "<device-info>\n <is-tv>true</is-tv>\n <friendly-model-name>Onn Roku TV"
+            + "</friendly-model-name>\n <power-mode>PowerOn</power-mode>\n</device-info>");
+        Dialect dialect = WebRemote.find(house.target());
+        check("Roku: TV riconosciuta e letta", dialect != null && tv.orders.isEmpty()
+            && dialect.open(null) == Dialect.Reply.DONE
+            && dialect.name(Lang.IT).equals("Roku (Onn Roku TV)")
+            && dialect.state(Lang.IT).equals("Acceso") && dialect.keys().size() == 18);
+        check("Roku: un tasto, un comando", tv.obeys(dialect, new String[][] {
+            {"OK", "POST /keypress/Select"}, {"MENU", "POST /keypress/Info"},
+            {"PLAY_PAUSE", "POST /keypress/Play"}, {"REWIND", "POST /keypress/Rev"},
+            {"MUTE", "POST /keypress/VolumeMute"}, {"OFF", "POST /keypress/PowerOff"}})
+            && dialect.state(Lang.EN).equals("Off")
+            && tv.obeys(dialect, new String[][] {{"ON", "POST /keypress/POWERON"}}));
+        tv.pages.put("GET /query/device-info", "<device-info><is-tv>false</is-tv></device-info>");
+        Dialect box = WebRemote.find(house.target());
+        check("Roku: un lettore senza schermo non offre volume e spegnimento",
+            box != null && !box.keys().contains(RemoteKey.VOLUME_UP)
+            && !box.keys().contains(RemoteKey.OFF) && box.keys().contains(RemoteKey.HOME));
+    }
+
+    private static void testPhilips() throws Exception {
+        House house = new House();
+        // Risposte di haphilipsjs per una TV con la versione 6 e senza codice
+        Shelf tv = new Shelf(house, 1925,
+            "GET /6/system", "{\"menulanguage\": \"Dutch\", \"name\": \"50PUS6804/12\",}",
+            "GET /6/audio/volume",
+            "{\"muted\": false, \"current\": 18, \"min\": 0, \"max\": 60}");
+        Dialect dialect = WebRemote.find(house.target());
+        tv.orders.clear();
+        check("Philips: ogni tasto è il messaggio di haphilipsjs", dialect != null
+            && dialect.open(null) == Dialect.Reply.DONE
+            && dialect.state(Lang.IT).equals("Volume 18")
+            && tv.obeys(dialect, new String[][] {
+                {"POWER", "POST /6/input/key {\"key\":\"Standby\"}"},
+                {"OK", "POST /6/input/key {\"key\":\"Confirm\"}"},
+                {"CHANNEL_UP", "POST /6/input/key {\"key\":\"ChannelStepUp\"}"},
+                {"DIGIT_7", "POST /6/input/key {\"key\":\"Digit7\"}"},
+                {"MUTE", "POST /6/input/key {\"key\":\"Mute\"}"}})
+            && tv.requests.get(tv.requests.size() - 2).contains(
+                "\r\nContent-Type: application/json\r\n"));
+        tv.pages.remove("GET /6/audio/volume");
+        check("Philips: se il volume non si legge, quella TV vuole un codice",
+            WebRemote.find(house.target()) == null);
+    }
+
+    private static void testMusicCast() throws Exception {
+        House house = new House();
+        String base = "GET /YamahaExtendedControl/v1/";
+        String status = "{\"response_code\":0,\"power\":\"on\",\"volume\":30,\"mute\":false,"
+            + "\"max_volume\":161}";
+        Shelf stereo = new Shelf(house, 80, base + "system/getDeviceInfo",
+            "{\"response_code\":0,\"model_name\":\"RX-V679\"}", base + "main/getStatus", status);
+        stereo.verdict = "{\"response_code\":0}";
+        Dialect dialect = WebRemote.find(house.target());
+        // Le stesse richieste che prepara aiomusiccast
+        check("MusicCast: volume e audio partono da come sono adesso", dialect != null
+            && dialect.name(Lang.IT).equals("Yamaha MusicCast (RX-V679)")
+            && stereo.obeys(dialect, new String[][] {
+                {"ON", base + "main/setPower?power=on"},
+                {"VOLUME_UP", base + "main/setVolume?volume=33"},
+                {"VOLUME_DOWN", base + "main/setVolume?volume=27"},
+                {"MUTE", base + "main/setMute?enable=true"},
+                {"NEXT", base + "netusb/setPlayback?playback=next"},
+                {"OFF", base + "main/setPower?power=standby"}})
+            && dialect.state(Lang.IT).equals("Spento"));
+        stereo.pages.put(base + "main/getStatus", status.replace("30", "160")
+            .replace("false", "true"));
+        check("MusicCast: il volume si ferma al massimo, e l'audio torna", stereo.obeys(dialect,
+            new String[][] {{"VOLUME_UP", base + "main/setVolume?volume=161"},
+                {"MUTE", base + "main/setMute?enable=false"}})
+            && dialect.state(Lang.EN).equals("On, volume 160"));
+        stereo.verdict = "{\"response_code\":3}";
+        check("MusicCast: il no è scritto nel testo, non nel numero della risposta",
+            dialect.press(RemoteKey.PLAY) == Dialect.Reply.REFUSED);
+    }
+
+    private static void testSoundTouch() throws Exception {
+        House house = new House();
+        Shelf speaker = new Shelf(house, 8090, "GET /info",
+            "<info deviceID=\"0011\"><name>Casa</name><type>SoundTouch 20</type></info>",
+            "GET /volume", "<volume deviceID=\"0011\"><targetvolume>25</targetvolume>"
+                + "<actualvolume>25</actualvolume><muteenabled>false</muteenabled></volume>",
+            "GET /now_playing", "<nowPlaying deviceID=\"0011\" source=\"STANDBY\"/>");
+        Dialect dialect = WebRemote.find(house.target());
+        String down = "POST /key <key state=\"press\" sender=\"Gabbo\">";
+        String up = "</key> + POST /key <key state=\"release\" sender=\"Gabbo\">";
+        // Gli stessi messaggi di libsoundtouch
+        check("SoundTouch: un tasto va giù e su, il volume va per numero", dialect != null
+            && dialect.open(null) == Dialect.Reply.DONE && dialect.state(Lang.IT).equals("Spento")
+            && speaker.obeys(dialect, new String[][] {
+                {"POWER", down + "POWER" + up + "POWER</key>"},
+                {"NEXT", down + "NEXT_TRACK" + up + "NEXT_TRACK</key>"},
+                {"VOLUME_UP", "POST /volume <volume>27</volume>"}}));
+        speaker.verdict = null;
+        speaker.orders.clear();
+        boolean lost = false;
+        try {
+            dialect.press(RemoteKey.PLAY);
+        } catch (IOException expected) {
+            lost = true;
+        }
+        check("SoundTouch: se la risposta si perde, il tasto torna su lo stesso", lost
+            && String.join(" + ", speaker.orders).equals(down + "PLAY" + up + "PLAY</key>"));
+    }
+
+    private static void testDenon() throws Exception {
+        House house = new House();
+        String base = "GET /goform/";
+        // Dalle risposte vere di un AVR-3311CI conservate da denonavr
+        Shelf old = new Shelf(house, 80, base + "Deviceinfo.xml",
+            "<html><body><p>Form Deviceinfo.xml is not defined</p></body></html>",
+            base + "formMainZone_MainZoneXmlStatus.xml", "<item><Power><value>ON</value></Power>"
+                + "<MasterVolume><value>-46.5</value></MasterVolume>"
+                + "<Mute><value>off</value></Mute></item>");
+        Dialect dialect = WebRemote.find(house.target());
+        check("Denon: un ricevitore vecchio, con le richieste di denonavr", dialect != null
+            && dialect.name(Lang.IT).equals("Denon o Marantz") && old.obeys(dialect,
+                new String[][] {
+                    {"ON", base + "formiPhoneAppPower.xml?1+PowerOn"},
+                    {"OFF", base + "formiPhoneAppPower.xml?1+PowerStandby"},
+                    {"VOLUME_UP", base + "formiPhoneAppDirect.xml?MVUP"},
+                    {"OK", base + "formiPhoneAppDirect.xml?MNENT"},
+                    {"PLAY", base + "formiPhoneAppDirect.xml?NS9A"},
+                    {"MUTE", base + "formiPhoneAppMute.xml?1+MuteOn"}})
+            && dialect.state(Lang.IT).equals("Acceso, senza audio"));
+        House modern = new House();
+        Shelf marantz = new Shelf(modern, 8080, base + "Deviceinfo.xml", "<Device_Info>"
+            + "<CommApiVers>0301</CommApiVers><BrandCode>1</BrandCode>"
+            + "<ModelName>*NR1710</ModelName></Device_Info>", "POST /goform/AppCommand.xml",
+            "<rx><cmd><zone1>ON</zone1><zone2>OFF</zone2></cmd>"
+                + "<cmd><zone1>on</zone1><zone2>off</zone2></cmd></rx>");
+        Dialect other = WebRemote.find(modern.target());
+        check("Denon: dal 2016 sulla porta 8080, e lo stato si chiede in un altro modo",
+            other != null && other.name(Lang.IT).equals("Marantz (NR1710)")
+            && other.open(null) == Dialect.Reply.DONE
+            && other.state(Lang.IT).equals("Acceso, senza audio")
+            && marantz.asked("POST /goform/AppCommand.xml").get(0).endsWith(
+                "<?xml version='1.0' encoding='utf-8'?>\n<tx><cmd id=\"1\">GetAllZonePowerStatus"
+                + "</cmd><cmd id=\"1\">GetAllZoneMuteStatus</cmd></tx>"));
+    }
+
+    /** Domande, risposte e comandi vengono dai documenti di Shelly, Tasmota e WLED. */
+    private static void testPlugs() throws Exception {
+        String[][] table = {
+            {"Interruttore Shelly", "/shelly",
+                "{\"type\":\"SHSW-1\",\"mac\":\"5E\",\"auth\":false}",
+                "/relay/0", "{\"ison\":false}", "GET /relay/0?turn=on"},
+            {"Luce Shelly", "/shelly", "{\"type\":\"SHDM-2\",\"mac\":\"5E\",\"auth\":false}",
+                "/light/0", "{\"ison\":false}", "GET /light/0?turn=on"},
+            {"Interruttore Shelly", "/shelly", "{\"mac\":\"A8\",\"gen\":2,\"auth_en\":false}",
+                "/rpc/Switch.GetStatus?id=0", "{\"id\":0,\"output\":false}",
+                "GET /rpc/Switch.Set?id=0&on=true"},
+            {"Interruttore Tasmota", "/", "", "/cm?cmnd=Power", "{\"POWER1\":\"OFF\"}",
+                "GET /cm?cmnd=Power%20On"},
+            {"Luce WLED", "/json/info", "{\"ver\":\"0.14.0\",\"brand\":\"WLED\"}",
+                "/json/state", "{\"on\":false,\"bri\":127}", "POST /json/state {\"on\":true}"}};
+        boolean same = true;
+        for (String[] row : table) {
+            House house = new House();
+            Shelf plug = new Shelf(house, 80, "GET " + row[1], row[2], "GET " + row[3], row[4]);
+            Dialect dialect = WebRemote.find(house.target());
+            same = same && dialect != null && dialect.name(Lang.IT).equals(row[0])
+                && dialect.open(null) == Dialect.Reply.DONE
+                && dialect.state(Lang.IT).equals("Spento")
+                && plug.obeys(dialect, new String[][] {{"ON", row[5]}})
+                && dialect.state(Lang.IT).equals("Acceso");
+        }
+        check("Shelly, Tasmota, WLED: una richiesta per accendere, quella del documento", same);
+        House house = new House();
+        Shelf locked = new Shelf(house, 80, "GET /relay/0", "{\"ison\":true}",
+            "GET /shelly", "{\"type\":\"SHSW-1\",\"mac\":\"5E\",\"auth\":true}");
+        check("Uno Shelly con la password non si riconosce, e il relè non viene toccato",
+            WebRemote.find(house.target()) == null && locked.asked("GET /relay").isEmpty());
+    }
+
+    /** Uno che a ogni domanda risponde di volere una password. */
+    private static class Locked extends Box {
+        Locked() throws IOException {
+        }
+
+        @Override
+        String page(String asked, String request) {
+            return null;
+        }
+
+        @Override
+        void answer(Socket socket, String request) throws IOException {
+            socket.getOutputStream().write(("HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: "
+                + "Basic realm=\"x\"\r\nContent-Length: 0\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
     // ---------------------------------------------------------------- chi risponde male
 
     /** Uno che manda un pezzetto ogni tanto e non finisce mai. */
@@ -901,6 +1143,15 @@ public class HomeTest {
         boolean nothing = Renderer.find(house.target()) == null;
         check("Chi risponde a gocce non tiene la ricerca più di tre secondi",
             nothing && since(start) < 3300);
+        house.tcp.put(80, dripper.port());
+        start = System.nanoTime();
+        nothing = WebRemote.find(house.target()) == null;
+        check("Nemmeno quella delle marche, che bussa a più porte insieme",
+            nothing && since(start) < 3300);
+        Locked locked = new Locked();
+        house.tcp.put(80, locked.port());
+        check("Chi vuole una password si lascia stare dopo la prima domanda",
+            WebRemote.find(house.target()) == null && locked.requests.size() == 1);
         final Line line = new Line(house.target());
         final List<Long> ended = Collections.synchronizedList(new ArrayList<Long>());
         Thread worker = new Thread(new Runnable() {
@@ -930,6 +1181,12 @@ public class HomeTest {
         testDaikinJson();
         testGree();
         testEchonet();
+        testRoku();
+        testPhilips();
+        testMusicCast();
+        testSoundTouch();
+        testDenon();
+        testPlugs();
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failed);
         if (failed > 0) {

@@ -457,6 +457,11 @@ class Renderer extends Dialect {
         if (!doing.isEmpty()) {
             parts.add(doing);
         }
+        return sentence(parts);
+    }
+
+    /** Le cose che si sanno, una dopo l'altra, con la maiuscola all'inizio. */
+    static String sentence(List<String> parts) {
         String text = String.join(", ", parts);
         if (text.isEmpty()) {
             return "";
