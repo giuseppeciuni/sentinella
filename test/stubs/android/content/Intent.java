@@ -37,4 +37,8 @@ public class Intent {
     public Intent addCategory(String category) { return this; }
     public boolean getBooleanExtra(String name, boolean defaultValue) { return defaultValue; }
     public Intent putStringArrayListExtra(String name, java.util.ArrayList<String> value) { return this; }
+    public String getAction() { return null; }
+    @Deprecated
+    public <T extends android.os.Parcelable> T getParcelableExtra(String name) { return null; }
+    public <T> T getParcelableExtra(String name, Class<T> clazz) { return null; }
 }

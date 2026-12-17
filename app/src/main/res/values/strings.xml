@@ -765,5 +765,57 @@
 
     <!-- 3.1 scheda -->
     <string name="tech_title">Informazioni tecniche</string>
+    <string name="pair_button">Accoppia</string>
+    <string name="pair_confirm_title">Accoppiare con %1$s?</string>
+    <string name="pair_confirm_text">Fallo solo con un apparecchio tuo. Da adesso il telefono e l\'apparecchio si riconosceranno quando sono vicini, e alcuni apparecchi possono chiedere contatti e messaggi. Se non sai di chi è, non accoppiarlo: localizzalo.</string>
+    <string name="pair_confirm_camera">Sembra una telecamera. Se non è tua non accoppiarla: chi l\'ha messa lì potrebbe accorgersene. Localizzala, fotografala e coprila.</string>
+    <string name="pair_waiting">Segui la finestra del telefono</string>
+    <string name="pair_waiting_text">Android chiede una conferma o un codice: li vedi tu, io no.</string>
+    <string name="pair_done">Accoppiato</string>
+    <string name="pair_done_text">Si annulla nelle impostazioni Bluetooth del telefono.</string>
+    <string name="pair_settings">Impostazioni Bluetooth</string>
+    <string name="pair_already">Già accoppiato</string>
+    <string name="pair_refused">Non accettato</string>
+    <string name="pair_refused_text">L\'apparecchio o la finestra del telefono non l\'hanno accettato. Di solito va messo prima in modalità abbinamento.</string>
+    <string name="pair_silent">Nessuna risposta</string>
+    <string name="pair_silent_text">In un minuto non è successo nulla. Forse è lontano o spento, o va messo in modalità abbinamento.</string>
+    <string name="pair_unheard">Adesso non lo sento</string>
+    <string name="pair_unheard_text">Avvicinati e riprova quando la scheda dice che si sente.</string>
+    <string name="pair_failed">Il telefono non ha cominciato</string>
+    <string name="pair_failed_text">Il Bluetooth del telefono adesso non accoppia: controlla che sia acceso e riprova.</string>
+    <string name="card_technical">Dati tecnici</string>
+    <string name="card_heard_last">Non si sente: l\'ultima volta alle %1$s</string>
+    <string name="card_not_heard">Adesso non si sente</string>
+    <string name="tech_ports">Porte e protocolli</string>
+    <string name="tech_path">Percorso</string>
+    <string name="tech_copy">Copia tutto</string>
+    <string name="tech_copied">Copiato</string>
+    <string name="tech_group_heard">Ascolto</string>
+    <string name="tech_last_heard">Sentito l\'ultima volta</string>
+    <string name="tech_group_check">Dall\'ultimo controllo</string>
+    <string name="tech_summary">In breve</string>
+    <string name="tech_group_census">Nella rete</string>
+    <string name="tech_first_seen">Prima volta</string>
+    <string name="tech_last_seen">Ultima volta</string>
+    <string name="tech_arrivals">Arrivi</string>
+    <string name="tech_departures">Partenze</string>
+    <string name="tech_ask">Chiedi all\'apparecchio</string>
+    <string name="tech_ask_note">Mi collego per pochi secondi e leggo soltanto nome, produttore e batteria, se li dichiara. Non scrivo nulla.</string>
+    <string name="tech_asking">Chiedo all\'apparecchio, pochi secondi</string>
+    <string name="tech_ask_read">Ha risposto: i dati letti sono qui sopra.</string>
+    <string name="tech_ask_locked">Chiede un accoppiamento: mi sono fermato.</string>
+    <string name="tech_ask_unheard">Adesso non lo sento: avvicinati e riprova.</string>
+    <string name="tech_ask_silent">Non ha accettato il collegamento, oppure è caduto.</string>
+    <string name="tech_ask_unavailable">Il Bluetooth del telefono adesso non si collega: controlla che sia acceso.</string>
+    <string name="tech_ask_busy">Il Bluetooth è occupato: aspetta che finisca il suono o l\'accoppiamento.</string>
+    <string name="tech_ports_note">Chiedo alle porte più note chi risponde, con domande che non cambiano nulla e senza mai provare un accesso.</string>
+    <string name="tech_ports_all">Tutte le porte</string>
+    <string name="tech_ports_all_note">Da 1 a 65535: qualche minuto, e certi apparecchi economici possono bloccarsi. Solo su un apparecchio tuo o del posto in cui stai.</string>
+    <string name="tech_failed">Non è stato possibile: il telefono deve essere nella stessa rete dell\'apparecchio.</string>
+    <string name="tech_path_note">Seguo la strada dal telefono a questo apparecchio, solo dentro questa rete.</string>
+    <string name="tech_tracing">Seguo il percorso</string>
+    <string name="tech_path_same">È nella stessa rete: nessun altro apparecchio in mezzo.</string>
+    <string name="tech_path_router">C\'è un altro router in mezzo: %1$s.</string>
+    <string name="tech_path_unknown">Non risponde: non si può dire.</string>
     <!-- 3.1 scheda, fine -->
 </resources>

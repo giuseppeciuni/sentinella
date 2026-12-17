@@ -280,7 +280,7 @@ class RadarPanel {
             texts.addView(ui.mono(technical, 12, Ui.NIGHT_SOFT), ui.below(4));
         }
         line.addView(texts, ui.rest(12));
-        if (blip.finding != null) {
+        if (!blip.key.isEmpty()) {
             line.addView(ui.icon(R.drawable.ic_chevron, Ui.NIGHT_SOFT, 22), ui.beside(6));
             line.setBackground(ui.pressable(ui.rounded(0x00FFFFFF, 14)));
             line.setMinimumHeight(ui.dp(48));
@@ -288,7 +288,11 @@ class RadarPanel {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View clicked) {
-                        host.openDetail(blip.finding.key);
+                        String key = blip.key;
+                        if (blip.finding != null) {
+                            key = blip.finding.key;
+                        }
+                        host.openDetail(key);
                     }
                 });
         }

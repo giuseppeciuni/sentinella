@@ -11,4 +11,5 @@ public class BluetoothGattCharacteristic {
     public BluetoothGattDescriptor getDescriptor(UUID uuid) { return null; }
     public byte[] getValue() { return null; }
     public boolean setValue(byte[] value) { return false; }
+    public static final int PROPERTY_READ = 2;
 }

@@ -509,14 +509,9 @@ class TrackerPages implements Signals.Listener {
                 }
             };
         }
-        View.OnClickListener open = locate;
+        View.OnClickListener open = host.rows().opener(item.key);
         if (item.finding != null) {
-            open = new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    host.openDetail(item.finding.key);
-                }
-            };
+            open = host.rows().opener(item.finding.key);
         }
         View row = host.rows().row(badge, host.rows().texts(name, state, technicalOf(item)),
             name, name + ", " + state, open, locate);

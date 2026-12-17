@@ -55,6 +55,19 @@ class Rows {
         return box;
     }
 
+    /** Apre la scheda di una cosa dalla sua chiave: tutto ciò che si trova ne ha una. */
+    View.OnClickListener opener(final String key) {
+        if (key.isEmpty()) {
+            return null;
+        }
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openDetail(key);
+            }
+        };
+    }
+
     /** Il pulsante tondo che localizza: disegnato da 44 dp, si tocca su 48. */
     FrameLayout locateButton(String said, View.OnClickListener listener) {
         FrameLayout box = new FrameLayout(host);
@@ -140,17 +153,12 @@ class Rows {
         if (!blip.about.isEmpty() && !blip.about.equals(blip.label)) {
             state = blip.about + " · " + near;
         }
-        View.OnClickListener open = null;
+        String key = blip.key;
         if (blip.finding != null) {
-            open = new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    host.openDetail(blip.finding.key);
-                }
-            };
+            key = blip.finding.key;
         }
         return row(badge, texts(blip.label, state, blip.technical), blip.label,
-            blip.label + ", " + state, open, new View.OnClickListener() {
+            blip.label + ", " + state, opener(key), new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     host.openLocate(blip);

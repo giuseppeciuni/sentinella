@@ -36,4 +36,7 @@ public abstract class Context {
     public static final String CAMERA_SERVICE = "camera";
     public static final String DISPLAY_SERVICE = "display";
     public final CharSequence getText(int resId) { return null; }
+    public static final String CLIPBOARD_SERVICE = "clipboard";
+    public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter) { return null; }
+    public void unregisterReceiver(BroadcastReceiver receiver) { }
 }

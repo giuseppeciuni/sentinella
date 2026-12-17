@@ -70,6 +70,28 @@ public class StanzaLab {
         return view;
     }
 
+    /**
+     * La riga di un resoconto: nome, data e riassunto su più righe. La rete con lo stesso nome,
+     * nell'elenco sopra, ha una scheda sua e una descrizione di una riga sola.
+     */
+    private static View resoconto(View view, String name) {
+        CharSequence said = view.getContentDescription();
+        if (view.isClickable() && said != null && said.toString().startsWith(name + ", ")
+                && said.toString().indexOf('\n') > 0) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = resoconto(group.getChildAt(i), name);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     /** Giro della sezione in tre stati: mai fatto, a metà, con resoconti; e ritorno dal resoconto. */
     void giro(String p) throws Exception {
         boolean en = p.contains("e");
@@ -98,7 +120,9 @@ public class StanzaLab {
     @Test public void italiano() throws Exception {
         giro("s");
         // Un resoconto aperto dalla sezione: Indietro torna alla sezione, non all'inizio del controllo
-        tocca("Casa Vacanze Mare");
+        View row = resoconto(a.root(), "Casa Vacanze Mare");
+        assertNotNull("la riga del resoconto", row);
+        row.performClick(); Room.settle();
         assertEquals("room", a.currentPage());
         assertNotNull("è il resoconto", Aiuti.descritta(a.root(), "Condividi il PDF"));
         a.onBackPressed(); Room.settle();

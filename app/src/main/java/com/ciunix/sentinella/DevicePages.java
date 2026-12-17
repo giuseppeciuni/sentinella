@@ -28,7 +28,7 @@ import java.util.Map;
  * in cui l'utente dice "lo conosco". L'elenco viene dal censimento: si vede anche prima di un
  * nuovo controllo e comprende chi adesso non è in rete.
  */
-class DevicePages {
+class DevicePages implements Signals.Listener {
 
     private static final long FRESH_MS = 20L * 60L * 1000L;
     private static final int HISTORY_DAYS = 7;
@@ -45,7 +45,6 @@ class DevicePages {
     private final MainActivity host;
     private final Ui ui;
     private String detailKey = "";
-    private boolean detailsOpen = false;
     /** «Adesso non ci sono» e «Aperto verso Internet»: chiusi finché non si toccano. */
     private boolean awayOpen = false;
     private boolean portsOpen = false;
@@ -58,8 +57,16 @@ class DevicePages {
     private final List<Verdict.Finding> radarItems = new ArrayList<Verdict.Finding>();
     private final List<NetworkScanner.Device> radarOthers =
         new ArrayList<NetworkScanner.Device>();
-    /** Ultimo tracker mostrato. */
-    private Verdict.Finding shownTracker = null;
+    /**
+     * L'ultima cosa sentita dal vivo che ha avuto una scheda: se tace mentre la scheda è aperta,
+     * o mentre un tracker suona collegato a me, resta qui, con l'ora in cui si è sentita.
+     */
+    private Verdict.Finding kept = null;
+    private long keptAt = 0;
+    /** Riga del segnale della scheda aperta, null se la cosa non ha un segnale suo. */
+    private LinearLayout liveBox = null;
+    private Verdict.Finding shown = null;
+    private final Pairing pairing;
 
     DevicePages(MainActivity host, Ui ui) {
         this.host = host;
@@ -69,6 +76,13 @@ class DevicePages {
             void onBusy(boolean busy) {
                 // Come in «Localizza»: dopo un elenco l'ascolto resta acceso ancora un po', e
                 // cercare mentre ci si collega al tracker disturba l'unica radio del telefono
+                host().signals().pause(busy);
+            }
+        };
+        pairing = new Pairing(host, ui) {
+            @Override
+            void onBusy(boolean busy) {
+                // Cercare mentre Android accoppia disturba l'unica radio; dopo l'ascolto riparte
                 host().signals().pause(busy);
             }
         };
@@ -92,7 +106,92 @@ class DevicePages {
 
     void setDetail(String key) {
         detailKey = key;
-        detailsOpen = false;
+    }
+
+    /** Vero se la scheda aperta segue un segnale: intanto l'ascolto resta acceso. */
+    boolean followsSignal() {
+        return isSignal(detailKey);
+    }
+
+    static boolean isSignal(String key) {
+        return key.startsWith("ble:") || key.startsWith("wifi:");
+    }
+
+    /**
+     * La cosa di una chiave, cercata in quest'ordine: il censimento, l'ultimo controllo, ciò che
+     * si sente adesso, e per ultima quella che si sentiva quando la scheda era aperta.
+     */
+    Verdict.Finding findingFor(String key) {
+        Census census = Inspector.census(host);
+        Census.Net net = Inspector.shownNet(host);
+        Census.Entry entry = null;
+        if (net != null) {
+            entry = census.entry(net, key);
+        }
+        Verdict.Finding finding = null;
+        if (entry != null) {
+            finding = Verdict.describe(entry.device, entry.key, census.knownFor(entry.key),
+                ui.lang);
+        } else {
+            finding = lastFinding(key);
+        }
+        if (finding == null) {
+            finding = heardNow(key);
+        }
+        if (finding == null && kept != null && kept.key.equals(key)) {
+            finding = kept;
+        }
+        if (finding != null && !finding.signal.isEmpty()
+                && host.signals().rssiOf(finding.signal) != Radar.UNHEARD) {
+            kept = finding;
+            keptAt = System.currentTimeMillis();
+        }
+        return finding;
+    }
+
+    /** Quando si è sentita l'ultima volta la cosa di questa chiave, 0 se mai mentre ero qui. */
+    long heardAt(String key) {
+        if (kept != null && kept.key.equals(key)) {
+            return keptAt;
+        }
+        return 0;
+    }
+
+    private Verdict.Finding heardNow(String key) {
+        List<RadioRules.BleDevice> devices = host.signals().devices();
+        if (devices != null) {
+            for (RadioRules.BleDevice device : devices) {
+                if (key.equals("ble:" + device.address)) {
+                    return Verdict.describe(device, ui.lang);
+                }
+            }
+        }
+        List<RadioRules.WifiNet> networks = host.signals().networks();
+        if (networks != null) {
+            for (RadioRules.WifiNet net : networks) {
+                if (key.equals("wifi:" + net.bssid)) {
+                    return Verdict.describe(net, ui.lang);
+                }
+            }
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- segnali
+
+    @Override
+    public void onSignals() {
+        ring.hear(host.signals().devices());
+        if (shown != null && liveBox != null) {
+            if (host.signals().rssiOf(shown.signal) != Radar.UNHEARD) {
+                keptAt = System.currentTimeMillis();
+            }
+            fillLive();
+        }
+    }
+
+    @Override
+    public void onReading(int rssi, long taken) {
     }
 
     // ---------------------------------------------------------------- dati
@@ -723,23 +822,17 @@ class DevicePages {
         if (net != null) {
             entry = census.entry(net, detailKey);
         }
-        Verdict.Finding finding = null;
-        if (entry != null) {
-            finding = Verdict.describe(entry.device, entry.key, census.knownFor(entry.key),
-                ui.lang);
-        } else {
-            finding = lastFinding(detailKey);
-        }
-        if (finding == null && ring.isBusy()) {
-            // Collegato a me il tracker tace, e un controllo finito ora non l'ha sentito
-            finding = shownTracker;
-        }
+        liveBox = null;
+        // Collegato a me un tracker tace, e un controllo finito ora non l'ha sentito: resta kept
+        Verdict.Finding finding = findingFor(detailKey);
+        shown = finding;
         if (finding == null) {
             host.root().addView(ui.label(s(R.string.dev_gone), 17,
                 Ui.TEXT, false), ui.below(16));
             return;
         }
         addPortrait(finding, net, entry);
+        addLive(finding);
         addLocate(finding);
         addWhatToDo(finding);
         if (finding.device != null) {
@@ -750,9 +843,71 @@ class DevicePages {
         addAbout(finding);
         if (entry != null) {
             addExposure(finding, net);
+        }
+        addTechnical(finding);
+        // I dettagli di ciò che ha visto il controllo stanno in «Informazioni tecniche»
+        if (entry != null) {
             addHistory(net, entry);
         }
-        addDetails(finding);
+    }
+
+    /** Quanto è vicino adesso, aggiornato a ogni elenco; se tace, da quando. */
+    private void addLive(Verdict.Finding finding) {
+        if (finding.signal.isEmpty() || !isSignal(finding.signal)) {
+            return;
+        }
+        liveBox = ui.column();
+        liveBox.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        host.root().addView(liveBox, ui.below(10));
+        fillLive();
+    }
+
+    private void fillLive() {
+        liveBox.removeAllViews();
+        int rssi = host.signals().rssiOf(shown.signal);
+        String text;
+        boolean heard = rssi != Radar.UNHEARD;
+        if (heard) {
+            text = RadioRules.nearness(rssi, ui.lang);
+            if (host.isTechnical()) {
+                text = text + " · " + rssi + " dBm";
+            }
+        } else if (heardAt(shown.key) > 0) {
+            text = s(R.string.card_heard_last, Times.clock(heardAt(shown.key),
+                ZoneId.systemDefault()));
+        } else {
+            text = s(R.string.card_not_heard);
+        }
+        liveBox.addView(ui.status(text, heard, 15));
+    }
+
+    /**
+     * Le azioni per chi vuole i dati, insieme e in righe compatte, sotto ciò che serve prima a
+     * una persona spaventata.
+     */
+    private void addTechnical(final Verdict.Finding finding) {
+        host.addHeading(s(R.string.card_technical));
+        addAction(R.drawable.ic_technical, s(R.string.tech_title), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openTech(finding.key, TechPages.Mode.FACTS);
+            }
+        });
+        if (finding.device == null) {
+            return;
+        }
+        addAction(R.drawable.ic_plug, s(R.string.tech_ports), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openTech(finding.key, TechPages.Mode.PORTS);
+            }
+        });
+        addAction(R.drawable.ic_router, s(R.string.tech_path), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openTech(finding.key, TechPages.Mode.PATH);
+            }
+        });
     }
 
     private static Verdict.Finding lastFinding(String key) {
@@ -1013,8 +1168,10 @@ class DevicePages {
 
     /** Reti, tracker e rischi: si possono far suonare (i tracker) oppure accettare. */
     private void addSignalActions(final Verdict.Finding finding) {
-        if (finding.source == Verdict.Source.BLUETOOTH) {
-            shownTracker = finding;
+        // Accoppiare solo ciò che non è un tracker; far suonare solo i tracker
+        if (finding.source == Verdict.Source.BLUETOOTH && !finding.tracker) {
+            pairing.addTo(finding);
+        } else if (finding.source == Verdict.Source.BLUETOOTH) {
             ring.addTo(finding.key);
         }
         boolean ownable = finding.source == Verdict.Source.BLUETOOTH
@@ -1034,7 +1191,7 @@ class DevicePages {
                 host.render();
             }
         });
-        if (finding.source == Verdict.Source.BLUETOOTH && !finding.trusted) {
+        if (finding.tracker && !finding.trusted) {
             addNote(s(R.string.dev_tracker_address_note));
         }
     }
@@ -1170,35 +1327,6 @@ class DevicePages {
             }
             box.addView(line, ui.below(8));
         }
-    }
-
-    private void addDetails(Verdict.Finding finding) {
-        if (finding.details.isEmpty()) {
-            return;
-        }
-        if (!detailsOpen && !host.isTechnical()) {
-            host.root().addView(ui.secondary(R.drawable.ic_technical, s(R.string.dev_show_details),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        detailsOpen = true;
-                        host.render();
-                    }
-                }), ui.below(16));
-            return;
-        }
-        host.addHeading(s(R.string.dev_details));
-        LinearLayout box = ui.card();
-        for (int index = 0; index < finding.details.size(); index++) {
-            TextView line = ui.label(finding.details.get(index), 15, Ui.TEXT, false);
-            line.setTextIsSelectable(true);
-            int gap = 8;
-            if (index == 0) {
-                gap = 0;
-            }
-            box.addView(line, ui.below(gap));
-        }
-        host.root().addView(box, ui.below(8));
     }
 
     // ---------------------------------------------------------------- "lo conosco"

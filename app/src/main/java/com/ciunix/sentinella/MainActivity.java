@@ -174,7 +174,7 @@ public class MainActivity extends Activity {
         lookPages = new LookPages(this, ui);
         guidePages = new GuidePages(this, ui);
         settingsPages = new SettingsPages(this, ui);
-        techPages = new TechPages(this, ui);
+        techPages = new TechPages(this, ui, devicePages);
         locatePages = new LocatePages(this, ui);
         beeper = new Beeper(this);
         buildShell();
@@ -498,7 +498,7 @@ public class MainActivity extends Activity {
             return getString(R.string.name_title);
         }
         if (PAGE_TECH.equals(page)) {
-            return getString(R.string.tech_title);
+            return techPages.title();
         }
         if (PAGE_LOCATE.equals(page)) {
             return getString(R.string.locate_action);
@@ -758,7 +758,12 @@ public class MainActivity extends Activity {
 
     /** Apre tutte le informazioni tecniche di una cosa, dalla sua chiave. */
     void openTech(String key) {
-        techPages.setKey(key);
+        openTech(key, TechPages.Mode.FACTS);
+    }
+
+    /** Apre i dati di una cosa: la scheda tecnica, le porte o il percorso fino a lei. */
+    void openTech(String key, TechPages.Mode mode) {
+        techPages.setKey(key, mode);
         open(PAGE_TECH);
     }
 
@@ -817,10 +822,12 @@ public class MainActivity extends Activity {
         } else if (PAGE_CHAPTER.equals(page)) {
             guidePages.renderChapter();
         } else if (PAGE_DETAIL.equals(page)) {
+            signals.setListener(devicePages);
             devicePages.renderDetail();
         } else if (PAGE_NAME.equals(page)) {
             devicePages.renderName();
         } else if (PAGE_TECH.equals(page)) {
+            signals.setListener(techPages);
             techPages.render();
         } else if (PAGE_ROOM.equals(page)) {
             roomPages.render();
@@ -841,7 +848,10 @@ public class MainActivity extends Activity {
     /** Si ascolta solo dove i segnali si vedono: la ricerca Bluetooth consuma batteria. */
     private void listen(String page) {
         boolean idle = PAGE_WIFI.equals(page) && !wifiPages.hearsSignals();
-        if (started && isLive(page) && !idle) {
+        // La scheda di una cosa che ha un segnale suo lo segue finché resta aperta
+        boolean follows = PAGE_DETAIL.equals(page) && devicePages.followsSignal()
+            || PAGE_TECH.equals(page) && techPages.followsSignal();
+        if (started && (isLive(page) || follows) && !idle) {
             signals.start();
         } else if (started && (idle || pages.size() > 1 && isLive(pages.get(0)))) {
             // Dalla scheda di una cosa si torna di solito subito all'elenco: riaccendere

@@ -353,15 +353,11 @@ class BluetoothPages implements Signals.Listener {
         String name = entry.device.title(ui.lang);
         String state = stateOf(entry);
         View badge = badgeOf(ui, blip.tone, blip.symbol, 48);
-        View.OnClickListener open = null;
+        // Ogni apparecchio ha la sua scheda, anche se nessun controllo l'ha visto
+        View.OnClickListener open = host.rows().opener(key);
         if (blip.finding != null) {
             badge = ui.badge(blip.finding, 48);
-            open = new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    host.openDetail(blip.finding.key);
-                }
-            };
+            open = host.rows().opener(blip.finding.key);
         }
         View row = host.rows().row(badge, host.rows().texts(name, state, technicalOf(entry)),
             name, name + ", " + state, open, new View.OnClickListener() {

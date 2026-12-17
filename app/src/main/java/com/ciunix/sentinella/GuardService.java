@@ -275,8 +275,9 @@ public class GuardService extends Service {
     /** Guarda chi c'è in rete; senza Wi-Fi cerca soltanto i tracker. */
     private void patrol() {
         // Non disturbo un controllo avviato dall'utente, né un tracker che sta suonando: mentre è
-        // collegato tace, e questo giro non lo troverebbe più
-        if (Inspector.isRunning() || Ringer.isBusy()) {
+        // collegato tace, e questo giro non lo troverebbe più. Lo stesso mentre la persona chiede
+        // i dati a un apparecchio o lo accoppia: la ricerca disturberebbe il collegamento
+        if (Inspector.isRunning() || Ringer.isBusy() || BleReader.isBusy() || Pairing.isBusy()) {
             return;
         }
         long now = SystemClock.elapsedRealtime();

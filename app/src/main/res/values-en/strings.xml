@@ -765,5 +765,57 @@
 
     <!-- 3.1 scheda -->
     <string name="tech_title">Technical information</string>
+    <string name="pair_button">Pair</string>
+    <string name="pair_confirm_title">Pair with %1$s?</string>
+    <string name="pair_confirm_text">Do it only with a device of yours. From now on the phone and the device will recognise each other when near, and some devices can ask for contacts and messages. If you do not know whose it is, do not pair: locate it.</string>
+    <string name="pair_confirm_camera">It looks like a camera. If it is not yours, do not pair: whoever put it there may notice. Locate it, photograph it and cover it.</string>
+    <string name="pair_waiting">Follow the phone\'s window</string>
+    <string name="pair_waiting_text">Android asks for a confirmation or a code: you see them, I do not.</string>
+    <string name="pair_done">Paired</string>
+    <string name="pair_done_text">You can undo it in the phone\'s Bluetooth settings.</string>
+    <string name="pair_settings">Bluetooth settings</string>
+    <string name="pair_already">Already paired</string>
+    <string name="pair_refused">Not accepted</string>
+    <string name="pair_refused_text">The device or the phone\'s window did not accept it. Usually it must first be put in pairing mode.</string>
+    <string name="pair_silent">No answer</string>
+    <string name="pair_silent_text">Nothing happened in a minute. It may be far away or off, or it must be put in pairing mode.</string>
+    <string name="pair_unheard">I cannot hear it now</string>
+    <string name="pair_unheard_text">Move closer and try again when the card says it is heard.</string>
+    <string name="pair_failed">The phone did not start</string>
+    <string name="pair_failed_text">The phone\'s Bluetooth is not pairing right now: check that it is on and try again.</string>
+    <string name="card_technical">Technical data</string>
+    <string name="card_heard_last">Not heard: last time at %1$s</string>
+    <string name="card_not_heard">Not heard right now</string>
+    <string name="tech_ports">Ports and protocols</string>
+    <string name="tech_path">Path</string>
+    <string name="tech_copy">Copy all</string>
+    <string name="tech_copied">Copied</string>
+    <string name="tech_group_heard">Listening</string>
+    <string name="tech_last_heard">Last heard</string>
+    <string name="tech_group_check">From the last check</string>
+    <string name="tech_summary">In short</string>
+    <string name="tech_group_census">On the network</string>
+    <string name="tech_first_seen">First seen</string>
+    <string name="tech_last_seen">Last seen</string>
+    <string name="tech_arrivals">Arrivals</string>
+    <string name="tech_departures">Departures</string>
+    <string name="tech_ask">Ask the device</string>
+    <string name="tech_ask_note">I connect for a few seconds and read only name, maker and battery, if it declares them. I write nothing.</string>
+    <string name="tech_asking">Asking the device, a few seconds</string>
+    <string name="tech_ask_read">It answered: what I read is above.</string>
+    <string name="tech_ask_locked">It asks for pairing: I stopped.</string>
+    <string name="tech_ask_unheard">I cannot hear it now: move closer and try again.</string>
+    <string name="tech_ask_silent">It did not accept the connection, or the connection dropped.</string>
+    <string name="tech_ask_unavailable">The phone\'s Bluetooth is not connecting right now: check that it is on.</string>
+    <string name="tech_ask_busy">Bluetooth is busy: wait until the sound or the pairing is over.</string>
+    <string name="tech_ports_note">I ask the best-known ports who answers, with questions that change nothing and never trying to log in.</string>
+    <string name="tech_ports_all">All ports</string>
+    <string name="tech_ports_all_note">From 1 to 65535: a few minutes, and some cheap devices may stall. Only on a device of yours or of the place where you are staying.</string>
+    <string name="tech_failed">It was not possible: the phone must be on the same network as the device.</string>
+    <string name="tech_path_note">I follow the way from the phone to this device, only inside this network.</string>
+    <string name="tech_tracing">Following the path</string>
+    <string name="tech_path_same">It is on the same network: no other device in between.</string>
+    <string name="tech_path_router">There is another router in between: %1$s.</string>
+    <string name="tech_path_unknown">It does not answer: there is no way to tell.</string>
     <!-- 3.1 scheda, fine -->
 </resources>

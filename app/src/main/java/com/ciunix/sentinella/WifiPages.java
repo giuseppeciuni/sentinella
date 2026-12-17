@@ -268,15 +268,11 @@ class WifiPages implements Signals.Listener {
         }
         View badge = ui.badge(Ui.drawableOf(blip.symbol), ink, Ui.tintOf(ink), 48, mark);
         LinearLayout texts = host.rows().texts(blip.label, state, blip.technical);
-        View.OnClickListener open = null;
+        String key = blip.key;
         if (blip.finding != null) {
-            open = new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    host.openDetail(blip.finding.key);
-                }
-            };
+            key = blip.finding.key;
         }
+        View.OnClickListener open = host.rows().opener(key);
         return host.rows().row(badge, texts, blip.label, blip.label + ", " + state,
             open, new View.OnClickListener() {
                 @Override

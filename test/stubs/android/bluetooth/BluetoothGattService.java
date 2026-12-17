@@ -5,4 +5,5 @@ import java.util.UUID;
 public class BluetoothGattService {
     public UUID getUuid() { return null; }
     public BluetoothGattCharacteristic getCharacteristic(UUID uuid) { return null; }
+    public java.util.List<BluetoothGattCharacteristic> getCharacteristics() { return null; }
 }

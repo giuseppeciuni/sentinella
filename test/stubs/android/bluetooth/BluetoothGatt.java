@@ -15,4 +15,8 @@ public final class BluetoothGatt {
     public int writeDescriptor(BluetoothGattDescriptor descriptor, byte[] value) { return 0; }
     public void disconnect() { }
     public void close() { }
+    public static final int GATT_INSUFFICIENT_AUTHENTICATION = 5;
+    public static final int GATT_INSUFFICIENT_AUTHORIZATION = 8;
+    public static final int GATT_INSUFFICIENT_ENCRYPTION = 15;
+    public boolean readCharacteristic(BluetoothGattCharacteristic characteristic) { return false; }
 }

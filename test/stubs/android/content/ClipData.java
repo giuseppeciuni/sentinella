@@ -8,4 +8,6 @@ public class ClipData {
     }
     public static ClipData newRawUri(CharSequence label, Uri uri) { return null; }
     public void addItem(Item item) { }
+    public static ClipData newPlainText(CharSequence label, CharSequence text) { return null; }
+    public ClipDescription getDescription() { return null; }
 }
