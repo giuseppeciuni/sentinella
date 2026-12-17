@@ -492,7 +492,7 @@ class Renderer extends Dialect {
             + "></s:Body></s:Envelope>\r\n";
         Web.Reply reply = line.ask(service.control.port, "POST", service.control.path,
             "Content-Type: text/xml; charset=\"utf-8\"\r\nSOAPAction: \"" + service.type + "#"
-            + action + "\"\r\n", body);
+            + action + "\"\r\n", body, line.left());
         Xml xml = Xml.parse(reply.text);
         // Conta il codice nel testo: c'è chi scrive un errore dentro una risposta "200"
         if (!reply.isOk() || xml.first("errorCode") != null) {

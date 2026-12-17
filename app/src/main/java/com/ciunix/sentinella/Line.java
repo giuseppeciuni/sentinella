@@ -99,11 +99,14 @@ class Line implements Link {
     // ---------------------------------------------------------------- HTTP
 
     Web.Reply get(int port, String path) throws IOException {
-        return ask(port, "GET", path, "", "");
+        return ask(port, "GET", path, "", "", left());
     }
 
-    /** Una richiesta all'apparecchio, spedita una volta sola (Web). headers come in Web.ask. */
-    Web.Reply ask(int port, String method, String path, String headers, String body)
+    /**
+     * Una richiesta all'apparecchio, spedita una volta sola (Web). headers come in Web.ask;
+     * atMost: quanto aspettare la risposta, ma mai oltre la scadenza.
+     */
+    Web.Reply ask(int port, String method, String path, String headers, String body, int atMost)
             throws IOException {
         // Ci si collega prima di chiamare Web: così il tempo del collegamento è già passato, e
         // per la risposta resta davvero solo quello che manca alla scadenza
@@ -111,7 +114,7 @@ class Line implements Link {
             keep(socket);
             ready = socket;
             Web.Reply reply = Web.ask(this, host, port, false, method, path, headers, body,
-                left());
+                Math.min(atMost, left()));
             if (isCut()) {
                 // Tagliata a metà, a Web la risposta sembra finita lì: ma è un pezzo, e non vale
                 throw new IOException("Linea chiusa");
