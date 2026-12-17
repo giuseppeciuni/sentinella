@@ -76,8 +76,13 @@ class NetLink extends RemoteLink {
         });
     }
 
+    /** Solo il Wi-Fi: mai i dati mobili. Il laboratorio ci mette la rete del PC. */
+    Link link() {
+        return Inspector.wifiLink(context);
+    }
+
     private void look() throws IOException {
-        link = Inspector.wifiLink(context);
+        link = link();
         if (link == null || device.ip.isEmpty()) {
             show(State.UNAVAILABLE, "");
             return;
@@ -212,8 +217,9 @@ class NetLink extends RemoteLink {
                 } else if (reply == Dialect.Reply.SENT) {
                     report(Result.SENT, "");
                 } else {
-                    report(Result.REFUSED, lang.pick("l'apparecchio ha risposto di no",
-                        "the device said no"));
+                    // Può dirlo lui, o chi gli parla: un grado in più mentre deumidifica
+                    report(Result.REFUSED, lang.pick("adesso l'apparecchio non lo permette",
+                        "the device does not allow it right now"));
                 }
                 refresh();
             }
@@ -235,7 +241,16 @@ class NetLink extends RemoteLink {
         worker.post(new Task() {
             @Override
             void work() throws IOException {
-                follow(dialect.enter(code));
+                Dialect.Reply reply = dialect.enter(code);
+                if (reply == Dialect.Reply.REFUSED) {
+                    // Di solito è un errore nello scrivere: il codice è ancora sullo schermo
+                    show(State.CODE, lang.pick("Non è questo: guardalo di nuovo. Se sullo "
+                        + "schermo non c'è più, tocca «Riprova» per averne un altro.",
+                        "That is not it: look at it again. If it is no longer on the screen, "
+                        + "tap “Try again” to get another one."));
+                } else {
+                    follow(reply);
+                }
             }
         });
     }

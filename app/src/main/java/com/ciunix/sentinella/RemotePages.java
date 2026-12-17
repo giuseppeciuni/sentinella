@@ -109,16 +109,18 @@ class RemotePages {
 
     // ---------------------------------------------------------------- chi si comanda
 
-    /** Vero se ha senso proporlo: mai per telecamere, tracker, router, e cose sospette. */
+    /** Vero se ha senso proporlo: mai per telecamere, tracker, router, telefoni. */
     static boolean suits(Verdict.Finding finding) {
-        if (finding.tracker || DevicePages.isCamera(finding) || finding.isActive()) {
+        if (finding.tracker || DevicePages.isCamera(finding)) {
             return false;
         }
         if (finding.device != null) {
+            // Anche se è ancora da guardare: una TV o un altoparlante lo sono per il microfono,
+            // finché la persona non li segna. Se sono suoi glielo chiede ask()
             return !finding.device.gateway && finding.symbol != Symbol.PHONE
                 && finding.symbol != Symbol.ROUTER && finding.symbol != Symbol.BABY_MONITOR;
         }
-        return finding.source == Verdict.Source.BLUETOOTH;
+        return finding.source == Verdict.Source.BLUETOOTH && !finding.isActive();
     }
 
     /** Apre il telecomando; la prima volta chiede se l'apparecchio è suo, e lo segna. */
@@ -340,6 +342,9 @@ class RemotePages {
             case CONSENT:
                 return s(R.string.rem_consent_text);
             case CODE:
+                if (!link.words.isEmpty()) {
+                    return link.words;
+                }
                 return s(R.string.rem_code_text);
             case LOST:
                 return s(R.string.rem_lost_text);
@@ -368,7 +373,7 @@ class RemotePages {
         boolean stuck = state == RemoteLink.State.LOST || state == RemoteLink.State.SILENT
             || state == RemoteLink.State.REFUSED || state == RemoteLink.State.UNAVAILABLE
             || state == RemoteLink.State.CLOSED && isNetwork();
-        if (stuck) {
+        if (stuck || state == RemoteLink.State.CODE && !link.words.isEmpty()) {
             card.addView(ui.secondary(R.drawable.ic_refresh, s(R.string.action_retry),
                 new View.OnClickListener() {
                     @Override
