@@ -206,9 +206,18 @@ public class SchedaLab {
         assertNotNull("l'indirizzo da cercare", Aiuti.testo(root(), "44:19:B6:12:34:56"));
         assertNotNull("lo fa la persona", Aiuti.testo(root(), "Apri il router"));
         Shot.take(a, "tg-blocca", true);
+        // Con la marca riconosciuta, i suoi passi; se si fa da un'app la pagina resta in secondo piano
+        NetworkScanner.Device router =
+            DevicePages.routerOf(Inspector.census(a), Inspector.shownNet(a));
+        router.offerName("FRITZ!Box 7590", 9);
+        a.render();
+        assertNotNull(Aiuti.testo(root(), "Con FRITZ!Box di solito si fa così"));
+        Shot.take(a, "th-blocca-fritz", true);
+        router.offerName("Vodafone Station", 10);
         a.openDetail("mac:D8:1F:12:60:3B:20");
         Aiuti.tocca(Aiuti.testo(root(), "Sospendi Internet"));
-        Shot.take(a, "th-sospendi", true);
+        assertNotNull(Aiuti.testo(root(), "Con Vodafone Station di solito si fa così"));
+        Shot.take(a, "ti-sospendi-app", true);
 
         // In rete: non si toglie, perché tornerebbe e un sospetto non deve sparire per un tocco
         a.openDetail(CAMERA);

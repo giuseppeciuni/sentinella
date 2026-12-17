@@ -7,7 +7,8 @@ import android.widget.TextView;
 /**
  * «Ping» di un dispositivo della rete: una domanda al secondo finché la pagina è aperta, il tempo
  * dell'ultima risposta in grande, l'ultimo minuto disegnato e che cosa vuol dire. Il beep a ogni
- * risposta serve a chi stacca le spine e non guarda lo schermo: quando tace, era la sua.
+ * risposta serve a chi stacca le spine e non guarda lo schermo: quando tace, probabilmente era la
+ * sua.
  */
 class PingPanel implements Inspector.PingWatcher {
 

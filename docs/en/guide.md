@@ -237,9 +237,9 @@ The network the phone is connected to, its router and the networks nearby.
 2. **The router does it, with its password**  
    On the card tap “Pause its Internet” or “Block from the router”: you find the address to copy and the steps. If the router is not yours, ask your host.
 3. **What changes**  
-   Paused, it stays on the network but no longer reaches the Internet. Blocked, it no longer gets on the network. Either way it stays on, and if it records on a memory card it goes on.
+   Paused, it no longer reaches the Internet. Blocked, it usually no longer gets on the network: some routers only take its Internet away. Either way it stays on, and if it records on a memory card it goes on.
 4. **Check, and undo it if needed**  
-   After a block the ping goes quiet. A pause cannot be seen from here. You undo it in the same place, on the router's page.
+   If the router keeps it off the network, the ping goes quiet. If it only takes its Internet away, that cannot be seen from here. You undo it in the same place, in the router.
 
 ### Open to the Internet
 

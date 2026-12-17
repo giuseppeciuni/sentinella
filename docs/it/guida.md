@@ -237,9 +237,9 @@ La rete a cui è collegato il telefono, il suo router e le reti nei paraggi.
 2. **Lo fa il router, con la sua password**  
    Nella scheda tocca «Sospendi Internet» o «Blocca dal router»: trovi l'indirizzo da copiare e i passi. Se il router non è tuo, chiedi a chi ti ospita.
 3. **Che cosa cambia**  
-   Sospeso, resta in rete ma non esce più su Internet. Bloccato, non entra più in rete. In tutti e due i casi resta acceso, e se registra su una scheda di memoria continua.
+   Sospeso, non esce più su Internet. Bloccato, di solito non entra più in rete: alcuni router gli tolgono solo Internet. In ogni caso resta acceso, e se registra su una scheda di memoria continua.
 4. **Controlla, e se serve torna indietro**  
-   Dopo un blocco il ping tace. Una sospensione da qui non si vede. Si torna indietro dallo stesso posto, nella pagina del router.
+   Se il router lo tiene fuori dalla rete, il ping tace. Se gli toglie solo Internet, da qui non si vede. Si torna indietro dallo stesso posto, nel router.
 
 ### Aperto verso Internet
 
