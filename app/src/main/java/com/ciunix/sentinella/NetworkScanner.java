@@ -34,6 +34,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -1343,7 +1344,7 @@ public class NetworkScanner {
         ExecutorService pool = Executors.newFixedThreadPool(Math.min(THREADS, jobs.size()));
         activePool = pool;
         for (final Runnable job : jobs) {
-            pool.execute(new Runnable() {
+            Runnable guarded = new Runnable() {
                 @Override
                 public void run() {
                     if (cancelled) {
@@ -1355,7 +1356,13 @@ public class NetworkScanner {
                         // Una risposta malformata non deve fermare la scansione
                     }
                 }
-            });
+            };
+            try {
+                pool.execute(guarded);
+            } catch (RejectedExecutionException stopped) {
+                // Annullato mentre distribuivo i lavori: il gruppo è già chiuso
+                break;
+            }
         }
         pool.shutdown();
         try {

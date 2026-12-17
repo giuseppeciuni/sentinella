@@ -130,6 +130,13 @@ public class Ports {
     private static final int THREADS = 6;
     private static final int TALKERS = 3;
     private static final long KNOWN_MS = 12000L;
+    /** Oltre questo tempo le porte aperte restano in elenco col solo nome. */
+    private static final long KNOWN_TALK_MS = 15000L;
+    // Chi tace a ogni porta richiederebbe più di un'ora: intanto i controlli aspetterebbero
+    private static final long ALL_MS = 600000L;
+    private static final long ALL_TALK_MS = 660000L;
+    /** Porte cifrate che non sono pagine: solo il saluto TLS, nessuna domanda. */
+    private static final Set<Integer> TLS_ONLY = new HashSet<Integer>(Arrays.asList(5061, 8883));
 
     private static final Map<Integer, String> TCP_TABLE = table(NAMES);
     private static final Map<Integer, String> UDP_TABLE = table(UDP_NAMES);
@@ -194,7 +201,7 @@ public class Ports {
 
     /**
      * Cerca le porte aperte di ip e riconosce che cosa ci parla. all: tutte le 65535 porte TCP,
-     * minuti; altrimenti le note, in una ventina di secondi al massimo.
+     * le note per prime, dieci minuti al massimo; altrimenti solo le note, una ventina di secondi.
      */
     public List<Open> scan(final String ip, boolean all, Listener listener) {
         Listener progress = listener;
@@ -206,30 +213,31 @@ public class Ports {
                 }
             };
         }
+        final long start = System.nanoTime();
         List<Open> found = new ArrayList<Open>();
         progress.onProgress(1, lang.pick("Servizi UDP", "UDP services"));
         found.addAll(udpServices(ip));
         int[] ports = wellKnown();
         int timeout = 600;
         long limit = KNOWN_MS;
+        long talkLimit = KNOWN_TALK_MS;
         if (all) {
-            ports = new int[65535];
-            for (int index = 0; index < ports.length; index++) {
-                ports[index] = index + 1;
-            }
+            ports = everyPort();
             timeout = 400;
-            limit = Long.MAX_VALUE / 4;
+            limit = ALL_MS;
+            talkLimit = ALL_TALK_MS;
         }
         List<Integer> open = connectAll(ip, ports, timeout, limit, progress);
         progress.onProgress(80, lang.pick("Riconosco i protocolli", "Recognising protocols"));
         final List<Open> tcp = Collections.synchronizedList(new ArrayList<Open>());
         final List<Integer> queue = Collections.synchronizedList(new ArrayList<Integer>(open));
+        final long talkEnd = start + talkLimit * 1000000L;
         Thread[] workers = new Thread[TALKERS];
         for (int index = 0; index < workers.length; index++) {
             workers[index] = new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    while (!cancelled) {
+                    while (!cancelled && System.nanoTime() < talkEnd) {
                         Integer port;
                         synchronized (queue) {
                             if (queue.isEmpty()) {
@@ -250,6 +258,13 @@ public class Ports {
         }
         join(workers);
         found.addAll(tcp);
+        // Tempo finito o annullato: le porte aperte si dicono lo stesso, col nome del numero
+        for (int port : new ArrayList<Integer>(queue)) {
+            Open unasked = new Open(port, false);
+            unasked.protocol = name(port);
+            found.add(unasked);
+            partial = true;
+        }
         Collections.sort(found, new Comparator<Open>() {
             @Override
             public int compare(Open first, Open second) {
@@ -264,6 +279,20 @@ public class Ports {
         }
         progress.onProgress(100, lang.pick("Porte controllate", "Ports checked"));
         return found;
+    }
+
+    /** Tutte le porte, con le note davanti: se il tempo finisce mancano le meno probabili. */
+    static int[] everyPort() {
+        int[] known = wellKnown();
+        int[] ports = Arrays.copyOf(known, 65535);
+        int at = known.length;
+        for (int port = 1; port <= 65535; port++) {
+            if (!TCP_TABLE.containsKey(port)) {
+                ports[at] = port;
+                at = at + 1;
+            }
+        }
+        return ports;
     }
 
     private static void join(Thread[] workers) {
@@ -338,6 +367,17 @@ public class Ports {
     Open recognise(String ip, int port) {
         Open open = new Open(port, false);
         open.protocol = name(port);
+        if (TLS_ONLY.contains(port)) {
+            greetTls(ip, open, false);
+            return open;
+        }
+        // Le pagine web non salutano per prime: inutile aspettare
+        if (open.protocol.equals("HTTPS") && greetTls(ip, open, true)) {
+            return open;
+        }
+        if (open.protocol.equals("HTTP") && answersPage(ip, open)) {
+            return open;
+        }
         String banner = listen(ip, port);
         if (!banner.isEmpty()) {
             readBanner(open, banner);
@@ -350,20 +390,24 @@ public class Ports {
         for (int candidate : RTSP_PORTS) {
             rtsp = rtsp || candidate == port;
         }
-        String reply;
-        if (rtsp) {
-            reply = ask(ip, port, "OPTIONS rtsp://" + ip + ":" + port + "/ RTSP/1.0\r\n"
-                + "CSeq: 1\r\nUser-Agent: Sentinella\r\n\r\n");
-        } else {
-            reply = ask(ip, port, httpRequest(ip));
-        }
-        if (readReply(open, reply)) {
+        if (rtsp && readReply(open, ask(ip, port, "OPTIONS rtsp://" + ip + ":" + port
+                + "/ RTSP/1.0\r\nCSeq: 1\r\nUser-Agent: Sentinella\r\n\r\n"))) {
             return open;
         }
-        if (!cancelled) {
-            greetTls(ip, open);
+        if (!answersPage(ip, open) && !cancelled) {
+            greetTls(ip, open, true);
         }
         return open;
+    }
+
+    /** Chiede la pagina iniziale in chiaro; chi risponde «qui si parla HTTPS» si richiede così. */
+    private boolean answersPage(String ip, Open open) {
+        String reply = ask(ip, open.port, httpRequest(ip));
+        boolean wantsTls = reply.startsWith("HTTP/1.1 400") || reply.startsWith("HTTP/1.0 400");
+        if (wantsTls && greetTls(ip, open, true)) {
+            return true;
+        }
+        return readReply(open, reply);
     }
 
     static String httpRequest(String ip) {
@@ -513,16 +557,25 @@ public class Ports {
     /**
      * Saluto TLS e, se riesce, la pagina iniziale. Il certificato non si verifica: quelli degli
      * apparecchi di casa sono quasi sempre fatti da sé, e qui lo si vuole solo leggere.
+     * askPage falso: solo il saluto. Vero se la porta parla TLS.
      */
-    private void greetTls(String ip, Open open) {
+    private boolean greetTls(String ip, Open open, boolean askPage) {
         try (SSLSocket socket = (SSLSocket) trustAll().getSocketFactory().createSocket()) {
             socket.connect(new InetSocketAddress(ip, open.port), 1500);
             socket.setSoTimeout(3000);
+            // Gli apparecchi vecchi conoscono solo versioni che il telefono tiene spente
+            List<String> versions = new ArrayList<String>();
+            for (String version : socket.getSupportedProtocols()) {
+                if (version.startsWith("TLS")) {
+                    versions.add(version);
+                }
+            }
+            socket.setEnabledProtocols(versions.toArray(new String[0]));
             socket.startHandshake();
             SSLSession session = socket.getSession();
             open.tls = session.getProtocol() + " · " + session.getCipherSuite();
             open.how = How.ANSWER;
-            if (open.protocol.isEmpty() || !open.protocol.contains("TLS")) {
+            if (askPage) {
                 open.protocol = "TLS";
             }
             Certificate[] chain = session.getPeerCertificates();
@@ -530,9 +583,13 @@ public class Ports {
                 open.certificate.addAll(describe((X509Certificate) chain[0]));
             }
             open.secure = true;
-            readReply(open, read(socket, httpRequest(ip), 2000, MAX_REPLY));
+            if (askPage) {
+                readReply(open, read(socket, httpRequest(ip), 2000, MAX_REPLY));
+            }
+            return true;
         } catch (Exception ignored) {
-            // Né HTTP né TLS: resta il nome della porta
+            // Non parla TLS, o ha chiuso dopo il saluto: in quel caso il certificato resta
+            return open.how == How.ANSWER;
         }
     }
 

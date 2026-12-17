@@ -70,6 +70,8 @@ public class ScannerTest {
         testChartsAndTimes();
         testHostLists();
         testScan(keystore);
+        testExamine(keystore);
+        testTrace();
         testQuietNetwork();
         testVerdictTexts();
         testOpenPorts();
@@ -1295,6 +1297,9 @@ public class ScannerTest {
         boolean telnetReady = tcp("127.0.0.25", 23, true, fixed("Hikvision DVR login: "), null);
         boolean rtspReady = tcp("127.0.0.26", 554, false, fixed(
             "RTSP/1.0 200 OK\r\nCSeq: 1\r\nServer: Dahua Rtsp Server\r\n\r\n"), null);
+        // .60 una pagina su una porta che il controllo normale non chiede
+        tcp("127.0.0.60", 8123, false, fixed(page("Server: Python/3.12 aiohttp\r\n",
+            "<html><title>Home Assistant</title></html>")), null);
 
         final Map<String, String> neighbours = new HashMap<String, String>();
         neighbours.put("127.0.0.254", "AA:BB:CC:00:00:01");
@@ -1390,6 +1395,26 @@ public class ScannerTest {
             result.devices.get(0).getLevel());
         check("Rete non isolata", false, result.isIsolationLikely());
 
+        // Dati tecnici raccolti durante il controllo, ognuno con la sua fonte
+        check("Dato: server web con la porta", "HTTP :8080|App-webs/",
+            datum(find(result, "127.0.0.12"), NetworkScanner.WEB, "Server"));
+        check("Dato: ambito ONVIF", "ONVIF|type/video_encoder",
+            datum(find(result, "127.0.0.11"), NetworkScanner.VIDEO, "Scope"));
+        check("Dato: produttore UPnP", "UPnP|Sonos, Inc.",
+            datum(find(result, "127.0.0.15"), NetworkScanner.IDENTITY, "manufacturer"));
+        check("Dato: nome e fonte mDNS", "mDNS|Salotto",
+            datum(find(result, "127.0.0.14"), NetworkScanner.NAME, "mDNS"));
+        check("Dato: benvenuto VNC", "banner|RFB 003.008",
+            datum(find(result, "127.0.0.17"), NetworkScanner.PORT, "5900"));
+        if (httpsReady) {
+            check("Dato: certificato letto", true, datum(find(result, "127.0.0.20"),
+                NetworkScanner.CERT, "subject").startsWith("TLS :8443|"));
+        }
+        check("Il controllo normale non chiede la porta 8123", false,
+            find(result, "127.0.0.60").getOpenPorts().contains(8123));
+        check("Scheda tecnica bilingue", true, LanFacts.of(find(result, "127.0.0.12"), Lang.EN)
+            .text().contains("HTTP :8080 · Server: App-webs/"));
+
         // Esito complessivo
         Verdict.Input input = new Verdict.Input();
         input.networkName = "Casa Vacanze";
@@ -1432,6 +1457,174 @@ public class ScannerTest {
         check("Annullo 'è mio': torna l'allarme", Verdict.Level.ALERT, Verdict.build(input).level);
         check("Impronta degli avvisi", "ALERT:mac:44:19:B6:12:34:56",
             Verdict.build(input).signature());
+    }
+
+    /** Primo dato con argomento e nome dati, come "fonte|valore"; vuoto se manca. */
+    private static String datum(NetworkScanner.Device device, String topic, String name) {
+        for (NetworkScanner.Datum datum : device.getData()) {
+            if (datum.topic.equals(topic) && datum.name.equals(name)) {
+                return datum.source + "|" + datum.value;
+            }
+        }
+        return "";
+    }
+
+    /** Servizio che manda testo senza fine, senza mai andare a capo. */
+    private static void endless(String ip, int port) throws IOException {
+        final ServerSocket server = new ServerSocket();
+        server.setReuseAddress(true);
+        server.bind(new InetSocketAddress(ip, port));
+        TCP_SERVERS.add(server);
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                byte[] chunk = new byte[4096];
+                Arrays.fill(chunk, (byte) 'A');
+                while (!server.isClosed()) {
+                    try (Socket client = server.accept()) {
+                        long stop = System.currentTimeMillis() + 10000;
+                        while (System.currentTimeMillis() < stop) {
+                            client.getOutputStream().write(chunk);
+                        }
+                    } catch (IOException closed) {
+                        // Il cliente ha smesso di leggere
+                    }
+                }
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static void testExamine(String keystore) throws Exception {
+        System.out.println();
+        System.out.println("Sguardo da vicino a 127.0.0.60...");
+        // Due vicini con la stessa porta: non devono ricevere nulla
+        final int[] asked = {0};
+        Responder counter = new Responder() {
+            @Override
+            public byte[] reply(byte[] request) {
+                synchronized (asked) {
+                    asked[0] = asked[0] + 1;
+                }
+                return null;
+            }
+        };
+        tcp("127.0.0.62", 8123, false, counter, null);
+        udp("127.0.0.62", 5353, counter);
+        NetworkScanner scanner = new NetworkScanner();
+        scanner.setNeighbourSource(new NetworkScanner.NeighbourSource() {
+            @Override
+            public Map<String, String> read() {
+                return new HashMap<String, String>();
+            }
+        });
+        long start = System.currentTimeMillis();
+        NetworkScanner.Device deeper = scanner.examine("127.0.0.60", "127.0.0.254", false,
+            null, Lang.IT);
+        long elapsed = System.currentTimeMillis() - start;
+        System.out.println("     esame durata " + elapsed + " ms");
+        check("Sguardo da vicino: entro venti secondi", true, elapsed < 20000);
+        check("Sguardo da vicino: trova la porta 8123", true,
+            deeper.getOpenPorts().contains(8123));
+        Ports.Open open = null;
+        for (Ports.Open service : deeper.getServices()) {
+            if (service.port == 8123) {
+                open = service;
+            }
+        }
+        check("Porta 8123: HTTP riconosciuto dalla risposta", "HTTP ANSWER",
+            open.protocol + " " + open.how);
+        check("Porta 8123: pagina e server", "HTTP :8123|Python/3.12 aiohttp",
+            datum(deeper, NetworkScanner.WEB, "Server"));
+        check("Sguardo da vicino: nessuna domanda ai vicini", 0, asked[0]);
+
+        if (serverTls(keystore) != null) {
+            deeper = new NetworkScanner().examine("127.0.0.20", "", false, null, Lang.IT);
+            String secure = "";
+            for (Ports.Open service : deeper.getServices()) {
+                if (service.port == 8443) {
+                    secure = service.protocol + " " + service.tls.startsWith("TLS") + " "
+                        + service.certificate.isEmpty();
+                }
+            }
+            check("Pagina cifrata: TLS e certificato letti", "HTTPS true false", secure);
+        }
+
+        System.out.println("Apparecchio ostile 127.0.0.61...");
+        endless("127.0.0.61", 2323);
+        deeper = new NetworkScanner().examine("127.0.0.61", "127.0.0.254", false, null, Lang.IT);
+        String hostile = "assente";
+        for (Ports.Open service : deeper.getServices()) {
+            if (service.port == 2323) {
+                hostile = service.protocol + " " + service.how + " " + service.version.length();
+            }
+        }
+        check("Benvenuto senza fine: letto e accorciato", "Telnet ANSWER 120", hostile);
+        // Diecimila campi TXT in un solo annuncio
+        ByteArrayOutputStream txt = new ByteArrayOutputStream();
+        for (int index = 0; index < 10000; index++) {
+            txt.write(4);
+            txt.write(ascii("k=" + (index % 10) + "x"), 0, 4);
+        }
+        byte[] flood = mdnsAnswer("_hap._tcp", "Ostile", "x=1");
+        ByteArrayOutputStream packet = new ByteArrayOutputStream();
+        packet.write(flood, 0, flood.length);
+        // Un secondo TXT, enorme, al posto di quello piccolo
+        byte[] big = txt.toByteArray();
+        packet.write(0xC0);
+        packet.write(12);
+        byte[] fixed = {0, 16, 0, 1, 0, 0, 0, 120, (byte) (big.length >> 8), (byte) big.length};
+        packet.write(fixed, 0, fixed.length);
+        packet.write(big, 0, big.length);
+        byte[] data = packet.toByteArray();
+        data[11] = 2;
+        NetworkScanner.readUdpReply(deeper, data);
+        int chars = 0;
+        for (NetworkScanner.Datum datum : deeper.getData()) {
+            chars = chars + datum.name.length() + datum.value.length() + datum.source.length();
+        }
+        check("Diecimila TXT: la scheda resta piccola", true,
+            deeper.getData().size() <= 160 && chars <= 16000);
+        check("Diecimila TXT: al massimo 24 righe dalla stessa fonte", true,
+            LanFacts.of(deeper, Lang.IT).text().split("mDNS · TXT").length <= 25);
+    }
+
+    /** Percorso con uscite di ping registrate: una per passaggio. */
+    private static String route(final String... outputs) {
+        Trace trace = new Trace("192.168.1.20");
+        trace.walk(new Trace.Pinger() {
+            @Override
+            public String ping(String ip, int ttl) {
+                if (ttl > outputs.length) {
+                    return null;
+                }
+                return outputs[ttl - 1];
+            }
+        }, null);
+        StringBuilder text = new StringBuilder(trace.meaning.name());
+        for (Trace.Hop hop : trace.hops) {
+            text.append(' ').append(hop.ip).append('/').append(hop.ms);
+        }
+        return text.toString();
+    }
+
+    private static void testTrace() {
+        String arrived = "PING 192.168.1.20 (192.168.1.20) 56(84) bytes of data.\n"
+            + "64 bytes from 192.168.1.20: icmp_seq=1 ttl=64 time=3.12 ms\n";
+        check("Percorso diretto", "DIRECT 192.168.1.20/3.12", route(arrived));
+        check("Percorso con un router in mezzo", "ROUTER_BETWEEN 10.0.0.1/-1.0 192.168.1.20/3.12",
+            route("From 10.0.0.1: icmp_seq=1 Time to live exceeded\n", arrived));
+        check("Percorso muto: tre tentativi e basta", "SILENT /-1.0 /-1.0 /-1.0",
+            route("1 packets transmitted, 0 received, 100% packet loss\n"));
+        StringBuilder junk = new StringBuilder("From 999.1.1.1 Time to live exceeded\n"
+            + "64 bytes from <b>casa</b>: ttl=99999 time=....\n");
+        for (int index = 0; index < 20000; index++) {
+            junk.append("From ");
+        }
+        check("Percorso ostile: niente indirizzi inventati", "SILENT /-1.0 /-1.0 /-1.0",
+            route(junk.toString(), junk.toString(), junk.toString()));
+        check("TTL fuori misura: scartato", 0, Trace.replyTtl(junk.toString()));
     }
 
     private static void testQuietNetwork() throws Exception {
