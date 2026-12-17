@@ -24,7 +24,7 @@ qualcosa è fallito.
 | `PingTest` | che cosa si dice di chi risponde, di chi smette e di chi non ha mai risposto; che cosa resta di un dispositivo tolto dall'elenco |
 | `RemoteTest` | pulsanti della persona: un codice scritto a metà non parte, un codice ha una misura, la memoria rovinata non fa danni; quali funzioni e quali tipi di apparecchio Bluetooth non si comandano mai; pulsanti web e TCP contro un apparecchio finto, spediti una volta sola, e la verità su com'è andata: non partito, partito, non si sa |
 | `TileTest` | dialogo con un Tile contro le risposte note di python-tile-ble, byte per byte; chiave sbagliata, rifiuto, messaggi rotti |
-| `TvTest` | telecomandi delle TV contro TV finte (Samsung, LG, Android TV, Google Cast): il permesso chiesto una volta, il gettone mai a un certificato diverso, il codice sbagliato mai spedito, un tasto una volta sola, TV che tacciono o mandano spazzatura |
+| `TvTest` | telecomandi delle TV contro TV finte (Samsung, LG, Android TV, TCL, Google Cast): il permesso chiesto una volta, il gettone mai a un certificato diverso, il codice sbagliato mai spedito, un tasto una volta sola, TV che tacciono o mandano spazzatura |
 | `HomeTest` | stereo e TV UPnP, marche con una richiesta web per tasto, climatizzatori Daikin, Gree ed ECHONET finti: si rilegge prima di comandare, si cambia una cosa sola, un comando non si ripete mai, gli indirizzi altrui non si seguono |
 | `WebTest` | ciò che sta sotto i telecomandi di rete: una richiesta parte una volta sola e non segue rinvii; un JSON rotto o fatto per far danni vale niente |
 | `RouterStepsTest` | passi per sospendere e bloccare: la marca dalle risposte del router, gli stessi passi nelle due lingue, mai una password suggerita |

@@ -233,7 +233,7 @@ La rete a cui è collegato il telefono, il suo router e le reti nei paraggi.
 ### Comandare TV, stereo e clima
 
 1. **Apri la scheda e tocca «Telecomando»**  
-   Solo su ciò che è tuo. Cerco da me come parlargli: TV Samsung, LG, Philips e con Android, Chromecast, Roku, stereo, climatizzatori Daikin, Gree ed ECHONET Lite, interruttori Shelly.
+   Solo su ciò che è tuo. Cerco da me come parlargli: TV Samsung, LG, Philips, TCL e con Android, Chromecast, Roku, stereo, climatizzatori Daikin, Gree ed ECHONET Lite, interruttori Shelly.
 2. **La prima volta può chiedere a te**  
    Una TV può domandare sul suo schermo se accettare questo telefono, o mostrare un codice da scrivere qui. Poi se lo ricorda. Dopo un no, di solito si cambia idea nelle sue impostazioni.
 3. **Un tocco, un comando**  

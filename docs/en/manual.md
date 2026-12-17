@@ -544,6 +544,7 @@ offers them all.
 | Samsung TVs, from 2016 | power, arrows, volume, channels, digits, playback | the TV asks on its screen whether to accept |
 | LG TVs with webOS | power off, arrows, volume, channels, digits, playback | the TV asks on its screen whether to accept |
 | TVs and boxes with Android TV or Google TV, any maker | power, arrows, volume, channels, digits, playback | you type the code that appears on the screen |
+| TCL TVs with TCL's own system, without Android or Roku, and some Thomson | power off, arrows, input, volume, channels, digits | nothing |
 | Roku players and TVs | arrows, playback; on TVs also power, volume, channels | nothing, if control over the network is on in its settings |
 | Philips TVs that do not ask for a code | power, arrows, volume, channels, digits, playback | nothing |
 | Yamaha MusicCast and Bose SoundTouch | power, volume, mute, playback | nothing |
@@ -554,6 +555,11 @@ offers them all.
 | Daikin air conditioners whose Wi-Fi card answers at home | power, degrees, mode, fan | nothing |
 | Air conditioners with Gree's Wi-Fi module, other makers included | power, degrees, mode, fan | nothing |
 | Air conditioners and lights with ECHONET Lite, such as some Mitsubishi Electric cards | power; for air conditioners also degrees, mode, fan | the feature must be turned on in the maker's app |
+
+**TCL TVs** are controlled in one of three ways, depending on their system: those with Google TV
+or Android TV like any Android TV, those with Roku like Roku devices, the others through the TCL
+row. Over the network these last ones can only be turned off: to turn them on there is “Turn on
+over the network”.
 
 **Other air conditioners**, and many smart devices, only take commands from their maker's servers.
 Sentinella does not use those, because nothing must leave the phone: they need the maker's app, and

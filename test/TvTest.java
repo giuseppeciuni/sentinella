@@ -882,6 +882,74 @@ public class TvTest {
         remote.close();
     }
 
+    // ---------------------------------------------------------------- TCL
+
+    /** Una TCL senza Android: legge un messaggio per collegamento, poi chiude, tace o parla. */
+    private static class Tcl extends Tv {
+        static final int CLOSES = 0;
+        static final int QUIET = 1;
+        static final int FLOOD = 2;
+        volatile int after = CLOSES;
+
+        Tcl() throws IOException {
+            super();
+        }
+
+        @Override
+        void serve(int port, Socket socket) throws Exception {
+            ByteArrayOutputStream message = new ByteArrayOutputStream();
+            byte[] buffer = new byte[256];
+            int read = socket.getInputStream().read(buffer);
+            while (read >= 0) {
+                message.write(buffer, 0, read);
+                read = socket.getInputStream().read(buffer);
+            }
+            if (message.size() > 0) {
+                got.add(new String(message.toByteArray(), StandardCharsets.UTF_8));
+            }
+            long end = TvLine.deadline(3000);
+            while (after != CLOSES && TvLine.left(end) > 0) {
+                if (after == FLOOD) {
+                    socket.getOutputStream().write(buffer);
+                } else {
+                    Thread.sleep(10);
+                }
+            }
+        }
+    }
+
+    /** I messaggi attesi sono quelli che l'app nScreen di TCL manda davvero (tcl-link). */
+    private static void testTcl() throws Exception {
+        Tcl tv = new Tcl();
+        tv.listen(4123, null);
+        final Dialect remote = TclTv.find(tv.target());
+        check("TCL: riconosciuta senza mandare nulla; dalla rete si spegne soltanto",
+            remote != null && tv.got(0).isEmpty() && remote.keys().contains(RemoteKey.OFF)
+            && !remote.keys().contains(RemoteKey.POWER) && !remote.keys().contains(RemoteKey.ON));
+        check("TCL: un tasto è un messaggio solo, quello dell'app nScreen",
+            remote.press(RemoteKey.VOLUME_UP) == Dialect.Reply.SENT
+            && remote.press(RemoteKey.OFF) == Dialect.Reply.SENT
+            && tv.got(2).equals(Arrays.asList("<?xml version=\"1.0\" encoding=\"utf-8\"?><root>"
+                + "<action name=\"setKey\" eventAction=\"TR_DOWN\" keyCode=\"TR_KEY_VOL_UP\" />"
+                + "</root>", "<?xml version=\"1.0\" encoding=\"utf-8\"?><root><action "
+                + "name=\"setKey\" eventAction=\"TR_DOWN\" keyCode=\"TR_KEY_POWER\" /></root>")));
+        long start = System.nanoTime();
+        tv.after = Tcl.QUIET;
+        boolean sent = remote.press(RemoteKey.MUTE) == Dialect.Reply.SENT;
+        tv.after = Tcl.FLOOD;
+        sent = sent && remote.press(RemoteKey.OK) == Dialect.Reply.SENT;
+        tv.after = Tcl.CLOSES;
+        check("TCL: chi tace o risponde a fiumi non tiene ferma la pagina", sent
+            && TvLine.left(start + 2000 * 1000000L) > 0 && tv.got(4).size() == 4);
+        remote.close();
+        check("TCL: chiusa non manda più nulla, e senza la porta 4123 non è lei", new Doomed() {
+            @Override
+            void run() throws IOException {
+                remote.press(RemoteKey.OK);
+            }
+        } .failsWithin(300) && tv.got(5).size() == 4 && TclTv.find(new Tcl().target()) == null);
+    }
+
     // ---------------------------------------------------------------- chiusura
 
     private static int listeners() {
@@ -943,6 +1011,7 @@ public class TvTest {
         testSamsung(first, second);
         testLg(first, second);
         testAndroid(first, second);
+        testTcl();
         testCast(first);
         testClose(first);
         System.out.println();

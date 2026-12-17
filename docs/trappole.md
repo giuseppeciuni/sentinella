@@ -253,6 +253,10 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Mandare un comando con `HttpURLConnection`** → se la connessione cade può ripetere la richiesta
   da sé, e un «accendi o spegni» arrivato due volte lascia tutto com'era. Si usa `Web`, che spedisce
   una volta sola e non segue rinvii: un apparecchio non deve poter mandare il telefono altrove.
+- **Chiudere il collegamento appena scritto un tasto senza conferma** → se l'apparecchio intanto
+  scrive, il telefono gli risponde con un rifiuto (RST), e lui può buttare il tasto prima di averlo
+  letto. Si chiude solo il proprio lato e si aspetta poco, buttando ciò che risponde. Dalle regole
+  di TCP, non provato con una TV vera. (`Line.say`, per `TclTv`)
 - **Fidarsi del certificato di una TV** → se l'è fatto da sé, e nessuno lo garantisce: `Tls` accetta
   quello che c'è. Prima di mandare un gettone o una chiave si confronta l'impronta (`Tls.print`)
   con quella salvata insieme al gettone: se è cambiata si chiede di nuovo il permesso.

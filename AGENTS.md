@@ -204,7 +204,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Telecomando: pagina, pulsanti della persona, accoppiati | `RemotePages`, `ButtonPage`, `RemoteButton`, `RemoteStore`, `Bonds` | Telecomando |
 | Telecomando: collegamenti Bluetooth | `RemoteLink`, `BleLink`, `SerialLink`, `BleRules` | Telecomando |
 | Telecomando: apparecchi della rete | `NetLink`, `NetCommand`, `Dialects`, `Dialect`, `RemoteKey`, `Web`, `Tls`, `Json` | Telecomando |
-| Telecomando: TV | `TvDialect`, `TvLine`, `SamsungTv`, `LgTv`, `AndroidTv`, `Cast`, `Ws`, `Grant`, `Identity`, `Proto` | Telecomando |
+| Telecomando: TV | `TvDialect`, `TvLine`, `SamsungTv`, `LgTv`, `AndroidTv`, `TclTv`, `Cast`, `Ws`, `Grant`, `Identity`, `Proto` | Telecomando |
 | Telecomando: stereo, interruttori, climatizzatori | `Renderer`, `WebRemote`, `Climate`, `Daikin`, `DaikinJson`, `Gree`, `Echonet`, `Line` | Telecomando |
 | Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `TrackerPages`, `RadioRules`, `BleSession`, `Chime`, `TileTalk`, `Ringer`, `RingPanel` | Tracker |
 | Radar di ogni sezione | `Radar`, `RadarView`, `RadarPanel`, `WavePanel`, `Waves`, `WaveView` | Localizza e radar |

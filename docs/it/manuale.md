@@ -547,6 +547,7 @@ L'app cerca da sola come comandarlo; se l'apparecchio si comanda in più modi li
 | TV Samsung, dal 2016 | accensione, frecce, volume, canali, numeri, riproduzione | la TV chiede sullo schermo se accettare |
 | TV LG con webOS | spegnimento, frecce, volume, canali, numeri, riproduzione | la TV chiede sullo schermo se accettare |
 | TV e scatolette con Android TV o Google TV, di ogni marca | accensione, frecce, volume, canali, numeri, riproduzione | si scrive il codice che compare sullo schermo |
+| TV TCL con il sistema di TCL, senza Android né Roku, e certe Thomson | spegnimento, frecce, ingresso, volume, canali, numeri | nulla |
 | Roku, lettori e TV | frecce, riproduzione; delle TV anche accensione, volume, canali | nulla, se nelle sue impostazioni i comandi dalla rete sono accesi |
 | TV Philips che non chiedono un codice | accensione, frecce, volume, canali, numeri, riproduzione | nulla |
 | Yamaha MusicCast e Bose SoundTouch | accensione, volume, audio, riproduzione | nulla |
@@ -557,6 +558,10 @@ L'app cerca da sola come comandarlo; se l'apparecchio si comanda in più modi li
 | Climatizzatori Daikin con la scheda Wi-Fi che risponde in casa | accensione, gradi, modo, aria | nulla |
 | Climatizzatori con il modulo Wi-Fi di Gree, anche di altre marche | accensione, gradi, modo, aria | nulla |
 | Climatizzatori e luci con ECHONET Lite, come certe schede Mitsubishi Electric | accensione; dei climatizzatori anche gradi, modo, aria | la funzione va accesa nell'app del produttore |
+
+**Le TV TCL** si comandano in uno di tre modi, secondo il loro sistema: quelle con Google TV o
+Android TV come ogni TV con Android, quelle con Roku come i Roku, le altre con la riga TCL. Queste
+ultime dalla rete si spengono soltanto: per accenderle c'è «Accendi dalla rete».
 
 **Gli altri climatizzatori**, e molti apparecchi smart, prendono comandi solo dai server del
 produttore. Sentinella non li usa, perché nulla deve uscire dal telefono: per quelli serve l'app del

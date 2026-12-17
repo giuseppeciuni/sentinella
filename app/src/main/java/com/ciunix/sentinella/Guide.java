@@ -621,12 +621,12 @@ public class Guide {
             how(lang.pick("Comandare TV, stereo e clima",
                 "Control a TV, stereo or air conditioner"),
                 step(Advice.Sign.REMOTE, lang, "Apri la scheda e tocca «Telecomando»",
-                    "Solo su ciò che è tuo. Cerco da me come parlargli: TV Samsung, LG, Philips e "
-                    + "con Android, Chromecast, Roku, stereo, climatizzatori Daikin, Gree ed "
-                    + "ECHONET Lite, interruttori Shelly.",
+                    "Solo su ciò che è tuo. Cerco da me come parlargli: TV Samsung, LG, Philips, "
+                    + "TCL e con Android, Chromecast, Roku, stereo, climatizzatori Daikin, Gree "
+                    + "ed ECHONET Lite, interruttori Shelly.",
                     "Open the card and tap “Remote control”",
                     "Only on what is yours. I find out by myself how to talk to it: Samsung, LG, "
-                    + "Philips and Android TVs, Chromecast, Roku, stereos, Daikin, Gree and "
+                    + "Philips, TCL and Android TVs, Chromecast, Roku, stereos, Daikin, Gree and "
                     + "ECHONET Lite air conditioners, Shelly switches."),
                 step(Advice.Sign.HELP, lang, "La prima volta può chiedere a te",
                     "Una TV può domandare sul suo schermo se accettare questo telefono, o mostrare "

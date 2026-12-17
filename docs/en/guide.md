@@ -233,7 +233,7 @@ The network the phone is connected to, its router and the networks nearby.
 ### Control a TV, stereo or air conditioner
 
 1. **Open the card and tap “Remote control”**  
-   Only on what is yours. I find out by myself how to talk to it: Samsung, LG, Philips and Android TVs, Chromecast, Roku, stereos, Daikin, Gree and ECHONET Lite air conditioners, Shelly switches.
+   Only on what is yours. I find out by myself how to talk to it: Samsung, LG, Philips, TCL and Android TVs, Chromecast, Roku, stereos, Daikin, Gree and ECHONET Lite air conditioners, Shelly switches.
 2. **The first time it may ask you**  
    A TV may ask on its screen whether to accept this phone, or show a code to type here. Then it remembers. After a no, you usually change your mind in its settings.
 3. **One tap, one command**  

@@ -2,6 +2,8 @@ package com.ciunix.sentinella;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
@@ -127,6 +129,41 @@ class Line implements Link {
     @Override
     public Socket tcp(InetAddress address, int port, int timeoutMs) {
         return ready;
+    }
+
+    // ---------------------------------------------------------------- TCP
+
+    /**
+     * Un messaggio su un collegamento nuovo, spedito una volta sola. Poi si chiude il proprio lato
+     * e si butta ciò che l'apparecchio risponde, finché chiude anche lui o passano atMost
+     * millisecondi: se gli si chiudesse tutto subito e lui scrivesse, il telefono gli
+     * risponderebbe con un rifiuto (RST), e lui potrebbe buttare il messaggio prima di averlo
+     * letto. Un errore solo se il messaggio non è partito.
+     */
+    void say(int port, byte[] message, int atMost) throws IOException {
+        try (Socket socket = link.tcp(host, port, Math.min(CONNECT_MS, left()))) {
+            keep(socket);
+            OutputStream output = socket.getOutputStream();
+            output.write(message);
+            output.flush();
+            long until = Math.min(end, System.nanoTime() + atMost * 1000000L);
+            try {
+                socket.shutdownOutput();
+                InputStream input = socket.getInputStream();
+                byte[] buffer = new byte[MAX_PACKET];
+                int total = 0;
+                while (total < MAX_PACKET && until - System.nanoTime() > 1000000L) {
+                    socket.setSoTimeout((int) ((until - System.nanoTime()) / 1000000L));
+                    int read = input.read(buffer);
+                    if (read < 0) {
+                        return;
+                    }
+                    total = total + read;
+                }
+            } catch (IOException after) {
+                // Partito: che poi taccia, risponda a caso o chiuda male non cambia nulla
+            }
+        }
     }
 
     // ---------------------------------------------------------------- UDP

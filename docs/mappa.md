@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 133 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 134 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -161,6 +161,7 @@ Telecomandi
   `LgTv` **M**, con i WebSocket di `Ws` **M** e il gettone di `Grant` **M**; `AndroidTv` **M**, con il
   certificato di `Identity` **M**; `Cast` **M** (Google Cast). Le ultime due parlano in `Proto` **M**.
 - La casa, sopra `Line` **M** (un `Link` con una scadenza, che un altro thread può tagliare):
+  `TclTv` **M** (le TV TCL senza Android: un messaggio per tasto sulla porta 4123, con `Line.say`),
   `Renderer` **M** (stereo e TV, UPnP AV), `WebRemote` **M** (una richiesta web per
   tasto: Roku, Philips, Yamaha, Bose, Denon e Marantz, Shelly, Tasmota, WLED). Sopra `Climate`
   **M**, cioè i tasti e lo stato di un climatizzatore: `Daikin` **M** e `DaikinJson` **M** (firmware

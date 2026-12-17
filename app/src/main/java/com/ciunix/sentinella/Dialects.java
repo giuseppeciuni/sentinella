@@ -34,7 +34,7 @@ class Dialects {
     private static final int TOGETHER = 4;
     /** Tutta la ricerca. Ogni modo si dà da sé al massimo tre secondi. */
     private static final long WHOLE_MS = 12000L;
-    private static final int COUNT = 9;
+    private static final int COUNT = 10;
     /** Questi due bussano alla stessa porta 80: il secondo aspetta che il primo abbia finito. */
     private static final int DAIKIN = 3;
     private static final int WEB = 6;
@@ -60,8 +60,11 @@ class Dialects {
             case WEB:
                 return WebRemote.find(target);
             case 7:
-                return Renderer.find(target);
+                // Dopo chi si riconosce da una risposta: questa si riconosce solo dalla porta
+                return TclTv.find(target);
             case 8:
+                return Renderer.find(target);
+            case 9:
                 // Per ultimo: di solito anche le TV con Android rispondono qui, con meno tasti
                 return Cast.find(target);
             default:
