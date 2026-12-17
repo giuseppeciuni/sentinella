@@ -634,19 +634,21 @@ public class Guide {
                     + "the address to copy and the steps. If the router is not yours, ask your "
                     + "host."),
                 step(Advice.Sign.GLOBE, lang, "Che cosa cambia",
-                    "Sospeso, resta in rete ma non esce più su Internet. Bloccato, non entra più "
-                    + "in rete. In tutti e due i casi resta acceso, e se registra su una scheda "
-                    + "di memoria continua.",
+                    "Sospeso, non esce più su Internet. Bloccato, di solito non entra più in "
+                    + "rete: alcuni router gli tolgono solo Internet. In ogni caso resta acceso, "
+                    + "e se registra su una scheda di memoria continua.",
                     "What changes",
-                    "Paused, it stays on the network but no longer reaches the Internet. "
-                    + "Blocked, it no longer gets on the network. Either way it stays on, and if "
-                    + "it records on a memory card it goes on."),
+                    "Paused, it no longer reaches the Internet. Blocked, it usually no longer "
+                    + "gets on the network: some routers only take its Internet away. Either way "
+                    + "it stays on, and if it records on a memory card it goes on."),
                 step(Advice.Sign.WAVES, lang, "Controlla, e se serve torna indietro",
-                    "Dopo un blocco il ping tace. Una sospensione da qui non si vede. Si torna "
-                    + "indietro dallo stesso posto, nella pagina del router.",
+                    "Se il router lo tiene fuori dalla rete, il ping tace. Se gli toglie solo "
+                    + "Internet, da qui non si vede. Si torna indietro dallo stesso posto, nel "
+                    + "router.",
                     "Check, and undo it if needed",
-                    "After a block the ping goes quiet. A pause cannot be seen from here. You "
-                    + "undo it in the same place, on the router's page.")),
+                    "If the router keeps it off the network, the ping goes quiet. If it only "
+                    + "takes its Internet away, that cannot be seen from here. You undo it in the "
+                    + "same place, in the router.")),
             why(lang.pick("Aperto verso Internet", "Open to the Internet"),
                 step(Advice.Sign.GLOBE, lang, "Chiedo al router che cosa lascia entrare",
                     "Nel controllo completo: quali porte apre verso Internet e verso chi. Leggo "

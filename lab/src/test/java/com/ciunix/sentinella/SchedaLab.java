@@ -26,7 +26,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
  * Protegge quattro comportamenti: un apparecchio Bluetooth qualunque, sentito solo dal vivo, ha una
  * scheda che resta anche quando tace; «Accoppia» non c'è mai per un tracker; bloccare e sospendere
  * rimandano al router, con le prove prima di tutto davanti a una telecamera; un dispositivo in rete
- * non si toglie dall'elenco, uno andato via sì. Le immagini s*.png si guardano.
+ * non si toglie dall'elenco, uno andato via sì. Le immagini t*.png si guardano.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi")
@@ -71,12 +71,12 @@ public class SchedaLab {
         assertNotNull("la scheda dice chi è", Aiuti.testo(root(), "JBL Flip 6"));
         assertNotNull("si può accoppiare", Aiuti.testo(root(), "Accoppia"));
         assertNotNull("i dati sono a un tocco", Aiuti.testo(root(), "Informazioni tecniche"));
-        Shot.take(a, "s1-scheda-bluetooth", true);
+        Shot.take(a, "t1-scheda-bluetooth", true);
         // Tace mentre la scheda è aperta: resta, e dice da quando
         Aiuti.senti(a, Fake.networks(), vicini(false));
         a.render();
         assertNotNull("la scheda resta", Aiuti.testo(root(), "JBL Flip 6"));
-        Shot.take(a, "s2-scheda-tace", false);
+        Shot.take(a, "t2-scheda-tace", false);
     }
 
     @Test
@@ -93,7 +93,7 @@ public class SchedaLab {
         a.openDetail("ble:" + SPEAKER);
         Object devices = Fake.get(MainActivity.class, "devicePages", a);
         Pairing pairing = (Pairing) Fake.get(DevicePages.class, "pairing", devices);
-        String[] names = {"s3-attesa", "s4-accoppiato", "s5-rifiutato", "s6-nessuna-risposta"};
+        String[] names = {"t3-attesa", "t4-accoppiato", "t5-rifiutato", "t6-nessuna-risposta"};
         Pairing.State[] states = {Pairing.State.WAITING, Pairing.State.PAIRED,
             Pairing.State.REFUSED, Pairing.State.SILENT};
         for (int i = 0; i < states.length; i++) {
@@ -123,11 +123,11 @@ public class SchedaLab {
             .add("servizio del produttore", "65786365-6C70-6F69-6E74-2E636F6D0000");
         tech.onAsked(BleReader.Outcome.READ, read);
         assertNotNull("ciò che ha risposto si vede", Aiuti.testo(root(), "Harman International"));
-        Shot.take(a, "s7-tecniche-bluetooth", true);
+        Shot.take(a, "t7-tecniche-bluetooth", true);
 
         RadioRules.WifiNet home = Fake.networks().get(0);
         a.openTech("wifi:" + home.bssid);
-        Shot.take(a, "s8-tecniche-rete", true);
+        Shot.take(a, "t8-tecniche-rete", true);
     }
 
     /** La pagina tecnica aperta, senza le risposte vere: nel laboratorio non c'è una rete. */
@@ -144,17 +144,17 @@ public class SchedaLab {
         apri();
         a.goTo(Section.WIFI);
         a.openDetail(CAMERA);
-        Shot.take(a, "s9-scheda-telecamera", true);
+        Shot.take(a, "t9-scheda-telecamera", true);
         a.openTech(CAMERA);
-        Shot.take(a, "sa-tecniche-telecamera", true);
+        Shot.take(a, "ta-tecniche-telecamera", true);
 
         TechPages tech = tecnica(CAMERA, TechPages.Mode.PORTS);
         tech.onProgress(12, "80 HTTP, dalla risposta");
         tech.onProgress(40, "554 RTSP, dalla risposta");
-        Shot.take(a, "sb-porte-in-corso", false);
+        Shot.take(a, "tb-porte-in-corso", false);
         tech.onExamined(Fake.dev("192.168.1.64", "44:19:B6:12:34:56", null, null, 80, 554, 8000));
         assertNotNull("tutte le porte solo se lo chiede", Aiuti.testo(root(), "Tutte le porte"));
-        Shot.take(a, "sc-porte", true);
+        Shot.take(a, "tc-porte", true);
 
         tech = tecnica(CAMERA, TechPages.Mode.PATH);
         Trace trace = new Trace("192.168.1.64");
@@ -175,7 +175,7 @@ public class SchedaLab {
         });
         tech.onTraced(trace);
         assertNotNull(Aiuti.testo(root(), "C'è un altro router in mezzo: Modem TIM (192.168.1.1)."));
-        Shot.take(a, "sd-percorso", false);
+        Shot.take(a, "td-percorso", false);
 
         tech = tecnica(CAMERA, TechPages.Mode.PING);
         PingPanel ping = (PingPanel) Fake.get(TechPages.class, "ping", tech);
@@ -186,12 +186,12 @@ public class SchedaLab {
             }
         }
         assertNotNull(Aiuti.testo(root(), "Risponde"));
-        Shot.take(a, "se-ping", false);
+        Shot.take(a, "te-ping", false);
         for (int lost = 0; lost < 4; lost++) {
             ping.onAnswer(-1);
         }
         assertNotNull("la spina staccata si vede", Aiuti.testo(root(), "Ha smesso di rispondere"));
-        Shot.take(a, "sf-ping-smette", false);
+        Shot.take(a, "tf-ping-smette", false);
     }
 
     @Test
@@ -205,10 +205,10 @@ public class SchedaLab {
                 + "si è staccata."));
         assertNotNull("l'indirizzo da cercare", Aiuti.testo(root(), "44:19:B6:12:34:56"));
         assertNotNull("lo fa la persona", Aiuti.testo(root(), "Apri il router"));
-        Shot.take(a, "sg-blocca", true);
+        Shot.take(a, "tg-blocca", true);
         a.openDetail("mac:D8:1F:12:60:3B:20");
         Aiuti.tocca(Aiuti.testo(root(), "Sospendi Internet"));
-        Shot.take(a, "sh-sospendi", true);
+        Shot.take(a, "th-sospendi", true);
 
         // In rete: non si toglie, perché tornerebbe e un sospetto non deve sparire per un tocco
         a.openDetail(CAMERA);

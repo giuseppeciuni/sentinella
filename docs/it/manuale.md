@@ -162,20 +162,23 @@ Le mini telecamere P2P di solito non ne hanno una: si comandano dall'app di chi 
 
 Nella scheda di ogni dispositivo della rete, sotto **Nella rete**.
 
-- **Sospendi Internet**: l'apparecchio resta in rete, ma da quel router non esce più su Internet.
-- **Blocca dal router**: il router non lo fa più entrare in rete.
+- **Sospendi Internet**: l'apparecchio da quel router non esce più su Internet; di solito resta in
+  rete.
+- **Blocca dal router**: di solito il router non lo fa più entrare in rete; alcuni gli tolgono solo
+  Internet, e i passi lo dicono.
 
 Le fa il **router**, con la sua password e nella sua pagina: l'app non cambia nulla, né nel router
-né nell'apparecchio. Ti dà l'indirizzo da cercare, pronto da copiare, e dove si tocca di solito
-(per la marca del tuo router, se la riconosce), poi apre la pagina del router. Se il router non è
-tuo, chiedi a chi ti ospita.
+né nell'apparecchio. Ti dà l'indirizzo da cercare, pronto da copiare, e dove si tocca: riconosce
+una trentina di marche e operatori (FRITZ!Box, TIM, Vodafone, Fastweb, Sky, WINDTRE, TP-Link, ASUS,
+NETGEAR e altri), con le parole delle loro pagine di aiuto; per le altre ha i passi che valgono
+quasi ovunque. Poi apre la pagina del router. Se il router non è tuo, chiedi a chi ti ospita.
 
 - Davanti a una telecamera **prima le prove**: chi la guarda può accorgersi che si è staccata.
 - In tutti e due i casi l'apparecchio resta acceso, e se registra su una scheda di memoria continua.
 - Un indirizzo inventato dall'apparecchio (succede con i telefoni) può cambiare: allora il blocco
   non vale più. L'app lo dice quando è così.
-- Dopo un blocco il [ping](#ping) tace; una sospensione dal telefono non si vede, perché in rete
-  l'apparecchio continua a rispondere. Si torna indietro dallo stesso posto, nella pagina del
+- Se il router lo tiene fuori dalla rete, il [ping](#ping) tace. Se gli toglie solo Internet, dal
+  telefono non si vede: in rete continua a rispondere. Si torna indietro dallo stesso posto, nel
   router.
 
 **Togli dall'elenco** riguarda solo l'app e vale per chi non è più in rete: cancella la sua storia

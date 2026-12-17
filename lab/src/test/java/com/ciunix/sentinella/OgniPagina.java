@@ -36,6 +36,8 @@ public class OgniPagina {
             }
             a.openDetail("mac:44:19:B6:12:34:56"); Shot.take(a, "y", false);
             a.open("name"); Shot.take(a, "y", false);
+            a.openTech("mac:44:19:B6:12:34:56"); Shot.take(a, "y", false);
+            a.openBlock("mac:44:19:B6:12:34:56", RouterSteps.Aim.BLOCK); Shot.take(a, "y", false);
         }
         // L'utente dice di conoscere la telecamera: sparisce dai sospetti, anche dopo la rilettura del file
         int before = Inspector.getLastOutcome().verdict.activeCount();

@@ -161,21 +161,25 @@ Mini P2P cameras usually have none: they are run from their maker's app.
 
 On the card of every device on the network, under **On the network**.
 
-- **Pause its Internet**: the device stays on the network, but no longer reaches the Internet
-  through that router.
-- **Block from the router**: the router no longer lets it on the network.
+- **Pause its Internet**: the device no longer reaches the Internet through that router; it usually
+  stays on the network.
+- **Block from the router**: the router usually no longer lets it on the network; some only take its
+  Internet away, and the steps say so.
 
 The **router** does both, with its password and on its own page: the app changes nothing, neither
 in the router nor in the device. It gives you the address to look for, ready to copy, and where to
-tap (for your router's brand, if the app recognises it), then opens the router's page. If the
-router is not yours, ask your host.
+tap: it recognises some thirty brands and operators (FRITZ!Box, TIM, Vodafone, Fastweb, Sky,
+WINDTRE, TP-Link, ASUS, NETGEAR and others), with the words of their help pages; for the rest it has
+the steps that work almost everywhere. Then it opens the router's page. If the router is not yours,
+ask your host.
 
 - With a camera, **evidence first**: whoever watches may notice it went offline.
 - Either way the device stays on, and if it records on a memory card it goes on.
 - An address made up by the device (phones do it) may change: then the block no longer works. The
   app says so when that is the case.
-- After a block the [ping](#ping) goes quiet; a pause cannot be seen from the phone, because on the
-  network the device keeps answering. You undo it in the same place, on the router's page.
+- If the router keeps it off the network, the [ping](#ping) goes quiet. If it only takes its Internet
+  away, that cannot be seen from the phone: on the network it keeps answering. You undo it in the
+  same place, in the router.
 
 **Remove from the list** only concerns the app and is for what is no longer on the network: it
 deletes its history on this network and, unless it is also on another one, the name you gave it. If

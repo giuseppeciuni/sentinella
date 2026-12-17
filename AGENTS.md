@@ -209,18 +209,21 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Aspetto, lingua, pagina web | `Ui`, `Locales`, `Lang`, `AdminActivity`, i due `strings.xml` | Schermate |
 | Documenti, firma e pubblicazione | `README.md`, `README.it.md`, `docs/sviluppo.md`, `app/build.gradle`, `.github/workflows/release.yml`, `.github/note-rilascio.md`, `tools/chiave.sh`, `tools/firma.sh` | Pubblicazione |
 
-## 7. Stato al 16 dicembre 2026
+## 7. Stato al 17 dicembre 2026
 
-- Versione 3.0, l'interfaccia a sezioni, sul ramo `interfaccia-sezioni`: non ancora unita a
-  `funzioni-nuove` (2.4.1); `main` è ancora alla 2.0. `versionCode` resta 7 come la 2.4.1, di
-  proposito: Android rifiuta di installare un `versionCode` più basso, e il proprietario deve
+- Versione 3.1-prova sul ramo `interfaccia-sezioni`: l'interfaccia a sezioni (3.0) più una
+  scheda per ogni cosa trovata, con informazioni tecniche, ping, porte e protocolli, percorso,
+  «Accoppia», e nella rete «Sospendi Internet», «Blocca dal router» e «Togli dall'elenco». Non
+  ancora unita a `funzioni-nuove` (2.4.1); `main` è ancora alla 2.0. `versionCode` resta 7 come la
+  2.4.1, di proposito: Android rifiuta di installare un `versionCode` più basso, e il proprietario deve
   poter passare dall'una all'altra e tornare indietro senza disinstallare (i dati salvati non
   hanno cambiato formato). Il proprietario prova sul suo telefono: le sue segnalazioni sono le
-  uniche prove su un apparecchio vero. La 3.0 è provata solo su PC.
+  uniche prove su un apparecchio vero. La 3.0 e la 3.1 sono provate solo su PC.
 - Il motore dei riflessi è al limite di ciò che i simulatori insegnano: il passo dopo sono prove
   registrate dal telefono (`prova-*.zip`), rifatte girare con `tools/ProvaRiflessi.java`.
-- Mai provati su apparecchi veri: router reali per «Aperto verso Internet», tracker reali per
-  «Fallo suonare», la fotocamera di molti modelli diversi.
+- Mai provati su apparecchi veri: router reali per «Aperto verso Internet» e per i passi di
+  «Sospendi» e «Blocca», tracker reali per «Fallo suonare», «Accoppia» e «Chiedi all'apparecchio»,
+  il ping con i dati mobili accesi, la fotocamera di molti modelli diversi.
 - Pronta per essere pubblicata su GitHub, fra le Releases: README in inglese e in italiano,
   manuale e guida nelle due lingue, `release.yml` che firma con una chiave privata e controlla
   la firma. Il repository è pubblico e contiene `app/sentinella.keystore` con la sua password:
@@ -244,7 +247,7 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | PDF scritto qui (`Pdf`), non `PdfDocument` | quello salva le foto non compresse: decine di MB |
 | Al router solo 4 domande di lettura, mai `GetSpecificPortMappingEntry` | su certi router quella apre una porta |
 | Solo suono aperto a tutti per i tracker; niente comando Pebblebee FA25 | non è una funzione dichiarata per chi non è il proprietario |
-| «Blocca» e «Sospendi Internet» sono passi da fare nella pagina del router, non un comando dell'app | lo fa chi ha la password del router; qualunque altra strada è un disturbo o una modifica alle cose altrui |
+| «Blocca» e «Sospendi Internet» sono passi da fare nella pagina del router, non un comando dell'app | lo fa chi ha la password del router; qualunque altra strada è un disturbo o una modifica alle cose altrui. Aperta, e la decide il proprietario: un comando diretto al proprio FRITZ!Box, con la sua password |
 | Porte, percorso e ping solo verso la rete locale, e solo a richiesta | nulla esce dalla rete; certi apparecchi si bloccano |
 | Fotocamera: stesse richieste su tutti i telefoni, esposizione automatica | l'esposizione manuale spegne la torcia sui telefoni vecchi |
 | Torcia: al massimo due lampi al secondo, e luce fissa come scelta pari | rischio per chi soffre di epilessia |

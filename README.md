@@ -204,7 +204,7 @@ with any of them.
 
 ## State of the project
 
-Version **3.0-prova**, a trial version. The engine is tested on a computer against fake devices,
+Version **3.1-prova**, a trial version. The engine is tested on a computer against fake devices,
 routers and cameras; the screens are drawn and checked on a computer, without a real camera, torch
 or Bluetooth. Earlier versions were tried in part on one real phone; this one only on a computer.
 It has never been tried on real routers for “Open to the Internet”, on real trackers for “Make it

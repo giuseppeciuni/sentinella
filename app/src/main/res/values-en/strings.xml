@@ -825,8 +825,8 @@
     <string name="net_remove_text">I delete its history on this network and, unless it is also on another one, the name you gave it. If it comes back, it comes back as new.</string>
     <string name="net_online_title">It is on the network now</string>
     <string name="net_online_text">If I remove it from the list, it shows up again at the next check. To really take it off the network you need the router.</string>
-    <string name="pause_effect">It stays on the network, but no longer reaches the Internet through this router.</string>
-    <string name="block_effect">The router no longer lets it on the network. It stays on.</string>
+    <string name="pause_effect">It usually stays on the network, but no longer reaches the Internet through this router.</string>
+    <string name="block_effect">It usually no longer gets on the network; some routers only take its Internet away. It stays on.</string>
     <string name="block_records">If it records on a memory card, it keeps doing so.</string>
     <string name="block_who">The router does it, with its password</string>
     <string name="block_who_text">I change nothing here: I tell you where to tap. If the router is not yours, ask your host.</string>
@@ -837,10 +837,11 @@
     <string name="block_random">The device made it up: if it changes it, the block no longer works.</string>
     <string name="block_steps">It is usually done like this</string>
     <string name="block_steps_maker">With %1$s it is usually done like this</string>
-    <string name="block_app">It can also be done from the %1$s app.</string>
+    <string name="block_general">The router looks like a %1$s, but I do not know its menus: these steps work almost everywhere.</string>
+    <string name="block_menus">Menu names may change a little from one model to another.</string>
     <string name="block_no_page">I did not find the router\'s page: try typing %1$s in the browser.</string>
-    <string name="block_after">You undo it in the same place. If the block works, it soon stops answering ping.</string>
-    <string name="pause_after">You undo it in the same place. From here I cannot see whether it is without Internet: on the network it keeps answering.</string>
+    <string name="block_after">You undo it in the same place. If the router keeps it off the network, it soon stops answering ping.</string>
+    <string name="pause_after">You undo it in the same place. From here I cannot see whether it is without Internet: on the network it usually keeps answering.</string>
     <string name="block_check">See whether it still answers</string>
     <string name="tech_ping">Ping</string>
     <string name="tech_check_running">A check is running: try again when it ends.</string>

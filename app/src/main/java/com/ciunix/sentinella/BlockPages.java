@@ -61,8 +61,9 @@ class BlockPages {
             addEvidence(finding);
         }
         addAddress(finding);
-        addSteps(router);
-        addRouterPage(net, router);
+        RouterSteps how = RouterSteps.of(router, aim, ui.lang);
+        addSteps(how);
+        addRouterPage(net, router, !how.app.isEmpty());
         addAfter(finding);
     }
 
@@ -167,11 +168,15 @@ class BlockPages {
         }
     }
 
-    private void addSteps(NetworkScanner.Device router) {
-        RouterSteps how = RouterSteps.of(router, aim, ui.lang);
+    /** I passi della marca, o quelli che valgono quasi ovunque: si dice sempre quali sono. */
+    private void addSteps(RouterSteps how) {
         String heading = s(R.string.block_steps);
-        if (!how.maker.isEmpty()) {
+        String note = "";
+        if (!how.maker.isEmpty() && how.general) {
+            note = s(R.string.block_general, how.maker);
+        } else if (!how.maker.isEmpty()) {
             heading = s(R.string.block_steps_maker, how.maker);
+            note = s(R.string.block_menus);
         }
         host.addHeading(heading);
         LinearLayout box = ui.card();
@@ -191,19 +196,27 @@ class BlockPages {
             }
             box.addView(line, ui.below(gap));
         }
-        if (!how.app.isEmpty()) {
-            box.addView(ui.label(s(R.string.block_app, how.app), 14, Ui.SOFT, false),
-                ui.below(12));
+        if (!note.isEmpty()) {
+            box.addView(ui.label(note, 14, Ui.SOFT, false), ui.below(12));
         }
         host.root().addView(box, ui.below(8));
     }
 
-    /** La pagina del router la apre la persona: la password la scrive lei, qui non si prova. */
-    private void addRouterPage(Census.Net net, final NetworkScanner.Device router) {
+    /**
+     * La pagina del router la apre la persona: la password la scrive lei, qui non si prova. Se i
+     * passi sono in un'app la pagina resta, ma in secondo piano.
+     */
+    private void addRouterPage(Census.Net net, NetworkScanner.Device router, boolean inApp) {
         if (router != null && !router.getAdminUrl().isEmpty()) {
-            final Verdict.Finding shown = Verdict.describe(router, router.key, null, ui.lang);
-            host.root().addView(ui.primary(R.drawable.ic_external, s(R.string.dev_open_router),
-                devices.adminListener(shown, router.getAdminUrl())), ui.below(14));
+            Verdict.Finding shown = Verdict.describe(router, router.key, null, ui.lang);
+            View.OnClickListener opener = devices.adminListener(shown, router.getAdminUrl());
+            if (inApp) {
+                host.root().addView(ui.secondary(R.drawable.ic_external,
+                    s(R.string.dev_open_router), opener), ui.below(14));
+            } else {
+                host.root().addView(ui.primary(R.drawable.ic_external,
+                    s(R.string.dev_open_router), opener), ui.below(14));
+            }
             return;
         }
         String address = "";

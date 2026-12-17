@@ -20,6 +20,9 @@ qualcosa è fallito.
 | `TrialTest` | scrive e rilegge una prova registrata, anche rovinata, e ci fa girare il motore; stampa dove ha scritto la prova finta |
 | `RadarTest` | radar: fasce uguali a `nearnessShort`, chi non si sente sul bordo, nessuna sovrapposizione, posti fermi quando il segnale balla, i sospetti mai puntini, punti distribuiti sul cerchio |
 | `LocateTest` | `SameDevice`: abbina per indirizzo vicino e per indirizzo nel nome, dice «probabile» quando lo è, e **non** abbina indirizzi casuali, nomi generici, nomi uguali di due apparecchi |
+| `FactsTest` | schede tecniche: annunci Bluetooth e Wi-Fi veri per formato, anche tagliati o rovinati; ciò che non ha un formato certo resta in byte |
+| `PingTest` | che cosa si dice di chi risponde, di chi smette e di chi non ha mai risposto; che cosa resta di un dispositivo tolto dall'elenco |
+| `RouterStepsTest` | passi per sospendere e bloccare: la marca dalle risposte del router, gli stessi passi nelle due lingue, mai una password suggerita |
 | `GuideTest` | guida: ogni capitolo ha titolo, introduzione, promessa e parti, con gli stessi passi nelle due lingue; nessun testo vuoto o oltre 260 caratteri; «sicuro» e «safe» solo negati; «Se trovi qualcosa» è il primo dell'indice; ogni sezione e il suo capitolo si ritrovano |
 
 `ScannerTest` apre porte su 127.0.0.x: le due prove sulle porte 23 e 554 si saltano senza
@@ -37,7 +40,11 @@ Nessun collaudo ha un telefono. Restano da provare sul telefono, e lo si dice se
   su un router vero; l'ascolto comune con i limiti di Android a cinque ricerche Bluetooth in 30 s;
 - `GuardService` a schermo spento, sveglie, riavvio;
 - decodifica video (`MediaCodec`) e audio;
-- router veri per «Aperto verso Internet»;
+- router veri per «Aperto verso Internet»; i passi di «Sospendi» e «Blocca», presi dalle pagine di
+  aiuto delle marche e mai seguiti su un router;
+- ping, porte e percorso su una rete vera, con i dati mobili accesi; quanto reggono gli apparecchi
+  economici a «Tutte le porte»;
+- «Accoppia» e «Chiedi all'apparecchio»: finestre, codici e tempi di Android 8-16;
 - aspetto delle pagine su schermi e caratteri diversi, barra laterale compresa (il laboratorio
   aiuta, non sostituisce).
 
@@ -80,6 +87,7 @@ di `AGENTS.md`). Errori tipici:
   | Controllo, controllo continuo, Impostazioni | `ControlloLab` | `c01` - `c10` |
   | Wi-Fi: in rete, reti vicine, movimenti, scheda di una cosa | `WifiLab` | `w` |
   | Bluetooth e Tracker, righe ferme, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` |
+  | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli | `SchedaLab` | `t1` - `t9`, `ta` - `th` |
   | Stanza, inizio del controllo guidato e di «Cerca un obiettivo» | `StanzaLab` | `s1` - `s5` |
   | Guida, «Componi il 112» | `GuidaLab` | `g` |
   | «Localizza»: avvicinati | `Segnali` | `s1` - `s6` |
