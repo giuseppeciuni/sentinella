@@ -22,6 +22,7 @@ qualcosa è fallito.
 | `LocateTest` | `SameDevice`: abbina per indirizzo vicino e per indirizzo nel nome, dice «probabile» quando lo è, e **non** abbina indirizzi casuali, nomi generici, nomi uguali di due apparecchi |
 | `FactsTest` | schede tecniche: annunci Bluetooth e Wi-Fi veri per formato, anche tagliati o rovinati; ciò che non ha un formato certo resta in byte |
 | `PingTest` | che cosa si dice di chi risponde, di chi smette e di chi non ha mai risposto; che cosa resta di un dispositivo tolto dall'elenco |
+| `WebTest` | ciò che sta sotto i telecomandi di rete: una richiesta parte una volta sola e non segue rinvii; un JSON rotto o fatto per far danni vale niente |
 | `RouterStepsTest` | passi per sospendere e bloccare: la marca dalle risposte del router, gli stessi passi nelle due lingue, mai una password suggerita |
 | `GuideTest` | guida: ogni capitolo ha titolo, introduzione, promessa e parti, con gli stessi passi nelle due lingue; nessun testo vuoto o oltre 260 caratteri; «sicuro» e «safe» solo negati; «Se trovi qualcosa» è il primo dell'indice; ogni sezione e il suo capitolo si ritrovano |
 

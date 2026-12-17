@@ -25,8 +25,12 @@ apparecchi o impostazioni altrui, non promette mai che un posto sia sicuro.
 Prodotto:
 1. Mai provare o indovinare una password, mai aggirare un accesso: è illegale e tradisce lo scopo.
 2. Mai disturbare segnali radio (jamming): è illegale e colpisce anche altri.
-3. Mai cambiare apparecchi o impostazioni altrui. Al router solo le quattro domande di lettura di
-   `Gateway.Action`; a un tracker solo il suono aperto a tutti (`Chime`); a un altro Bluetooth, solo
+3. Mai cambiare apparecchi o impostazioni altrui. Comandi solo agli apparecchi **della persona**, uno
+   per ogni suo tocco, mai ripetuti, mai di iniziativa dell'app: a un Bluetooth accoppiato con il
+   telefono e segnato «È mio»; a un apparecchio della rete segnato «Lo conosco», senza uscire dalla
+   rete di casa; a un tracker solo il suono, quello aperto a tutti (`Chime`) o, se è un Tile suo,
+   con la chiave del suo account. Mai funzioni di aggiornamento, apparecchi medici, telecamere.
+   Al router solo le quattro domande di lettura di `Gateway.Action`. A ogni altro Bluetooth, solo
    se la persona lo chiede, la lettura dei dati aperti a tutti (`BleReader.ALLOWED`) e
    l'accoppiamento di Android (`Pairing`). Sospendere Internet a un apparecchio o bloccarlo lo fa il
    router, dalla sua pagina e con la sua password, per mano della persona: l'app dà i passi.
@@ -196,6 +200,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Informazioni tecniche di ogni cosa | `TechPages`, `Facts`, `BleFacts`, `WifiFacts`, `LanFacts`, `BleReader` | Scheda tecnica e azioni |
 | Ping, porte e protocolli, percorso | `TechPages`, `Ping`, `Echo`, `PingPanel`, `PingView`, `Ports`, `Trace`, `Inspector` | Scheda tecnica e azioni |
 | Accoppia; sospendi, blocca, togli dall'elenco | `Pairing`, `BlockPages`, `RouterSteps`, `DevicePages`, `Census` | Scheda tecnica e azioni |
+| Telecomando: tasti, modi di comandare, ciò che sta sotto | `RemoteKey`, `Dialect`, `Web`, `Tls`, `Json` | Telecomando |
 | Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `TrackerPages`, `RadioRules`, `BleSession`, `Chime`, `Ringer`, `RingPanel` | Tracker |
 | Radar di ogni sezione | `Radar`, `RadarView`, `RadarPanel`, `WavePanel`, `Waves`, `WaveView` | Localizza e radar |
 | «Localizza» | `LocatePages`, `SameDevice`, `Finder`, `FinderView`, `LiveSignals`, `Motion`, `Compass` | Localizza e radar |

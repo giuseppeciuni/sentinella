@@ -208,6 +208,20 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   tengono i byte, e si leggono quando si apre la scheda; non più di 400 apparecchi (`MAX_SEEN`).
   (`BleSession`)
 
+## Telecomando
+
+- **Mandare un comando con `HttpURLConnection`** → se la connessione cade può ripetere la richiesta
+  da sé, e un «accendi o spegni» arrivato due volte lascia tutto com'era. Si usa `Web`, che spedisce
+  una volta sola e non segue rinvii: un apparecchio non deve poter mandare il telefono altrove.
+- **Fidarsi del certificato di una TV** → se l'è fatto da sé, e nessuno lo garantisce: `Tls` accetta
+  quello che c'è. Prima di mandare un gettone o una chiave si confronta l'impronta (`Tls.print`)
+  con quella salvata insieme al gettone: se è cambiata si chiede di nuovo il permesso.
+- **Far comparire qualcosa sullo schermo mentre si cerca** → `Dialect.find` fa solo domande di
+  lettura; la richiesta di permesso nasce in `open`, dopo un tocco. Altrimenti aprire una scheda
+  accenderebbe un avviso sulla TV di qualcuno.
+- **Passare dai server di un produttore** → nulla esce dalla rete di casa. Un apparecchio che si
+  comanda solo da Internet non si comanda da qui, e la pagina lo dice.
+
 ## Tracker
 
 - **Aggiungere un comando "utile" a un tracker** → solo la funzione di suono aperta a chi non è il

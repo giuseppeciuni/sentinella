@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 97 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 102 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -130,6 +130,14 @@ Scheda tecnica e azioni su una cosa trovata
 - `BlockPages`: `PAGE_BLOCK`, «Sospendi Internet» e «Blocca dal router»: l'indirizzo da copiare, i
   passi, la pagina del router. `RouterSteps` **M**: dove si tocca, per marca. Lo fa la persona con la
   password del router; l'app non cambia nulla.
+
+Telecomandi
+- `RemoteKey` **M**: i tasti, gli stessi per ogni marca, a gruppi e con il nome nelle due lingue.
+- `Dialect` **M**: un modo di comandare un apparecchio della rete, uno standard o la lingua di una
+  marca. Ogni sottoclasse ne parla uno: `find` dice se l'apparecchio lo parla, `open` si collega,
+  `press` manda un tasto.
+- `Web` **M**: una richiesta HTTP spedita una volta sola. `Tls` **M**: la cifratura con chi ha un
+  certificato fatto in casa. `Json` **M**: legge le risposte. Da chi estende `Dialect`.
 
 Guida
 - `Guide` **M**: tutte le spiegazioni e i tutorial, dieci capitoli (`Topic`: START, RADAR, WIFI,
