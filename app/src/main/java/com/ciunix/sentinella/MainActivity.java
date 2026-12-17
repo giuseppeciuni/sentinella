@@ -264,6 +264,7 @@ public class MainActivity extends Activity {
         // Un controllo finito mentre l'app era nascosta non suona più tardi
         awaitingCheck = awaitingCheck && Inspector.isRunning();
         Inspector.setWatcher(watcher);
+        catchUp();
         render();
     }
 
@@ -959,10 +960,23 @@ public class MainActivity extends Activity {
     private void beginCheck(int mode) {
         if (Inspector.startCheck(this, mode)) {
             awaitingCheck = true;
+            // Il controllo nuovo parte da dov'è davvero, non da dove era finito quello di prima
+            catchUp();
         } else {
             toast(getString(R.string.home_already_running));
         }
         render();
+    }
+
+    /**
+     * Riprende l'avanzamento da Inspector. Un controllo finito mentre l'app era nascosta (lo
+     * schermo si spegne prima del minuto che dura) non arriva qui, e il prossimo partiva con la
+     * barra dove era rimasta.
+     */
+    private void catchUp() {
+        Inspector.Progress now = Inspector.progress();
+        progressPercent = now.percent;
+        progressMessage = now.message;
     }
 
     // ---------------------------------------------------------------- pezzi comuni

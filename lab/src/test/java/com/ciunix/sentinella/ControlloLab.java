@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import android.bluetooth.BluetoothAdapter;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ProgressBar;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
@@ -16,6 +17,7 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
 
 /**
  * La sezione Controllo in ogni suo stato, la pagina del controllo continuo e le Impostazioni.
@@ -100,6 +102,40 @@ public class ControlloLab {
         int[] at = new int[2];
         view.getLocationInWindow(at);
         return at[1] + view.getHeight();
+    }
+
+    /**
+     * Un controllo che finisce mentre l'app è nascosta (lo schermo si spegne: dura un minuto) non
+     * lascia la barra a metà: il controllo dopo parte da zero. Segnalato dal proprietario.
+     */
+    @Test public void nuovoControlloDaZero() throws Exception {
+        vuoto();
+        apri();
+        esito("rcetai", Fake.networks(), Fake.bluetooth());
+        Fake.set(Inspector.class, "running", null, true);
+        a.render();
+        Inspector.Watcher w = (Inspector.Watcher) Fake.get(MainActivity.class, "watcher", a);
+        w.onProgress(90, "Cerco tracker e dispositivi Bluetooth");
+        c.pause().stop();
+        Fake.set(Inspector.class, "running", null, false);
+        c.start().resume();
+        ProgressBar bar;
+        boolean old;
+        // Il controllo vero aspetta il suo turno, come dietro a uno del controllo continuo: qui,
+        // senza Wi-Fi, finirebbe prima che la pagina si disegni
+        synchronized (Fake.get(Inspector.class, "SCAN_LOCK", null)) {
+            a.startCheck(Inspector.MODE_FULL);
+            bar = (ProgressBar) Fake.get(MainActivity.class, "progressBar", a);
+            old = Aiuti.testo(a.root(), "Cerco tracker e dispositivi Bluetooth") != null;
+        }
+        for (int i = 0; i < 1200 && Inspector.isRunning(); i++) {
+            Inspector.cancel();
+            Thread.sleep(50);
+            ShadowLooper.idleMainLooper();
+        }
+        assertNotNull("si vede la barra", bar);
+        assertEquals("la nuova parte da zero", 0, bar.getProgress());
+        assertFalse("senza le parole del controllo di prima", old);
     }
 
     @Test public void stati() throws Exception {

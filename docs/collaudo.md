@@ -79,7 +79,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (105 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (106 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un

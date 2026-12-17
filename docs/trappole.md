@@ -39,6 +39,11 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   Bluetooth uniscono all'ascolto le voci dell'ultimo controllo: chi adesso tace resta in elenco,
   velato, con l'ora in cui si è sentito. Un nome sospetto sentito solo dal vivo si vede subito ma
   si conta dal controllo dopo. (`Overview`, `BluetoothPages`, `TrackerPages`)
+- **Tenere solo nella pagina a che punto è un controllo** → dura un minuto, lo schermo si spegne
+  prima, e la fine arriva mentre la pagina non ascolta: il controllo dopo partiva con la barra dove
+  era rimasta (segnalato dal proprietario). Lo tiene `Inspector.progress`, che torna a zero alla
+  fine di ogni controllo; la pagina lo rilegge in `onStart` e a ogni controllo nuovo.
+  (`MainActivity.catchUp`; lo prova `ControlloLab.nuovoControlloDaZero`)
 - **Ridisegnare il radar a ogni quadro** → sessanta disegni al secondo per un impulso lento
   consumano batteria. `RadarView` chiede il quadro dopo solo mentre qualcosa si sposta; per
   l'impulso ne bastano quindici al secondo, e nessuno se la pagina non si vede.

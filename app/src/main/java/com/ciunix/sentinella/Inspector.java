@@ -137,6 +137,7 @@ public class Inspector {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile Outcome lastOutcome = null;
     private static volatile Watcher watcher = null;
+    private static volatile Progress progress = Progress.NONE;
     private static volatile boolean running = false;
     private static volatile boolean manualPending = false;
     private static volatile boolean cancelRequested = false;
@@ -158,6 +159,26 @@ public class Inspector {
     /** Vero se un controllo è in corso o sta per partire. */
     public static boolean isRunning() {
         return running || manualPending;
+    }
+
+    /** A che punto è un controllo: la percentuale e che cosa sta facendo. */
+    static final class Progress {
+        static final Progress NONE = new Progress(0, "");
+        final int percent;
+        final String message;
+
+        Progress(int percent, String message) {
+            this.percent = percent;
+            this.message = message;
+        }
+    }
+
+    /**
+     * A che punto è il controllo in corso; zero e nessuna parola se non ce n'è. La schermata lo
+     * rilegge quando torna davanti: mentre era nascosta non ha sentito nulla, nemmeno la fine.
+     */
+    static Progress progress() {
+        return progress;
     }
 
     /** La schermata si registra per ricevere gli aggiornamenti; null per smettere. */
@@ -217,6 +238,7 @@ public class Inspector {
         synchronized (SCAN_LOCK) {
             Outcome outcome = null;
             running = true;
+            progress = Progress.NONE;
             if (manual) {
                 manualPending = false;
             }
@@ -228,6 +250,7 @@ public class Inspector {
                 currentScanner = null;
                 currentGateway = null;
                 running = false;
+                progress = Progress.NONE;
                 notifyFinished(outcome);
             }
         }
@@ -411,6 +434,9 @@ public class Inspector {
     }
 
     private static void report(final int percent, final String message) {
+        if (running) {
+            progress = new Progress(percent, message);
+        }
         MAIN.post(new Runnable() {
             @Override
             public void run() {
