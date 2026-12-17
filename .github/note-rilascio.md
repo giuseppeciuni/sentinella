@@ -3,8 +3,10 @@
 Sentinella {{VERSIONE}} is an Android app for checking a place where you are staying, such as a
 rented flat or a hotel room, for devices that could invade your privacy: cameras and other
 devices on the Wi-Fi network, open ports on the router, Bluetooth trackers, and the reflection of
-a camera lens under the torch. Everything stays on the phone: no account, no statistics, no
-server.
+a camera lens under the torch. For every device found there is a card with all its technical
+details; for those on the network also ping, open ports, the route to them, and the steps to pause
+their Internet or block them from the router, which does it with its own password. Everything
+stays on the phone: no account, no statistics, no server.
 
 This is a trial version. It has been tried mostly on a PC, with simulated devices, and only in
 part on one real phone. Please report problems through GitHub Issues.
@@ -17,7 +19,7 @@ deliberate, because newer targets hide the hardware addresses of the devices on 
 the app could no longer recognise them. A version installed from a trial APK of the developer is
 signed with another key: uninstall it first (its saved data are lost).
 
-**Limits**: the best result is "No suspicion found", which does not mean that there is nothing.
+**Limits**: the best result is "Nothing suspicious found", which does not mean that there is nothing.
 The app cannot see devices that are switched off, record to a memory card, use a SIM card or
 another network, or microphones without a radio. It reads what devices declare about themselves
 and never tries passwords. Use it only in places where you are staying and on your own devices;
@@ -39,8 +41,10 @@ Every published version is signed with the same certificate. With the Android SD
 Sentinella {{VERSIONE}} è un'app Android per controllare il posto in cui ti trovi, come un
 appartamento in affitto o una camera d'albergo, e cercare apparecchi che possono violare la tua
 riservatezza: telecamere e altri dispositivi nella rete Wi-Fi, porte aperte dal router, tracker
-Bluetooth, il riflesso di un obiettivo sotto la torcia. Tutto resta sul telefono: nessun account,
-nessuna statistica, nessun server.
+Bluetooth, il riflesso di un obiettivo sotto la torcia. Ogni cosa trovata ha una scheda con tutti i
+dati tecnici; per chi è nella rete anche ping, porte aperte, percorso, e i passi per sospendergli
+Internet o bloccarlo dal router, che lo fa con la sua password. Tutto resta sul telefono: nessun
+account, nessuna statistica, nessun server.
 
 È una versione di prova. È stata provata soprattutto su un PC, con apparecchi simulati, e solo in
 parte su un telefono vero. I problemi si segnalano nelle Issues di GitHub.

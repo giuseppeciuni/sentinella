@@ -197,10 +197,10 @@ device open to the Internet) is in the Guide chapter
 Use Sentinella only to check places where you are staying and devices of your own. It reads what
 devices announce about themselves; it never tries passwords, never jams signals and never gets
 into another device. Look for open ports, and above all for all of them, only on devices of your
-own or of the place where you are staying. Laws on privacy, recording and radio differ from country to country: you are
-responsible for how you use it. The app comes with no warranty: a check can miss things and can
-raise false alarms. Product and company names belong to their owners; Sentinella is not affiliated
-with any of them.
+own or of the place where you are staying. Laws on privacy, recording and radio differ from
+country to country: you are responsible for how you use it. The app comes with no warranty: a
+check can miss things and can raise false alarms. Product and company names belong to their
+owners; Sentinella is not affiliated with any of them.
 
 ## State of the project
 

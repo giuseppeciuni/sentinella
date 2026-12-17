@@ -51,7 +51,7 @@ resoconto vero (`63-resoconto.pdf`). Se una prova fallisce, il perché è in
 - `FotoFinte`: quattro foto da 8 megapixel disegnate alla prima richiesta.
 - `Shot`: salva la schermata.
 - Le altre sono prove, una classe per argomento; il commento in cima dice che cosa proteggono.
-  Sono poche di proposito (87, regola del proprietario): una prova nuova solo per un
+  Sono poche di proposito (94, regola del proprietario): una prova nuova solo per un
   comportamento che, rotto, farebbe male. La tabella è in `docs/collaudo.md`.
 - `Shot.take` misura la prima `ScrollView` che trova: nel guscio la pagina deve venire prima
   della barra laterale, che ha la sua (`docs/trappole.md`, Sezioni e guscio).

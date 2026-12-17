@@ -205,10 +205,10 @@ trappola, apparecchio aperto verso Internet) è nel capitolo della guida
 Usa Sentinella solo per controllare i posti in cui stai e apparecchi tuoi. Legge ciò che i
 dispositivi dichiarano da soli; non prova mai password, non disturba segnali e non entra in nessun
 apparecchio. Cerca le porte aperte, e soprattutto tutte le porte, solo su apparecchi tuoi o del
-posto in cui stai. Le leggi su riservatezza, registrazioni e radio cambiano da paese a paese: di come la
-usi rispondi tu. L'app non dà garanzie: un controllo può non vedere qualcosa e può dare falsi
-allarmi. I nomi di prodotti e aziende appartengono ai loro proprietari; Sentinella non ha legami
-con nessuno di loro.
+posto in cui stai. Le leggi su riservatezza, registrazioni e radio cambiano da paese a paese: di
+come la usi rispondi tu. L'app non dà garanzie: un controllo può non vedere qualcosa e può dare
+falsi allarmi. I nomi di prodotti e aziende appartengono ai loro proprietari; Sentinella non ha
+legami con nessuno di loro.
 
 ## Stato del progetto
 

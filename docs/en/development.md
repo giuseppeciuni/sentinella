@@ -11,9 +11,12 @@ tests, keys), [AGENTS.md](../../AGENTS.md) (rules and commands), and
 
 The app observes and never attacks. It never tries or guesses a password, never jams a signal,
 never changes a device or a setting that belongs to someone else (the only exceptions: four
-read-only questions to the router, and the ring that trackers offer to anyone). It never says
-that a place is "safe": the best result is "No suspicion found". Nothing leaves the phone unless
-the person shares it: no server, no statistics, no library that phones home.
+read-only questions to the router; the ring that trackers offer to anyone; and, when the person
+asks, reading what a Bluetooth device shows to everybody, or pairing it through Android's own
+window). Pausing the Internet of a device or blocking it is done by the router, on its own page and
+with its password, by the person: the app only gives the steps. It never says that a place is
+"safe": the best result is "Nothing suspicious found". Nothing leaves the phone unless the person
+shares it: no server, no statistics, no library that phones home.
 
 Technically: plain Java 11 on the Android framework, with no libraries, no AndroidX, no Kotlin,
 no XML layouts (pages are built in code). `targetSdk` stays 29 on purpose: from 30 Android hides
