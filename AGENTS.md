@@ -118,7 +118,7 @@ for f in test/*Test.java; do
 done
 ```
 Buon esito: `javac` non stampa nulla (nemmeno avvisi) e non compare nessun "FALLITO". Ogni suite
-scrive nel suo file "Controlli superati: N, falliti: 0" (`ScannerTest` 344 al 17 dicembre).
+scrive nel suo file "Controlli superati: N, falliti: 0" (`ScannerTest` 347 al 17 dicembre).
 Le righe "SALTATO controllo ... porta riservata" di `ScannerTest` sono normali senza privilegi di
 amministratore.
 
@@ -136,7 +136,7 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (106 prove, circa 4 minuti),
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (107 prove, circa 4 minuti),
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 

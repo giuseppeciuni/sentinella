@@ -74,6 +74,9 @@ class TechPages implements Signals.Listener {
     /** Vero se l'ha fermato la persona: l'elenco a metà non è un guasto. */
     private boolean portsStopped = false;
     private int percent = 0;
+    /** La barra delle porte e la sua riga, finché sono sullo schermo: null se non ci sono. */
+    private ProgressBar portsBar = null;
+    private TextView portsLine = null;
     private final List<String> log = new ArrayList<String>();
     private NetworkScanner.Device deeper = null;
     private boolean portsFailed = false;
@@ -559,6 +562,9 @@ class TechPages implements Signals.Listener {
         TextView label = ui.mono(done + "% · " + text, 13, Ui.SOFT);
         column.addView(label, ui.below(4));
         line.addView(column, ui.rest(0));
+        // Solo le porte sanno a che punto sono: onProgress cambia questi due, non la pagina
+        portsBar = wheel;
+        portsLine = label;
         return line;
     }
 
@@ -612,6 +618,15 @@ class TechPages implements Signals.Listener {
                 log.remove(0);
             }
             log.add(line);
+            fillPorts();
+            return;
+        }
+        // Solo il numero è cambiato, e cambia spesso: rifare la pagina a ogni passo
+        // toglierebbe «Interrompi» da sotto il dito
+        if (portsBar != null && portsLine != null && mode == Mode.PORTS && !log.isEmpty()) {
+            portsBar.setProgress(percent, true);
+            portsLine.setText(percent + "% · " + log.get(log.size() - 1));
+            return;
         }
         fillPorts();
     }
@@ -631,6 +646,8 @@ class TechPages implements Signals.Listener {
     }
 
     private void fillPorts() {
+        portsBar = null;
+        portsLine = null;
         if (moving == null || mode != Mode.PORTS || finding == null) {
             return;
         }

@@ -216,7 +216,8 @@ class Gateway {
     private static final int REPEAT_AT_MS = 300;
     private static final int SILENCE_AT_MS = 2500;
     private static final int LISTS_UNTIL_MS = 7000;
-    private static final int ALL_UNTIL_MS = 10000;
+    /** Oltre, la domanda finisce comunque: Inspector ci misura la barra. */
+    static final int ALL_UNTIL_MS = 10000;
     // Attese
     private static final int LATECOMERS_MS = 1000;
     private static final int CONNECT_MS = 1500;

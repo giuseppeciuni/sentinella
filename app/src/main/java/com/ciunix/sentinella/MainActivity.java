@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
             progressPercent = percent;
             progressMessage = message;
             if (progressBar != null && progressText != null) {
-                progressBar.setProgress(percent);
+                progressBar.setProgress(percent, true);
                 progressText.setText(message);
             }
         }

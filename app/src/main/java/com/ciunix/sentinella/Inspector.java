@@ -65,6 +65,8 @@ public class Inspector {
     private static final String KEY_TRACKER_LOG = "tracker_log";
     private static final String UNKNOWN_NETWORK = "Rete Wi-Fi";
     private static final long BLUETOOTH_MS = 10000L;
+    /** Nel controllo completo la rete arriva fin qui sulla barra; poi il router, fino a 89. */
+    private static final int ROUTER_FROM = 80;
     private static final long FRESH_WIFI_US = 3L * 60L * 1000000L;
     private static final String CENSUS_FILE = "censimento.txt";
     private static final String VENDORS_ASSET = "vendors.txt";
@@ -132,6 +134,7 @@ public class Inspector {
     private static final Object SCAN_LOCK = new Object();
     private static final Object LOG_LOCK = new Object();
     private static final Object CENSUS_LOCK = new Object();
+    private static final Object PROGRESS_LOCK = new Object();
     /** Produttori già cercati; null per gli indirizzi che non sono in elenco. */
     private static final Map<String, Vendors.Maker> MAKERS = new HashMap<String, Vendors.Maker>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -296,7 +299,8 @@ public class Inspector {
                 if (mode == MODE_QUICK) {
                     familiar = familiarDevices(app, input.networkName, connection.gateway);
                 }
-                NetworkScanner.Result scan = scanNetwork(app, connection, familiar);
+                NetworkScanner.Result scan = scanNetwork(app, connection, familiar,
+                    mode == MODE_FULL);
                 String keyAfter = currentNetworkKey(app);
                 if (outcome.networkKey.equals(keyAfter)) {
                     input.scan = scan;
@@ -307,10 +311,19 @@ public class Inspector {
                     if (mode == MODE_FULL && !scan.cancelled) {
                         lastFullKey = outcome.networkKey;
                         lastFullTime = SystemClock.elapsedRealtime();
-                        report(89, lang.pick("Chiedo al router quali porte sono aperte",
-                            "Asking the router which ports are open"));
-                        askRouter(app, connection.gateway, outcome.networkKey, input.networkKey,
-                            background);
+                        String asking = lang.pick("Chiedo al router quali porte sono aperte",
+                            "Asking the router which ports are open");
+                        report(ROUTER_FROM, asking);
+                        // Il router non dice a che punto è: la barra va avanti con il tempo
+                        Ticker ticker = new Ticker(ROUTER_FROM, 89, Gateway.ALL_UNTIL_MS,
+                            asking);
+                        ticker.start();
+                        try {
+                            askRouter(app, connection.gateway, outcome.networkKey,
+                                input.networkKey, background);
+                        } finally {
+                            ticker.finish();
+                        }
                     }
                 } else {
                     // La rete è cambiata a metà controllo: ciò che ho visto non vale più
@@ -328,12 +341,22 @@ public class Inspector {
             input.gateway = lastAnswer;
         }
 
-        // Il Bluetooth ha bisogno di qualche secondo per sentire tutti gli annunci
-        report(90, lang.pick("Cerco tracker e dispositivi Bluetooth",
-            "Looking for trackers and Bluetooth devices"));
-        while (bluetooth != null && !cancelRequested
-                && SystemClock.elapsedRealtime() - bluetoothStart < BLUETOOTH_MS) {
+        // Il Bluetooth ha bisogno di qualche secondo per sentire tutti gli annunci, e la barra
+        // avanza con il tempo. Se prima non c'è stata la rete (solo tracker, o niente Wi-Fi)
+        // l'ascolto è tutta la barra: partiva da 90 e restava ferma dieci secondi
+        int from = 90;
+        if (mode == MODE_TRACKERS || connection == null) {
+            from = 0;
+        }
+        String listening = lang.pick("Cerco tracker e dispositivi Bluetooth",
+            "Looking for trackers and Bluetooth devices");
+        report(from, listening);
+        long waitStart = SystemClock.elapsedRealtime();
+        long end = bluetoothStart + BLUETOOTH_MS;
+        while (bluetooth != null && !cancelRequested && SystemClock.elapsedRealtime() < end) {
             SystemClock.sleep(200);
+            long now = Math.min(SystemClock.elapsedRealtime(), end);
+            report(from + (int) ((99 - from) * (now - waitStart) / (end - waitStart)), listening);
         }
         if (bluetooth != null) {
             input.bluetooth = bluetooth.stop();
@@ -349,9 +372,13 @@ public class Inspector {
         return outcome;
     }
 
-    /** familiar: dispositivi già identificati, per il controllo rapido; null se è completo. */
+    /**
+     * familiar: dispositivi già identificati, per il controllo rapido; null se è completo.
+     * router: vero se dopo la rete si chiede al router, che si prende un tratto della barra.
+     */
     private static NetworkScanner.Result scanNetwork(final Context app, Connection connection,
-                                                     Collection<NetworkScanner.Device> familiar) {
+                                                     Collection<NetworkScanner.Device> familiar,
+                                                     boolean router) {
         ConnectivityManager manager = connectivity(app);
         NetworkScanner scanner = new NetworkScanner();
         scanner.setVendorSource(new NetworkScanner.VendorSource() {
@@ -370,11 +397,16 @@ public class Inspector {
         try {
             InetAddress local = connection.address.getAddress();
             int prefix = connection.address.getPrefixLength();
+            int part = 88;
+            if (router) {
+                part = ROUTER_FROM;
+            }
+            final int share = part;
             NetworkScanner.Listener progress = new NetworkScanner.Listener() {
                 @Override
                 public void onProgress(int percent, String message) {
                     // Tengo l'ultimo tratto della barra per il Bluetooth
-                    report(percent * 88 / 100, message);
+                    report(percent * share / 100, message);
                 }
             };
             if (familiar != null) {
@@ -433,19 +465,80 @@ public class Inspector {
         input.networks = previous.input.networks;
     }
 
+    /**
+     * Dice a che punto è il controllo. Solo avanti: i lavori in parallelo e l'orologio della
+     * barra parlano in disordine, e una barra che torna indietro sembra ripartire.
+     */
     private static void report(final int percent, final String message) {
-        if (running) {
+        synchronized (PROGRESS_LOCK) {
+            Progress shown = progress;
+            if (!running || percent < shown.percent
+                    || percent == shown.percent && message.equals(shown.message)) {
+                return;
+            }
             progress = new Progress(percent, message);
+            // Dentro il lucchetto: la schermata li riceve nell'ordine in cui crescono
+            MAIN.post(new Runnable() {
+                @Override
+                public void run() {
+                    Watcher current = watcher;
+                    if (current != null && isRunning()) {
+                        current.onProgress(percent, message);
+                    }
+                }
+            });
         }
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                Watcher current = watcher;
-                if (current != null && isRunning()) {
-                    current.onProgress(percent, message);
+    }
+
+    /**
+     * Fa avanzare la barra con il tempo mentre aspetto chi non dice a che punto è: ferma per
+     * secondi sembra bloccata. Non va oltre to, anche se l'attesa dura di più.
+     */
+    private static final class Ticker extends Thread {
+        private final int from;
+        private final int to;
+        private final long spanMs;
+        private final String message;
+        private volatile boolean over = false;
+
+        Ticker(int from, int to, long spanMs, String message) {
+            super("sentinella-barra");
+            this.from = from;
+            this.to = to;
+            this.spanMs = spanMs;
+            this.message = message;
+            setDaemon(true);
+        }
+
+        @Override
+        public void run() {
+            long start = System.nanoTime();
+            int shown = from;
+            while (!over && shown < to) {
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException stop) {
+                    return;
+                }
+                long elapsed = Math.min((System.nanoTime() - start) / 1000000L, spanMs);
+                int now = from + (int) ((to - from) * elapsed / spanMs);
+                if (now > shown && !over) {
+                    shown = now;
+                    report(now, message);
                 }
             }
-        });
+        }
+
+        /** Ferma e aspetta l'orologio: la parte dopo non deve vedersi scavalcare. */
+        void finish() {
+            over = true;
+            interrupt();
+            try {
+                join();
+            } catch (InterruptedException stop) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     /** Vero se questa rete è stata controllata per intero da meno del tempo indicato. */

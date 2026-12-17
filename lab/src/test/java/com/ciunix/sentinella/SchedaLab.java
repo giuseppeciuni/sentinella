@@ -2,6 +2,7 @@ package com.ciunix.sentinella;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 
 import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
@@ -151,6 +152,11 @@ public class SchedaLab {
         TechPages tech = tecnica(CAMERA, TechPages.Mode.PORTS);
         tech.onProgress(12, "80 HTTP, dalla risposta");
         tech.onProgress(40, "554 RTSP, dalla risposta");
+        // Solo il numero cambia, e spesso: «Interrompi» resta lo stesso, sotto il dito
+        View stop = Aiuti.testo(root(), "Interrompi");
+        tech.onProgress(55, "554 RTSP, dalla risposta");
+        assertSame("«Interrompi» non si rifà a ogni passo", stop, Aiuti.testo(root(), "Interrompi"));
+        assertNotNull("la riga dice il passo", Aiuti.testo(root(), "55% · 554 RTSP, dalla risposta"));
         Shot.take(a, "tb-porte-in-corso", false);
         tech.onExamined(Fake.dev("192.168.1.64", "44:19:B6:12:34:56", null, null, 80, 554, 8000));
         assertNotNull("tutte le porte solo se lo chiede", Aiuti.testo(root(), "Tutte le porte"));

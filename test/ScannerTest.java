@@ -1317,6 +1317,8 @@ public class ScannerTest {
         });
         final int[] lastPercent = {0};
         final boolean[] ordered = {true};
+        final boolean[] forward = {true};
+        final int[] naming = {0};
         long start = System.currentTimeMillis();
         NetworkScanner.Result result = scanner.scan(InetAddress.getByName("127.0.0.1"), 24,
             "127.0.0.254", new NetworkScanner.Listener() {
@@ -1326,6 +1328,12 @@ public class ScannerTest {
                         if (percent < 0 || percent > 100 || message.isEmpty()) {
                             ordered[0] = false;
                         }
+                        if (percent < lastPercent[0]) {
+                            forward[0] = false;
+                        }
+                        if (percent > 80 && percent < 100) {
+                            naming[0] = naming[0] + 1;
+                        }
                         lastPercent[0] = Math.max(lastPercent[0], percent);
                     }
                 }
@@ -1334,6 +1342,8 @@ public class ScannerTest {
         System.out.println("     durata " + elapsed + " ms, dispositivi " + result.devices.size());
 
         check("Avanzamento valido fino a 100", "true 100", ordered[0] + " " + lastPercent[0]);
+        check("Avanzamento solo in avanti", true, forward[0]);
+        check("La barra si muove anche mentre riconosco gli apparecchi", true, naming[0] > 1);
         check("Scansione non annullata", false, result.cancelled);
         check("Indirizzi controllati", 253, result.scannedHosts);
         check("Il telefono non è in elenco", "assente", describe(result, "127.0.0.1"));
@@ -1519,11 +1529,22 @@ public class ScannerTest {
                 return new HashMap<String, String>();
             }
         });
+        final List<Integer> steps = new ArrayList<Integer>();
         long start = System.currentTimeMillis();
         NetworkScanner.Device deeper = scanner.examine("127.0.0.60", "127.0.0.254", false,
-            null, Lang.IT);
+            new NetworkScanner.Listener() {
+                @Override
+                public void onProgress(int percent, String message) {
+                    synchronized (steps) {
+                        steps.add(percent);
+                    }
+                }
+            }, Lang.IT);
         long elapsed = System.currentTimeMillis() - start;
-        System.out.println("     esame durata " + elapsed + " ms");
+        System.out.println("     esame durata " + elapsed + " ms, passi " + steps.size());
+        // Prima diceva a che punto era solo ogni 64 porte: due volte in tutto, e la barra stava
+        // ferma per secondi
+        check("Sguardo da vicino: la barra avanza a piccoli passi", true, steps.size() >= 20);
         check("Sguardo da vicino: entro venti secondi", true, elapsed < 20000);
         check("Sguardo da vicino: trova la porta 8123", true,
             deeper.getOpenPorts().contains(8123));

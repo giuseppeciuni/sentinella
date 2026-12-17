@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSession;
@@ -233,7 +234,12 @@ public class Ports {
             talkLimit = ALL_TALK_MS;
         }
         List<Integer> open = connectAll(ip, ports, timeout, limit, progress);
-        progress.onProgress(80, lang.pick("Riconosco i protocolli", "Recognising protocols"));
+        final String recognising = lang.pick("Riconosco i protocolli", "Recognising protocols");
+        progress.onProgress(80, recognising);
+        // Ogni porta riconosciuta porta la barra verso 99: ognuna può chiedere secondi
+        final Listener told = progress;
+        final AtomicInteger recognised = new AtomicInteger();
+        final int asked = Math.max(open.size(), 1);
         final List<Open> tcp = Collections.synchronizedList(new ArrayList<Open>());
         final List<Integer> queue = Collections.synchronizedList(new ArrayList<Integer>(open));
         final long talkEnd = start + talkLimit * 1000000L;
@@ -255,6 +261,8 @@ public class Ports {
                         } catch (RuntimeException ignored) {
                             // Una risposta malformata non ferma le altre porte
                         }
+                        told.onProgress(80 + recognised.incrementAndGet() * 19 / asked,
+                            recognising);
                     }
                 }
             }, "sentinella-porte");
@@ -316,6 +324,12 @@ public class Ports {
                                      long limitMs, final Listener progress) {
         final List<Integer> open = Collections.synchronizedList(new ArrayList<Integer>());
         final AtomicInteger next = new AtomicInteger();
+        final AtomicInteger shown = new AtomicInteger(-1);
+        String first = "";
+        if (ports.length > 0) {
+            first = lang.pick("Porta ", "Port ") + ports[0];
+        }
+        final AtomicReference<String> said = new AtomicReference<String>(first);
         final long deadline = System.nanoTime() + limitMs * 1000000L;
         Thread[] workers = new Thread[THREADS];
         for (int index = 0; index < workers.length; index++) {
@@ -332,6 +346,9 @@ public class Ports {
                             return;
                         }
                         int port = ports[at];
+                        if (at % 64 == 0) {
+                            said.set(lang.pick("Porta ", "Port ") + port);
+                        }
                         if (isOpen(ip, port, timeout)) {
                             if (open.size() < MAX_OPEN) {
                                 open.add(port);
@@ -339,9 +356,12 @@ public class Ports {
                                 moreOpen.incrementAndGet();
                             }
                         }
-                        if (at % 64 == 0) {
-                            progress.onProgress(2 + (int) (at * 78L / ports.length),
-                                lang.pick("Porta ", "Port ") + port);
+                        // A ogni passo della barra, ma il nome di una porta solo ogni 64:
+                        // chi legge l'elenco non vuole cento righe di numeri
+                        int percent = 2 + (int) (at * 78L / ports.length);
+                        int before = shown.get();
+                        if (percent > before && shown.compareAndSet(before, percent)) {
+                            progress.onProgress(percent, said.get());
                         }
                     }
                 }

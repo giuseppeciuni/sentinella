@@ -138,6 +138,46 @@ public class ControlloLab {
         assertFalse("senza le parole del controllo di prima", old);
     }
 
+    /**
+     * Il controllo dei soli tracker (sezione Tracker) parte da zero e avanza mentre ascolta il
+     * Bluetooth: saltava al 90% e restava fermo i dieci secondi dell'ascolto. Segnalato dal
+     * proprietario.
+     */
+    @Test public void trackerDaZero() throws Exception {
+        vuoto();
+        List<Integer> seen = new ArrayList<>();
+        List<String> said = new ArrayList<>();
+        Inspector.setWatcher(new Inspector.Watcher() {
+            @Override public void onProgress(int percent, String message) {
+                seen.add(percent);
+                said.add(message);
+            }
+            @Override public void onFinished(Inspector.Outcome outcome) { }
+        });
+        try {
+            assertTrue(Inspector.startCheck(RuntimeEnvironment.getApplication(),
+                Inspector.MODE_TRACKERS));
+            for (int i = 0; i < 400 && Inspector.isRunning(); i++) {
+                Thread.sleep(50);
+            }
+            // Qui l'orologio di Android corre finto e l'ascolto finisce subito: i suoi annunci
+            // aspettano il thread grafico, che li consegna solo a controllo in corso
+            Fake.set(Inspector.class, "manualPending", null, true);
+            ShadowLooper.idleMainLooper();
+        } finally {
+            Fake.set(Inspector.class, "manualPending", null, false);
+            Inspector.setWatcher(null);
+        }
+        assertFalse("si sente qualcosa", seen.isEmpty());
+        assertEquals("parte da zero: " + seen, 0, (int) seen.get(0));
+        assertEquals("Cerco tracker e dispositivi Bluetooth", said.get(0));
+        assertTrue("avanza a piccoli passi: " + seen, seen.size() > 20);
+        for (int i = 1; i < seen.size(); i++) {
+            assertTrue("solo avanti: " + seen, seen.get(i) > seen.get(i - 1));
+        }
+        assertEquals("arriva in fondo", 100, (int) seen.get(seen.size() - 1));
+    }
+
     @Test public void stati() throws Exception {
         vuoto();
         apri();

@@ -44,6 +44,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   era rimasta (segnalato dal proprietario). Lo tiene `Inspector.progress`, che torna a zero alla
   fine di ogni controllo; la pagina lo rilegge in `onStart` e a ogni controllo nuovo.
   (`MainActivity.catchUp`; lo prova `ControlloLab.nuovoControlloDaZero`)
+- **Lasciare ferma la barra mentre il controllo aspetta** → sembra bloccata: nella sezione Tracker
+  saltava al 90% e restava lì per i dieci secondi dell'ascolto (segnalato dal proprietario). Ogni
+  attesa la fa avanzare: con il tempo dove la durata è nota (ascolto Bluetooth, router fino a
+  `Gateway.ALL_UNTIL_MS` con `Inspector.Ticker`, tabella dei vicini), a ogni lavoro finito dove si
+  contano (riconoscere gli apparecchi, le porte). E solo in avanti, perché i lavori in parallelo
+  finiscono in disordine (`NetworkScanner.Forward`, `Inspector.report`). Lo provano
+  `ControlloLab.trackerDaZero` e `ScannerTest`.
 - **Ridisegnare il radar a ogni quadro** → sessanta disegni al secondo per un impulso lento
   consumano batteria. `RadarView` chiede il quadro dopo solo mentre qualcosa si sposta; per
   l'impulso ne bastano quindici al secondo, e nessuno se la pagina non si vede.
@@ -168,6 +175,11 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 
 ## Scheda tecnica e azioni
 
+- **Rifare la pagina delle porte a ogni passo della barra** → la barra avanza decine di volte, e
+  «Interrompi», rifatto ogni volta, sparisce da sotto il dito: il tocco si perde. La pagina si
+  rifà solo quando arriva una riga nuova, altrimenti cambiano la barra e la sua riga
+  (`TechPages.onProgress`). Il nome di una porta arriva ogni 64 (`Ports.connectAll`), perché
+  l'elenco resti corto.
 - **Fermare un apparecchio in un modo che non sia il suo router** → sospendere Internet e bloccare li
   fa solo il router, nella sua pagina e con la sua password, e li fa la persona: qui ci sono
   l'indirizzo e i passi. Qualunque altra strada sarebbe un disturbo o una modifica alle cose degli

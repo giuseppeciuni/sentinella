@@ -56,6 +56,29 @@ public class NetworkScanner {
         void onProgress(int percent, String message);
     }
 
+    /**
+     * Porta avanti la barra di chi ascolta, e solo avanti: i lavori in parallelo finiscono in
+     * disordine, e una barra che torna indietro sembra ripartire. Chi ascolta riceve i numeri
+     * uno per volta, nell'ordine in cui crescono.
+     */
+    private static final class Forward implements Listener {
+        private final Listener target;
+        private int shown = -1;
+
+        Forward(Listener target) {
+            this.target = target;
+        }
+
+        @Override
+        public synchronized void onProgress(int percent, String message) {
+            if (percent <= shown) {
+                return;
+            }
+            shown = percent;
+            target.onProgress(percent, message);
+        }
+    }
+
     /** Fonte degli indirizzi MAC dei vicini. Sostituibile nei collaudi. */
     interface NeighbourSource {
         Map<String, String> read();
@@ -855,6 +878,7 @@ public class NetworkScanner {
                 }
             };
         }
+        progress = new Forward(progress);
         Result result = new Result();
         result.localIp = local.getHostAddress();
         if (gatewayIp != null) {
@@ -894,11 +918,12 @@ public class NetworkScanner {
             }
             scanPorts(targets, found, progress);
 
-            progress.onProgress(80, lang.pick("Cerco di capire che cosa sono",
-                "Working out what they are"));
-            fingerprint(targets, found);
+            String naming = lang.pick("Cerco di capire che cosa sono",
+                "Working out what they are");
+            progress.onProgress(80, naming);
+            fingerprint(targets, found, progress, naming);
             if (!macs.isEmpty()) {
-                waitForNeighbours(start);
+                waitForNeighbours(start, progress, naming);
             }
         } finally {
             stopReceiver(socket, receiver);
@@ -1057,12 +1082,18 @@ public class NetworkScanner {
         return strangers;
     }
 
-    /** Lascia alla tabella dei vicini il tempo di accorgersi di chi è sparito. */
-    private void waitForNeighbours(long startNanos) {
-        long elapsed = (System.nanoTime() - startNanos) / 1000000L;
+    /**
+     * Lascia alla tabella dei vicini il tempo di accorgersi di chi è sparito. Anche l'attesa fa
+     * avanzare la barra, da 95 a 99: il 100 lo dice la fine.
+     */
+    private void waitForNeighbours(long startNanos, Listener progress, String message) {
+        long first = (System.nanoTime() - startNanos) / 1000000L;
+        long elapsed = first;
         while (!cancelled && elapsed < NEIGHBOUR_SETTLE_MS) {
             pause(200);
             elapsed = (System.nanoTime() - startNanos) / 1000000L;
+            long waited = Math.min(elapsed, NEIGHBOUR_SETTLE_MS) - first;
+            progress.onProgress(95 + (int) (4 * waited / (NEIGHBOUR_SETTLE_MS - first)), message);
         }
     }
 
@@ -1137,7 +1168,7 @@ public class NetworkScanner {
                 }
             };
         }
-        final Listener shown = progress;
+        final Listener shown = new Forward(progress);
         Device device = new Device(ip);
         device.lang = lang;
         device.examined = true;
@@ -2011,7 +2042,12 @@ public class NetworkScanner {
 
     // ---------------------------------------------------------------- servizi
 
-    private void fingerprint(List<String> targets, Map<String, Device> found) {
+    /**
+     * Le domande per riconoscere ogni apparecchio. La barra va da 80 a 94 man mano che
+     * finiscono.
+     */
+    private void fingerprint(List<String> targets, Map<String, Device> found, Listener progress,
+                             String message) {
         Set<String> wanted = new HashSet<String>(targets);
         List<Runnable> jobs = new ArrayList<Runnable>();
         for (final Device device : snapshot(found)) {
@@ -2073,7 +2109,32 @@ public class NetworkScanner {
                 }
             }
         }
-        runAll(jobs);
+        runAll(counted(jobs, progress, 80, 94, message));
+    }
+
+    /**
+     * I lavori di jobs, che finendo portano la barra da from verso to: riconoscere gli
+     * apparecchi dura secondi, e una barra ferma sembra bloccata.
+     */
+    private static List<Runnable> counted(List<Runnable> jobs, final Listener progress,
+                                          final int from, final int to, final String message) {
+        final int total = Math.max(jobs.size(), 1);
+        final AtomicInteger done = new AtomicInteger();
+        List<Runnable> counted = new ArrayList<Runnable>();
+        for (final Runnable job : jobs) {
+            counted.add(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        job.run();
+                    } finally {
+                        progress.onProgress(from + (to - from) * done.incrementAndGet() / total,
+                            message);
+                    }
+                }
+            });
+        }
+        return counted;
     }
 
     private static void resolveName(Device device) {
