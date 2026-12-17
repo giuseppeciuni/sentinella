@@ -52,6 +52,10 @@ abstract class Climate extends Dialect {
     private final int levels;
     /** Null finché non si legge, e quando non si sa se un comando è arrivato. */
     private volatile Status status = null;
+    /** L'ultimo tasto dell'aria, il gradino che c'era e quello chiesto. */
+    private RemoteKey airKey = null;
+    private int airBefore = UNKNOWN;
+    private int airAsked = UNKNOWN;
 
     Climate(Target target, int levels) {
         super(target);
@@ -85,11 +89,7 @@ abstract class Climate extends Dialect {
             return Reply.REFUSED;
         }
         line.within(PRESS_MS);
-        Status before = status;
-        Status now = read(false);
-        if (Double.isNaN(now.room) && before != null) {
-            now.room = before.room;
-        }
+        Status now = again(status);
         status = now;
         Status next = now.copy();
         if (!change(next, key)) {
@@ -99,11 +99,20 @@ abstract class Climate extends Dialect {
         status = null;
         Reply reply = send(key, next);
         if (reply == Reply.REFUSED) {
-            status = now;
-        } else {
-            status = next;
+            // Di due cose chieste insieme può averne presa una sola
+            next = again(now);
         }
+        status = next;
         return reply;
+    }
+
+    /** Rilegge. I gradi in casa, se costano una domanda in più, restano quelli di prima. */
+    private Status again(Status before) throws IOException {
+        Status now = read(false);
+        if (Double.isNaN(now.room) && before != null) {
+            now.room = before.room;
+        }
+        return now;
     }
 
     /** Applica un tasto. Falso se adesso non ha senso, come un grado in più mentre deumidifica. */
@@ -123,11 +132,8 @@ abstract class Climate extends Dialect {
                 next.wanted = Math.max(next.wanted - 1, Math.min(LEAST, next.wanted));
                 return !Double.isNaN(next.wanted);
             case FAN_UP:
-                next.air = air(next.air, 1);
-                return next.air != UNKNOWN;
             case FAN_DOWN:
-                next.air = air(next.air, -1);
-                return next.air != UNKNOWN;
+                return changeAir(next, key);
             default:
                 next.mode = key;
                 next.on = true;
@@ -135,23 +141,41 @@ abstract class Climate extends Dialect {
         }
     }
 
-    /**
-     * Il gradino d'aria accanto a quello di adesso. L'automatica sta a metà scala, al posto del
-     * gradino di mezzo: così gli stessi due tasti bastano anche per tornarci.
-     */
-    private int air(int now, int change) {
-        double middle = (levels + 1) / 2.0;
-        if (now == UNKNOWN) {
-            return UNKNOWN;
+    private boolean changeAir(Status next, RemoteKey key) {
+        int before = next.air;
+        if (before == UNKNOWN) {
+            return false;
         }
-        if (now == 0 && change > 0) {
+        int from = before;
+        if (key == airKey && before == airBefore) {
+            // Quello chiesto prima non ce l'ha, ed è rimasto dov'era: stavolta quello dopo
+            from = airAsked;
+        }
+        int step = 1;
+        if (key == RemoteKey.FAN_DOWN) {
+            step = -1;
+        }
+        next.air = air(from, step);
+        airKey = key;
+        airBefore = before;
+        airAsked = next.air;
+        return true;
+    }
+
+    /**
+     * Il gradino accanto a un altro. L'aria automatica sta a metà scala, al posto del gradino di
+     * mezzo: così gli stessi due tasti bastano anche per tornarci.
+     */
+    private int air(int from, int step) {
+        double middle = (levels + 1) / 2.0;
+        if (from == 0 && step > 0) {
             return (int) Math.floor(middle + 1);
         }
-        if (now == 0) {
+        if (from == 0) {
             return (int) Math.ceil(middle - 1);
         }
-        int next = Math.max(1, Math.min(levels, now + change));
-        if (now != middle && (now - middle) * (next - middle) <= 0) {
+        int next = Math.max(1, Math.min(levels, from + step));
+        if (from != middle && (from - middle) * (next - middle) <= 0) {
             return 0;
         }
         return next;

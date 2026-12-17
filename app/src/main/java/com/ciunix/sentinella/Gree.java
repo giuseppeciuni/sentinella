@@ -200,8 +200,8 @@ class Gree extends Climate {
         byte[] bytes = message.getBytes(StandardCharsets.UTF_8);
         try (DatagramSocket socket = line.udp()) {
             for (int time = 0; time < times; time++) {
+                long until = System.nanoTime() + Math.min(WAIT_MS, line.left()) * 1000000L;
                 socket.send(new DatagramPacket(bytes, bytes.length, line.host, PORT));
-                long until = System.nanoTime() + WAIT_MS * 1000000L;
                 while (until > System.nanoTime()) {
                     byte[] heard = line.hear(socket,
                         (int) ((until - System.nanoTime()) / 1000000L));

@@ -220,6 +220,11 @@ public class HomeTest {
         /** La risposta a un pacchetto, null se tace. */
         abstract byte[] reply(byte[] packet) throws Exception;
 
+        /** A che porta va la risposta: di solito quella di chi ha chiesto. */
+        int back(DatagramPacket packet) {
+            return packet.getPort();
+        }
+
         @Override
         public void run() {
             byte[] buffer = new byte[4096];
@@ -232,7 +237,7 @@ public class HomeTest {
                     byte[] reply = reply(data);
                     if (reply != null) {
                         socket.send(new DatagramPacket(reply, reply.length,
-                            packet.getSocketAddress()));
+                            packet.getAddress(), back(packet)));
                     }
                 } catch (Exception broken) {
                     System.out.println("Apparecchio finto: " + broken);
@@ -707,6 +712,160 @@ public class HomeTest {
             && other.state(Lang.EN).equals("On, cool, 25°, room 27°"));
     }
 
+    // ---------------------------------------------------------------- ECHONET Lite
+
+    /** Un nodo ECHONET Lite con un oggetto solo. I messaggi si scrivono in esadecimale. */
+    private static class Node extends Radio {
+        private final String object;
+        /** Vero se risponde alla porta 3610, come vuole lo standard, e non a chi ha chiesto. */
+        private final boolean standard;
+        final Map<String, String> values = new ConcurrentHashMap<String, String>();
+        /** Le coppie proprietà e valore che non accetta. */
+        final List<String> refused = Collections.synchronizedList(new ArrayList<String>());
+        /** Comandi ricevuti, senza il numero del messaggio. */
+        final List<String> orders = Collections.synchronizedList(new ArrayList<String>());
+
+        Node(String object, boolean standard) throws IOException {
+            this.object = object;
+            this.standard = standard;
+        }
+
+        @Override
+        int back(DatagramPacket packet) {
+            if (standard) {
+                return Echonet.PORT;
+            }
+            return packet.getPort();
+        }
+
+        @Override
+        byte[] reply(byte[] packet) {
+            String text = hex(packet);
+            String ask = text.substring(8);
+            if (ask.equals("05ff010ef0016201d600")) {
+                return bytes("1081" + text.substring(4, 8) + "0ef00105ff017201d60401" + object);
+            }
+            String head = "1081" + text.substring(4, 8) + object + "05ff01";
+            boolean good = true;
+            StringBuilder list = new StringBuilder(ask.substring(14, 16));
+            if (ask.startsWith("05ff01" + object + "62")) {
+                for (int at = 16; at < ask.length(); at = at + 4) {
+                    String value = values.get(ask.substring(at, at + 2));
+                    good = good && value != null;
+                    if (value == null) {
+                        value = "";
+                    }
+                    list.append(ask, at, at + 2)
+                        .append(String.format("%02x", value.length() / 2)).append(value);
+                }
+                return bytes(head + answer(good, "72", "52") + list);
+            }
+            if (!ask.startsWith("05ff01" + object + "61")) {
+                return null;
+            }
+            orders.add(ask);
+            for (int at = 16; at < ask.length(); at = at + 6) {
+                String property = ask.substring(at, at + 2);
+                String value = ask.substring(at + 4, at + 6);
+                if (refused.contains(property + value)) {
+                    good = false;
+                    list.append(ask, at, at + 6);
+                } else {
+                    values.put(property, value);
+                    list.append(property).append("00");
+                }
+            }
+            return bytes(head + answer(good, "71", "51") + list);
+        }
+
+        private static String answer(boolean good, String yes, String no) {
+            if (good) {
+                return yes;
+            }
+            return no;
+        }
+    }
+
+    private static String hex(byte[] bytes) {
+        StringBuilder text = new StringBuilder();
+        for (byte one : bytes) {
+            text.append(String.format("%02x", one & 0xFF));
+        }
+        return text.toString();
+    }
+
+    private static byte[] bytes(String hex) {
+        byte[] bytes = new byte[hex.length() / 2];
+        for (int at = 0; at < bytes.length; at++) {
+            bytes[at] = (byte) Integer.parseInt(hex.substring(2 * at, 2 * at + 2), 16);
+        }
+        return bytes;
+    }
+
+    /** Falso se su questo PC un altro programma tiene per sé la porta di ECHONET Lite. */
+    private static boolean isEchonetPortFree() {
+        try (DatagramSocket socket = new DatagramSocket(null)) {
+            socket.setReuseAddress(true);
+            socket.bind(new InetSocketAddress(Echonet.PORT));
+            return true;
+        } catch (IOException busy) {
+            System.out.println("SALTATO controllo della porta 3610: è occupata su questo PC");
+            return false;
+        }
+    }
+
+    private static void testEchonet() throws Exception {
+        House house = new House();
+        Node node = new Node("013001", isEchonetPortFree());
+        house.udp.put(Echonet.PORT, node.port());
+        node.values.put("80", "30");
+        node.values.put("b0", "42");
+        node.values.put("b3", "18");
+        node.values.put("a0", "41");
+        node.values.put("bb", "1b");
+        node.values.put("9e", "0480b0b3a0");
+        Dialect dialect = Echonet.find(house.target());
+        check("ECHONET Lite: climatizzatore trovato fra gli oggetti del nodo, e letto",
+            dialect != null && dialect.open(null) == Dialect.Reply.DONE
+            && dialect.state(Lang.IT).equals("Acceso, freddo, 24°, in casa 27°")
+            && dialect.keys().size() == 11 && node.orders.isEmpty());
+        boolean done = true;
+        for (String key : new String[] {"WARMER", "OFF", "HEAT", "FAN_UP"}) {
+            done = done && dialect.press(RemoteKey.valueOf(key)) == Dialect.Reply.DONE;
+        }
+        // Pacchetti prodotti da pychonet (buildEchonetMsg), tolto il numero del messaggio
+        check("ECHONET Lite: ogni tasto manda una volta sola il pacchetto di pychonet", done
+            && node.orders.equals(Arrays.asList("05ff010130016101b30119",
+                "05ff010130016101800131", "05ff010130016102800130b00143",
+                "05ff010130016101a00135"))
+            && dialect.state(Lang.IT).equals("Acceso, caldo, 25°, in casa 27°, aria 5 di 8"));
+        node.refused.add("b044");
+        node.refused.add("a036");
+        check("ECHONET Lite: un no è un no, e un gradino d'aria che non ha si salta al tocco dopo",
+            dialect.press(RemoteKey.DRY) == Dialect.Reply.REFUSED
+            && dialect.state(Lang.EN).equals("On, heat, 25°, room 27°, air 5 of 8")
+            && dialect.press(RemoteKey.FAN_UP) == Dialect.Reply.REFUSED
+            && dialect.press(RemoteKey.FAN_UP) == Dialect.Reply.DONE
+            && node.values.get("a0").equals("37") && node.orders.size() == 7);
+        // La mappa d'esempio dello standard (Release R, allegato 1): 80, B0 e B3 ma non A0
+        node.values.put("9e", "160b01010900000001010103030303030303");
+        node.values.remove("bb");
+        dialect.open(null);
+        check("ECHONET Lite: solo i tasti che l'apparecchio dichiara di accettare",
+            dialect.keys().contains(RemoteKey.HEAT) && dialect.keys().contains(RemoteKey.WARMER)
+            && !dialect.keys().contains(RemoteKey.FAN_UP));
+        House other = new House();
+        Node lamp = new Node("029001", false);
+        other.udp.put(Echonet.PORT, lamp.port());
+        lamp.values.put("80", "31");
+        Dialect light = Echonet.find(other.target());
+        check("ECHONET Lite: una luce si accende", light != null
+            && light.open(null) == Dialect.Reply.DONE && light.state(Lang.IT).equals("Spenta")
+            && light.press(RemoteKey.ON) == Dialect.Reply.DONE
+            && light.state(Lang.IT).equals("Accesa")
+            && lamp.orders.equals(Arrays.asList("05ff010290016101800130")));
+    }
+
     // ---------------------------------------------------------------- chi risponde male
 
     /** Uno che manda un pezzetto ogni tanto e non finisce mai. */
@@ -770,6 +929,7 @@ public class HomeTest {
         testDaikin();
         testDaikinJson();
         testGree();
+        testEchonet();
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failed);
         if (failed > 0) {
