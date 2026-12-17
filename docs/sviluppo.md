@@ -55,8 +55,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centoquindici file sorgente.
-  - Quarantanove **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Centotrentatré file sorgente.
+  - Sessantasette **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
     `Lang`; `Section` (le sezioni), `Radar` (dove va ogni punto del radar), `SameDevice` (il
     segnale proprio di un apparecchio di rete), `Guide` (la guida); per il video `Link` (la rete
@@ -70,7 +70,10 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     protocolli di un apparecchio), `Trace` (il percorso), `Ping` (i conti di una serie di ping),
     `RouterSteps` (dove si tocca nella pagina del router); per i telecomandi `RemoteKey` (i
     tasti), `Dialect` (un modo di comandare), `Dialects` (quali parla un apparecchio), `Web` (una
-    richiesta HTTP mai ripetuta), `Tls` (la cifratura), `Json` (le risposte), `BleRules` (quali
+    richiesta HTTP mai ripetuta), `Tls` (la cifratura), `Json` (le risposte); le TV `SamsungTv`,
+    `LgTv`, `AndroidTv` e `Cast`, con `TvDialect`, `TvLine`, `Ws`, `Grant`, `Identity` e `Proto`;
+    la casa `Renderer`, `WebRemote`, `Daikin`, `DaikinJson`, `Gree` ed `Echonet`, con `Climate` e
+    `Line`; `BleRules` (quali
     funzioni Bluetooth accettano un comando), `RemoteButton` e `NetCommand` (i pulsanti della
     persona).
   - Sessantasei **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il

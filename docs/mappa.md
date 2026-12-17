@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 115 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 133 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -151,11 +151,20 @@ Telecomandi
 - `RemoteStore`: pulsanti, permessi dati dalle TV e chiave del Tile, sotto la chiave
   dell'apparecchio. Da `RemotePages`; `Inspector` li rinomina e li toglie con il dispositivo.
 - `Dialects` **M**: prova tutti i modi di comandare un apparecchio della rete e dice quali parla. Da
-  `NetLink`.
+  `NetLink`. Un modo nuovo è una sottoclasse di `Dialect` e una riga qui.
 - `RemoteKey` **M**: i tasti, gli stessi per ogni marca, a gruppi e con il nome nelle due lingue.
 - `Dialect` **M**: un modo di comandare un apparecchio della rete, uno standard o la lingua di una
   marca. Ogni sottoclasse ne parla uno: `find` dice se l'apparecchio lo parla, `open` si collega,
   `press` manda un tasto.
+- Le TV, sopra `TvDialect` **M** (le linee aperte, da chiudere insieme, e il volume a parole) e
+  `TvLine` **M** (una connessione che resta aperta, con un thread suo che ascolta): `SamsungTv` **M** e
+  `LgTv` **M**, con i WebSocket di `Ws` **M** e il gettone di `Grant` **M**; `AndroidTv` **M**, con il
+  certificato di `Identity` **M**; `Cast` **M** (Google Cast). Le ultime due parlano in `Proto` **M**.
+- La casa, sopra `Line` **M** (un `Link` con una scadenza, che un altro thread può tagliare):
+  `Renderer` **M** (stereo e TV, UPnP AV), `WebRemote` **M** (una richiesta web per
+  tasto: Roku, Philips, Yamaha, Bose, Denon e Marantz, Shelly, Tasmota, WLED). Sopra `Climate`
+  **M**, cioè i tasti e lo stato di un climatizzatore: `Daikin` **M** e `DaikinJson` **M** (firmware
+  vecchio e nuovo), `Gree` **M**, `Echonet` **M** (anche le luci).
 - `Web` **M**: una richiesta HTTP spedita una volta sola. `Tls` **M**: la cifratura con chi ha un
   certificato fatto in casa. `Json` **M**: legge le risposte. Da chi estende `Dialect`.
 

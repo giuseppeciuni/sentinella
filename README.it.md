@@ -22,7 +22,8 @@ vero.</sub>
 
 L'app guarda la rete Wi-Fi a cui è collegato il telefono, il suo router, le reti Wi-Fi e i segnali
 Bluetooth nei paraggi; con torcia e fotocamera aiuta a cercare il riflesso di un obiettivo;
-accompagna un controllo della stanza punto per punto e ne fa un resoconto in PDF. Due aspetti,
+accompagna un controllo della stanza punto per punto e ne fa un resoconto in PDF. E gli apparecchi
+tuoi, dalla TV al climatizzatore, li può comandare come un telecomando. Due aspetti,
 **Semplice** (icone grandi, poche parole) e **Tecnica** (indirizzi, porte, potenza del segnale,
 canali), e due lingue, italiano e inglese. Una barra laterale porta alle sezioni; un numero
 sull'icona dice quante cose ci sono da guardare.
@@ -32,11 +33,12 @@ sull'icona dice quante cose ci sono da guardare.
 | **Controllo** | L'esito in parole semplici, un radar piccolo, una scheda per ogni sezione, ciò che non è stato possibile controllare e come rimediare, il controllo continuo. |
 | **Wi-Fi** | *In rete*: ogni dispositivo della rete, prima i sospetti, con nome, produttore e indizi; «Lo conosco»; ciò che il router lascia «Aperto verso Internet». *Reti vicine*: le reti intorno, sul radar o come onde. *Movimenti*: chi entra ed esce dalla rete. |
 | **Bluetooth** | Gli apparecchi che si annunciano via Bluetooth e non sono tracker. Prima quelli da guardare: un nome da telecamera, o il codice di un produttore di telecamere. |
-| **Tracker** | «Cerca tracker adesso», in cima i tracker che potrebbero seguirti, «Sono in un altro posto», «Fallo suonare» per quelli che lo permettono. |
+| **Tracker** | «Cerca tracker adesso», in cima i tracker che potrebbero seguirti, «Sono in un altro posto», «Fallo suonare» per quelli che lo permettono e, con la sua chiave, per il tuo Tile. |
 | **Stanza** | «Cerca un obiettivo» con torcia e fotocamera, il controllo guidato in dieci punti con il suo PDF, «Guarda da vicino», un radar di ciò che trasmette abbastanza forte da essere in questa stanza. |
 | **Guida** | Dieci capitoli, primo «Se trovi qualcosa». Il **?** in alto in ogni pagina apre il capitolo di quella pagina. |
 | **Localizza** | Da ogni riga: un radar grande per una cosa sola, per arrivarci; «Da che parte?» per trovare la direzione girandosi; per i dispositivi che il telefono non sente, una ricerca staccando una spina alla volta. |
-| **Ogni scheda** | Tocca qualunque riga (dispositivo della rete, apparecchio Bluetooth, rete, tracker) per la sua scheda: che cos'è, «Localizza», che cosa fare. «Informazioni tecniche» dà sempre ogni particolare al livello esperto, con «Copia tutto». Per i dispositivi della rete, «Ping» (se risponde e in quanto; con un beep che aiuta a trovare la sua spina), «Porte e protocolli» (quali porte sono aperte e che cosa ci parla) e «Percorso» (la strada dal telefono fino a lui, solo dentro la rete locale); «Sospendi Internet» e «Blocca dal router», che fa il router con la sua password, con i passi da seguire; «Togli dall'elenco» per chi se n'è andato. Per un apparecchio Bluetooth che non è un tracker, «Accoppia», con la finestra di Android, dopo un avviso. |
+| **Ogni scheda** | Tocca qualunque riga (dispositivo della rete, apparecchio Bluetooth, rete, tracker) per la sua scheda: che cos'è, «Localizza», che cosa fare. «Informazioni tecniche» dà sempre ogni particolare al livello esperto, con «Copia tutto». Per i dispositivi della rete, «Ping» (se risponde e in quanto; con un beep che aiuta a trovare la sua spina), «Porte e protocolli» (quali porte sono aperte e che cosa ci parla) e «Percorso» (la strada dal telefono fino a lui, solo dentro la rete locale); «Sospendi Internet» e «Blocca dal router», che fa il router con la sua password, con i passi da seguire; «Togli dall'elenco» per chi se n'è andato. Per un apparecchio Bluetooth che non è un tracker, «Accoppia», con la finestra di Android, dopo un avviso, e «Disaccoppia». |
+| **Telecomando** | Dalla scheda di un apparecchio tuo. Nella rete di casa: TV Samsung, LG, Philips e con Android, Chromecast, Roku, stereo Yamaha, Bose, Denon e con DLNA, climatizzatori Daikin, con il modulo Gree o con ECHONET Lite, interruttori Shelly e Tasmota. Via Bluetooth, per gli apparecchi accoppiati: i comandi standard e i pulsanti che ti fai tu, con i codici del produttore. Mai attraverso i server di un produttore: quasi tutti gli altri climatizzatori si comandano solo dalla loro app. |
 | **Impostazioni** | Semplice o Tecnica, lingua, suoni, notifiche, il controllo continuo, il numero di versione. |
 
 Ogni funzione nei particolari è nel [manuale](docs/it/manuale.md).
@@ -150,7 +152,7 @@ un PDF. Prima di dormire puoi attivare il **controllo continuo** in *Controllo*.
 |---|---|
 | Posizione (precisa) | Android la richiede per leggere reti Wi-Fi e segnali Bluetooth. L'app non usa il GPS e non registra dove sei. Deve essere accesa anche la posizione del telefono. |
 | Posizione «Consenti sempre» (facoltativo) | Cercare i tracker e leggere il nome della rete ad app chiusa, per il controllo continuo. |
-| Bluetooth | Sentire i tracker e i dispositivi vicini; collegarsi solo quando lo chiedi tu: per far suonare un tracker, accoppiare un apparecchio, leggerne i dati pubblici. |
+| Bluetooth | Sentire i tracker e i dispositivi vicini; collegarsi solo quando lo chiedi tu: per far suonare un tracker, accoppiare un apparecchio, leggerne i dati pubblici, comandarne uno tuo. |
 | Wi-Fi e rete | Conoscere la rete attuale ed elencare quelle nei paraggi. |
 | Internet | Parlare con i dispositivi della rete locale. Nessun server esterno. |
 | Notifiche | Avvisarti quando il controllo continuo trova qualcosa. |
@@ -164,12 +166,13 @@ La bussola e il sensore di movimento usati da *Localizza* non chiedono permessi.
 - Nessun account, nessuna statistica, nessun server. Nulla esce dal telefono se non lo condividi tu.
 - L'app parla solo con i dispositivi della rete Wi-Fi a cui è collegato il telefono, router
   compreso; «Percorso» non va mai oltre. Si collega via Bluetooth solo quando lo chiedi tu: per
-  far suonare un tracker, per accoppiare un apparecchio con la finestra di Android, o per leggere i
-  pochi dati che ogni apparecchio mostra a chiunque (nome, produttore, batteria).
+  far suonare un tracker, per accoppiare un apparecchio con la finestra di Android, per comandarne
+  uno tuo, o per leggere i pochi dati che ogni apparecchio mostra a chiunque (nome, produttore,
+  batteria).
 - Le immagini della fotocamera restano sullo schermo. Si tengono solo le foto e le immagini che
   scegli di salvare, nella memoria privata dell'app, non nella galleria, e fuori dai backup.
-- Al router fa solo domande di lettura; non prova mai password e non cambia mai le impostazioni di
-  un altro apparecchio.
+- Al router fa solo domande di lettura, e non prova mai password. Manda comandi solo agli apparecchi
+  che dici tuoi, uno per ogni tuo tocco, e solo dentro la rete di casa.
 
 I particolari sono nel capitolo della guida [I tuoi dati](docs/it/guida.md#i-tuoi-dati).
 
@@ -204,7 +207,8 @@ trappola, apparecchio aperto verso Internet) è nel capitolo della guida
 
 Usa Sentinella solo per controllare i posti in cui stai e apparecchi tuoi. Legge ciò che i
 dispositivi dichiarano da soli; non prova mai password, non disturba segnali e non entra in nessun
-apparecchio. Cerca le porte aperte, e soprattutto tutte le porte, solo su apparecchi tuoi o del
+apparecchio. Il telecomando usalo solo su apparecchi tuoi, o con il permesso di chi ne è
+proprietario. Cerca le porte aperte, e soprattutto tutte le porte, solo su apparecchi tuoi o del
 posto in cui stai. Le leggi su riservatezza, registrazioni e radio cambiano da paese a paese: di
 come la usi rispondi tu. L'app non dà garanzie: un controllo può non vedere qualcosa e può dare
 falsi allarmi. I nomi di prodotti e aziende appartengono ai loro proprietari; Sentinella non ha
@@ -212,7 +216,7 @@ legami con nessuno di loro.
 
 ## Stato del progetto
 
-Versione **3.1-prova**, una versione di prova. Il motore è collaudato su un computer con
+Versione **3.2-prova**, una versione di prova. Il motore è collaudato su un computer con
 dispositivi, router e telecamere finti; le schermate sono disegnate e controllate su un computer,
 senza fotocamera, torcia né Bluetooth veri. Le versioni precedenti sono state provate in parte su
 un telefono vero; questa solo su un computer.
@@ -220,8 +224,8 @@ un telefono vero; questa solo su un computer.
 Non è mai stata provata:
 - con router veri, per «Aperto verso Internet» e per i passi di «Sospendi Internet» e «Blocca dal
   router», presi dalle pagine pubbliche di produttori e operatori;
-- con apparecchi veri, per «Accoppia» e «Ping»;
-- con tracker veri, per «Fallo suonare»;
+- con apparecchi veri, per «Accoppia», «Disaccoppia», «Ping» e «Telecomando», di qualunque marca;
+- con tracker veri, per «Fallo suonare», e con un Tile vero;
 - con le fotocamere di molti telefoni diversi.
 
 Problemi e domande: [GitHub Issues](https://github.com/giuseppeciuni/sentinella/issues).

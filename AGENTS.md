@@ -16,7 +16,8 @@ obiettivi; accompagna un controllo della stanza punto per punto e ne fa un PDF. 
 telefono. Due lingue (italiano e inglese), due aspetti (semplice e tecnico).
 Dalla 3.0 una barra laterale porta a sei sezioni, una per mezzo: Controllo, Wi-Fi, Bluetooth,
 Tracker, Stanza, Guida. Ognuna ha il suo radar e un «Localizza» per ogni cosa; tutte le
-spiegazioni stanno nella Guida.
+spiegazioni stanno nella Guida. Dalla 3.2 la scheda di un apparecchio della persona ha un
+«Telecomando»: Bluetooth accoppiati e apparecchi della rete di casa.
 L'app non prova mai password, non entra in nessun apparecchio, non disturba segnali, non cambia
 apparecchi o impostazioni altrui, non promette mai che un posto sia sicuro.
 
@@ -135,7 +136,7 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (100 prove, circa 4 minuti),
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (102 prove, circa 4 minuti),
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
@@ -203,6 +204,8 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Telecomando: pagina, pulsanti della persona, accoppiati | `RemotePages`, `ButtonPage`, `RemoteButton`, `RemoteStore`, `Bonds` | Telecomando |
 | Telecomando: collegamenti Bluetooth | `RemoteLink`, `BleLink`, `SerialLink`, `BleRules` | Telecomando |
 | Telecomando: apparecchi della rete | `NetLink`, `NetCommand`, `Dialects`, `Dialect`, `RemoteKey`, `Web`, `Tls`, `Json` | Telecomando |
+| Telecomando: TV | `TvDialect`, `TvLine`, `SamsungTv`, `LgTv`, `AndroidTv`, `Cast`, `Ws`, `Grant`, `Identity`, `Proto` | Telecomando |
+| Telecomando: stereo, interruttori, climatizzatori | `Renderer`, `WebRemote`, `Climate`, `Daikin`, `DaikinJson`, `Gree`, `Echonet`, `Line` | Telecomando |
 | Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `TrackerPages`, `RadioRules`, `BleSession`, `Chime`, `TileTalk`, `Ringer`, `RingPanel` | Tracker |
 | Radar di ogni sezione | `Radar`, `RadarView`, `RadarPanel`, `WavePanel`, `Waves`, `WaveView` | Localizza e radar |
 | «Localizza» | `LocatePages`, `SameDevice`, `Finder`, `FinderView`, `LiveSignals`, `Motion`, `Compass` | Localizza e radar |
@@ -218,19 +221,24 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 
 ## 7. Stato al 17 dicembre 2026
 
-- Versione 3.1-prova sul ramo `interfaccia-sezioni`: l'interfaccia a sezioni (3.0) più una
-  scheda per ogni cosa trovata, con informazioni tecniche, ping, porte e protocolli, percorso,
-  «Accoppia», e nella rete «Sospendi Internet», «Blocca dal router» e «Togli dall'elenco». Non
-  ancora unita a `funzioni-nuove` (2.4.1); `main` è ancora alla 2.0. `versionCode` resta 7 come la
-  2.4.1, di proposito: Android rifiuta di installare un `versionCode` più basso, e il proprietario deve
-  poter passare dall'una all'altra e tornare indietro senza disinstallare (i dati salvati non
-  hanno cambiato formato). Il proprietario prova sul suo telefono: le sue segnalazioni sono le
-  uniche prove su un apparecchio vero. La 3.0 e la 3.1 sono provate solo su PC.
+- Versione 3.2-prova sul ramo `interfaccia-sezioni`: l'interfaccia a sezioni (3.0); una scheda
+  per ogni cosa trovata, con informazioni tecniche, ping, porte e protocolli, percorso,
+  «Accoppia», e nella rete «Sospendi Internet», «Blocca dal router» e «Togli dall'elenco» (3.1);
+  il «Telecomando» per gli apparecchi della persona, Bluetooth e di rete, «Disaccoppia», e il
+  suono del proprio Tile (3.2). Non ancora unita a `funzioni-nuove` (2.4.1); `main` è ancora alla
+  2.0. `versionCode` resta 7 come la 2.4.1, di proposito: Android rifiuta di installare un
+  `versionCode` più basso, e il proprietario deve poter passare dall'una all'altra e tornare
+  indietro senza disinstallare (i dati salvati non hanno cambiato formato). Il proprietario prova
+  sul suo telefono: le sue segnalazioni sono le uniche prove su un apparecchio vero. La 3.0, la
+  3.1 e la 3.2 sono provate solo su PC.
 - Il motore dei riflessi è al limite di ciò che i simulatori insegnano: il passo dopo sono prove
   registrate dal telefono (`prova-*.zip`), rifatte girare con `tools/ProvaRiflessi.java`.
 - Mai provati su apparecchi veri: router reali per «Aperto verso Internet» e per i passi di
   «Sospendi» e «Blocca», tracker reali per «Fallo suonare», «Accoppia» e «Chiedi all'apparecchio»,
-  il ping con i dati mobili accesi, la fotocamera di molti modelli diversi.
+  il ping con i dati mobili accesi, la fotocamera di molti modelli diversi. E tutto il
+  «Telecomando»: ogni marca di TV, stereo, climatizzatore e interruttore, e ogni apparecchio
+  Bluetooth, sono stati provati solo contro apparecchi finti scritti leggendo le fonti citate nel
+  codice. Lo stesso per il suono di un Tile e per `tools/ChiaveTile.java` con un account vero.
 - Pronta per essere pubblicata su GitHub, fra le Releases: README in inglese e in italiano,
   manuale e guida nelle due lingue, `release.yml` che firma con una chiave privata e controlla
   la firma. Il repository è pubblico e contiene `app/sentinella.keystore` con la sua password:
@@ -239,7 +247,9 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
   (`bash tools/chiave.sh`, poi i due segreti su GitHub); la licenza (finché non la sceglie,
   tutti i diritti sono riservati: si può leggere e installare, non ridistribuire); la scelta del
   numero della prima versione pubblica; l'unione in `main`, a cui rimandano le note della
-  versione.
+  versione; le condizioni d'uso di Bose. Il documento della sua SoundTouch Web API chiede, a chi
+  distribuisce un'app fatta con quel materiale, un contratto per l'utente e regole sul marchio: o
+  si accettano, o prima di pubblicare si toglie `WebRemote.SoundTouch` con il suo collaudo.
 - La strada di pubblicazione è provata solo in parte: su PC lo script della chiave, il controllo
   della firma, i passi di `release.yml` con file finti e la sintassi YAML; su GitHub l'APK
   pubblico si costruisce a ogni push con una chiave usa e getta. La prima release vera non l'ha
@@ -255,6 +265,9 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | Al router solo 4 domande di lettura, mai `GetSpecificPortMappingEntry` | su certi router quella apre una porta |
 | Solo suono aperto a tutti per i tracker; niente comando Pebblebee FA25 | non è una funzione dichiarata per chi non è il proprietario |
 | «Blocca» e «Sospendi Internet» sono passi da fare nella pagina del router, non un comando dell'app | lo fa chi ha la password del router; qualunque altra strada è un disturbo o una modifica alle cose altrui. Aperta, e la decide il proprietario: un comando diretto al proprio FRITZ!Box, con la sua password |
+| Telecomando: Bluetooth solo se accoppiato **e** segnato «È mio»; rete solo se segnato «Lo conosco», e solo dentro casa; mai telecamere, router, telefoni, apparecchi medici, tracker | un comando muove cose vere: serve la prova che è della persona. Chi non si accoppia (certe strisce di luci) resta fuori: aprire anche a quelli lo decide il proprietario |
+| Mai i server di un produttore, nemmeno per un climatizzatore che si comanda solo così | nulla esce dal telefono; la pagina dice che serve l'app del produttore |
+| La chiave di un Tile la prende la persona con `tools/ChiaveTile.java`, sul suo computer | l'app non parla con Tile e non chiede la password di nessun account |
 | Porte, percorso e ping solo verso la rete locale, e solo a richiesta | nulla esce dalla rete; certi apparecchi si bloccano |
 | Fotocamera: stesse richieste su tutti i telefoni, esposizione automatica | l'esposizione manuale spegne la torcia sui telefoni vecchi |
 | Torcia: al massimo due lampi al secondo, e luce fissa come scelta pari | rischio per chi soffre di epilessia |

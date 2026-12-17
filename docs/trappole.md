@@ -247,6 +247,38 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Far comparire qualcosa sullo schermo mentre si cerca** → `Dialect.find` fa solo domande di
   lettura; la richiesta di permesso nasce in `open`, dopo un tocco. Altrimenti aprire una scheda
   accenderebbe un avviso sulla TV di qualcuno.
+- **Seguire l'indirizzo che un apparecchio scrive in una risposta** → può portare da un altro. Una TV LG
+  dice dove sta il canale dei tasti, un lettore UPnP dove sta la sua descrizione: valgono solo se
+  l'indirizzo è il suo, scritto uguale. (`LgTv.pad`, `Renderer.page`)
+- **Mandare un gettone in chiaro, o a un certificato cambiato** → lo leggerebbe tutta la rete, o chi ha
+  preso quell'indirizzo. Il gettone sta insieme all'impronta con cui è stato dato. (`Grant`)
+- **Chiudere una connessione cifrata dal thread grafico** → chiudendola Android spedisce un saluto, e
+  da quel thread lancia `NetworkOnMainThreadException`. Si chiude solo il socket che sta sotto. Letto
+  nei sorgenti di Android, non provato. (`TvLine.close`)
+- **Dare per caduta una TV che tace** → mentre la persona si alza, guarda lo schermo e scrive un codice
+  la TV può tacere per minuti: lì la pazienza è più lunga. (`TvLine.patienceMs`)
+- **Presentarsi a una TV con Android con il gestore di chiavi di serie** → guarda di chi si fida la TV,
+  non trova chi ha firmato il nostro certificato e non manda nulla: la TV non ci riconosce mai.
+  (`Identity.Own`)
+- **Alzare il volume con un tasto tenuto giù** → su certe casse un tasto è due messaggi, giù e su: se il
+  secondo si perde il volume sale e non si ferma. Si legge il volume di adesso e si manda il numero
+  nuovo. (`WebRemote.turn`)
+- **Fare due domande insieme alla stessa porta** → una presa o una scheda Wi-Fi da pochi euro serve una
+  richiesta per volta, e a due insieme non risponde: non si riconosce. `Daikin` e `WebRemote` usano
+  tutti e due la 80, e vanno in fila. (`Dialects.find`)
+- **Insistere con chi chiede una password** → un 401 vuol dire no: quella porta si lascia stare, e
+  l'apparecchio non si riconosce. (`WebRemote.Door`)
+- **Mandare a un climatizzatore lo stato che si ricorda** → il telecomando vero può averlo cambiato, e
+  un «più caldo» riaccenderebbe il modo di ieri. A ogni tocco si rilegge, e si cambia una cosa sola.
+  (`Climate.press`)
+- **Chiedere a una scheda Daikin `/common/basic_info`** → a certe schede scappano l'account e la password
+  del proprietario. Si riconosce dallo stato, e quella pagina non si apre mai. (`Daikin.STATE`)
+- **Prendere per climatizzatore tutto ciò che ha il modulo Gree** → lo montano anche forni, caldaie e
+  serrature. Prima di ogni comando lo stato deve essere quello di un climatizzatore. La chiave di
+  partenza è uguale per tutti e pubblica: non è una password, e l'apparecchio dà la sua a chiunque
+  sia in casa. (`Gree.isClimate`)
+- **Aspettare la risposta ECHONET alla porta da cui si è chiesto** → arriva sempre alla 3610.
+  (`Echonet.ask`)
 - **Passare dai server di un produttore** → nulla esce dalla rete di casa. Un apparecchio che si
   comanda solo da Internet non si comanda da qui, e la pagina lo dice.
 

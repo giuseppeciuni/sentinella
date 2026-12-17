@@ -26,6 +26,9 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.BooleanSupplier;
 
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -35,9 +38,10 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 /**
- * «Telecomando» di un apparecchio della rete, dalla pagina fino ai socket, con una TV Samsung finta
- * su questo PC: chiede il permesso sullo schermo, poi riceve un tasto per ogni tocco, una volta
- * sola, e quando si lascia la pagina il collegamento si chiude. Immagini rete*.png.
+ * «Telecomando» di un apparecchio della rete, dalla pagina fino ai socket, con apparecchi finti su
+ * questo PC. Una TV Samsung chiede il permesso sullo schermo, poi riceve un tasto per ogni tocco,
+ * una volta sola, e quando si lascia la pagina il collegamento si chiude. Un climatizzatore Daikin
+ * dice come sta, e un tocco cambia solo i gradi. Immagini rete*.png.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi")
@@ -50,6 +54,13 @@ public class ReteLab {
 
     /** La rete di questo PC, e solo lei: ciò che è per altri non parte. */
     private static class Pc implements Link {
+        /** Dove sta davvero la porta 80, che qui non si può aprire. */
+        private final int web;
+
+        Pc(int web) {
+            this.web = web;
+        }
+
         @Override
         public InetAddress resolve(String host) throws IOException {
             return InetAddress.getByName(host);
@@ -57,8 +68,12 @@ public class ReteLab {
 
         @Override
         public Socket tcp(InetAddress address, int port, int timeoutMs) throws IOException {
+            int real = port;
+            if (port == 80) {
+                real = web;
+            }
             Socket socket = new Socket();
-            socket.connect(new InetSocketAddress(address, port), timeoutMs);
+            socket.connect(new InetSocketAddress(address, real), timeoutMs);
             return socket;
         }
 
@@ -176,6 +191,31 @@ public class ReteLab {
         }
     }
 
+    /** Un Daikin che si ricorda i gradi chiesti. orders: i comandi che ha ricevuto. */
+    private static HttpServer daikin(List<String> orders) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(HERE, 0), 0);
+        String[] degrees = {"21.0"};
+        server.createContext("/aircon/get_control_info", call -> answer(call, "ret=OK,pow=1,"
+            + "mode=4,adv=,stemp=" + degrees[0] + ",shum=0,f_rate=5,f_dir=0"));
+        server.createContext("/aircon/get_sensor_info", call -> answer(call,
+            "ret=OK,htemp=19.5,hhum=-,otemp=7.0,err=0,cmpfreq=0"));
+        server.createContext("/aircon/set_control_info", call -> {
+            String order = call.getRequestURI().getQuery();
+            orders.add(order);
+            degrees[0] = order.replaceAll(".*stemp=([0-9.]+).*", "$1");
+            answer(call, "ret=OK,adv=");
+        });
+        server.start();
+        return server;
+    }
+
+    private static void answer(HttpExchange call, String text) throws IOException {
+        byte[] body = text.getBytes(StandardCharsets.UTF_8);
+        call.sendResponseHeaders(200, body.length);
+        call.getResponseBody().write(body);
+        call.close();
+    }
+
     private MainActivity a;
 
     private View root() {
@@ -203,8 +243,7 @@ public class ReteLab {
         }
     }
 
-    @Test
-    public void unaTvChiedeIlPermessoEPoiObbedisce() throws Exception {
+    private void apri() throws Exception {
         Aiuti.prepara();
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
         a = c.get();
@@ -212,27 +251,37 @@ public class ReteLab {
         Fake.install(a);
         Inspector.relocalize(a);
         a.goTo(Section.WIFI);
-        // Da guardare per il suo microfono, finché la persona non dice che è suo
-        a.openDetail(SPEAKER);
-        assertNotNull("anche a chi non è ancora segnato", Aiuti.testo(root(), "Telecomando"));
+    }
+
+    /** «Telecomando» dalla scheda; poi, al posto del Wi-Fi che qui non c'è, la rete del PC. */
+    private NetLink telecomando(int web) throws Exception {
         a.openDetail(TV);
         Aiuti.tocca(Aiuti.testo(root(), "Telecomando"));
         finché("senza Wi-Fi non si prova", () -> Aiuti.testo(root(), "Adesso non posso") != null);
-
         RemotePages pages = (RemotePages) Fake.get(MainActivity.class, "remotePages", a);
         pages.stopLink();
+        NetLink link = new NetLink(a, Fake.dev(HERE, "8C:79:F5:33:20:AB", "Samsung", null),
+                RemoteStore.tokens(a, TV), Lang.IT, (RemoteLink.Watcher) Fake.get(
+                RemotePages.class, "watcher", pages)) {
+            @Override
+            Link link() {
+                return new Pc(web);
+            }
+        };
+        Fake.set(RemotePages.class, "link", pages, link);
+        link.start();
+        a.render();
+        return link;
+    }
+
+    @Test
+    public void unaTvChiedeIlPermessoEPoiObbedisce() throws Exception {
+        apri();
+        // Da guardare per il suo microfono, finché la persona non dice che è suo
+        a.openDetail(SPEAKER);
+        assertNotNull("anche a chi non è ancora segnato", Aiuti.testo(root(), "Telecomando"));
         try (Tv tv = new Tv()) {
-            NetLink link = new NetLink(a, Fake.dev(HERE, "8C:79:F5:33:20:AB", "Samsung", null),
-                    RemoteStore.tokens(a, TV), Lang.IT, (RemoteLink.Watcher) Fake.get(
-                    RemotePages.class, "watcher", pages)) {
-                @Override
-                Link link() {
-                    return new Pc();
-                }
-            };
-            Fake.set(RemotePages.class, "link", pages, link);
-            link.start();
-            a.render();
+            NetLink link = telecomando(1);
             Shot.take(a, "rete1-cerco", true);
             finché("la TV chiede il permesso", () -> link.state == RemoteLink.State.CONSENT);
             assertNotNull(Aiuti.testo(root(), "Rispondi sullo schermo dell'apparecchio"));
@@ -253,6 +302,28 @@ public class ReteLab {
             a.goTo(Section.CHECK);
             finché("andando via si chiude", () -> tv.left);
             assertEquals("un tocco, un tasto", "[KEY_VOLUP]", tv.pressed.toString());
+        }
+    }
+
+    @Test
+    public void unClimatizzatoreDiceComeStaEPoiObbedisce() throws Exception {
+        apri();
+        Inspector.setKnown(a, TV, "Climatizzatore della sala", Symbol.SMART);
+        List<String> orders = Collections.synchronizedList(new ArrayList<String>());
+        HttpServer unit = daikin(orders);
+        try {
+            NetLink link = telecomando(unit.getAddress().getPort());
+            finché("si riconosce", () -> link.state == RemoteLink.State.READY);
+            assertEquals("Acceso, caldo, 21°, in casa 19,5°, aria 3 di 5", link.words);
+            assertEquals("guardare non comanda nulla", "[]", orders.toString());
+            Aiuti.tocca(Aiuti.descritta(root(), RemoteKey.WARMER.label(Lang.IT)));
+            finché("il climatizzatore conferma", () -> Aiuti.testo(root(), "Ricevuto.") != null);
+            Shot.take(a, "rete5-clima", true);
+            assertEquals("un grado in più, e il resto com'era",
+                "[mode=4&pow=1&shum=0&stemp=22.0&f_rate=5&f_dir=0]", orders.toString());
+            assertNotNull(Aiuti.testo(root(), "Acceso, caldo, 22°, in casa 19,5°, aria 3 di 5"));
+        } finally {
+            unit.stop(0);
         }
     }
 }

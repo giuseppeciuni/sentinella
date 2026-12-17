@@ -230,6 +230,17 @@ La rete a cui è collegato il telefono, il suo router e le reti nei paraggi.
 - **Togli dall'elenco**  
   Per chi non è più in rete: cancello la sua storia in questa rete. Vale solo per l'app: se torna, ricompare come nuovo.
 
+### Comandare TV, stereo e clima
+
+1. **Apri la scheda e tocca «Telecomando»**  
+   Solo su ciò che è tuo. Cerco da me come parlargli: TV Samsung, LG, Philips e con Android, Chromecast, Roku, stereo, climatizzatori Daikin, Gree ed ECHONET Lite, interruttori Shelly.
+2. **La prima volta può chiedere a te**  
+   Una TV può domandare sul suo schermo se accettare questo telefono, o mostrare un codice da scrivere qui. Poi se lo ricorda. Dopo un no, di solito si cambia idea nelle sue impostazioni.
+3. **Un tocco, un comando**  
+   Da me non ripeto nulla. «Ricevuto» vuol dire che l'apparecchio ha confermato; «Inviato» che non dà conferme: guarda se l'ha fatto.
+4. **Se non so come comandarlo**  
+   Molti climatizzatori e apparecchi smart obbediscono solo ai server di chi li fa: con quelli non parlo, serve la loro app. Se conosci un comando che accetta dalla rete di casa, fatti un pulsante.
+
 ### Fermare un apparecchio dal router
 
 1. **Prima le prove**  
@@ -501,14 +512,16 @@ Tutto resta sul telefono: nessun dato esce dalla rete locale.
   Non mando nulla a nessuno: niente account, niente statistiche. Nulla esce dalla rete locale se non lo condividi tu.
 - **Non registro dove sei**  
   Il permesso «Posizione» serve solo a leggere reti e Bluetooth. I posti dei tracker li riconosco dalle reti Wi-Fi visibili.
-- **Leggo, non cambio**  
-  Al router e agli apparecchi faccio solo domande di lettura. A un tracker mando solo il comando per farlo suonare, quando lo chiedi tu. Non provo password.
+- **Leggo, e comando solo se lo chiedi**  
+  Al router faccio solo domande di lettura. Comandi ne mando solo agli apparecchi che dici tuoi, dal telecomando, e a un tracker per farlo suonare: uno per ogni tuo tocco. Non provo password.
 - **Le immagini della fotocamera**  
   Restano sullo schermo: non le salvo e non le invio. Restano solo le foto e le immagini che salvi tu.
 - **Foto e resoconti**  
   Nella memoria privata dell'app, non nella galleria. Escono solo verso l'app che scegli per condividerli, o nella cartella che scegli.
 - **Password di una telecamera tua**  
   Restano nella memoria privata dell'app, cifrate quando il telefono lo permette. Un altro lettore che scegli riceve anche quelle.
+- **Permessi delle TV e chiave del Tile**  
+  Stanno nello stesso posto, cifrati allo stesso modo. Se togli l'apparecchio dall'elenco, cancello il suo permesso e i pulsanti che gli avevi fatto.
 - **La pagina di un apparecchio**  
   Si apre in una parte separata dell'app e parla solo con lui. Quando la chiudi, cookie e cache si cancellano.
 - **Le prove dei riflessi**  

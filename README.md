@@ -20,7 +20,8 @@ and it tells you plainly what it found and what it could not check.
 
 The app looks at the Wi-Fi network the phone is connected to, its router, the Wi-Fi networks and
 Bluetooth signals nearby; with the torch and the camera it helps you look for the glint of a lens;
-it walks you through the room and writes a PDF report. Two views, **Simple** (big icons, few
+it walks you through the room and writes a PDF report. And the devices that are yours, from the TV
+to the air conditioner, it can control like a remote. Two views, **Simple** (big icons, few
 words) and **Technical** (addresses, ports, signal strength, channels), and two languages, English
 and Italian. A side bar leads to the sections; a number on each icon says how many things there
 are to look at.
@@ -30,11 +31,12 @@ are to look at.
 | **Check** | The outcome in plain words, a small radar, a card for each section, what could not be checked and how to fix it, the continuous check. |
 | **Wi-Fi** | *Connected*: every device on the network, suspicious ones first, with its name, maker and clues; “I know it”; what the router leaves “Open to the Internet”. *Nearby*: the networks around you, on the radar or as waves. *Activity*: who joins and leaves the network. |
 | **Bluetooth** | Devices announcing themselves over Bluetooth that are not trackers. Those to look at come first: a camera-like name, or a camera maker's code. |
-| **Trackers** | “Search for trackers now”, trackers that might follow you on top, “I am in another place”, “Make it ring” for those that allow it. |
+| **Trackers** | “Search for trackers now”, trackers that might follow you on top, “I am in another place”, “Make it ring” for those that allow it and, with its key, for your own Tile. |
 | **Room** | “Find a lens” with torch and camera, the guided check in ten stops with its PDF, “Look closely”, a radar of what transmits strongly enough to be in this room. |
 | **Guide** | Ten chapters, “If you find something” first. The **?** at the top of each page opens the chapter for that page. |
 | **Locate** | From any row: a large radar for one thing, to walk up to it; “Which way?” to find the direction by turning around; for devices the phone cannot hear, a search by unplugging one thing at a time. |
-| **Every card** | Tap any row (network device, Bluetooth device, network, tracker) for its card: what it is, “Locate”, what to do. “Technical information” always gives every detail at expert level, with “Copy all”. For network devices, “Ping” (does it answer, how fast; with a beep that helps you find its plug), “Ports and protocols” (which ports are open and what speaks there) and “Route” (the path from the phone to it, inside the local network only); “Pause its Internet” and “Block from the router”, which the router does with its own password, with the steps to follow; “Remove from the list” for what has left. For a Bluetooth device that is not a tracker, “Pair”, through Android's own window, after a warning. |
+| **Every card** | Tap any row (network device, Bluetooth device, network, tracker) for its card: what it is, “Locate”, what to do. “Technical information” always gives every detail at expert level, with “Copy all”. For network devices, “Ping” (does it answer, how fast; with a beep that helps you find its plug), “Ports and protocols” (which ports are open and what speaks there) and “Route” (the path from the phone to it, inside the local network only); “Pause its Internet” and “Block from the router”, which the router does with its own password, with the steps to follow; “Remove from the list” for what has left. For a Bluetooth device that is not a tracker, “Pair”, through Android's own window, after a warning, and “Unpair”. |
+| **Remote control** | From the card of a device that is yours. On the home network: Samsung, LG, Philips and Android TVs, Chromecast, Roku, stereos by Yamaha, Bose, Denon and with DLNA, air conditioners by Daikin, with Gree's module or with ECHONET Lite, Shelly and Tasmota switches. Over Bluetooth, for paired devices: the standard commands and the buttons you make yourself, with the maker's codes. Never through a maker's servers: almost all other air conditioners can only be controlled from their own app. |
 | **Settings** | Simple or Technical, language, sounds, notifications, the continuous check, the version number. |
 
 Every function in detail is in the [manual](docs/en/manual.md).
@@ -142,7 +144,7 @@ you a PDF. Before going to sleep you can turn on the **continuous check** in *Ch
 |---|---|
 | Location (precise) | Android requires it to read Wi-Fi networks and Bluetooth signals. The app does not use GPS and does not record where you are. The phone's location must be on too. |
 | Location “Allow all the time” (optional) | To search for trackers and read the network name with the app closed, for the continuous check. |
-| Bluetooth | To hear trackers and nearby devices; to connect only when you ask: to make a tracker ring, to pair a device, to read its public details. |
+| Bluetooth | To hear trackers and nearby devices; to connect only when you ask: to make a tracker ring, to pair a device, to read its public details, to control one that is yours. |
 | Wi-Fi and network | To know the current network and list the nearby ones. |
 | Internet | To talk to the devices on the local network. No outside server. |
 | Notifications | To warn you when the continuous check finds something. |
@@ -156,12 +158,12 @@ The compass and the motion sensor used by *Locate* need no permission.
 - No account, no statistics, no server. Nothing leaves the phone unless you share it yourself.
 - The app talks only to the devices on the Wi-Fi network the phone is connected to, router
   included; “Route” never goes beyond it. It connects over Bluetooth only when you ask: to make a
-  tracker ring, to pair a device through Android's window, or to read the few details any device
-  shows to everybody (name, maker, battery).
+  tracker ring, to pair a device through Android's window, to control one that is yours, or to read
+  the few details any device shows to everybody (name, maker, battery).
 - Camera images stay on the screen. Only the photos and pictures you choose to save are kept,
   in the app's private storage, not in the gallery, and out of phone backups.
-- To the router it asks only reading questions; it never tries passwords and never changes another
-  device's settings.
+- To the router it asks only reading questions, and it never tries passwords. It sends commands only
+  to the devices you say are yours, one for each tap of yours, and only inside the home network.
 
 Details in the Guide chapter [Your data](docs/en/guide.md#your-data).
 
@@ -196,7 +198,8 @@ device open to the Internet) is in the Guide chapter
 
 Use Sentinella only to check places where you are staying and devices of your own. It reads what
 devices announce about themselves; it never tries passwords, never jams signals and never gets
-into another device. Look for open ports, and above all for all of them, only on devices of your
+into another device. Use the remote control only on devices of your own, or with their owner's
+permission. Look for open ports, and above all for all of them, only on devices of your
 own or of the place where you are staying. Laws on privacy, recording and radio differ from
 country to country: you are responsible for how you use it. The app comes with no warranty: a
 check can miss things and can raise false alarms. Product and company names belong to their
@@ -204,15 +207,15 @@ owners; Sentinella is not affiliated with any of them.
 
 ## State of the project
 
-Version **3.1-prova**, a trial version. The engine is tested on a computer against fake devices,
+Version **3.2-prova**, a trial version. The engine is tested on a computer against fake devices,
 routers and cameras; the screens are drawn and checked on a computer, without a real camera, torch
 or Bluetooth. Earlier versions were tried in part on one real phone; this one only on a computer.
 
 It has never been tried:
 - on real routers, for “Open to the Internet” and for the steps of “Pause its Internet” and “Block
   from the router”, which come from the public pages of makers and operators;
-- with real devices, for “Pair” and “Ping”;
-- with real trackers, for “Make it ring”;
+- with real devices, for “Pair”, “Unpair”, “Ping” and “Remote control”, of any maker;
+- with real trackers, for “Make it ring”, and with a real Tile;
 - with many different phone cameras.
 
 Problems and questions: [GitHub Issues](https://github.com/giuseppeciuni/sentinella/issues).

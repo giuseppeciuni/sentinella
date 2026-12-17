@@ -159,6 +159,23 @@ Tutte le spiegazioni stanno in `Guide` (motore), in due lingue nello stesso punt
 5. Collaudo in `ScannerTest` (`testTrackerRules`, `testChime`).
 6. Controlli: motore, sagome. Su un telefono non l'ha provato nessuno: dillo.
 
+## 6b. Una nuova marca da comandare in rete
+
+1. Fonte: la documentazione del produttore o una libreria aperta che la usa già. Annotala nel
+   commento. Se si comanda solo dai server del produttore, o vuole una password, qui non si fa.
+2. Basta una richiesta web per tasto, senza permesso? È una tabella in più in `WebRemote`: una
+   domanda di sola lettura che la riconosce, una parola per ogni tasto, come si legge lo stato. Se no,
+   una sottoclasse di `Dialect`: sopra `TvLine` se la connessione resta aperta, sopra `Line` se no,
+   sopra `Climate` se è un climatizzatore.
+3. `find` non fa comparire nulla sull'apparecchio, non cambia nulla e finisce entro tre secondi.
+   `press` manda una cosa sola, una volta sola. Le regole per tutte sono nel Javadoc di `Dialect`.
+4. Aggiungila a `Dialects.find` e a `COUNT`, dalla più precisa alla più generica: la pagina propone
+   per prima la prima che risponde.
+5. Collaudo contro un apparecchio finto, in `TvTest` o `HomeTest`: si riconosce, un tocco manda un
+   comando solo, una risposta strana non fa danni, chi tace non blocca la pagina.
+6. La marca nella tabella del capitolo «Telecomando» del manuale e nel `README`, nelle due lingue.
+7. Controlli: motore, sagome, Controlli. Con un apparecchio vero non l'ha provata nessuno: dillo.
+
 ## 7. Una nuova classe del motore
 
 1. Il Javadoc della classe dice che cosa fa e finisce con `Nessuna classe Android: tutto si collauda

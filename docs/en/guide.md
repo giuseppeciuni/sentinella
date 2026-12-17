@@ -230,6 +230,17 @@ The network the phone is connected to, its router and the networks nearby.
 - **Remove from the list**  
   For what is no longer on the network: I delete its history on this network. It only concerns the app: if it comes back, it shows up as new.
 
+### Control a TV, stereo or air conditioner
+
+1. **Open the card and tap “Remote control”**  
+   Only on what is yours. I find out by myself how to talk to it: Samsung, LG, Philips and Android TVs, Chromecast, Roku, stereos, Daikin, Gree and ECHONET Lite air conditioners, Shelly switches.
+2. **The first time it may ask you**  
+   A TV may ask on its screen whether to accept this phone, or show a code to type here. Then it remembers. After a no, you usually change your mind in its settings.
+3. **One tap, one command**  
+   I repeat nothing by myself. “Received” means the device confirmed; “Sent” that it gives no confirmation: look whether it did it.
+4. **If I do not know how to control it**  
+   Many air conditioners and smart devices only obey their maker's servers: I do not talk to those, you need their app. If you know a command it accepts from the home network, make a button.
+
 ### Stop a device from the router
 
 1. **Evidence first**  
@@ -501,14 +512,16 @@ Everything stays on the phone: no data leaves the local network.
   I send nothing to anyone: no account, no statistics. Nothing leaves the local network unless you share it.
 - **I do not record where you are**  
   The “Location” permission only serves to read networks and Bluetooth. I recognise tracker places by the visible Wi-Fi networks.
-- **I read, I do not change**  
-  I only ask the router and the devices reading questions. To a tracker I only send the command to ring, when you ask. I try no passwords.
+- **I read, and command only if you ask**  
+  I only ask the router reading questions. I send commands only to the devices you say are yours, from the remote, and to a tracker to make it ring: one for each tap of yours. I try no passwords.
 - **Camera images**  
   They stay on the screen: I neither save nor send them. Only the photos and images you save are kept.
 - **Photos and reports**  
   In the app's private storage, not in the gallery. They leave only towards the app you choose to share them with, or the folder you choose.
 - **Passwords of your own camera**  
   They stay in the app's private storage, encrypted when the phone allows it. Another player you choose receives them too.
+- **TV permissions and the Tile key**  
+  They sit in the same place, encrypted the same way. If you remove the device from the list, I delete its permission and the buttons you made for it.
 - **A device's page**  
   It opens in a separate part of the app and talks only to that device. When you close it, cookies and cache are deleted.
 - **Glint recordings**  

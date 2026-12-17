@@ -18,11 +18,12 @@ hand are in the [guide](guide.md); how it is built and tested is in
 7. [Room](#room)
 8. [Locate](#locate)
 9. [The card of every thing](#the-card-of-every-thing)
-10. [Continuous check](#continuous-check)
-11. [Sounds](#sounds)
-12. [Settings and language](#settings-and-language)
-13. [What it detects](#what-it-detects)
-14. [What it cannot detect](#what-it-cannot-detect)
+10. [Remote control](#remote-control)
+11. [Continuous check](#continuous-check)
+12. [Sounds](#sounds)
+13. [Settings and language](#settings-and-language)
+14. [What it detects](#what-it-detects)
+15. [What it cannot detect](#what-it-cannot-detect)
 
 The permissions and why each is needed are in the README, under
 [Permissions](../../README.md#permissions).
@@ -243,8 +244,11 @@ announcement. It is a clue: the name is chosen by whoever set the device up. If 
 tracker, it points you to the Trackers section. It needs Bluetooth on, location on and the
 “Location” permission; with Bluetooth off the app only hears Wi-Fi networks.
 
-Every device has its [card](#the-card-of-every-thing), with Locate, Pair and Technical
-information.
+At the bottom, **Paired with the phone** lists the devices the phone already knows, even when they
+are silent: from there you control and unpair them.
+
+Every device has its [card](#the-card-of-every-thing), with Locate, Pair or Unpair, Remote control
+if it is paired, and Technical information.
 
 ## Trackers
 
@@ -259,7 +263,8 @@ information.
   are none, in a car for example, you tell it.
 - Trackers change identity: about every 15 minutes when their owner is near, every 24 hours when
   far. Over time the app recognises only those away from their owner, which are also the ones used
-  to follow someone. “It's mine” lasts about a day; then your tracker changes address.
+  to follow someone. “It's mine” lasts about a day; then your tracker changes address. A Tile usually
+  keeps the same one.
 - With the continuous check the app searches for trackers on its own about every 15 minutes.
 
 ### Making a tracker ring
@@ -272,13 +277,38 @@ Bluetooth only when you tap **Make it ring** and confirm.
 |---|---|
 | AirTag, Apple Find My accessories, AirPods | Yes, if the owner is away |
 | Google Find Hub and others following the DULT standard | Yes, if the owner is away; those that do not say may refuse |
-| Samsung SmartTag, Tile, Chipolo with its own app | No: only the owner, or the maker's app |
+| Your own Tile | Yes, [with its key](#your-own-tile) |
+| Samsung SmartTag, someone else's Tile, Chipolo with its own app | No: only the owner, or the maker's app |
 
 It rings for half a minute at most; some never confirm, so keep listening. A tracker usually
 refuses if its owner is near or was until recently: try again in half an hour. Silence proves
 nothing: the speaker may be covered, broken or disconnected. People around you hear the sound too,
 including whoever planted it, and the app reminds you before it starts: if you fear someone, first
 go where there are other people.
+
+#### Your own Tile
+
+A Tile obeys only whoever has its key: 24 characters that sit in the account you activated it with,
+and that the Tile app does not show. On its card tap **It is mine: I have its key** and type it
+once: it stays encrypted on the phone, and from then on “Make it ring” and “Stop” work as for the
+others. “Forget the key” deletes it.
+
+Sentinella does not talk to Tile's servers, so you get the key yourself, from a computer with a JDK
+17 or later and a copy of this repository:
+
+```
+java tools/ChiaveTile.java
+```
+
+The program asks for the e-mail and password of the Tile account, sends them only to Tile's
+servers, prints the name and key of every Tile and saves nothing. Its messages are in Italian.
+Before you use it: those servers have no public interface, and the program uses the same one as the
+open libraries that make Tiles work in Home Assistant. Tile can change it at any time, and nobody
+has tried the program with a real account yet. Whoever has the key can make that Tile ring: treat it
+like a password.
+
+If the Tile app is on the phone too, it can keep the Tile busy: if it does not answer, force the app
+to stop and try again.
 
 ## Room
 
@@ -407,7 +437,8 @@ follow that. At the end, put everything back, except what does not convince you.
 
 Tapping **any** row opens the card of that thing: a device on the network, a Bluetooth device, a
 network, a tracker, heard live or found by a check. It holds, where they apply: **Locate**; what to
-do if it is suspicious; **Pair** (Bluetooth devices that are not trackers); **Make it ring**
+do if it is suspicious; **Pair** or **Unpair** (Bluetooth devices that are not trackers);
+[**Remote control**](#remote-control); **Make it ring**
 (trackers); the other actions (“I know it”, administration page, video, finding its lens); for a
 device on the network the group **On the network**
 ([pause, block, remove](#pause-its-internet-block-from-the-router-remove-from-the-list)); and last
@@ -479,8 +510,88 @@ towards the Internet**: the app promises that nothing leaves the local network.
 For a Bluetooth device that is not a tracker, **Pair** asks Android to pair it with the phone.
 First the app explains what that means; then Android shows its own window and asks for any codes.
 The app never tries a code, never pairs by itself, never repeats the request, and never offers it
-for a tracker. To undo a pairing, go to the phone's Bluetooth settings: the card takes you there
-with one tap.
+for a tracker.
+
+**Unpair** is in the same place, for every device already paired, even if it is silent now: the
+phone forgets it and no longer connects by itself. The buttons you made for it stay. If the device
+remembers the phone too, remove it there as well. Some phones do not let apps unpair: then the card
+takes you to the Bluetooth settings with one tap.
+
+## Remote control
+
+It is on the [card](#the-card-of-every-thing) of the devices that can be controlled: the
+**Bluetooth** ones **already paired** with the phone, and those on the **home network** that are not
+routers, phones or cameras. The first time, the app asks whether the device is yours, or whether its
+owner agrees, and marks it.
+
+- One tap sends one command, once. Nothing leaves by itself and nothing is repeated: if the
+  connection drops while a command is leaving, the app says it does not know whether it arrived.
+- After every tap it says how it went: “Received” if the device confirmed it, “Sent” if that way of
+  talking gives no confirmation.
+- The connection lasts while you look at the page, and closes when you leave it.
+- Everything stays at home: the app talks only to that device, never to the maker's servers, and
+  never tries a password.
+
+### Devices on the network
+
+The app finds out by itself how to control it; if the device can be controlled in several ways, it
+offers them all.
+
+| Device | What you control | The first time |
+|---|---|---|
+| Samsung TVs, from 2016 | power, arrows, volume, channels, digits, playback | the TV asks on its screen whether to accept |
+| LG TVs with webOS | power off, arrows, volume, channels, digits, playback | the TV asks on its screen whether to accept |
+| TVs and boxes with Android TV or Google TV, any maker | power, arrows, volume, channels, digits, playback | you type the code that appears on the screen |
+| Roku players and TVs | arrows, playback; on TVs also power, volume, channels | nothing, if control over the network is on in its settings |
+| Philips TVs that do not ask for a code | power, arrows, volume, channels, digits, playback | nothing |
+| Yamaha MusicCast and Bose SoundTouch | power, volume, mute, playback | nothing |
+| Denon and Marantz receivers | power, arrows, volume, mute, playback | nothing |
+| Shelly, Tasmota and WLED switches, plugs and lights, without a password | turn the first channel on and off | nothing; Tasmota from version 15.4.0.2 needs `SetOption128 1` |
+| Chromecast, speakers and TVs with Google Cast | volume, and whatever the running app accepts | nothing |
+| Stereos, speakers, soundbars and TVs with UPnP AV (DLNA), such as Sonos | volume, mute, playback | nothing |
+| Daikin air conditioners whose Wi-Fi card answers at home | power, degrees, mode, fan | nothing |
+| Air conditioners with Gree's Wi-Fi module, other makers included | power, degrees, mode, fan | nothing |
+| Air conditioners and lights with ECHONET Lite, such as some Mitsubishi Electric cards | power; for air conditioners also degrees, mode, fan | the feature must be turned on in the maker's app |
+
+**Other air conditioners**, and many smart devices, only take commands from their maker's servers.
+Sentinella does not use those, because nothing must leave the phone: they need the maker's app, and
+the page says so.
+
+**Turn on over the network** sends the signal that wakes a device that is off (Wake-on-LAN). It only
+works if the device allows it, usually with an entry in its settings.
+
+### Bluetooth devices
+
+The **ready-made commands** are the ones that are the same for every maker, and they appear only if
+the device declares them: make it ring or buzz, set it to the phone's time. The volume and tracks of
+speakers and headphones already follow the phone's own keys. For everything else there are your
+buttons.
+
+Many cheap devices, such as some LED strips, do not pair at all: the remote does not open for those.
+
+### Your buttons
+
+With **New button** you make one for each command the device understands.
+
+- **Bluetooth**: pick the function, among those that accept commands, and type the code, in
+  hexadecimal digits (`7E 00 04 01`) or as text. If the function can be read, **Read the current
+  value** tells you where to start from.
+- **Network**: pick how to send it (a web page, TCP or UDP), the port, the address of the page. It
+  always goes to that device and nowhere else.
+- **Try** sends it at once, one time, before you save it.
+
+The code comes from the maker, in the manual or on its website, or from someone who already studied
+that model: the app cannot guess it. A wrong one can lock the device up; if it moves, heats or opens
+something, only try it while you are watching it. A half-typed code is not sent.
+
+Your buttons stay on the phone even if you unpair the device; if you remove it from the list they are
+deleted, together with the permissions it gave you.
+
+### What is never controlled
+
+Cameras, routers, phones, baby monitors, medical and hearing devices. Trackers can only be
+[made to ring](#making-a-tracker-ring). On every other Bluetooth device the functions that change its
+software are left out: a mistake there would break it for good.
 
 ## Continuous check
 

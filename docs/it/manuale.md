@@ -18,11 +18,12 @@ nella [guida](guida.md); come è fatta dentro, come si compila e come si prova �
 7. [Stanza](#stanza)
 8. [Localizza](#localizza)
 9. [La scheda di ogni cosa](#la-scheda-di-ogni-cosa)
-10. [Controllo continuo](#controllo-continuo)
-11. [Suoni](#suoni)
-12. [Impostazioni e lingua](#impostazioni-e-lingua)
-13. [Che cosa rileva](#che-cosa-rileva)
-14. [Che cosa non può rilevare](#che-cosa-non-può-rilevare)
+10. [Telecomando](#telecomando)
+11. [Controllo continuo](#controllo-continuo)
+12. [Suoni](#suoni)
+13. [Impostazioni e lingua](#impostazioni-e-lingua)
+14. [Che cosa rileva](#che-cosa-rileva)
+15. [Che cosa non può rilevare](#che-cosa-non-può-rilevare)
 
 I permessi e il loro perché sono nel README, alla voce
 [Permessi](../../README.it.md#permessi).
@@ -249,8 +250,11 @@ installato l'apparecchio. Se sente un tracker, l'app rimanda alla sezione Tracke
 Bluetooth acceso, posizione accesa e il permesso «Posizione»; con il Bluetooth spento l'app sente
 solo le reti Wi-Fi.
 
-Ogni apparecchio ha la sua [scheda](#la-scheda-di-ogni-cosa), con «Localizza», «Accoppia» e
-«Informazioni tecniche».
+In fondo, **Accoppiati con il telefono** elenca gli apparecchi che il telefono conosce già, anche
+quando tacciono: da lì si comandano e si disaccoppiano.
+
+Ogni apparecchio ha la sua [scheda](#la-scheda-di-ogni-cosa), con «Localizza», «Accoppia» o
+«Disaccoppia», «Telecomando» se è accoppiato, e «Informazioni tecniche».
 
 ## Tracker
 
@@ -264,7 +268,8 @@ Ogni apparecchio ha la sua [scheda](#la-scheda-di-ogni-cosa), con «Localizza»,
   sono, per esempio in auto, glielo dici tu.
 - I tracker cambiano identità: circa ogni 15 minuti se il proprietario è vicino, ogni 24 ore se è
   lontano. Con il tempo si riconoscono solo quelli lontani dal proprietario, che sono anche quelli
-  usati per seguire qualcuno. «È mio» dura circa un giorno, poi il tuo tracker cambia indirizzo.
+  usati per seguire qualcuno. «È mio» dura circa un giorno, poi il tuo tracker cambia indirizzo; un
+  Tile di solito tiene lo stesso.
 - Con il controllo continuo l'app cerca i tracker da sola ogni 15 minuti circa.
 
 ### Far suonare un tracker
@@ -277,13 +282,37 @@ via Bluetooth solo quando tocchi **Fallo suonare** e confermi.
 |---|---|
 | AirTag, accessori Apple Dov'è, AirPods | Sì, se il proprietario è lontano |
 | Google Find Hub e gli altri che seguono lo standard DULT | Sì, se il proprietario è lontano; chi non lo dichiara può rifiutare |
-| Samsung SmartTag, Tile, Chipolo con la sua app | No: solo il proprietario, o l'app del produttore |
+| Il tuo Tile | Sì, [con la sua chiave](#il-tuo-tile) |
+| Samsung SmartTag, Tile di altri, Chipolo con la sua app | No: solo il proprietario, o l'app del produttore |
 
 Suona per mezzo minuto al massimo; alcuni non confermano mai, e allora conviene continuare ad
 ascoltare. Di solito un tracker rifiuta se il proprietario è vicino o lo era da poco: riprova fra
 mezz'ora. Il silenzio non prova nulla: l'altoparlante può essere stato coperto, rotto o scollegato.
 Il suono lo sente anche chi ti sta intorno, compreso chi l'ha messo, e l'app lo ricorda prima di
 avviarlo: se temi qualcuno, prima vai dove c'è altra gente.
+
+#### Il tuo Tile
+
+Un Tile obbedisce solo a chi ha la sua chiave: 24 caratteri che stanno nell'account con cui l'hai
+attivato e che l'app Tile non mostra. Nella sua scheda tocca **È mio: ho la sua chiave** e scrivila
+una volta sola: resta cifrata sul telefono, e da lì «Fallo suonare» e «Ferma» funzionano come per
+gli altri. «Dimentica la chiave» la cancella.
+
+Sentinella non parla con i server di Tile, perciò la chiave la prendi tu, da un computer con un JDK
+17 o successivo e una copia di questo repository:
+
+```
+java tools/ChiaveTile.java
+```
+
+Il programma chiede e-mail e password dell'account Tile, le manda solo ai server di Tile, stampa
+nome e chiave di ogni Tile e non salva nulla. Da sapere prima di usarlo: quei server non hanno
+un'interfaccia pubblica, e il programma usa la stessa delle librerie libere che fanno funzionare i
+Tile in Home Assistant. Tile può cambiarla quando vuole, e nessuno l'ha ancora provato con un
+account vero. Chi ha la chiave può far suonare quel Tile: trattala come una password.
+
+Se sul telefono c'è anche l'app Tile può tenere occupato il Tile: se non risponde, forzane la
+chiusura e riprova.
 
 ## Stanza
 
@@ -413,8 +442,9 @@ seguire quello. Alla fine rimetti tutto com'era, salvo ciò che non ti convince.
 
 Toccando **qualunque** riga si apre la scheda di quella cosa: un dispositivo della rete, un
 apparecchio Bluetooth, una rete, un tracker, sentito dal vivo o trovato da un controllo. Contiene,
-per quanto si applica: **Localizza**; che cosa fare se è sospetto; **Accoppia** (apparecchi
-Bluetooth che non sono tracker); **Fallo suonare** (tracker); le altre azioni («Lo conosco», pagina
+per quanto si applica: **Localizza**; che cosa fare se è sospetto; **Accoppia** o **Disaccoppia**
+(apparecchi Bluetooth che non sono tracker); [**Telecomando**](#telecomando); **Fallo suonare**
+(tracker); le altre azioni («Lo conosco», pagina
 di amministrazione, video, ricerca del suo obiettivo); per un dispositivo della rete il gruppo
 **Nella rete** ([sospendi, blocca, togli](#sospendi-internet-blocca-dal-router-togli-dallelenco));
 infine **Dati tecnici**: informazioni tecniche, sempre, e per un dispositivo della rete ping, porte
@@ -484,8 +514,87 @@ risponde: non si può dire». Funziona solo verso indirizzi della rete locale tr
 Per un apparecchio Bluetooth che non è un tracker, **Accoppia** chiede ad Android di accoppiarlo
 con il telefono. Prima l'app spiega che cosa vuol dire; poi è Android a mostrare la sua finestra e a
 chiedere gli eventuali codici. L'app non prova mai un codice, non accoppia da sola, non ripete la
-richiesta, e non lo propone mai per un tracker. Per annullare un accoppiamento si va nelle
-impostazioni Bluetooth del telefono: la scheda ci porta con un tocco.
+richiesta, e non lo propone mai per un tracker.
+
+**Disaccoppia** sta nello stesso posto, per ogni apparecchio già accoppiato, anche se adesso tace:
+il telefono lo dimentica e non si collega più da solo. I pulsanti che hai fatto per lui restano. Se
+anche l'apparecchio ricorda il telefono, toglilo pure da lì. Alcuni telefoni non lasciano
+disaccoppiare alle app: allora la scheda porta con un tocco nelle impostazioni Bluetooth.
+
+## Telecomando
+
+Sta nella [scheda](#la-scheda-di-ogni-cosa) degli apparecchi che si possono comandare: quelli
+**Bluetooth già accoppiati** con il telefono, e quelli della **rete di casa** che non sono router,
+telefoni o telecamere. La prima volta l'app chiede se l'apparecchio è tuo, o se chi ne è proprietario
+è d'accordo, e lo segna.
+
+- Un tocco manda un comando, una volta sola. Nulla parte da solo e nulla si ripete: se il
+  collegamento cade mentre un comando parte, l'app dice che non sa se è arrivato.
+- Dopo ogni tocco dice com'è andata: «Ricevuto» se l'apparecchio l'ha confermato, «Inviato» se quel
+  modo di parlare non dà conferme.
+- Il collegamento dura finché guardi la pagina, e si chiude quando la lasci.
+- Tutto resta in casa: l'app parla solo con quell'apparecchio, mai con i server del produttore, e
+  non prova mai una password.
+
+### Apparecchi della rete
+
+L'app cerca da sola come comandarlo; se l'apparecchio si comanda in più modi li propone tutti.
+
+| Apparecchio | Che cosa si comanda | La prima volta |
+|---|---|---|
+| TV Samsung, dal 2016 | accensione, frecce, volume, canali, numeri, riproduzione | la TV chiede sullo schermo se accettare |
+| TV LG con webOS | spegnimento, frecce, volume, canali, numeri, riproduzione | la TV chiede sullo schermo se accettare |
+| TV e scatolette con Android TV o Google TV, di ogni marca | accensione, frecce, volume, canali, numeri, riproduzione | si scrive il codice che compare sullo schermo |
+| Roku, lettori e TV | frecce, riproduzione; delle TV anche accensione, volume, canali | nulla, se nelle sue impostazioni i comandi dalla rete sono accesi |
+| TV Philips che non chiedono un codice | accensione, frecce, volume, canali, numeri, riproduzione | nulla |
+| Yamaha MusicCast e Bose SoundTouch | accensione, volume, audio, riproduzione | nulla |
+| Ricevitori Denon e Marantz | accensione, frecce, volume, audio, riproduzione | nulla |
+| Interruttori, prese e luci Shelly, Tasmota e WLED, senza password | accendere e spegnere il primo canale | nulla; i Tasmota dalla versione 15.4.0.2 vogliono `SetOption128 1` |
+| Chromecast, altoparlanti e TV con Google Cast | volume, e ciò che l'app in corso accetta | nulla |
+| Stereo, altoparlanti, soundbar e TV con UPnP AV (DLNA), come Sonos | volume, audio, riproduzione | nulla |
+| Climatizzatori Daikin con la scheda Wi-Fi che risponde in casa | accensione, gradi, modo, aria | nulla |
+| Climatizzatori con il modulo Wi-Fi di Gree, anche di altre marche | accensione, gradi, modo, aria | nulla |
+| Climatizzatori e luci con ECHONET Lite, come certe schede Mitsubishi Electric | accensione; dei climatizzatori anche gradi, modo, aria | la funzione va accesa nell'app del produttore |
+
+**Gli altri climatizzatori**, e molti apparecchi smart, prendono comandi solo dai server del
+produttore. Sentinella non li usa, perché nulla deve uscire dal telefono: per quelli serve l'app del
+produttore, e la pagina lo dice.
+
+**Accendi dalla rete** manda il segnale che sveglia un apparecchio spento (Wake-on-LAN). Funziona solo
+se l'apparecchio lo permette, di solito con una voce delle sue impostazioni.
+
+### Apparecchi Bluetooth
+
+I **comandi già pronti** sono quelli uguali per ogni marca, e compaiono solo se l'apparecchio li
+dichiara: farlo suonare o vibrare, mettergli l'ora del telefono. Di casse e cuffie il volume e i brani
+li comandano già i tasti del telefono. Per tutto il resto ci sono i tuoi pulsanti.
+
+Molti apparecchi economici, come certe strisce di luci, non si accoppiano affatto: per quelli il
+telecomando non si apre.
+
+### I tuoi pulsanti
+
+Con **Nuovo pulsante** ne fai uno per ogni comando che l'apparecchio capisce.
+
+- **Bluetooth**: scegli la funzione, fra quelle che accettano comandi, e scrivi il codice, in cifre
+  esadecimali (`7E 00 04 01`) o come testo. Se la funzione si può leggere, **Leggi il valore di
+  adesso** ti dice da dove partire.
+- **Rete**: scegli come mandarlo (una pagina web, TCP o UDP), la porta, l'indirizzo della pagina. Va
+  sempre e solo a quell'apparecchio.
+- **Prova** lo manda subito, una volta, prima di salvarlo.
+
+Il codice lo dà il produttore, nel manuale o sul suo sito, oppure chi ha già studiato quel modello:
+l'app non può indovinarlo. Uno sbagliato può bloccare l'apparecchio; se muove, scalda o apre qualcosa,
+provalo solo mentre lo guardi. Un codice scritto a metà non parte.
+
+I pulsanti restano sul telefono anche se disaccoppi l'apparecchio; se lo togli dall'elenco si
+cancellano, insieme ai permessi che ti ha dato.
+
+### Che cosa non si comanda mai
+
+Telecamere, router, telefoni, baby monitor, apparecchi medici e acustici. Ai tracker si può solo
+[chiedere il suono](#far-suonare-un-tracker). Di ogni altro apparecchio Bluetooth restano fuori le
+funzioni che ne cambiano il programma: un errore lì lo romperebbe per sempre.
 
 ## Controllo continuo
 

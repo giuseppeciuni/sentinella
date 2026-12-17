@@ -618,6 +618,38 @@ public class Guide {
                     "Remove from the list",
                     "For what is no longer on the network: I delete its history on this network. "
                     + "It only concerns the app: if it comes back, it shows up as new.")),
+            how(lang.pick("Comandare TV, stereo e clima",
+                "Control a TV, stereo or air conditioner"),
+                step(Advice.Sign.REMOTE, lang, "Apri la scheda e tocca «Telecomando»",
+                    "Solo su ciò che è tuo. Cerco da me come parlargli: TV Samsung, LG, Philips e "
+                    + "con Android, Chromecast, Roku, stereo, climatizzatori Daikin, Gree ed "
+                    + "ECHONET Lite, interruttori Shelly.",
+                    "Open the card and tap “Remote control”",
+                    "Only on what is yours. I find out by myself how to talk to it: Samsung, LG, "
+                    + "Philips and Android TVs, Chromecast, Roku, stereos, Daikin, Gree and "
+                    + "ECHONET Lite air conditioners, Shelly switches."),
+                step(Advice.Sign.HELP, lang, "La prima volta può chiedere a te",
+                    "Una TV può domandare sul suo schermo se accettare questo telefono, o mostrare "
+                    + "un codice da scrivere qui. Poi se lo ricorda. Dopo un no, di solito si "
+                    + "cambia idea nelle sue impostazioni.",
+                    "The first time it may ask you",
+                    "A TV may ask on its screen whether to accept this phone, or show a code to "
+                    + "type here. Then it remembers. After a no, you usually change your mind in "
+                    + "its settings."),
+                step(Advice.Sign.CHECKLIST, lang, "Un tocco, un comando",
+                    "Da me non ripeto nulla. «Ricevuto» vuol dire che l'apparecchio ha confermato; "
+                    + "«Inviato» che non dà conferme: guarda se l'ha fatto.",
+                    "One tap, one command",
+                    "I repeat nothing by myself. “Received” means the device confirmed; “Sent” "
+                    + "that it gives no confirmation: look whether it did it."),
+                step(Advice.Sign.GLOBE, lang, "Se non so come comandarlo",
+                    "Molti climatizzatori e apparecchi smart obbediscono solo ai server di chi li "
+                    + "fa: con quelli non parlo, serve la loro app. Se conosci un comando che "
+                    + "accetta dalla rete di casa, fatti un pulsante.",
+                    "If I do not know how to control it",
+                    "Many air conditioners and smart devices only obey their maker's servers: I "
+                    + "do not talk to those, you need their app. If you know a command it accepts "
+                    + "from the home network, make a button.")),
             how(lang.pick("Fermare un apparecchio dal router", "Stop a device from the router"),
                 step(Advice.Sign.PHOTO, lang, "Prima le prove",
                     "Se è una telecamera, fotografala com'è: chi la guarda può accorgersi che si "
@@ -1191,13 +1223,14 @@ public class Guide {
                     "I do not record where you are",
                     "The “Location” permission only serves to read networks and Bluetooth. I "
                     + "recognise tracker places by the visible Wi-Fi networks."),
-                step(Advice.Sign.ROUTER, lang, "Leggo, non cambio",
-                    "Al router e agli apparecchi faccio solo domande di lettura. A un tracker "
-                    + "mando solo il comando per farlo suonare, quando lo chiedi tu. Non provo "
-                    + "password.",
-                    "I read, I do not change",
-                    "I only ask the router and the devices reading questions. To a tracker I "
-                    + "only send the command to ring, when you ask. I try no passwords."),
+                step(Advice.Sign.ROUTER, lang, "Leggo, e comando solo se lo chiedi",
+                    "Al router faccio solo domande di lettura. Comandi ne mando solo agli "
+                    + "apparecchi che dici tuoi, dal telecomando, e a un tracker per farlo "
+                    + "suonare: uno per ogni tuo tocco. Non provo password.",
+                    "I read, and command only if you ask",
+                    "I only ask the router reading questions. I send commands only to the devices "
+                    + "you say are yours, from the remote, and to a tracker to make it ring: one "
+                    + "for each tap of yours. I try no passwords."),
                 step(Advice.Sign.LENS, lang, "Le immagini della fotocamera",
                     "Restano sullo schermo: non le salvo e non le invio. Restano solo le foto e "
                     + "le immagini che salvi tu.",
@@ -1216,6 +1249,12 @@ public class Guide {
                     "Passwords of your own camera",
                     "They stay in the app's private storage, encrypted when the phone allows "
                     + "it. Another player you choose receives them too."),
+                step(Advice.Sign.KEY, lang, "Permessi delle TV e chiave del Tile",
+                    "Stanno nello stesso posto, cifrati allo stesso modo. Se togli l'apparecchio "
+                    + "dall'elenco, cancello il suo permesso e i pulsanti che gli avevi fatto.",
+                    "TV permissions and the Tile key",
+                    "They sit in the same place, encrypted the same way. If you remove the device "
+                    + "from the list, I delete its permission and the buttons you made for it."),
                 step(Advice.Sign.GLOBE, lang, "La pagina di un apparecchio",
                     "Si apre in una parte separata dell'app e parla solo con lui. Quando la "
                     + "chiudi, cookie e cache si cancellano.",
