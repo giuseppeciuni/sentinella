@@ -202,9 +202,9 @@ class RingPanel {
             host.toast(s(R.string.tile_key_bad));
             return;
         }
+        // Non basta a segnarlo suo: se la chiave è di un altro Tile, questo può essere quello che
+        // qualcuno le ha messo addosso. Lo dice il Tile, suonando
         RemoteStore.saveTileKey(host, key, typed);
-        // Chi ha la chiave è il proprietario: non è un tracker da segnalare
-        Inspector.setTrusted(host, key, true);
         stage = null;
         host.render();
     }
@@ -255,12 +255,18 @@ class RingPanel {
         stage = newStage;
         stoppable = canStop;
         trace = newTrace;
+        // Obbedisce solo a chi ha la sua chiave: se suona è suo, e non è più da segnalare
+        boolean proven = stage == Ringer.Stage.RINGING && tileKey() != null
+            && !Inspector.trustedKeys(host).contains(key);
+        if (proven) {
+            Inspector.setTrusted(host, key, true);
+        }
         if (stage.isOver()) {
             ringer = null;
             onBusy(false);
         }
-        if (stage == Ringer.Stage.UNAVAILABLE) {
-            // Con la pagina intera compaiono i pulsanti per accendere ciò che manca
+        if (stage == Ringer.Stage.UNAVAILABLE || (proven && !night)) {
+            // Con la pagina intera compaiono i pulsanti per accendere ciò che manca, o che è suo
             host.render();
         } else {
             draw();

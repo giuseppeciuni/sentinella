@@ -1,8 +1,10 @@
 package com.ciunix.sentinella;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.AlertDialog;
@@ -46,8 +48,9 @@ import org.robolectric.shadows.ShadowBluetoothGatt;
 import org.robolectric.shadows.ShadowSystemClock;
 
 /**
- * Il Tile della persona: con la sua chiave suona una volta per tocco e si ferma; con una chiave
- * sbagliata non suona e lo dice; senza chiave non si prova nemmeno. Il Tile finto rifà ogni firma
+ * Il Tile della persona: con la sua chiave suona una volta per tocco e si ferma, e solo allora è
+ * segnato suo; con una chiave sbagliata non suona, lo dice, e resta da guardare; senza chiave non
+ * si prova nemmeno; se tace non si dice che ha ricevuto un comando. Il Tile finto rifà ogni firma
  * per conto suo, conta i messaggi e vuole le risposte accese prima. Immagini tile*.png.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -62,6 +65,10 @@ public class TileLab {
 
     static final List<String> DONE = Collections.synchronizedList(new ArrayList<String>());
     static final List<String> FAULTS = Collections.synchronizedList(new ArrayList<String>());
+    /** Riceve e tace. */
+    static volatile boolean mute = false;
+    /** Cade appena finiti i saluti, una volta. */
+    static volatile boolean drops = false;
 
     static byte[] sign(byte[] key, byte[]... parts) {
         try {
@@ -144,11 +151,20 @@ public class TileLab {
             if (type != 1 || !item.getUuid().equals(TileTalk.COMMAND) || !listening) {
                 FAULTS.add("scrittura sbagliata: tipo " + type + ", risposte accese " + listening);
             }
-            List<byte[]> answers = answer(value);
+            List<byte[]> answers = new ArrayList<byte[]>();
+            if (!mute) {
+                answers = answer(value);
+            }
+            boolean falls = drops && value[0] == 0 && value[5] == 0x10;
+            drops = drops && !falls;
+            List<byte[]> said = answers;
             binder(() -> {
                 callback.onCharacteristicWrite(real, item, 0);
-                for (byte[] each : answers) {
+                for (byte[] each : said) {
                     callback.onCharacteristicChanged(real, mouth, each);
+                }
+                if (falls) {
+                    callback.onConnectionStateChange(real, 19, 0);
                 }
             });
             return 0;
@@ -209,6 +225,8 @@ public class TileLab {
     public void apri() throws Exception {
         DONE.clear();
         FAULTS.clear();
+        mute = false;
+        drops = false;
         Aiuti.prepara();
         Application app = RuntimeEnvironment.getApplication();
         shadowOf(app).grantPermissions("android.permission.BLUETOOTH_SCAN",
@@ -241,6 +259,10 @@ public class TileLab {
         Aiuti.campo(dialog.getWindow().getDecorView()).setText(chiave);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private boolean segnatoSuo() {
+        return Inspector.trustedKeys(a).contains("ble:" + TILE);
     }
 
     /** Il Tile si è appena sentito: il telefono non deve cercarlo. */
@@ -278,10 +300,12 @@ public class TileLab {
             Aiuti.testo(root(), "Fallo suonare"));
         scriviChiave("È mio: ho la sua chiave", GOOD);
         Shot.take(a, "tile2-con-chiave", true);
+        assertFalse("scrivere una chiave non prova nulla", segnatoSuo());
         sentito();
         tocca("Fallo suonare");
         passa(2500);
         assertNotNull("lo conferma il Tile", Aiuti.testo(root(), "Sta suonando"));
+        assertTrue("obbedisce: è suo", segnatoSuo());
         assertEquals("[suona]", DONE.toString());
         Shot.take(a, "tile3-suona", true);
         tocca("Ferma");
@@ -298,8 +322,28 @@ public class TileLab {
         tocca("Fallo suonare");
         passa(2500);
         assertNotNull(Aiuti.testo(root(), "La chiave non è la sua"));
+        assertFalse("può essere quello di chi la segue", segnatoSuo());
         assertEquals("[]", DONE.toString());
         assertEquals("[]", FAULTS.toString());
         Shot.take(a, "tile4-chiave-sbagliata", true);
+    }
+
+    @Test
+    public void seTaceOCadeNonHaRicevutoIlComando() throws Exception {
+        scriviChiave("È mio: ho la sua chiave", GOOD);
+        mute = true;
+        sentito();
+        tocca("Fallo suonare");
+        passa(6000);
+        assertNotNull(Aiuti.testo(root(), "Non risponde"));
+        assertFalse(segnatoSuo());
+        mute = false;
+        drops = true;
+        sentito();
+        tocca("Riprova");
+        passa(5000);
+        assertNotNull("si ricollega e ricomincia da capo", Aiuti.testo(root(), "Sta suonando"));
+        assertEquals("[suona]", DONE.toString());
+        assertEquals("[]", FAULTS.toString());
     }
 }

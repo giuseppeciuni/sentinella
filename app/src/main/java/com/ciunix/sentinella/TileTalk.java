@@ -100,6 +100,14 @@ public class TileTalk {
         this.random = random;
     }
 
+    /**
+     * Lo stesso dialogo da capo, per un altro collegamento: chi ha già un canale aperto non
+     * capirebbe più nessuna risposta.
+     */
+    public TileTalk again() {
+        return new TileTalk(key);
+    }
+
     private static byte[] fresh(int count) {
         byte[] bytes = new byte[count];
         new SecureRandom().nextBytes(bytes);

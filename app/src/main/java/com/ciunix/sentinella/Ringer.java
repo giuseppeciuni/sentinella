@@ -180,7 +180,7 @@ class Ringer {
     private Chime.Function function = null;
     private BluetoothGattCharacteristic characteristic = null;
     /** Null se il tracker non è un Tile con la sua chiave. */
-    private final TileTalk tile;
+    private TileTalk tile;
     /** Un messaggio per il Tile che Android non ha ancora potuto spedire. */
     private byte[] unsent = null;
     /** Vero da quando un comando è partito: da lì può aver suonato. */
@@ -526,6 +526,10 @@ class Ringer {
             return;
         }
         release();
+        if (tile != null) {
+            tile = tile.again();
+            unsent = null;
+        }
         worker.removeCallbacks(deadline);
         worker.postDelayed(new Step(null) {
             @Override
@@ -598,6 +602,9 @@ class Ringer {
         TileTalk.State told = tile.state();
         if (told == TileTalk.State.WRONG_KEY) {
             end(Stage.WRONG_KEY);
+        } else if (told == TileTalk.State.REFUSED && !commanded) {
+            // Ha chiuso durante i saluti: della chiave non ha ancora detto nulla
+            end(Stage.SILENT);
         } else if (told == TileTalk.State.REFUSED) {
             end(Stage.REFUSED);
         } else if (told == TileTalk.State.STOPPED) {
@@ -830,6 +837,9 @@ class Ringer {
         } else if (phase == Phase.SIGHTING) {
             // Non ho sentito nessuno, nemmeno altri: il problema è il telefono, non il tracker
             end(Stage.BUSY);
+        } else if (phase == Phase.ANSWER && !commanded) {
+            // Un Tile che non risponde ai saluti: il comando non l'ha mai ricevuto
+            end(Stage.SILENT);
         } else if (phase == Phase.ANSWER) {
             // Consegnato, ma né sì né no: se il tracker ha un'altra funzione provo quella
             if (!next()) {
