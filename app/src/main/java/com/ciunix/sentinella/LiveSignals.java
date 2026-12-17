@@ -1,5 +1,6 @@
 package com.ciunix.sentinella;
 
+import android.bluetooth.BluetoothDevice;
 import android.content.Context;
 import android.net.wifi.WifiManager;
 import android.os.Build;
@@ -167,6 +168,15 @@ class LiveSignals {
         main.removeCallbacksAndMessages(null);
     }
 
+    /** L'apparecchio di Android dell'ultimo annuncio sentito da quell'indirizzo, oppure null. */
+    BluetoothDevice remote(String address) {
+        BleSession session = bluetooth;
+        if (session == null || address == null) {
+            return null;
+        }
+        return session.remote(address);
+    }
+
     /** Gira sul thread a parte: leggere le reti può richiedere qualche decimo di secondo. */
     private void listen() {
         long now = SystemClock.elapsedRealtime();
@@ -182,6 +192,7 @@ class LiveSignals {
         List<RadioRules.BleDevice> heard = null;
         if (session != null) {
             heard = new ArrayList<RadioRules.BleDevice>(session.recent(FORGET_MS));
+            Inspector.nameMakers(context, heard);
         }
         final List<RadioRules.BleDevice> devices = heard;
         main.post(new Runnable() {

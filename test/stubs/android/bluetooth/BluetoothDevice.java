@@ -14,4 +14,6 @@ public final class BluetoothDevice implements android.os.Parcelable {
     public static final String EXTRA_PREVIOUS_BOND_STATE = "android.bluetooth.device.extra.PREVIOUS_BOND_STATE";
     public boolean createBond() { return false; }
     public int getBondState() { return BOND_NONE; }
+    public int getType() { return 0; }
+    public int getAddressType() { return 0; }
 }

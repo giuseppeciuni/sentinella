@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
 import android.bluetooth.le.BluetoothLeScanner;
 import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanFilter;
@@ -8,11 +9,14 @@ import android.bluetooth.le.ScanRecord;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.content.Context;
+import android.os.Build;
 import android.os.ParcelUuid;
 import android.os.SystemClock;
 import android.util.SparseArray;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,8 +42,20 @@ class BleSession extends ScanCallback {
     /** Peso di una lettura nuova rispetto alle precedenti: il segnale balla molto. */
     private static final double FRESH_WEIGHT = 0.35;
 
+    /**
+     * Quanti apparecchi si tengono al massimo. Chi annuncia indirizzi inventati a raffica
+     * (succede, anche per disturbare) non deve far crescere la memoria senza fine.
+     */
+    private static final int MAX_SEEN = 400;
+    /** Ogni quanto richiedere al servizio Bluetooth tipo e accoppiamento. */
+    private static final long ASK_AGAIN_MS = 10000L;
+    /** Byte di un annuncio che si tengono: un annuncio esteso arriva a 1650. */
+    private static final int MAX_RAW = 1650;
+
     private final Map<String, RadioRules.BleDevice> seen =
         new HashMap<String, RadioRules.BleDevice>();
+    /** L'oggetto di Android dell'ultimo annuncio: porta il tipo di indirizzo giusto. */
+    private final Map<String, BluetoothDevice> remotes = new HashMap<String, BluetoothDevice>();
     /** Dal vivo conta il segnale di adesso; in un controllo, il più forte sentito. */
     private boolean live = false;
     private Reader reader = null;
@@ -116,6 +132,13 @@ class BleSession extends ScanCallback {
         return devices;
     }
 
+    /** L'apparecchio di Android dell'ultimo annuncio sentito da quell'indirizzo, oppure null. */
+    BluetoothDevice remote(String address) {
+        synchronized (seen) {
+            return remotes.get(address);
+        }
+    }
+
     /** Ferma l'ascolto e restituisce ciò che è stato sentito. Null se l'ascolto è fallito. */
     List<RadioRules.BleDevice> stop() {
         try {
@@ -180,20 +203,137 @@ class BleSession extends ScanCallback {
                 result.getRssi(), record.getManufacturerSpecificData(APPLE),
                 serviceData, serviceIds);
             RadioRules.applyMaker(device, companies(record));
-            device.seenAt = SystemClock.elapsedRealtime();
+            long now = SystemClock.elapsedRealtime();
+            details(device, result, record);
             int rssi = device.rssi;
+            RadioRules.BleDevice previous;
             synchronized (seen) {
-                RadioRules.BleDevice previous = seen.get(address);
+                previous = seen.get(address);
+            }
+            ask(device, previous, result.getDevice(), now);
+            synchronized (seen) {
+                device.heard(rssi, now, previous);
                 if (previous != null) {
                     merge(device, previous);
                 }
+                device.seenAt = now;
                 seen.put(address, device);
+                remotes.put(address, result.getDevice());
+                if (seen.size() > MAX_SEEN) {
+                    prune();
+                }
             }
             if (reader != null) {
                 reader.onReading(address, rssi);
             }
         } catch (RuntimeException ignored) {
             // Annuncio malformato: lo scarto
+        }
+    }
+
+    /**
+     * Ciò che l'annuncio porta oltre a nome e produttore: i byte e l'intestazione degli
+     * annunci estesi.
+     */
+    private static void details(RadioRules.BleDevice device, ScanResult result,
+                                ScanRecord record) {
+        byte[] bytes = record.getBytes();
+        if (bytes != null) {
+            int length = usedLength(bytes);
+            device.rawCut = length > MAX_RAW;
+            device.raw = new byte[Math.min(length, MAX_RAW)];
+            System.arraycopy(bytes, 0, device.raw, 0, device.raw.length);
+        }
+        device.legacy = flag(result.isLegacy());
+        device.connectable = flag(result.isConnectable());
+        device.primaryPhy = result.getPrimaryPhy();
+        device.secondaryPhy = result.getSecondaryPhy();
+        if (result.getAdvertisingSid() != ScanResult.SID_NOT_PRESENT) {
+            device.sid = result.getAdvertisingSid();
+        }
+        if (result.getTxPower() != ScanResult.TX_POWER_NOT_PRESENT) {
+            device.txPower = result.getTxPower();
+        }
+        device.periodic = result.getPeriodicAdvertisingInterval();
+        device.truncated = result.getDataStatus() == ScanResult.DATA_TRUNCATED;
+    }
+
+    /**
+     * Tipo, accoppiamento e tipo di indirizzo si chiedono al servizio Bluetooth, e ogni domanda
+     * costa: solo dal secondo annuncio (gli indirizzi inventati di solito ne mandano uno) e poi
+     * ogni tanto.
+     */
+    private static void ask(RadioRules.BleDevice device, RadioRules.BleDevice previous,
+                            BluetoothDevice remote, long now) {
+        if (previous == null) {
+            return;
+        }
+        if (previous.askedAt > 0 && now - previous.askedAt < ASK_AGAIN_MS) {
+            device.kind = previous.kind;
+            device.bond = previous.bond;
+            device.addressType = previous.addressType;
+            device.askedAt = previous.askedAt;
+            return;
+        }
+        device.askedAt = now;
+        try {
+            device.kind = remote.getType();
+            device.bond = remote.getBondState();
+        } catch (RuntimeException ignored) {
+            // Senza il permesso di collegarsi Android può rifiutare: restano sconosciuti
+        }
+        if (Build.VERSION.SDK_INT >= 35) {
+            try {
+                device.addressType = remote.getAddressType();
+            } catch (RuntimeException | LinkageError ignored) {
+                // Come sopra; su qualche Android 15 la funzione può mancare
+            }
+        }
+    }
+
+    /**
+     * Lunghezza vera dei byte: gli annunci tradizionali arrivano allungati con zeri fino a 62.
+     * Ciò che sta dopo uno zero resta, se non è tutto zero: chi guarda i byte li vuole tutti.
+     */
+    private static int usedLength(byte[] bytes) {
+        int index = 0;
+        while (index < bytes.length && bytes[index] != 0) {
+            index = index + 1 + (bytes[index] & 0xFF);
+        }
+        int last = bytes.length;
+        while (last > 0 && bytes[last - 1] == 0) {
+            last = last - 1;
+        }
+        return Math.min(bytes.length, Math.max(index, last));
+    }
+
+    private static int flag(boolean value) {
+        if (value) {
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * Riporta l'elenco a tre quarti: via chi tace da più tempo, e per ultimi tracker e nomi
+     * sospetti, perché una raffica di indirizzi inventati non deve farli sparire.
+     */
+    private void prune() {
+        List<RadioRules.BleDevice> order = new ArrayList<RadioRules.BleDevice>(seen.values());
+        Collections.sort(order, new Comparator<RadioRules.BleDevice>() {
+            @Override
+            public int compare(RadioRules.BleDevice first, RadioRules.BleDevice second) {
+                boolean firstCounts = first.tracker != null || first.nameReason != null;
+                boolean secondCounts = second.tracker != null || second.nameReason != null;
+                if (firstCounts != secondCounts) {
+                    return Boolean.compare(firstCounts, secondCounts);
+                }
+                return Long.compare(first.seenAt, second.seenAt);
+            }
+        });
+        for (int index = 0; index < order.size() - MAX_SEEN * 3 / 4; index++) {
+            seen.remove(order.get(index).address);
+            remotes.remove(order.get(index).address);
         }
     }
 
@@ -216,6 +356,9 @@ class BleSession extends ScanCallback {
         }
         if (device.tracker == null) {
             device.tracker = previous.tracker;
+        }
+        if (device.ouiMaker.isEmpty()) {
+            device.ouiMaker = previous.ouiMaker;
         }
     }
 

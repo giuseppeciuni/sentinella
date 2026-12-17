@@ -716,22 +716,68 @@ public class Verdict {
         return !input.networkName.isEmpty() && input.networkName.equals(net.ssid);
     }
 
-    /** La scheda di un apparecchio Bluetooth sentito adesso, anche se nessun controllo l'ha visto. */
+    /**
+     * La scheda di un apparecchio Bluetooth sentito adesso, anche se nessun controllo l'ha
+     * visto: la stessa voce che darebbe un controllo, oppure una voce in elenco. Senza il
+     * registro dei luoghi non può dire che un tracker segue: lo dirà il controllo.
+     */
     public static Finding describe(RadioRules.BleDevice device, Lang lang) {
+        Verdict verdict = new Verdict();
+        verdict.lang = lang;
+        Input input = new Input();
+        input.lang = lang;
+        input.bluetooth = new ArrayList<RadioRules.BleDevice>();
+        input.bluetooth.add(device);
+        verdict.addBluetooth(input);
+        if (!verdict.findings.isEmpty()) {
+            return verdict.findings.get(0);
+        }
         Finding finding = new Finding();
         finding.source = Source.BLUETOOTH;
-        finding.tracker = device.tracker != null;
         finding.key = "ble:" + device.address;
         finding.signal = finding.key;
         finding.name = device.title(lang);
         finding.symbol = RadioRules.symbolOf(device);
         finding.type = finding.symbol.label(lang);
+        finding.title = lang.pick("Apparecchio Bluetooth", "Bluetooth device");
+        finding.subtitle = device.title(lang) + " · " + RadioRules.nearness(device.rssi, lang);
         finding.technical = bleLine(device, lang);
+        finding.what = lang.pick("Un apparecchio Bluetooth qui vicino. Né il nome né il "
+            + "produttore fanno pensare a una telecamera o a un tracker.",
+            "A Bluetooth device close by. Neither its name nor its maker suggest a camera or "
+            + "a tracker.");
+        if (device.name.isEmpty() && device.maker.isEmpty()) {
+            finding.what = lang.pick("Un apparecchio Bluetooth qui vicino che non dice né il "
+                + "suo nome né chi l'ha fatto: non so che cosa sia.",
+                "A Bluetooth device close by that gives neither its name nor its maker: I do "
+                + "not know what it is.");
+        }
+        finding.details.add(lang.pick("Segnale: ", "Signal: ") + device.rssi + " dBm, "
+            + RadioRules.nearness(device.rssi, lang));
+        if (!device.maker.isEmpty()) {
+            finding.details.add(lang.pick("Produttore: ", "Maker: ") + device.maker);
+        }
+        finding.details.add(lang.pick("Indirizzo Bluetooth: ", "Bluetooth address: ")
+            + device.address);
         return finding;
     }
 
-    /** La scheda di una rete Wi-Fi sentita adesso. */
+    /**
+     * La scheda di una rete Wi-Fi sentita adesso: la stessa voce che darebbe un controllo, se
+     * sembra di una telecamera, oppure una voce in elenco. La rete trappola conta solo se ha il
+     * nome di quella in uso, che qui non so: resta un dettaglio.
+     */
     public static Finding describe(RadioRules.WifiNet net, Lang lang) {
+        Verdict verdict = new Verdict();
+        verdict.lang = lang;
+        Input input = new Input();
+        input.lang = lang;
+        input.networks = new ArrayList<RadioRules.WifiNet>();
+        input.networks.add(net);
+        verdict.addWifi(input);
+        if (!verdict.findings.isEmpty()) {
+            return verdict.findings.get(0);
+        }
         Finding finding = new Finding();
         finding.source = Source.WIFI;
         finding.key = "wifi:" + net.bssid;
@@ -739,7 +785,24 @@ public class Verdict {
         finding.name = wifiName(net, lang);
         finding.symbol = RadioRules.symbolOf(net);
         finding.type = finding.symbol.label(lang);
-        finding.technical = wifiLine(net, lang);
+        finding.title = lang.pick("Rete Wi-Fi", "Wi-Fi network");
+        finding.subtitle = wifiName(net, lang) + " · " + RadioRules.nearness(net.rssi, lang);
+        finding.what = lang.pick("Una rete Wi-Fi nei paraggi. Né il nome né il produttore "
+            + "fanno pensare a una telecamera.",
+            "A Wi-Fi network nearby. Neither its name nor its maker suggest a camera.");
+        if (net.ssid.isEmpty() && net.maker == null) {
+            finding.what = lang.pick("Una rete Wi-Fi nei paraggi che nasconde il suo nome, e di "
+                + "cui non conosco il produttore: non so di chi sia.",
+                "A Wi-Fi network nearby that hides its name, and whose maker I do not know: I "
+                + "cannot tell whose it is.");
+        }
+        if (net.twinReason != null) {
+            finding.details.add(net.twinReason(lang));
+        }
+        if (net.maker != null) {
+            finding.details.add(lang.pick("Produttore: ", "Maker: ") + net.maker.name);
+        }
+        verdict.addWifiDetails(finding, net);
         return finding;
     }
 
@@ -807,7 +870,8 @@ public class Verdict {
                 finding.type = lang.pick("Bluetooth da telecamera", "Camera-like Bluetooth");
                 finding.signal = finding.key;
                 finding.technical = bleLine(device, lang);
-                finding.subtitle = device.name + " · " + RadioRules.nearness(device.rssi, lang);
+                finding.subtitle = device.title(lang) + " · "
+                    + RadioRules.nearness(device.rssi, lang);
                 finding.what = lang.pick("Qui vicino c'è un apparecchio Bluetooth il cui nome è "
                     + "tipico di telecamere o registratori. Il Bluetooth arriva a pochi metri.",
                     "Close by there is a Bluetooth device whose name is typical of cameras or "

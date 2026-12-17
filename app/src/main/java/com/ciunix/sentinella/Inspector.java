@@ -10,9 +10,11 @@ import android.location.LocationManager;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
+import android.net.MacAddress;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.RouteInfo;
+import android.net.wifi.MloLink;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
@@ -33,6 +35,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URL;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -1069,7 +1072,12 @@ public class Inspector {
             net.width = widthOf(result.channelWidth);
             net.age = (int) Math.max(0, (nowMicros - result.timestamp) / 1000000L);
             if (result.capabilities != null) {
-                net.capabilities = result.capabilities;
+                net.capabilities = NetworkScanner.clean(result.capabilities, 400);
+            }
+            try {
+                readMore(net, result);
+            } catch (RuntimeException ignored) {
+                // Un dato in più che Android non dà non toglie la rete dall'elenco
             }
             net.connected = result.BSSID.equalsIgnoreCase(connectedBssid);
             // Della rete a cui si è collegati il telefono conosce il segnale in ogni momento
@@ -1080,12 +1088,280 @@ public class Inspector {
             networks.add(net);
             bssids.add(net.bssid);
         }
+        Set<String> prefixes = new HashSet<String>();
+        for (RadioRules.WifiNet net : networks) {
+            for (RadioRules.Element element : net.elements) {
+                if (element.id == 221 && element.data.length >= 3) {
+                    prefixes.add(prefixOf(element.data) + ":00:00:00");
+                }
+            }
+        }
+        bssids.addAll(prefixes);
         Map<String, Vendors.Maker> makers = makers(context, bssids);
         for (RadioRules.WifiNet net : networks) {
             net.maker = makers.get(net.bssid);
+            for (RadioRules.Element element : net.elements) {
+                if (element.id == 221 && element.data.length >= 3) {
+                    String prefix = prefixOf(element.data);
+                    Vendors.Maker maker = makers.get(prefix + ":00:00:00");
+                    if (maker != null) {
+                        net.ouiMakers.put(prefix, maker.name);
+                    }
+                }
+            }
         }
         RadioRules.analyzeNetworks(networks);
         return networks;
+    }
+
+    /** Elementi che si tengono di una rete, e byte in tutto: un annuncio è ostile. */
+    private static final int MAX_ELEMENTS = 64;
+    private static final int MAX_ELEMENT_BYTES = 4096;
+
+    /** Ciò che Android dice di una rete oltre all'essenziale, ognuno dietro la sua versione. */
+    private static void readMore(RadioRules.WifiNet net, android.net.wifi.ScanResult result) {
+        net.center1 = result.centerFreq1;
+        net.ranging = result.is80211mcResponder();
+        net.passpoint = result.isPasspointNetwork();
+        if (result.operatorFriendlyName != null) {
+            net.operator = NetworkScanner.clean(result.operatorFriendlyName.toString(), 60);
+        }
+        if (result.venueName != null) {
+            net.venue = NetworkScanner.clean(result.venueName.toString(), 60);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            net.standard = result.getWifiStandard();
+            readElements(net, result.getInformationElements());
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            MacAddress mld = result.getApMldMacAddress();
+            if (mld != null) {
+                net.mld = NetworkScanner.clean(mld.toString(), 17).toUpperCase(Locale.ROOT);
+                net.linkId = result.getApMloLinkId();
+            }
+            List<MloLink> links = result.getAffiliatedMloLinks();
+            if (links != null) {
+                for (MloLink link : links) {
+                    if (net.links.size() >= 16) {
+                        break;
+                    }
+                    String mac = "";
+                    if (link.getApMacAddress() != null) {
+                        mac = NetworkScanner.clean(link.getApMacAddress().toString(), 17)
+                            .toUpperCase(Locale.ROOT);
+                    }
+                    net.links.add(new RadioRules.Affiliate(mac, link.getBand(),
+                        link.getChannel(), link.getLinkId()));
+                }
+            }
+        }
+    }
+
+    /** Copia gli elementi dell'annuncio, con un limite al numero e ai byte. */
+    private static void readElements(RadioRules.WifiNet net,
+                                     List<android.net.wifi.ScanResult.InformationElement> all) {
+        if (all == null) {
+            return;
+        }
+        int total = 0;
+        for (android.net.wifi.ScanResult.InformationElement element : all) {
+            if (net.elements.size() >= MAX_ELEMENTS || total >= MAX_ELEMENT_BYTES) {
+                break;
+            }
+            ByteBuffer buffer = element.getBytes();
+            byte[] data = new byte[0];
+            if (buffer != null) {
+                ByteBuffer copy = buffer.duplicate();
+                data = new byte[Math.min(copy.remaining(), 255)];
+                copy.get(data);
+            }
+            int ext = -1;
+            if (element.getId() == 255) {
+                ext = element.getIdExt();
+            }
+            net.elements.add(new RadioRules.Element(element.getId(), ext, data));
+            total = total + data.length;
+        }
+    }
+
+    /** I tre byte del prefisso di un elemento del fornitore, come "00:50:F2". */
+    private static String prefixOf(byte[] data) {
+        return String.format(Locale.ROOT, "%02X:%02X:%02X", data[0] & 0xFF, data[1] & 0xFF,
+            data[2] & 0xFF);
+    }
+
+    /**
+     * Produttore dal prefisso dell'indirizzo, per gli apparecchi Bluetooth che Android dice
+     * pubblici. Un indirizzo casuale non ha prefisso: il produttore sarebbe inventato.
+     */
+    static void nameMakers(Context context, List<RadioRules.BleDevice> devices) {
+        Set<String> wanted = new HashSet<String>();
+        for (RadioRules.BleDevice device : devices) {
+            if (device.addressType == 0 && device.ouiMaker.isEmpty()
+                    && RadioRules.isMac(device.address)) {
+                wanted.add(device.address.toUpperCase(Locale.ROOT));
+            }
+        }
+        if (wanted.isEmpty()) {
+            return;
+        }
+        Map<String, Vendors.Maker> found = makers(context, wanted);
+        for (RadioRules.BleDevice device : devices) {
+            Vendors.Maker maker = found.get(device.address.toUpperCase(Locale.ROOT));
+            if (maker != null) {
+                device.ouiMaker = maker.name;
+            }
+        }
+    }
+
+    /**
+     * Scheda della rete a cui il telefono è collegato: collegamento, indirizzi e servizi della
+     * rete. Vuota se non è collegato al Wi-Fi.
+     */
+    public static Facts connectionFacts(Context context, Lang lang) {
+        Facts facts = new Facts();
+        Connection connection = findConnection(context);
+        WifiInfo info = connectionInfo(context);
+        if (connection == null || info == null) {
+            return facts;
+        }
+        try {
+            linkFacts(facts.group(lang.pick("Collegamento", "Link")), context, info, lang);
+            ConnectivityManager manager = connectivity(context);
+            addressFacts(facts.group(lang.pick("Indirizzi", "Addresses")),
+                manager.getLinkProperties(connection.network), lang);
+            serviceFacts(facts.group(lang.pick("Rete", "Network")),
+                manager.getNetworkCapabilities(connection.network), lang);
+        } catch (RuntimeException ignored) {
+            // Il Wi-Fi può cadere mentre leggo: resta ciò che ho letto
+        }
+        return facts;
+    }
+
+    private static void linkFacts(Facts.Group group, Context context, WifiInfo info,
+                                  Lang lang) {
+        String name = networkName(context);
+        if (!name.equals(UNKNOWN_NETWORK)) {
+            group.add(lang.pick("Nome", "Name"), name);
+        }
+        if (info.getHiddenSSID()) {
+            group.add(lang.pick("Nome nascosto", "Hidden name"), lang.pick("sì", "yes"));
+        }
+        // Senza il permesso di posizione Android dà questo indirizzo finto
+        if (!"02:00:00:00:00:00".equals(info.getBSSID())) {
+            group.add("BSSID", info.getBSSID());
+        }
+        group.add(lang.pick("Segnale", "Signal"), info.getRssi() + " dBm, "
+            + RadioRules.nearness(info.getRssi(), lang));
+        int frequency = info.getFrequency();
+        if (frequency > 0) {
+            group.add(lang.pick("Frequenza", "Frequency"), frequency + " MHz, "
+                + RadioRules.band(frequency) + lang.pick(", canale ", ", channel ")
+                + RadioRules.channel(frequency));
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            group.add("Standard",
+                WifiFacts.standard(info.getWifiStandard(), lang));
+        }
+        group.add(lang.pick("Velocità", "Speed"), speed(info.getLinkSpeed()));
+        if (Build.VERSION.SDK_INT >= 29) {
+            group.add(lang.pick("Velocità in uscita", "Transmit speed"),
+                speed(info.getTxLinkSpeedMbps()));
+            group.add(lang.pick("Velocità in entrata", "Receive speed"),
+                speed(info.getRxLinkSpeedMbps()));
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            group.add(lang.pick("Massima in uscita", "Maximum transmit"),
+                speed(info.getMaxSupportedTxLinkSpeedMbps()));
+            group.add(lang.pick("Massima in entrata", "Maximum receive"),
+                speed(info.getMaxSupportedRxLinkSpeedMbps()));
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            group.add(lang.pick("Protezione in uso", "Security in use"),
+                WifiFacts.securityType(info.getCurrentSecurityType(), lang));
+        }
+    }
+
+    private static String speed(int mbps) {
+        if (mbps <= 0) {
+            return null;
+        }
+        return mbps + " Mbit/s";
+    }
+
+    private static void addressFacts(Facts.Group group, LinkProperties properties,
+                                     Lang lang) {
+        if (properties == null) {
+            return;
+        }
+        group.add(lang.pick("Interfaccia", "Interface"), properties.getInterfaceName());
+        for (LinkAddress address : properties.getLinkAddresses()) {
+            String kind = "IPv6";
+            if (address.getAddress() instanceof Inet4Address) {
+                kind = "IPv4";
+            }
+            group.add(kind, address.getAddress().getHostAddress() + "/"
+                + address.getPrefixLength());
+        }
+        for (RouteInfo route : properties.getRoutes()) {
+            if (route.isDefaultRoute() && route.getGateway() != null) {
+                group.add("Router (gateway)",
+                    route.getGateway().getHostAddress());
+            }
+        }
+        List<InetAddress> servers = properties.getDnsServers();
+        if (servers != null) {
+            for (InetAddress server : servers) {
+                group.add("DNS", server.getHostAddress());
+            }
+        }
+        group.add(lang.pick("Dominio di ricerca", "Search domain"), properties.getDomains());
+        if (Build.VERSION.SDK_INT >= 28) {
+            String privateDns = lang.pick("spento", "off");
+            if (properties.isPrivateDnsActive()) {
+                privateDns = lang.pick("attivo", "active");
+                if (properties.getPrivateDnsServerName() != null) {
+                    privateDns = privateDns + ", " + properties.getPrivateDnsServerName();
+                }
+            }
+            group.add(lang.pick("DNS privato", "Private DNS"), privateDns);
+        }
+        if (Build.VERSION.SDK_INT >= 30 && properties.getDhcpServerAddress() != null) {
+            group.add(lang.pick("Server DHCP", "DHCP server"),
+                properties.getDhcpServerAddress().getHostAddress());
+        }
+        if (Build.VERSION.SDK_INT >= 29 && properties.getMtu() > 0) {
+            group.add("MTU", properties.getMtu() + " byte");
+        }
+    }
+
+    private static void serviceFacts(Facts.Group group, NetworkCapabilities capabilities,
+                                     Lang lang) {
+        if (capabilities == null) {
+            return;
+        }
+        String internet = lang.pick("non verificato da Android", "not verified by Android");
+        if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+            internet = lang.pick("verificato da Android", "verified by Android");
+        }
+        group.add("Internet", internet);
+        if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) {
+            group.add(lang.pick("Pagina di accesso", "Sign-in page"),
+                lang.pick("la rete chiede di accedere da una sua pagina",
+                    "the network asks to sign in on a page of its own"));
+        }
+        String metered = lang.pick("a consumo", "metered");
+        if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+            metered = lang.pick("non a consumo", "not metered");
+        }
+        group.add(lang.pick("Traffico", "Traffic"), metered);
+        if (capabilities.getLinkDownstreamBandwidthKbps() > 0) {
+            group.add(lang.pick("Banda stimata", "Estimated bandwidth"),
+                capabilities.getLinkDownstreamBandwidthKbps() / 1000 + lang.pick(
+                    " Mbit/s in entrata, ", " Mbit/s down, ")
+                + capabilities.getLinkUpstreamBandwidthKbps() / 1000
+                + lang.pick(" in uscita", " up"));
+        }
     }
 
     /** Larghezza del canale in MHz, dal codice usato da Android. */

@@ -1,5 +1,6 @@
 package com.ciunix.sentinella;
 
+import android.bluetooth.BluetoothDevice;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -179,6 +180,18 @@ class Signals {
             }
         }
         return Radar.UNHEARD;
+    }
+
+    /**
+     * L'apparecchio di Android dell'ultimo annuncio sentito da quell'indirizzo, oppure null se
+     * adesso non si ascolta o non si è sentito. Serve a chi deve collegarsi: getRemoteDevice
+     * perderebbe il tipo di indirizzo, e con un indirizzo casuale il collegamento fallirebbe.
+     */
+    BluetoothDevice remote(String address) {
+        if (!on) {
+            return null;
+        }
+        return live.remote(address);
     }
 
     /** L'ascolto vero e proprio, per chi deve seguire un segnale o misurare le ricerche. */

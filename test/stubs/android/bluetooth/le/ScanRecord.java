@@ -10,4 +10,5 @@ public final class ScanRecord {
     public Map<ParcelUuid, byte[]> getServiceData() { return null; }
     public List<ParcelUuid> getServiceUuids() { return null; }
     public String getDeviceName() { return null; }
+    public byte[] getBytes() { return null; }
 }

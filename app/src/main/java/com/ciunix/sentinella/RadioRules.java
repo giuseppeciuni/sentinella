@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,6 +33,37 @@ public class RadioRules {
         }
     }
 
+    /**
+     * Un elemento informativo dell'annuncio di una rete: numero, numero esteso (-1 se non c'è) e
+     * contenuto, già limitato da chi lo legge.
+     */
+    public static class Element {
+        public final int id;
+        public final int ext;
+        public final byte[] data;
+
+        public Element(int id, int ext, byte[] data) {
+            this.id = id;
+            this.ext = ext;
+            this.data = data;
+        }
+    }
+
+    /** Un collegamento di un punto di accesso Wi-Fi 7: indirizzo, banda di Android, canale. */
+    public static class Affiliate {
+        public final String mac;
+        public final int band;
+        public final int channel;
+        public final int id;
+
+        public Affiliate(String mac, int band, int channel, int id) {
+            this.mac = mac;
+            this.band = band;
+            this.channel = channel;
+            this.id = id;
+        }
+    }
+
     /** Rete Wi-Fi vista nei paraggi. */
     public static class WifiNet {
         public String ssid = "";
@@ -51,6 +83,25 @@ public class RadioRules {
         public String cameraReason = null;
         /** Motivo del sospetto "rete gemella", oppure null. */
         public String twinReason = null;
+        /** Centro del secondo segmento di un canale 80+80 MHz, 0 se non c'è. */
+        public int center1 = 0;
+        /** Generazione dichiarata (codici di Android: 1 a/b/g, 4 n, 5 ac, 6 ax, 7 ad, 8 be). */
+        public int standard = 0;
+        /** Vero se risponde alle misure di distanza 802.11mc. */
+        public boolean ranging = false;
+        /** Rete Passpoint (Hotspot 2.0) e i nomi che dichiara. */
+        public boolean passpoint = false;
+        public String operator = "";
+        public String venue = "";
+        /** Indirizzo del punto di accesso multi-collegamento (Wi-Fi 7), vuoto se non c'è. */
+        public String mld = "";
+        public int linkId = -1;
+        /** I collegamenti dello stesso punto di accesso Wi-Fi 7. */
+        public final List<Affiliate> links = new ArrayList<Affiliate>();
+        /** Elementi informativi del suo annuncio, da Android 11; vuoto prima. */
+        public final List<Element> elements = new ArrayList<Element>();
+        /** Produttore di ogni prefisso dei suoi elementi del fornitore ("00:50:F2"). */
+        public final Map<String, String> ouiMakers = new HashMap<String, String>();
 
         public boolean isSuspicious() {
             return cameraReason != null || twinReason != null;
@@ -88,6 +139,11 @@ public class RadioRules {
         }
     }
 
+    /** Valore che manca: Android non l'ha detto. */
+    public static final int NONE = Integer.MIN_VALUE;
+    /** Quanti intervalli fra due annunci si tengono per la mediana. */
+    private static final int GAPS = 15;
+
     /** Dispositivo Bluetooth visto nei paraggi. */
     public static class BleDevice {
         public String address = "";
@@ -101,6 +157,79 @@ public class RadioRules {
         public String maker = "";
         /** Quando è arrivato l'ultimo annuncio, in millisecondi dall'accensione. */
         public long seenAt = 0;
+        /** Quando è arrivato il primo, e quanti ne sono arrivati. */
+        public long firstSeen = 0;
+        public int count = 0;
+        /** Letture più forte e più debole, in dBm, così come sono arrivate. */
+        public int strongest = NONE;
+        public int weakest = NONE;
+        /** Ultimi intervalli fra due annunci ricevuti, in millisecondi; gapCount quelli validi. */
+        public int[] gaps = new int[GAPS];
+        public int gapCount = 0;
+        /**
+         * Byte dell'ultimo annuncio. Android vi unisce la risposta alla ricerca, se è arrivata:
+         * le due parti non si possono più separare.
+         */
+        public byte[] raw = null;
+        /** Vero se l'annuncio era più lungo di quanto tengo. */
+        public boolean rawCut = false;
+        /** Dati dall'intestazione degli annunci estesi (Android 8): NONE se non si sa. */
+        public int txPower = NONE;
+        public int connectable = NONE;
+        public int legacy = NONE;
+        public int primaryPhy = NONE;
+        public int secondaryPhy = NONE;
+        public int sid = NONE;
+        /** Intervallo dell'annuncio periodico in unità di 1,25 ms, 0 se non c'è. */
+        public int periodic = 0;
+        /** Vero se il controllore non ha ricevuto tutti i pezzi di un annuncio esteso. */
+        public boolean truncated = false;
+        /** Tipo secondo Android: 1 classico, 2 LE, 3 entrambi; NONE se non si sa. */
+        public int kind = NONE;
+        /** Accoppiamento secondo Android: 10 no, 11 in corso, 12 sì; NONE se non si sa. */
+        public int bond = NONE;
+        /** Tipo di indirizzo da Android 15: 0 pubblico, 1 casuale, 255 anonimo; NONE prima. */
+        public int addressType = NONE;
+        /** Quando si sono chiesti ad Android questi tre, 0 se mai. */
+        public long askedAt = 0;
+        /** Produttore del prefisso dell'indirizzo, solo se l'indirizzo è pubblico. */
+        public String ouiMaker = "";
+
+        /** Registra una lettura: limiti, conteggio e intervallo dal precedente. */
+        public void heard(int reading, long at, BleDevice previous) {
+            strongest = reading;
+            weakest = reading;
+            firstSeen = at;
+            count = 1;
+            if (previous == null) {
+                return;
+            }
+            firstSeen = previous.firstSeen;
+            count = previous.count + 1;
+            if (previous.strongest != NONE) {
+                strongest = Math.max(reading, previous.strongest);
+                weakest = Math.min(reading, previous.weakest);
+            }
+            gaps = previous.gaps.clone();
+            gapCount = previous.gapCount;
+            long gap = at - previous.seenAt;
+            if (previous.seenAt > 0 && gap >= 0 && gap < 600000L) {
+                gaps[gapCount % GAPS] = (int) gap;
+                gapCount = gapCount + 1;
+            }
+        }
+
+        /** Intervallo tipico fra due annunci ricevuti (mediana), in millisecondi; -1 se pochi. */
+        public int typicalGap() {
+            int used = Math.min(gapCount, GAPS);
+            if (used < 2) {
+                return -1;
+            }
+            int[] sorted = new int[used];
+            System.arraycopy(gaps, 0, sorted, 0, used);
+            Arrays.sort(sorted);
+            return sorted[used / 2];
+        }
 
         /** Come chiamarlo davanti all'utente. */
         public String title(Lang lang) {
