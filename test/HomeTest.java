@@ -563,6 +563,150 @@ public class HomeTest {
             dialect.state(Lang.IT).equals("Acceso, caldo, 21,5°, in casa 24°, aria 4 di 5"));
     }
 
+    // ---------------------------------------------------------------- climatizzatori Gree
+
+    /**
+     * I messaggi di greeclimate per un apparecchio e una chiave inventati: nome, contenuto
+     * cifrato, e la firma che accompagna quelli in GCM.
+     */
+    private static final String[][] GREE_ECB = {
+            {"bind",
+                "UH1xnvFY7toQqZpWdQqnj8rkqghZ3vfjT25ylSJfsgUcpLmMFMPxzwiJBIQKuGzv", ""},
+            {"status",
+                "qpKeaR+gGoJGr3WMOHFIQbQXHzoU1BxM6R0IEGTBbdcUOYZKH4hw5WRVNylvSqDQd+dY4EpvKb+O0D"
+                + "Zg3G0UiP7Z4tMZFwIrsTR2mpYI1RV/+JKIN9i3DxV4CrRJ7wIDi6ZYCUC18CH+R2heEgXFwbSlnHCA"
+                + "of2JoEIL/XByy1o=", ""},
+            {"WARMER",
+                "7hBl3XdDqAHlpP2m93278mUTc/8gymXu/DsWpnsQ8hYHK4gEKVjJ65LztFFEAoNQ1t3idSE7Fp0gRQ"
+                + "yGiB7IwujAUM06qytb6X3YNx7Uuu86q5xfMR/SAueB9tI1THis", ""},
+            {"OFF",
+                "7hBl3XdDqAHlpP2m93278mUTc/8gymXu/DsWpnsQ8hZ+0DTcXiI38osEiIrPqY04RwSAqjvf7zpAOo"
+                + "e4ICO4QQ==", ""},
+            {"HEAT",
+                "7hBl3XdDqAHlpP2m93278mUTc/8gymXu/DsWpnsQ8hZ+0DTcXiI38osEiIrPqY04zSXCTpwjnz79fE"
+                + "GG6SF1W/Q+BQcXHSl3wXIYXyXDvFg=", ""},
+            {"FAN_UP",
+                "7hBl3XdDqAHlpP2m93278mUTc/8gymXu/DsWpnsQ8hZu6A9qW09/jm+yd9cDYg/2Zdj0MX8rCYXNg6"
+                + "WIoV2zwA==", ""}};
+    private static final String[][] GREE_GCM = {
+            {"bind",
+                "JtoKliwv65K66JiVdmlXWs4iqtkCwEHyOVVlWO2Kkv6TJy9DzUMrI4y37ayUFw==",
+                "6+oWx6KrNb71b2EMDZS4LA=="},
+            {"status",
+                "h9EugH9ejAV6ifmbBdNqF4SAY2PQY0/puCNpRS12UlbMF6290GcmCY4UR+ujRBUFtyI9e1Hza/4NXB"
+                + "RgKzoqlKs040ZWf/HausRJx5+0vEP0WMi9wktSUQjN2HNP0QFeS69nmxNIfJU6h71b9zEJ9ppa3fjd"
+                + "T6QR0M/jGfxs", "6uSSbz6hdqK8EHzKFGraNg=="},
+            {"WARMER",
+                "h9EugH9ejBVjjK/CVtMrVsXPOCDQP1vy7yY1Q30nU1XJA+Os0CR2X89BC8OjLVAqwRc/Ll//aYglXi"
+                + "InZDgk5+wU0k5uM/+ntLAO2ujgvjTmT7D4nzUXAnec", "mT9qE40VIsVAMMfJ1SWI7A=="}};
+
+    /** Un apparecchio con il modulo Gree: risponde solo a quei messaggi, byte per byte. */
+    private static class GreeUnit extends Radio {
+        private static final String ID = "f4911e7a46b1";
+        private static final String KEY = "St8Vw1Yz4Bc7Ef0H";
+        private final boolean gcm;
+        private final String[][] known;
+        /** Pow, Mod, SetTem, TemUn, TemRec, TemSen, WdSpd, Quiet, Tur. */
+        volatile String state = "[1, 1, 24, 0, 0, 67, 0, 0, 0]";
+        /** Lo stato dopo un comando a cui non risponde; null se risponde. */
+        volatile String silent = null;
+        final List<String> orders = Collections.synchronizedList(new ArrayList<String>());
+
+        GreeUnit(boolean gcm, String[][] known) throws IOException {
+            this.gcm = gcm;
+            this.known = known;
+        }
+
+        @Override
+        byte[] reply(byte[] packet) throws IOException {
+            String text = new String(packet, StandardCharsets.UTF_8);
+            if (text.equals("{\"t\": \"scan\"}")) {
+                return sealed(new Gree.Key(false, "a3K8Bx%2r8Y7#xDh"),
+                    "{\"t\":\"dev\",\"mac\":\"F4:91:1E:7A:46:B1\",\"name\":\"\"}");
+            }
+            for (String[] row : known) {
+                if (text.equals(message(row))) {
+                    return answer(row[0]);
+                }
+            }
+            return null;
+        }
+
+        private static String message(String[] row) {
+            String tag = "";
+            if (!row[2].isEmpty()) {
+                tag = ", \"tag\": \"" + row[2] + "\"";
+            }
+            String slot = "0";
+            if (row[0].equals("bind")) {
+                slot = "1";
+            }
+            return "{\"cid\": \"app\", \"i\": " + slot + ", \"t\": \"pack\", \"uid\": 0, "
+                + "\"tcid\": \"" + ID + "\", \"pack\": \"" + row[1] + "\"" + tag + "}";
+        }
+
+        private byte[] answer(String name) throws IOException {
+            if (name.equals("bind") && gcm) {
+                return sealed(new Gree.Key(true, "{yxAHAY_Lm6pbC/<"),
+                    "{\"t\":\"bindOk\",\"key\":\"" + KEY + "\",\"r\":200}");
+            }
+            if (name.equals("bind")) {
+                return sealed(new Gree.Key(false, "a3K8Bx%2r8Y7#xDh"),
+                    "{\"t\":\"bindok\",\"key\":\"" + KEY + "\",\"r\":200}");
+            }
+            if (name.equals("status")) {
+                return sealed(new Gree.Key(gcm, KEY), "{\"t\":\"dat\",\"cols\":[\"Pow\",\"Mod\","
+                    + "\"SetTem\",\"TemUn\",\"TemRec\",\"TemSen\",\"WdSpd\",\"Quiet\",\"Tur\"],"
+                    + "\"dat\":" + state + ",\"r\":200}");
+            }
+            orders.add(name);
+            if (silent != null) {
+                state = silent;
+                return null;
+            }
+            return sealed(new Gree.Key(gcm, KEY), "{\"t\":\"res\",\"r\":200}");
+        }
+
+        private static byte[] sealed(Gree.Key key, String pack) throws IOException {
+            return ("{\"t\":\"pack\",\"i\":1,\"uid\":0,\"cid\":\"" + ID + "\",\"tcid\":\"app\","
+                + key.seal(pack) + "}").getBytes(StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void testGree() throws Exception {
+        House house = new House();
+        GreeUnit unit = new GreeUnit(false, GREE_ECB);
+        house.udp.put(Gree.PORT, unit.port());
+        Dialect dialect = Gree.find(house.target());
+        check("Gree: trovato, chiave e stato chiesti con i byte di greeclimate", dialect != null
+            && dialect.open(null) == Dialect.Reply.DONE && unit.orders.isEmpty()
+            && dialect.state(Lang.IT).equals("Acceso, freddo, 24°, in casa 27°"));
+        boolean done = true;
+        for (String key : new String[] {"WARMER", "OFF", "HEAT", "FAN_UP"}) {
+            done = done && dialect.press(RemoteKey.valueOf(key)) == Dialect.Reply.DONE;
+        }
+        check("Gree: ogni tasto manda una volta sola i byte di greeclimate", done
+            && unit.orders.equals(Arrays.asList("WARMER", "OFF", "HEAT", "FAN_UP"))
+            && dialect.state(Lang.IT).equals("Acceso, freddo, 24°, in casa 27°, aria 4 di 5"));
+        unit.silent = "[1, 1, 25, 0, 0, 67, 0, 0, 0]";
+        check("Gree: se la conferma si perde guarda se ha obbedito, e non ripete il comando",
+            dialect.press(RemoteKey.WARMER) == Dialect.Reply.DONE && unit.orders.size() == 5);
+        unit.heard.clear();
+        unit.state = "[0, 0, 0, 0, 0, 0, 0, 0, 0]";
+        check("Gree: un forno con lo stesso modulo non è un climatizzatore, e la chiave che "
+            + "ricorda non la richiede",
+            Gree.find(house.target()) == null && unit.orders.size() == 5
+            && !new String(unit.heard.get(1), StandardCharsets.UTF_8).contains("\"i\": 1"));
+        House modern = new House();
+        GreeUnit sealed = new GreeUnit(true, GREE_GCM);
+        modern.udp.put(Gree.PORT, sealed.port());
+        Dialect other = Gree.find(modern.target());
+        check("Gree: firmware nuovo, gli stessi messaggi in GCM", other != null
+            && other.press(RemoteKey.WARMER) == Dialect.Reply.DONE
+            && sealed.orders.equals(Arrays.asList("WARMER"))
+            && other.state(Lang.EN).equals("On, cool, 25°, room 27°"));
+    }
+
     // ---------------------------------------------------------------- chi risponde male
 
     /** Uno che manda un pezzetto ogni tanto e non finisce mai. */
@@ -625,6 +769,7 @@ public class HomeTest {
         testRenderer();
         testDaikin();
         testDaikinJson();
+        testGree();
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failed);
         if (failed > 0) {
