@@ -10,9 +10,9 @@ import java.util.Map;
  * Scheda tecnica di un apparecchio Bluetooth: il suo annuncio, letto byte per byte.
  *
  * Numeri e nomi vengono dagli "Assigned Numbers" del Bluetooth SIG (tipi di dato, aspetto,
- * servizi, codici delle aziende) e dal Core Specification Supplement, parte A. I formati
- * decodificati hanno la loro fonte accanto; ciò che non ha un formato pubblico e certo resta in
- * byte, senza indovinare.
+ * servizi, codici delle aziende). Dove un commento nomina la Core Specification è per sapere
+ * dove cercare: il testo non è stato riletto scrivendo questa classe. I formati decodificati
+ * hanno la loro fonte accanto; ciò che non ha un formato certo resta in byte, senza indovinare.
  *
  * Nessuna classe Android: tutto si collauda su un PC.
  */
@@ -778,11 +778,10 @@ public class BleFacts {
     }
 
     /**
-     * Messaggi Apple: una fila di tipo, lunghezza, contenuto. iBeacon segue la "Proximity
-     * Beacon Specification" di Apple. Gli altri tipi non hanno un documento pubblico: i nomi
-     * vengono da Martin et al., "Handoff All Your Privacy" (PETS 2019), da Celosia e Cunche,
-     * "Discontinued Privacy" (PETS 2020) e, per Dov'è, da Heinrich et al. (PETS 2021). Del
-     * contenuto scrivo solo i byte, salvo lo stato di Dov'è già usato per i tracker.
+     * Messaggi Apple: una fila di tipo, lunghezza, contenuto. Salvo iBeacon, i tipi non hanno
+     * un documento pubblico: i nomi vengono da Martin et al., "Handoff All Your Privacy" (PETS
+     * 2019) e dal dissettore github.com/furiousMAC/continuity. Del contenuto scrivo solo i
+     * byte, salvo lo stato di Dov'è, letto come in RadioRules.
      */
     private static void apple(Facts.Group group, byte[] value, Lang lang) {
         int index = 2;

@@ -498,6 +498,21 @@ public class Census {
         known.remove(key);
     }
 
+    /**
+     * Toglie un dispositivo dall'elenco di una rete, con la sua storia. Il nome dato dall'utente
+     * resta solo se il dispositivo sta anche in un'altra rete. Vero se è stato dimenticato.
+     */
+    public synchronized boolean remove(Net net, String key) {
+        net.entries.remove(key);
+        for (Net other : nets) {
+            if (other.entries.containsKey(key)) {
+                return false;
+            }
+        }
+        known.remove(key);
+        return true;
+    }
+
     /** Cancella lo storico di una rete, ma non i nomi dati dall'utente. */
     public synchronized void clearHistory(Net net) {
         nets.remove(net);

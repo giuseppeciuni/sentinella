@@ -33,6 +33,8 @@ public class Verdict {
         public String what = "";
         public String advice = "";
         public final List<String> details = new ArrayList<String>();
+        /** Quelle fra le righe dei dettagli che dicono il perché, e non una misura. */
+        public final List<String> clues = new ArrayList<String>();
         /** Disegno da mostrare. */
         public Symbol symbol = Symbol.UNKNOWN;
         /** Vero se il tipo è solo un'ipotesi: il disegno porta un punto interrogativo. */
@@ -68,6 +70,11 @@ public class Verdict {
 
         public boolean isActive() {
             return !trusted && (level == Level.ALERT || level == Level.WARN);
+        }
+
+        private void explain(String clue) {
+            details.add(clue);
+            clues.add(clue);
         }
     }
 
@@ -681,7 +688,7 @@ public class Verdict {
                     "The stronger the signal, the closer it is: move around and see where it "
                     + "grows, then do the visual check. If you find the device: ")
                     + advicePlace(lang) + " " + adviceMine(lang);
-                finding.details.add(net.cameraReason(lang));
+                finding.explain(net.cameraReason(lang));
                 addWifiDetails(finding, net);
                 findings.add(finding);
             }
@@ -797,7 +804,7 @@ public class Verdict {
                 + "cannot tell whose it is.");
         }
         if (net.twinReason != null) {
-            finding.details.add(net.twinReason(lang));
+            finding.explain(net.twinReason(lang));
         }
         if (net.maker != null) {
             finding.details.add(lang.pick("Produttore: ", "Maker: ") + net.maker.name);
@@ -880,7 +887,7 @@ public class Verdict {
                     + "il controllo a vista. Se trovi l'apparecchio: ",
                     "Move around and see where the signal grows, then do the visual check. If "
                     + "you find the device: ") + advicePlace(lang) + " " + adviceMine(lang);
-                finding.details.add(device.nameReason(lang));
+                finding.explain(device.nameReason(lang));
                 finding.details.add(lang.pick("Segnale: ", "Signal: ") + device.rssi + " dBm");
                 finding.details.add(lang.pick("Indirizzo Bluetooth: ", "Bluetooth address: ")
                     + device.address);
@@ -905,8 +912,8 @@ public class Verdict {
         sketch(finding, RadioRules.symbolOf(device), type, Advice.forTracker(following, lang));
         finding.signal = finding.key;
         finding.technical = bleLine(device, lang);
-        finding.details.add(lang.pick("Tipo: ", "Type: ") + type);
-        finding.details.add(lang.pick("Stato: ", "State: ")
+        finding.explain(lang.pick("Tipo: ", "Type: ") + type);
+        finding.explain(lang.pick("Stato: ", "State: ")
             + RadioRules.ownerText(device.tracker.state, lang));
         finding.details.add(lang.pick("Segnale: ", "Signal: ") + device.rssi + " dBm, "
             + RadioRules.nearness(device.rssi, lang)
@@ -915,7 +922,7 @@ public class Verdict {
             + device.address);
         if (sighting != null) {
             long minutes = (sighting.lastSeen - sighting.firstSeen) / 60000L;
-            finding.details.add(lang.pick("Visto in " + sighting.places.size()
+            finding.explain(lang.pick("Visto in " + sighting.places.size()
                 + " luoghi diversi, nell'arco di " + minutes + " minuti",
                 "Seen in " + sighting.places.size() + " different places, over " + minutes
                 + " minutes"));

@@ -1,6 +1,5 @@
 package com.ciunix.sentinella;
 
-import android.bluetooth.BluetoothDevice;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -9,6 +8,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PersistableBundle;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -24,24 +24,17 @@ import java.util.Map;
 /**
  * Le informazioni tecniche di una cosa trovata, tutte e sempre al livello esperto, qualunque sia
  * la grafica scelta: chi apre questa pagina ha chiesto proprio i dati. Per un dispositivo della
- * rete anche le sue porte e il percorso fino a lui. Ogni domanda la fa partire la persona, e
- * uscendo dalla pagina si ferma.
+ * rete anche il ping, le sue porte e il percorso fino a lui. Ogni domanda la fa partire la
+ * persona, e uscendo dalla pagina si ferma.
  */
 class TechPages implements Signals.Listener {
 
     /** Che cosa mostra la pagina. */
     enum Mode {
         FACTS,
+        PING,
         PORTS,
         PATH
-    }
-
-    /** Un passo del percorso: ttl, chi ha risposto (vuoto se nessuno) e in quanto tempo. */
-    static class Hop {
-        int ttl = 0;
-        String ip = "";
-        /** Millisecondi, o -1 se nessuno ha risposto. */
-        long ms = -1;
     }
 
     private static final int MAX_LOG = 120;
@@ -51,6 +44,7 @@ class TechPages implements Signals.Listener {
     private final MainActivity host;
     private final Ui ui;
     private final DevicePages devices;
+    private final PingPanel ping;
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** Chiave della cosa: "wifi:BSSID", "ble:indirizzo" o la chiave del censimento. */
     private String key = "";
@@ -59,7 +53,10 @@ class TechPages implements Signals.Listener {
     /** Gli ultimi annunci sentiti di questa cosa: se tace, la pagina resta piena. */
     private RadioRules.BleDevice lastBle = null;
     private RadioRules.WifiNet lastNet = null;
-    /** Valori mostrati, per aggiornare solo quelli del segnale. Chiave: gruppo e nome. */
+    /** Dati della rete in cui è il telefono; si leggono una volta sola, null finché non ci sono. */
+    private Facts connection = null;
+    private boolean connectionAsked = false;
+    /** Valori mostrati, per aggiornare solo quelli del segnale. Chiave: vedi rowKey. */
     private final Map<String, TextView> values = new HashMap<String, TextView>();
     /** Ogni uscita dalla pagina cambia giro: le risposte arrivate dopo non contano. */
     private int run = 0;
@@ -74,6 +71,8 @@ class TechPages implements Signals.Listener {
     private boolean portsStarted = false;
     private boolean portsRunning = false;
     private boolean portsAll = false;
+    /** Vero se l'ha fermato la persona: l'elenco a metà non è un guasto. */
+    private boolean portsStopped = false;
     private int percent = 0;
     private final List<String> log = new ArrayList<String>();
     private NetworkScanner.Device deeper = null;
@@ -82,8 +81,8 @@ class TechPages implements Signals.Listener {
     // Percorso
     private boolean pathStarted = false;
     private boolean pathRunning = false;
-    private boolean pathAnswered = false;
-    private final List<Hop> hops = new ArrayList<Hop>();
+    private Trace path = null;
+    private final List<Trace.Hop> hops = new ArrayList<Trace.Hop>();
 
     /** Il contenitore che cambia da sé: porte, percorso o lettura. */
     private LinearLayout moving = null;
@@ -117,6 +116,7 @@ class TechPages implements Signals.Listener {
         this.host = host;
         this.ui = ui;
         this.devices = devices;
+        this.ping = new PingPanel(host, ui);
     }
 
     private String s(int id, Object... args) {
@@ -142,6 +142,8 @@ class TechPages implements Signals.Listener {
             lastNet = null;
             asked = null;
             askedFacts = null;
+            connection = null;
+            connectionAsked = false;
             portsStarted = false;
             pathStarted = false;
         }
@@ -151,9 +153,14 @@ class TechPages implements Signals.Listener {
             pathStarted = false;
         }
         mode = wantedMode;
+        // Chi riapre il ping vuole sapere com'è adesso, non com'era
+        ping.reset();
     }
 
     String title() {
+        if (mode == Mode.PING) {
+            return s(R.string.tech_ping);
+        }
         if (mode == Mode.PORTS) {
             return s(R.string.tech_ports);
         }
@@ -168,7 +175,7 @@ class TechPages implements Signals.Listener {
         return mode == Mode.FACTS && DevicePages.isSignal(key);
     }
 
-    /** Fine di ciò che era in corso: lettura chiusa, porte e percorso dimenticati. */
+    /** Fine di ciò che era in corso: lettura chiusa, e nessuna domanda parte più. */
     void leave() {
         run = run + 1;
         if (reader != null) {
@@ -176,8 +183,18 @@ class TechPages implements Signals.Listener {
             reader = null;
             host.signals().pause(false);
         }
-        portsRunning = false;
-        pathRunning = false;
+        ping.leave();
+        // Se la risposta si è persa uscendo, la prossima volta si richiede
+        connectionAsked = connection != null;
+        if (portsRunning) {
+            portsRunning = false;
+            portsStopped = true;
+            Inspector.stopExamining();
+        }
+        if (pathRunning) {
+            pathRunning = false;
+            Inspector.stopTrace();
+        }
     }
 
     // ---------------------------------------------------------------- pagina
@@ -193,7 +210,9 @@ class TechPages implements Signals.Listener {
         Watch page = new Watch();
         host.root().addView(page, ui.below(4));
         addHeader(page);
-        if (mode == Mode.PORTS) {
+        if (mode == Mode.PING) {
+            ping.addTo(page, finding.device.ip);
+        } else if (mode == Mode.PORTS) {
             renderPorts(page);
         } else if (mode == Mode.PATH) {
             renderPath(page);
@@ -238,7 +257,6 @@ class TechPages implements Signals.Listener {
         for (Facts.Group group : facts().groups) {
             addGroup(page, group);
         }
-        addFindings(page);
         if (key.startsWith("ble:")) {
             page.addView(ui.secondary(R.drawable.ic_bluetooth, s(R.string.tech_ask),
                 new View.OnClickListener() {
@@ -260,12 +278,13 @@ class TechPages implements Signals.Listener {
         Facts all = new Facts();
         hear();
         if (lastBle != null) {
-            all.groups.addAll(BleFacts.of(lastBle, ui.lang).groups);
+            all.groups.addAll(BleFacts.of(lastBle, ui.lang, SystemClock.elapsedRealtime())
+                .groups);
         }
         if (lastNet != null) {
             all.groups.addAll(WifiFacts.of(lastNet, ui.lang).groups);
             if (lastNet.connected) {
-                Facts connection = connectionFacts();
+                readConnection();
                 if (connection != null) {
                     all.groups.addAll(connection.groups);
                 }
@@ -275,17 +294,57 @@ class TechPages implements Signals.Listener {
             all.groups.addAll(LanFacts.of(finding.device, ui.lang).groups);
             addCensus(all);
         }
+        // Detto dai dati qui sopra: in breve serve solo se adesso non si sente più nulla
+        boolean measured = finding.device != null || lastBle != null || lastNet != null;
         Facts.Group heard = all.group(s(R.string.tech_group_heard));
         long at = devices.heardAt(key);
         if (DevicePages.isSignal(key) && host.signals().rssiOf(key) == Radar.UNHEARD && at > 0) {
             heard.add(s(R.string.tech_last_heard), Times.moment(at, System.currentTimeMillis(),
                 ZoneId.systemDefault(), ui.lang));
         }
-        all.group(s(R.string.tech_group_check)).add(s(R.string.tech_summary), finding.technical);
+        Facts.Group check = all.group(s(R.string.tech_group_check));
+        if (!measured) {
+            check.add(s(R.string.tech_summary), finding.technical);
+            for (String detail : finding.details) {
+                check.add(s(R.string.tech_seen), detail);
+            }
+        }
+        for (String clue : finding.clues) {
+            if (measured) {
+                all.group(s(R.string.tech_group_deduced)).add(s(R.string.tech_clue), clue);
+            }
+        }
         if (askedFacts != null) {
             all.groups.addAll(askedFacts.groups);
         }
         return all;
+    }
+
+    /** Fuori dal thread grafico: Android ci mette, e la pagina non deve aspettare. */
+    private void readConnection() {
+        if (connectionAsked) {
+            return;
+        }
+        connectionAsked = true;
+        final int mine = run;
+        final Context app = host.getApplicationContext();
+        final Lang lang = ui.lang;
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final Facts found = Inspector.connectionFacts(app, lang);
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mine == TechPages.this.run) {
+                            connection = found;
+                            host.render();
+                        }
+                    }
+                });
+            }
+        }, "sentinella-connection");
+        thread.start();
     }
 
     /** Prima e ultima volta in rete, quante volte è arrivato e se n'è andato. */
@@ -298,6 +357,10 @@ class TechPages implements Signals.Listener {
         Census.Entry entry = census.entry(net, key);
         if (entry == null) {
             return;
+        }
+        for (Gateway.Opening opening : DevicePages.openingsTo(key, net)) {
+            all.group(s(R.string.ports_title)).add(s(R.string.ports_detail),
+                opening.describe(ui.lang));
         }
         long now = System.currentTimeMillis();
         ZoneId zone = ZoneId.systemDefault();
@@ -321,11 +384,23 @@ class TechPages implements Signals.Listener {
         List<RadioRules.WifiNet> networks = host.signals().networks();
         if (networks != null) {
             for (RadioRules.WifiNet net : networks) {
-                if (key.equals("wifi:" + net.bssid)) {
+                if (key.equals("wifi:" + net.bssid) || key.equals("twin:" + net.bssid)) {
                     lastNet = net;
                 }
             }
         }
+    }
+
+    /** Gruppo, nome e quante righe prima hanno lo stesso nome: due servizi si chiamano uguale. */
+    private static String rowKey(Facts.Group group, int index) {
+        String name = group.rows.get(index).name;
+        int before = 0;
+        for (int other = 0; other < index; other++) {
+            if (group.rows.get(other).name.equals(name)) {
+                before = before + 1;
+            }
+        }
+        return group.title + "\n" + name + "\n" + before;
     }
 
     /** Un gruppo: titolo, poi nomi e valori allineati; i valori lunghi vanno a capo. */
@@ -340,7 +415,7 @@ class TechPages implements Signals.Listener {
             TextView name = ui.label(row.name, 13, Ui.SOFT, false);
             TextView value = ui.mono(row.value, 13, Ui.TEXT);
             value.setTextIsSelectable(true);
-            values.put(group.title + "\n" + row.name, value);
+            values.put(rowKey(group, index), value);
             int gap = 10;
             if (index == 0) {
                 gap = 0;
@@ -360,31 +435,10 @@ class TechPages implements Signals.Listener {
         page.addView(box, ui.below(8));
     }
 
-    /** Ciò che il controllo ha visto, in frasi: per intero, senza la colonna dei nomi. */
-    private void addFindings(LinearLayout page) {
-        if (finding.details.isEmpty()) {
-            return;
-        }
-        LinearLayout box = ui.card();
-        for (int index = 0; index < finding.details.size(); index++) {
-            TextView line = ui.label(finding.details.get(index), 14, Ui.TEXT, false);
-            line.setTextIsSelectable(true);
-            int gap = 8;
-            if (index == 0) {
-                gap = 0;
-            }
-            box.addView(line, ui.below(gap));
-        }
-        page.addView(box, ui.below(8));
-    }
-
     private void copy() {
         StringBuilder text = new StringBuilder();
         text.append(finding.name).append('\n').append(finding.key).append("\n\n");
         text.append(facts().text());
-        for (String line : finding.details) {
-            text.append("- ").append(line).append('\n');
-        }
         ClipboardManager clipboard =
             (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
         ClipData clip = ClipData.newPlainText(finding.name, text.toString());
@@ -410,10 +464,11 @@ class TechPages implements Signals.Listener {
         }
         // Si aggiornano solo i valori cambiati: rifare la pagina toglierebbe la selezione
         for (Facts.Group group : facts().groups) {
-            for (Facts.Row row : group.rows) {
-                TextView view = values.get(group.title + "\n" + row.name);
-                if (view != null && !row.value.contentEquals(view.getText())) {
-                    view.setText(row.value);
+            for (int index = 0; index < group.rows.size(); index++) {
+                String value = group.rows.get(index).value;
+                TextView view = values.get(rowKey(group, index));
+                if (view != null && !value.contentEquals(view.getText())) {
+                    view.setText(value);
                 }
             }
         }
@@ -434,8 +489,8 @@ class TechPages implements Signals.Listener {
             return;
         }
         final int mine = run;
-        reader = new BleReader(host, remote(key.substring("ble:".length())), ui.lang,
-            new BleReader.Watcher() {
+        reader = new BleReader(host, host.signals().remote(key.substring("ble:".length())),
+            ui.lang, new BleReader.Watcher() {
                 @Override
                 public void onRead(BleReader.Outcome outcome, Facts facts) {
                     if (mine == run) {
@@ -527,13 +582,28 @@ class TechPages implements Signals.Listener {
         portsRunning = true;
         portsAll = all;
         portsFailed = false;
+        portsStopped = false;
         percent = 0;
         log.clear();
         deeper = null;
-        examine(finding.device, all, mine);
+        Inspector.examine(host, finding.device, all, new Inspector.Examiner() {
+            @Override
+            public void onProgress(int newPercent, String what) {
+                if (mine == run) {
+                    TechPages.this.onProgress(newPercent, what);
+                }
+            }
+
+            @Override
+            public void onExamined(NetworkScanner.Device result) {
+                if (mine == run) {
+                    TechPages.this.onExamined(result);
+                }
+            }
+        });
     }
 
-    /** Per Inspector.examine e per il laboratorio: a che punto è, e che cosa ha trovato. */
+    /** A che punto è, e che cosa sta guardando. */
     void onProgress(int newPercent, String what) {
         percent = Math.max(0, Math.min(100, newPercent));
         String line = NetworkScanner.clean(what, 160);
@@ -550,8 +620,14 @@ class TechPages implements Signals.Listener {
     void onExamined(NetworkScanner.Device result) {
         portsRunning = false;
         deeper = result;
-        portsFailed = result == null;
+        portsFailed = result == null && !portsStopped;
         fillPorts();
+    }
+
+    /** La persona non vuole aspettare: ciò che si è visto fin qui arriva lo stesso. */
+    private void stopPorts() {
+        portsStopped = true;
+        Inspector.stopExamining();
     }
 
     private void fillPorts() {
@@ -565,6 +641,13 @@ class TechPages implements Signals.Listener {
                 now = log.get(log.size() - 1);
             }
             moving.addView(working(now, percent), ui.below(4));
+            moving.addView(ui.secondary(R.drawable.ic_pause, s(R.string.action_stop),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        stopPorts();
+                    }
+                }), ui.below(12));
         }
         if (deeper != null) {
             for (Facts.Group group : LanFacts.of(deeper, ui.lang).groups) {
@@ -578,16 +661,27 @@ class TechPages implements Signals.Listener {
             moving.addView(box, ui.below(10));
         }
         if (portsFailed) {
-            moving.addView(ui.label(s(R.string.tech_failed), 15, Ui.TEXT, true), ui.below(10));
+            String why = s(R.string.tech_failed);
+            if (Inspector.isRunning()) {
+                why = s(R.string.tech_check_running);
+            }
+            moving.addView(ui.label(why, 15, Ui.TEXT, true), ui.below(10));
         }
-        if (!portsRunning && !portsAll) {
+        if (!portsRunning) {
+            moving.addView(ui.secondary(R.drawable.ic_refresh, s(R.string.action_retry),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        startPorts(false);
+                    }
+                }), ui.below(22));
             moving.addView(ui.secondary(R.drawable.ic_scan, s(R.string.tech_ports_all),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         startPorts(true);
                     }
-                }), ui.below(22));
+                }), ui.below(10));
             addNote(moving, s(R.string.tech_ports_all_note));
         }
     }
@@ -600,29 +694,47 @@ class TechPages implements Signals.Listener {
         moving.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(moving, ui.below(8));
         if (!pathStarted) {
-            final int mine = run + 1;
-            leave();
-            pathStarted = true;
-            pathRunning = true;
-            pathAnswered = false;
-            hops.clear();
-            trace(finding.device.ip, mine);
+            startPath();
         }
         fillPath();
     }
 
-    /** Per Inspector.trace e per il laboratorio: un passo in più. */
-    void onHop(Hop hop) {
-        if (hops.size() < 64) {
+    private void startPath() {
+        final int mine = run + 1;
+        leave();
+        pathStarted = true;
+        pathRunning = true;
+        path = null;
+        hops.clear();
+        Inspector.trace(host, finding.device.ip, new Inspector.Tracer() {
+            @Override
+            public void onHop(Trace.Hop hop) {
+                if (mine == run) {
+                    TechPages.this.onHop(hop);
+                }
+            }
+
+            @Override
+            public void onTraced(Trace trace) {
+                if (mine == run) {
+                    TechPages.this.onTraced(trace);
+                }
+            }
+        });
+    }
+
+    /** Un passo in più. */
+    void onHop(Trace.Hop hop) {
+        if (hops.size() < Trace.MAX_HOPS) {
             hops.add(hop);
         }
         fillPath();
     }
 
-    /** Fine: answered falso se non è stato possibile. */
-    void onTraced(boolean answered) {
+    /** Fine del percorso: null se non è stato possibile. */
+    void onTraced(Trace trace) {
         pathRunning = false;
-        pathAnswered = answered;
+        path = trace;
         fillPath();
     }
 
@@ -635,10 +747,10 @@ class TechPages implements Signals.Listener {
         if (!hops.isEmpty()) {
             LinearLayout box = ui.card();
             for (int index = 0; index < hops.size(); index++) {
-                Hop hop = hops.get(index);
+                Trace.Hop hop = hops.get(index);
                 String text = hop.ttl + "  *";
                 if (!hop.ip.isEmpty()) {
-                    text = hop.ttl + "  " + hop.ip + "  " + hop.ms + " ms";
+                    text = (hop.ttl + "  " + hop.ip + "  " + Ping.time(hop.ms, ui.lang)).trim();
                     String name = names.get(hop.ip);
                     if (name != null) {
                         text = text + "\n   " + name;
@@ -656,21 +768,28 @@ class TechPages implements Signals.Listener {
         }
         if (pathRunning) {
             moving.addView(working(s(R.string.tech_tracing), -1), ui.below(10));
-        } else {
-            moving.addView(ui.label(meaning(names), 16, Ui.TEXT, true), ui.below(12));
+            return;
         }
+        moving.addView(ui.label(meaning(names), 16, Ui.TEXT, true), ui.below(12));
+        moving.addView(ui.secondary(R.drawable.ic_refresh, s(R.string.action_retry),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    startPath();
+                    fillPath();
+                }
+            }), ui.below(22));
     }
 
-    /** In parole, che cosa vuol dire il percorso. */
+    /** In parole, che cosa vuol dire il percorso; se c'è un router in mezzo, quale. */
     private String meaning(Map<String, String> names) {
-        if (!pathAnswered || hops.isEmpty()
-                || !hops.get(hops.size() - 1).ip.equals(finding.device.ip)) {
-            return s(R.string.tech_path_unknown);
+        if (path == null) {
+            return s(R.string.tech_failed);
         }
-        if (hops.size() == 1) {
-            return s(R.string.tech_path_same);
+        if (path.meaning != Trace.Meaning.ROUTER_BETWEEN || hops.size() < 2) {
+            return path.explain(ui.lang);
         }
-        Hop between = hops.get(hops.size() - 2);
+        Trace.Hop between = hops.get(hops.size() - 2);
         String who = between.ip;
         if (who.isEmpty()) {
             who = "?";
@@ -693,47 +812,5 @@ class TechPages implements Signals.Listener {
                 census.knownFor(entry.key), ui.lang).name);
         }
         return names;
-    }
-
-    // ---------------------------------------------------------------- da unire
-
-    /**
-     * UNIRE con rete2: Inspector.examine(host, device, all, new Inspector.Examiner() {...})
-     * che passa a onProgress e onExamined solo se mine == run.
-     */
-    private void examine(NetworkScanner.Device device, boolean all, final int mine) {
-        handler.post(new Runnable() {
-            @Override
-            public void run() {
-                if (mine == run) {
-                    onExamined(null);
-                }
-            }
-        });
-    }
-
-    /**
-     * UNIRE con rete2: Inspector.trace(host, ip, new Inspector.Tracer() {...}); ogni Trace.Hop
-     * diventa un Hop, e onTraced(trace != null). Solo verso indirizzi della rete locale.
-     */
-    private void trace(String ip, final int mine) {
-        handler.post(new Runnable() {
-            @Override
-            public void run() {
-                if (mine == run) {
-                    onTraced(false);
-                }
-            }
-        });
-    }
-
-    /** UNIRE con aria: Inspector.connectionFacts(host, ui.lang). */
-    private Facts connectionFacts() {
-        return null;
-    }
-
-    /** UNIRE con aria: host.signals().remote(address). */
-    private BluetoothDevice remote(String address) {
-        return null;
     }
 }

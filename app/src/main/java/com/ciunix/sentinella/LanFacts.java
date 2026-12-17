@@ -100,6 +100,10 @@ public class LanFacts {
         if (device.hasAnswered()) {
             group.add(lang.pick("Presenza", "Presence"), lang.pick("ha risposto di persona",
                 "answered in person"));
+        } else if (device.isTalkative() || !device.getOpenPorts().isEmpty()) {
+            // Dall'elenco salvato: chi ha risposto in un altro controllo non è muto
+            group.add(lang.pick("Presenza", "Presence"), lang.pick("di solito risponde",
+                "it usually answers"));
         } else if (!device.mac.isEmpty()) {
             group.add(lang.pick("Presenza", "Presence"), lang.pick(
                 "solo nella tabella dei vicini (ARP): non risponde a ping né a connessioni",

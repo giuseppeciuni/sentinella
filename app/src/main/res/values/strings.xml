@@ -100,11 +100,8 @@
     <string name="dev_tracker_address_note">I tracker cambiano indirizzo: dopo un giorno circa potrei non riconoscerlo più come tuo.</string>
     <string name="dev_what_to_do">Che cosa fare</string>
     <string name="dev_find_lens">Cerca il suo obiettivo</string>
-    <string name="dev_block_text">Nella pagina del router cerca l\'elenco dei dispositivi collegati e blocca questo indirizzo:\n\n%1$s\n\nServe la password del router: se non è tuo, chiedi a chi ti ospita.</string>
     <string name="dev_block">Blocca dal router</string>
     <string name="dev_open_router">Apri il router</string>
-    <string name="dev_show_details">Mostra i dettagli tecnici</string>
-    <string name="dev_details">Dettagli tecnici</string>
 
     <!-- Porte aperte verso Internet -->
     <string name="ports_title">Aperto verso Internet</string>
@@ -124,7 +121,7 @@
     <string name="ports_silent_text">Gli ho chiesto quali porte lascia aperte. Su molti router questa funzione è spenta: il silenzio non dimostra nulla.</string>
     <string name="ports_ipv6_off">Il router dichiara spento il filtro IPv6: un apparecchio con un indirizzo IPv6 pubblico si può raggiungere da Internet anche senza porte aperte.</string>
     <string name="ports_asked">Chiesto %1$s. Leggo soltanto: nel router non ho cambiato nulla.</string>
-    <string name="ports_detail">Porta verso Internet: %1$s</string>
+    <string name="ports_detail">Porta</string>
     <string name="ports_device">Il router lascia passare verso questo apparecchio chi arriva da Internet (%1$s).</string>
 
     <!-- Dare un nome -->
@@ -794,6 +791,9 @@
     <string name="tech_last_heard">Sentito l\'ultima volta</string>
     <string name="tech_group_check">Dall\'ultimo controllo</string>
     <string name="tech_summary">In breve</string>
+    <string name="tech_seen">Visto</string>
+    <string name="tech_group_deduced">Che cosa ne deduco</string>
+    <string name="tech_clue">Indizio</string>
     <string name="tech_group_census">Nella rete</string>
     <string name="tech_first_seen">Prima volta</string>
     <string name="tech_last_seen">Ultima volta</string>
@@ -814,8 +814,43 @@
     <string name="tech_failed">Non è stato possibile: il telefono deve essere nella stessa rete dell\'apparecchio.</string>
     <string name="tech_path_note">Seguo la strada dal telefono a questo apparecchio, solo dentro questa rete.</string>
     <string name="tech_tracing">Seguo il percorso</string>
-    <string name="tech_path_same">È nella stessa rete: nessun altro apparecchio in mezzo.</string>
     <string name="tech_path_router">C\'è un altro router in mezzo: %1$s.</string>
-    <string name="tech_path_unknown">Non risponde: non si può dire.</string>
     <!-- 3.1 scheda, fine -->
+    <!-- 3.1 azioni -->
+    <string name="card_network">Nella rete</string>
+    <string name="net_pause">Sospendi Internet</string>
+    <string name="net_remove">Togli dall\'elenco</string>
+    <string name="net_remove_do">Togli</string>
+    <string name="net_remove_title">Togliere %1$s dall\'elenco?</string>
+    <string name="net_remove_text">Cancello la sua storia in questa rete e, se non sta anche in un\'altra, il nome che gli hai dato. Se torna, torna come nuovo.</string>
+    <string name="net_online_title">È in rete adesso</string>
+    <string name="net_online_text">Se lo tolgo dall\'elenco, al prossimo controllo ricompare. Per toglierlo davvero dalla rete serve il router.</string>
+    <string name="pause_effect">Resta in rete, ma da questo router non esce più su Internet.</string>
+    <string name="block_effect">Il router non lo fa più entrare in rete. Resta acceso.</string>
+    <string name="block_records">Se registra su una scheda di memoria, continua a farlo.</string>
+    <string name="block_who">Lo fa il router, con la sua password</string>
+    <string name="block_who_text">Qui non cambio nulla: ti dico dove toccare. Se il router non è tuo, chiedi a chi ti ospita.</string>
+    <string name="block_evidence">Prima le prove: fotografala com\'è. Chi la guarda può accorgersi che si è staccata.</string>
+    <string name="block_address">L\'indirizzo da cercare</string>
+    <string name="block_copy">Copia</string>
+    <string name="block_no_mac">Non conosco il suo indirizzo fisico: questo è l\'indirizzo IP, e può cambiare.</string>
+    <string name="block_random">Se l\'è inventato l\'apparecchio: se lo cambia, il blocco non vale più.</string>
+    <string name="block_steps">Di solito si fa così</string>
+    <string name="block_steps_maker">Con %1$s di solito si fa così</string>
+    <string name="block_app">Si può fare anche dall\'app %1$s.</string>
+    <string name="block_no_page">Non ho trovato la pagina del router: prova a scrivere %1$s nel browser.</string>
+    <string name="block_after">Per tornare indietro si fa dallo stesso posto. Se il blocco vale, fra poco smette di rispondere al ping.</string>
+    <string name="pause_after">Per tornare indietro si fa dallo stesso posto. Da qui non posso vedere se è senza Internet: in rete continua a rispondere.</string>
+    <string name="block_check">Guarda se risponde ancora</string>
+    <string name="tech_ping">Ping</string>
+    <string name="tech_check_running">È in corso un controllo: riprova quando finisce.</string>
+    <string name="ping_beep">Beep</string>
+    <string name="ping_silent">Muto</string>
+    <string name="ping_beep_note">Con il beep puoi staccare le spine senza guardare lo schermo: quando tace, probabilmente era la sua.</string>
+    <string name="ping_answers">risposte %1$d su %2$d</string>
+    <string name="ping_numbers">media %1$s, da %2$s a %3$s</string>
+    <string name="ping_again">Ricomincia</string>
+    <string name="ping_lost">Non posso chiedere</string>
+    <string name="ping_lost_text">Il telefono non è nella stessa rete dell\'apparecchio. Torna sul suo Wi-Fi e ricomincia.</string>
+    <!-- 3.1 azioni, fine -->
 </resources>

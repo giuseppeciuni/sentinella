@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     static final String PAGE_GUARD = "guard";
     static final String PAGE_CHAPTER = "chapter";
     static final String PAGE_TECH = "tech";
+    static final String PAGE_BLOCK = "block";
     static final String PAGE_SETTINGS = "settings";
     /** Pagina da riaprire: la chiede una notifica (solo PAGE_WIFI) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
@@ -92,6 +93,7 @@ public class MainActivity extends Activity {
     private GuidePages guidePages;
     private SettingsPages settingsPages;
     private TechPages techPages;
+    private BlockPages blockPages;
     private LocatePages locatePages;
     private Signals signals;
     private Rows rows;
@@ -175,6 +177,7 @@ public class MainActivity extends Activity {
         guidePages = new GuidePages(this, ui);
         settingsPages = new SettingsPages(this, ui);
         techPages = new TechPages(this, ui, devicePages);
+        blockPages = new BlockPages(this, ui, devicePages);
         locatePages = new LocatePages(this, ui);
         beeper = new Beeper(this);
         buildShell();
@@ -500,6 +503,9 @@ public class MainActivity extends Activity {
         if (PAGE_TECH.equals(page)) {
             return techPages.title();
         }
+        if (PAGE_BLOCK.equals(page)) {
+            return blockPages.title();
+        }
         if (PAGE_LOCATE.equals(page)) {
             return getString(R.string.locate_action);
         }
@@ -761,7 +767,13 @@ public class MainActivity extends Activity {
         openTech(key, TechPages.Mode.FACTS);
     }
 
-    /** Apre i dati di una cosa: la scheda tecnica, le porte o il percorso fino a lei. */
+    /** Apre i passi per sospendere Internet a un dispositivo, o bloccarlo, dal router. */
+    void openBlock(String key, RouterSteps.Aim aim) {
+        blockPages.setTarget(key, aim);
+        open(PAGE_BLOCK);
+    }
+
+    /** Apre i dati di una cosa: la scheda tecnica, il ping, le porte o il percorso. */
     void openTech(String key, TechPages.Mode mode) {
         techPages.setKey(key, mode);
         open(PAGE_TECH);
@@ -829,6 +841,8 @@ public class MainActivity extends Activity {
         } else if (PAGE_TECH.equals(page)) {
             signals.setListener(techPages);
             techPages.render();
+        } else if (PAGE_BLOCK.equals(page)) {
+            blockPages.render();
         } else if (PAGE_ROOM.equals(page)) {
             roomPages.render();
         } else if (PAGE_GUARD.equals(page)) {

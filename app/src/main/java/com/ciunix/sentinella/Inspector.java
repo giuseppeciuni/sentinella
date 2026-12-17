@@ -113,6 +113,15 @@ public class Inspector {
         void onTraced(Trace trace);
     }
 
+    /** Riceve, sul thread grafico, l'esito di ogni domanda di una serie di ping. */
+    public interface PingWatcher {
+        /** ms negativo se nessuno ha risposto. */
+        void onAnswer(double ms);
+
+        /** Il telefono non è, o non è più, nella rete dell'apparecchio: la serie è finita. */
+        void onLost();
+    }
+
     /** Dati della rete Wi-Fi a cui il telefono è collegato. */
     private static class Connection {
         Network network;
@@ -458,8 +467,17 @@ public class Inspector {
 
     // ---------------------------------------------------------------- sguardo da vicino
 
+    private static final int PING_EVERY_MS = 1000;
+    private static final int PING_TIMEOUT_MS = 900;
     private static volatile NetworkScanner currentExaminer = null;
     private static volatile Trace currentTrace = null;
+    /**
+     * Cambiano a ogni richiesta e a ogni stop, solo dal thread grafico: chi è partito prima sa
+     * di non servire più, anche se lo stop arriva mentre aspettava ancora il suo turno.
+     */
+    private static volatile int examineRun = 0;
+    private static volatile int traceRun = 0;
+    private static volatile int pingRun = 0;
 
     /**
      * Guarda da vicino un solo dispositivo della rete attuale: porte, protocolli, pagine,
@@ -469,12 +487,14 @@ public class Inspector {
     public static void examine(Context context, final NetworkScanner.Device device,
                                final boolean allPorts, final Examiner examiner) {
         final Context app = context.getApplicationContext();
+        examineRun = examineRun + 1;
+        final int mine = examineRun;
         Thread thread = new Thread(new Runnable() {
             @Override
             public void run() {
                 NetworkScanner.Device found = null;
                 try {
-                    found = examineNow(app, device, allPorts, examiner);
+                    found = examineNow(app, device, allPorts, examiner, mine);
                 } catch (RuntimeException error) {
                     // Un errore imprevisto non deve chiudere l'app
                     found = null;
@@ -493,6 +513,7 @@ public class Inspector {
 
     /** Ferma lo sguardo da vicino: torna ciò che si è visto fin lì. */
     public static void stopExamining() {
+        examineRun = examineRun + 1;
         NetworkScanner scanner = currentExaminer;
         if (scanner != null) {
             scanner.cancel();
@@ -501,13 +522,14 @@ public class Inspector {
 
     private static NetworkScanner.Device examineNow(final Context app,
                                                     NetworkScanner.Device device,
-                                                    boolean allPorts, final Examiner examiner) {
+                                                    boolean allPorts, final Examiner examiner,
+                                                    int mine) {
         if (isRunning()) {
             return null;
         }
         synchronized (SCAN_LOCK) {
             Connection connection = findConnection(app);
-            if (connection == null || !isLocal(connection, device.ip)) {
+            if (mine != examineRun || connection == null || !isLocal(connection, device.ip)) {
                 return null;
             }
             String key = currentNetworkKey(app);
@@ -522,6 +544,10 @@ public class Inspector {
             // l'indirizzo del telefono nel Wi-Fi, da cui il sistema sceglie la rete
             scanner.setPinger(Trace.system(connection.address.getAddress().getHostAddress()));
             currentExaminer = scanner;
+            if (mine != examineRun) {
+                // Lo stop è arrivato prima che ci fosse qualcuno da fermare
+                scanner.cancel();
+            }
             NetworkScanner.Device deeper;
             if (!connectivity(app).bindProcessToNetwork(connection.network)) {
                 currentExaminer = null;
@@ -563,12 +589,14 @@ public class Inspector {
      */
     public static void trace(Context context, final String ip, final Tracer tracer) {
         final Context app = context.getApplicationContext();
+        traceRun = traceRun + 1;
+        final int mine = traceRun;
         Thread thread = new Thread(new Runnable() {
             @Override
             public void run() {
                 Trace found = null;
                 try {
-                    found = traceNow(app, ip, tracer);
+                    found = traceNow(app, ip, tracer, mine);
                 } catch (RuntimeException error) {
                     found = null;
                 }
@@ -586,13 +614,14 @@ public class Inspector {
 
     /** Ferma il percorso in corso. */
     public static void stopTrace() {
+        traceRun = traceRun + 1;
         Trace trace = currentTrace;
         if (trace != null) {
             trace.cancel();
         }
     }
 
-    private static Trace traceNow(Context app, String ip, final Tracer tracer) {
+    private static Trace traceNow(Context app, String ip, final Tracer tracer, int mine) {
         Connection connection = findConnection(app);
         if (connection == null || !isLocal(connection, ip)) {
             return null;
@@ -600,6 +629,9 @@ public class Inspector {
         final Map<String, String> names = knownNames();
         Trace trace = new Trace(ip);
         currentTrace = trace;
+        if (mine != traceRun) {
+            trace.cancel();
+        }
         try {
             trace.walk(Trace.system(connection.address.getAddress().getHostAddress()),
                 new Trace.HopListener() {
@@ -618,9 +650,83 @@ public class Inspector {
                     }
                 });
         } finally {
-            currentTrace = null;
+            if (currentTrace == trace) {
+                currentTrace = null;
+            }
         }
         return trace;
+    }
+
+    /**
+     * Un ping al secondo a un dispositivo della rete Wi-Fi attuale, finché non si chiama
+     * stopPing. Mai fuori dalla rete locale, e finisce da solo se il telefono cambia rete: lo
+     * stesso indirizzo altrove è un altro apparecchio.
+     */
+    public static void ping(Context context, final String ip, final PingWatcher pingWatcher) {
+        final Context app = context.getApplicationContext();
+        pingRun = pingRun + 1;
+        final int mine = pingRun;
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    pingOn(app, ip, pingWatcher, mine);
+                } catch (RuntimeException error) {
+                    // Un errore imprevisto non deve chiudere l'app
+                    lose(pingWatcher, mine);
+                }
+            }
+        }, "sentinella-ping");
+        thread.start();
+    }
+
+    /** Ferma la serie di ping: la domanda in corso finisce da sola. */
+    public static void stopPing() {
+        pingRun = pingRun + 1;
+    }
+
+    private static void pingOn(Context app, String ip, final PingWatcher pingWatcher,
+                               final int mine) {
+        String key = currentNetworkKey(app);
+        Network network = null;
+        Ping.Asker asker = null;
+        while (mine == pingRun) {
+            long start = SystemClock.elapsedRealtime();
+            Connection connection = findConnection(app);
+            if (connection == null || !isLocal(connection, ip) || key == null
+                    || !key.equals(currentNetworkKey(app))) {
+                lose(pingWatcher, mine);
+                return;
+            }
+            if (asker == null || !connection.network.equals(network)) {
+                network = connection.network;
+                asker = new Echo(network,
+                    Trace.system(connection.address.getAddress().getHostAddress()));
+            }
+            final double ms = asker.ask(ip, PING_TIMEOUT_MS);
+            MAIN.post(new Runnable() {
+                @Override
+                public void run() {
+                    // Una risposta arrivata dopo lo stop non appartiene alla serie nuova
+                    if (mine == pingRun) {
+                        pingWatcher.onAnswer(ms);
+                    }
+                }
+            });
+            long passed = SystemClock.elapsedRealtime() - start;
+            SystemClock.sleep(Math.max(50L, PING_EVERY_MS - passed));
+        }
+    }
+
+    private static void lose(final PingWatcher pingWatcher, final int mine) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                if (mine == pingRun) {
+                    pingWatcher.onLost();
+                }
+            }
+        });
     }
 
     /** Nomi dei dispositivi dell'ultimo controllo, per indirizzo. */
@@ -763,6 +869,27 @@ public class Inspector {
             saveCensus(context);
         }
         Streams.forget(context, key);
+        rebuildVerdict(context);
+    }
+
+    /**
+     * Toglie un dispositivo dall'elenco della rete indicata, con la sua storia. Se non sta anche
+     * in un'altra rete se ne vanno il nome e le credenziali: se torna, torna come nuovo.
+     */
+    public static void remove(Context context, Census.Net net, String key) {
+        boolean forgotten = false;
+        synchronized (CENSUS_LOCK) {
+            Census live = liveCensus(context);
+            Census.Net same = live.find(net.name, net.gateway, net.gatewayMac);
+            if (same == null) {
+                return;
+            }
+            forgotten = live.remove(same, key);
+            saveCensus(context);
+        }
+        if (forgotten) {
+            Streams.forget(context, key);
+        }
         rebuildVerdict(context);
     }
 

@@ -14,4 +14,5 @@ public class LinearLayout extends android.view.ViewGroup {
     public LinearLayout(Context context) { super(context); }
     public void setOrientation(int orientation) { }
     public void setGravity(int gravity) { }
+    public void setBaselineAligned(boolean flag) { }
 }

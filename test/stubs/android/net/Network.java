@@ -12,4 +12,5 @@ public class Network {
     public void bindSocket(Socket socket) throws IOException { }
     public void bindSocket(DatagramSocket socket) throws IOException { }
     public URLConnection openConnection(URL url) throws IOException { return null; }
+    public void bindSocket(java.io.FileDescriptor fileDescriptor) throws java.io.IOException { }
 }

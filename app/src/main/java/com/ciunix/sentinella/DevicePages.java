@@ -789,24 +789,27 @@ class DevicePages implements Signals.Listener {
         return box;
     }
 
-    /** Nella scheda di un dispositivo: una frase semplice, e le voci del router nei dettagli. */
+    /** Nella scheda di un dispositivo: una frase. Le voci del router, nelle informazioni. */
     private void addExposure(Verdict.Finding finding, Census.Net net) {
-        Inspector.Outcome outcome = answered(net);
-        if (outcome == null) {
-            return;
+        String ports = Gateway.ports(openingsTo(finding.key, net), ui.lang);
+        if (!ports.isEmpty()) {
+            addNote((s(R.string.ports_device, ports) + " "
+                + Gateway.caveat(answered(net).input.gateway.reach, ui.lang)).trim());
         }
-        for (Verdict.Exposure exposure : outcome.verdict.exposures) {
-            if (exposure.owner.key.equals(finding.key)) {
-                String ports = Gateway.ports(exposure.openings, ui.lang);
-                if (!ports.isEmpty() && !host.isTechnical()) {
-                    addNote((s(R.string.ports_device, ports) + " "
-                        + Gateway.caveat(outcome.input.gateway.reach, ui.lang)).trim());
-                }
-                for (Gateway.Opening opening : exposure.openings) {
-                    finding.details.add(s(R.string.ports_detail, opening.describe(ui.lang)));
+    }
+
+    /** Le porte che il router, all'ultimo controllo, dichiarava aperte verso un dispositivo. */
+    static List<Gateway.Opening> openingsTo(String key, Census.Net net) {
+        List<Gateway.Opening> openings = new ArrayList<Gateway.Opening>();
+        Inspector.Outcome outcome = answered(net);
+        if (outcome != null) {
+            for (Verdict.Exposure exposure : outcome.verdict.exposures) {
+                if (exposure.owner.key.equals(key)) {
+                    openings.addAll(exposure.openings);
                 }
             }
         }
+        return openings;
     }
 
     // ---------------------------------------------------------------- scheda
@@ -836,13 +839,14 @@ class DevicePages implements Signals.Listener {
         addLocate(finding);
         addWhatToDo(finding);
         if (finding.device != null) {
-            addDeviceActions(finding, net);
+            addDeviceActions(finding);
         } else {
             addSignalActions(finding);
         }
         addAbout(finding);
         if (entry != null) {
             addExposure(finding, net);
+            addNetworkActions(finding, net, entry);
         }
         addTechnical(finding);
         // I dettagli di ciò che ha visto il controllo stanno in «Informazioni tecniche»
@@ -896,6 +900,12 @@ class DevicePages implements Signals.Listener {
         if (finding.device == null) {
             return;
         }
+        addAction(R.drawable.ic_waves, s(R.string.tech_ping), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openTech(finding.key, TechPages.Mode.PING);
+            }
+        });
         addAction(R.drawable.ic_plug, s(R.string.tech_ports), new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -1041,7 +1051,7 @@ class DevicePages implements Signals.Listener {
             }), ui.below(10));
     }
 
-    private static boolean isCamera(Verdict.Finding finding) {
+    static boolean isCamera(Verdict.Finding finding) {
         return finding.symbol.isCamera() || finding.symbol == Symbol.WIFI_CAMERA;
     }
 
@@ -1068,7 +1078,7 @@ class DevicePages implements Signals.Listener {
         host.root().addView(line, ui.below(8));
     }
 
-    private void addDeviceActions(final Verdict.Finding finding, Census.Net net) {
+    private void addDeviceActions(final Verdict.Finding finding) {
         // Il flusso video solo per una telecamera che l'utente ha dichiarato propria:
         // l'indirizzo e le credenziali li mette lui, Sentinella non prova mai password
         if (isOwnCamera(finding)) {
@@ -1108,44 +1118,91 @@ class DevicePages implements Signals.Listener {
                 }
             });
         }
-        addRouterBlock(finding, net);
     }
 
-    /** Chi ha accesso al router può togliere un apparecchio dalla rete senza nemmeno toccarlo. */
-    private void addRouterBlock(final Verdict.Finding finding, Census.Net net) {
-        if (net == null || !finding.isActive() || finding.device.gateway) {
+    /**
+     * Il suo posto nella rete: sospendere Internet e bloccare si fanno dal router, e li fa chi ne
+     * ha la password; togliere dall'elenco riguarda solo l'app. Il router stesso non si blocca da
+     * sé, e finché c'è resta in elenco.
+     */
+    private void addNetworkActions(final Verdict.Finding finding, final Census.Net net,
+                                   final Census.Entry entry) {
+        if (net == null || entry == null) {
             return;
         }
-        for (final Item item : items(net)) {
-            if (item.entry.device.gateway && !item.entry.device.getAdminUrl().isEmpty()) {
-                addAction(R.drawable.ic_block, s(R.string.dev_block),
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            explainBlock(finding, item.finding);
-                        }
-                    });
-                return;
-            }
+        final boolean online =
+            Inspector.census(host).stateOf(net, entry) == Census.State.ONLINE;
+        if (finding.device.gateway && online) {
+            return;
         }
+        host.addHeading(s(R.string.card_network));
+        if (!finding.device.gateway) {
+            addAction(R.drawable.ic_globe, s(R.string.net_pause), new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openBlock(finding.key, RouterSteps.Aim.PAUSE);
+                }
+            });
+            addAction(R.drawable.ic_block, s(R.string.dev_block), new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openBlock(finding.key, RouterSteps.Aim.BLOCK);
+                }
+            });
+        }
+        addAction(R.drawable.ic_trash, s(R.string.net_remove), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (online) {
+                    explainOnline(finding);
+                } else {
+                    confirmRemove(finding, net);
+                }
+            }
+        });
     }
 
-    private void explainBlock(Verdict.Finding finding, final Verdict.Finding router) {
-        String address = finding.device.mac;
-        if (address.isEmpty()) {
-            address = finding.device.ip;
-        }
+    /**
+     * Toglierlo dall'elenco mentre è in rete non servirebbe: al prossimo controllo è di nuovo
+     * qui. E un sospetto ancora collegato non deve sparire per un tocco.
+     */
+    private void explainOnline(final Verdict.Finding finding) {
         new AlertDialog.Builder(host)
-            .setTitle(s(R.string.dev_block))
-            .setMessage(s(R.string.dev_block_text, address))
-            .setPositiveButton(s(R.string.dev_open_router), new DialogInterface.OnClickListener() {
+            .setTitle(s(R.string.net_online_title))
+            .setMessage(s(R.string.net_online_text))
+            .setPositiveButton(s(R.string.dev_block), new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
-                    adminListener(router, router.device.getAdminUrl()).onClick(null);
+                    host.openBlock(finding.key, RouterSteps.Aim.BLOCK);
                 }
             })
             .setNegativeButton(s(R.string.action_cancel), null)
             .show();
+    }
+
+    private void confirmRemove(final Verdict.Finding finding, final Census.Net net) {
+        new AlertDialog.Builder(host)
+            .setTitle(s(R.string.net_remove_title, finding.name))
+            .setMessage(s(R.string.net_remove_text))
+            .setPositiveButton(s(R.string.net_remove_do), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    Inspector.remove(host, net, finding.key);
+                    host.onBackPressed();
+                }
+            })
+            .setNegativeButton(s(R.string.action_cancel), null)
+            .show();
+    }
+
+    /** Il router di una rete, come l'ha visto l'ultimo controllo; null se non si sa. */
+    static NetworkScanner.Device routerOf(Census census, Census.Net net) {
+        for (Census.Entry entry : census.entries(net)) {
+            if (entry.device.gateway) {
+                return entry.device;
+            }
+        }
+        return null;
     }
 
     /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
@@ -1153,7 +1210,7 @@ class DevicePages implements Signals.Listener {
         return finding.device != null && finding.trusted && finding.symbol.isCamera();
     }
 
-    private View.OnClickListener adminListener(final Verdict.Finding finding, final String url) {
+    View.OnClickListener adminListener(final Verdict.Finding finding, final String url) {
         return new View.OnClickListener() {
             @Override
             public void onClick(View view) {

@@ -3,10 +3,9 @@ package com.ciunix.sentinella;
 /**
  * Scheda tecnica di una rete Wi-Fi vicina: ciò che il suo punto di accesso dichiara.
  *
- * Gli elementi dell'annuncio seguono IEEE 802.11-2020 (capitolo 9.4.2, numeri della tabella
- * 9-92) e 802.11be per il Wi-Fi 7; WPS segue la Wi-Fi Simple Configuration 2.0 della Wi-Fi
- * Alliance. I numeri sono riscontrati con i sorgenti di hostapd. Ciò che non ha un formato
- * certo resta in byte.
+ * Gli elementi dell'annuncio sono quelli di IEEE 802.11, gli attributi WPS quelli della Wi-Fi
+ * Simple Configuration: i numeri vengono dai sorgenti di hostapd e da InformationElementUtil di
+ * Android, non dal testo delle norme. Ciò che non ha un formato certo resta in byte.
  *
  * Nessuna classe Android: tutto si collauda su un PC.
  */
@@ -467,7 +466,7 @@ public class WifiFacts {
         return data[at] == 0x00 && data[at + 1] == 0x0F && (data[at + 2] & 0xFF) == 0xAC;
     }
 
-    /** Suite di cifratura (802.11-2020, tabella 9-149). */
+    /** Suite di cifratura, con i numeri di hostapd. */
     private static String cipher(byte[] data, int at) {
         String[] names = {"", "WEP-40", "TKIP", "", "CCMP-128", "WEP-104", "BIP-CMAC-128",
             "", "GCMP-128", "GCMP-256", "CCMP-256", "BIP-GMAC-128", "BIP-GMAC-256",
@@ -479,7 +478,7 @@ public class WifiFacts {
         return Facts.hex(data, at, at + 4, 4);
     }
 
-    /** Suite di autenticazione (802.11-2020 tabella 9-151, 802.11be per 24 e 25). */
+    /** Suite di autenticazione, con i numeri di hostapd; 24 e 25 sono del Wi-Fi 7. */
     private static String akm(byte[] data, int at) {
         String[] names = {"", "802.1X", "PSK", "FT-802.1X", "FT-PSK", "802.1X-SHA256",
             "PSK-SHA256", "TDLS", "SAE", "FT-SAE", "AP-PeerKey", "802.1X-SuiteB",
@@ -538,7 +537,7 @@ public class WifiFacts {
     // ---------------------------------------------------------------- WPS
 
     /**
-     * Attributi WPS (Wi-Fi Simple Configuration 2.0, tipo e lunghezza di due byte ciascuno):
+     * Attributi WPS, tipo e lunghezza di due byte ciascuno, con i numeri di hostapd:
      * produttore, modello e nome dell'apparecchio dicono spesso che cos'è davvero.
      */
     private static void wps(Facts.Group group, RadioRules.WifiNet net, Lang lang) {
@@ -630,7 +629,7 @@ public class WifiFacts {
         }
     }
 
-    /** Categoria principale WPS (WSC 2.0, tabella 41); per fotocamere e microfoni anche il tipo. */
+    /** Categoria principale WPS; per fotocamere e microfoni anche il tipo. */
     static String deviceType(int category, int sub, Lang lang) {
         String[][] names = {
             {"", ""}, {"computer", "computer"}, {"tastiera o mouse", "input device"},
@@ -692,7 +691,7 @@ public class WifiFacts {
     }
 
     /**
-     * Reduced Neighbor Report (802.11-2020, 9.4.2.170): per ogni gruppo l'intestazione di due
+     * Reduced Neighbor Report (elemento 201): per ogni gruppo l'intestazione di due
      * byte, classe e canale, poi le voci; dalla voce lunga almeno 7 byte esce il BSSID di un
      * vicino, spesso una rete nascosta dello stesso apparecchio. Restituisce le voci scritte.
      */

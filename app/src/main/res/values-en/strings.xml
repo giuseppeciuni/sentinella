@@ -100,11 +100,8 @@
     <string name="dev_tracker_address_note">Trackers change address: after about a day I may no longer recognise it as yours.</string>
     <string name="dev_what_to_do">What to do</string>
     <string name="dev_find_lens">Find its lens</string>
-    <string name="dev_block_text">In the router\'s page look for the list of connected devices and block this address:\n\n%1$s\n\nYou need the router password: if it is not yours, ask your host.</string>
     <string name="dev_block">Block from the router</string>
     <string name="dev_open_router">Open the router</string>
-    <string name="dev_show_details">Show technical details</string>
-    <string name="dev_details">Technical details</string>
 
     <!-- Porte aperte verso Internet -->
     <string name="ports_title">Open to the Internet</string>
@@ -124,7 +121,7 @@
     <string name="ports_silent_text">I asked it which ports it leaves open. On many routers this function is off: silence proves nothing.</string>
     <string name="ports_ipv6_off">The router declares its IPv6 filter off: a device with a public IPv6 address can be reached from the Internet even without open ports.</string>
     <string name="ports_asked">Asked %1$s. I only read: I changed nothing in the router.</string>
-    <string name="ports_detail">Port to the Internet: %1$s</string>
+    <string name="ports_detail">Port</string>
     <string name="ports_device">The router lets connections from the Internet through to this device (%1$s).</string>
 
     <!-- Dare un nome -->
@@ -794,6 +791,9 @@
     <string name="tech_last_heard">Last heard</string>
     <string name="tech_group_check">From the last check</string>
     <string name="tech_summary">In short</string>
+    <string name="tech_seen">Seen</string>
+    <string name="tech_group_deduced">What I deduce</string>
+    <string name="tech_clue">Clue</string>
     <string name="tech_group_census">On the network</string>
     <string name="tech_first_seen">First seen</string>
     <string name="tech_last_seen">Last seen</string>
@@ -814,8 +814,43 @@
     <string name="tech_failed">It was not possible: the phone must be on the same network as the device.</string>
     <string name="tech_path_note">I follow the way from the phone to this device, only inside this network.</string>
     <string name="tech_tracing">Following the path</string>
-    <string name="tech_path_same">It is on the same network: no other device in between.</string>
     <string name="tech_path_router">There is another router in between: %1$s.</string>
-    <string name="tech_path_unknown">It does not answer: there is no way to tell.</string>
     <!-- 3.1 scheda, fine -->
+    <!-- 3.1 azioni -->
+    <string name="card_network">On the network</string>
+    <string name="net_pause">Pause its Internet</string>
+    <string name="net_remove">Remove from the list</string>
+    <string name="net_remove_do">Remove</string>
+    <string name="net_remove_title">Remove %1$s from the list?</string>
+    <string name="net_remove_text">I delete its history on this network and, unless it is also on another one, the name you gave it. If it comes back, it comes back as new.</string>
+    <string name="net_online_title">It is on the network now</string>
+    <string name="net_online_text">If I remove it from the list, it shows up again at the next check. To really take it off the network you need the router.</string>
+    <string name="pause_effect">It stays on the network, but no longer reaches the Internet through this router.</string>
+    <string name="block_effect">The router no longer lets it on the network. It stays on.</string>
+    <string name="block_records">If it records on a memory card, it keeps doing so.</string>
+    <string name="block_who">The router does it, with its password</string>
+    <string name="block_who_text">I change nothing here: I tell you where to tap. If the router is not yours, ask your host.</string>
+    <string name="block_evidence">Evidence first: photograph it as it is. Whoever watches may notice it went offline.</string>
+    <string name="block_address">The address to look for</string>
+    <string name="block_copy">Copy</string>
+    <string name="block_no_mac">I do not know its physical address: this is the IP address, and it may change.</string>
+    <string name="block_random">The device made it up: if it changes it, the block no longer works.</string>
+    <string name="block_steps">It is usually done like this</string>
+    <string name="block_steps_maker">With %1$s it is usually done like this</string>
+    <string name="block_app">It can also be done from the %1$s app.</string>
+    <string name="block_no_page">I did not find the router\'s page: try typing %1$s in the browser.</string>
+    <string name="block_after">You undo it in the same place. If the block works, it soon stops answering ping.</string>
+    <string name="pause_after">You undo it in the same place. From here I cannot see whether it is without Internet: on the network it keeps answering.</string>
+    <string name="block_check">See whether it still answers</string>
+    <string name="tech_ping">Ping</string>
+    <string name="tech_check_running">A check is running: try again when it ends.</string>
+    <string name="ping_beep">Beep</string>
+    <string name="ping_silent">Mute</string>
+    <string name="ping_beep_note">With the beep you can unplug things without looking at the screen: when it goes quiet, that was probably its plug.</string>
+    <string name="ping_answers">answers %1$d of %2$d</string>
+    <string name="ping_numbers">average %1$s, from %2$s to %3$s</string>
+    <string name="ping_again">Start again</string>
+    <string name="ping_lost">I cannot ask</string>
+    <string name="ping_lost_text">The phone is not on the same network as the device. Go back to its Wi-Fi and start again.</string>
+    <!-- 3.1 azioni, fine -->
 </resources>

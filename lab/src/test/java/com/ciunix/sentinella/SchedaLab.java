@@ -3,6 +3,7 @@ package com.ciunix.sentinella;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
+import android.app.AlertDialog;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -15,11 +16,14 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
 
 /**
- * La scheda di ogni cosa trovata, «Accoppia» e le informazioni tecniche. Protegge due
- * comportamenti: un apparecchio Bluetooth qualunque, sentito solo dal vivo, ha una scheda che
- * resta anche quando tace; «Accoppia» non c'è mai per un tracker. Le immagini s*.png si guardano.
+ * La scheda di ogni cosa trovata, «Accoppia», le informazioni tecniche e le azioni sulla rete.
+ * Protegge quattro comportamenti: un apparecchio Bluetooth qualunque, sentito solo dal vivo, ha una
+ * scheda che resta anche quando tace; «Accoppia» non c'è mai per un tracker; bloccare e sospendere
+ * rimandano al router, con le prove prima di tutto davanti a una telecamera; un dispositivo in rete
+ * non si toglie dall'elenco, uno andato via sì. Le immagini s*.png si guardano.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi")
@@ -29,6 +33,7 @@ public class SchedaLab {
     private static final String SPEAKER = "D1:00:00:00:00:02";
     private static final String TAG = "C1:00:00:00:00:09";
     private static final String CAMERA = "mac:44:19:B6:12:34:56";
+    private static final String PRINTER = "mac:30:05:5C:18:44:30";
 
     private MainActivity a;
 
@@ -116,8 +121,17 @@ public class SchedaLab {
         Shot.take(a, "s8-tecniche-rete", true);
     }
 
+    /** La pagina tecnica aperta, senza le risposte vere: nel laboratorio non c'è una rete. */
+    private TechPages tecnica(String key, TechPages.Mode mode) throws Exception {
+        a.openTech(key, mode);
+        Inspector.stopPing();
+        TechPages tech = (TechPages) Fake.get(MainActivity.class, "techPages", a);
+        Fake.set(TechPages.class, "run", tech, (Integer) Fake.get(TechPages.class, "run", tech) + 1);
+        return tech;
+    }
+
     @Test
-    public void portePercorsoDiUnaTelecamera() throws Exception {
+    public void portePercorsoEPingDiUnaTelecamera() throws Exception {
         apri();
         a.goTo(Section.WIFI);
         a.openDetail(CAMERA);
@@ -125,35 +139,81 @@ public class SchedaLab {
         a.openTech(CAMERA);
         Shot.take(a, "sa-tecniche-telecamera", true);
 
-        a.openTech(CAMERA, TechPages.Mode.PORTS);
-        TechPages tech = (TechPages) Fake.get(MainActivity.class, "techPages", a);
-        // Il segnaposto di Inspector.examine risponde subito di no: qui l'esame è in corso
-        org.robolectric.shadows.ShadowLooper.idleMainLooper();
-        Fake.set(TechPages.class, "portsRunning", tech, true);
-        Fake.set(TechPages.class, "portsFailed", tech, false);
+        TechPages tech = tecnica(CAMERA, TechPages.Mode.PORTS);
         tech.onProgress(12, "80 HTTP, dalla risposta");
         tech.onProgress(40, "554 RTSP, dalla risposta");
         Shot.take(a, "sb-porte-in-corso", false);
-        NetworkScanner.Device camera = Fake.dev("192.168.1.64", "44:19:B6:12:34:56", null, null,
-            80, 554, 8000);
-        tech.onExamined(camera);
+        tech.onExamined(Fake.dev("192.168.1.64", "44:19:B6:12:34:56", null, null, 80, 554, 8000));
+        assertNotNull("tutte le porte solo se lo chiede", Aiuti.testo(root(), "Tutte le porte"));
         Shot.take(a, "sc-porte", true);
 
-        a.openTech(CAMERA, TechPages.Mode.PATH);
-        // Il segnaposto di Inspector.trace risponde subito di no: prima lui, poi i passi finti
-        org.robolectric.shadows.ShadowLooper.idleMainLooper();
-        TechPages.Hop first = new TechPages.Hop();
-        first.ttl = 1;
-        first.ip = "192.168.1.1";
-        first.ms = 3;
-        TechPages.Hop second = new TechPages.Hop();
-        second.ttl = 2;
-        second.ip = "192.168.1.64";
-        second.ms = 9;
-        tech.onHop(first);
-        tech.onHop(second);
-        tech.onTraced(true);
+        tech = tecnica(CAMERA, TechPages.Mode.PATH);
+        Trace trace = new Trace("192.168.1.64");
+        final TechPages page = tech;
+        trace.walk(new Trace.Pinger() {
+            @Override
+            public String ping(String ip, int ttl) {
+                if (ttl == 1) {
+                    return "From 192.168.1.1: icmp_seq=1 Time to live exceeded";
+                }
+                return "64 bytes from 192.168.1.64: icmp_seq=1 ttl=63 time=9.12 ms";
+            }
+        }, new Trace.HopListener() {
+            @Override
+            public void onHop(Trace.Hop hop) {
+                page.onHop(hop);
+            }
+        });
+        tech.onTraced(trace);
         assertNotNull(Aiuti.testo(root(), "C'è un altro router in mezzo: Modem TIM (192.168.1.1)."));
         Shot.take(a, "sd-percorso", false);
+
+        tech = tecnica(CAMERA, TechPages.Mode.PING);
+        PingPanel ping = (PingPanel) Fake.get(TechPages.class, "ping", tech);
+        double[] times = {4.1, 3.6, 5.2, 3.9, 22, 4.4, 3.7, 4.0, 61, 4.8, 3.5, 4.2, 3.9, 8.4, 4.1};
+        for (int round = 0; round < 3; round++) {
+            for (double ms : times) {
+                ping.onAnswer(ms);
+            }
+        }
+        assertNotNull(Aiuti.testo(root(), "Risponde"));
+        Shot.take(a, "se-ping", false);
+        for (int lost = 0; lost < 4; lost++) {
+            ping.onAnswer(-1);
+        }
+        assertNotNull("la spina staccata si vede", Aiuti.testo(root(), "Ha smesso di rispondere"));
+        Shot.take(a, "sf-ping-smette", false);
+    }
+
+    @Test
+    public void bloccaSospendiETogli() throws Exception {
+        apri();
+        a.goTo(Section.WIFI);
+        a.openDetail(CAMERA);
+        Aiuti.tocca(Aiuti.testo(root(), "Blocca dal router"));
+        assertNotNull("prima le prove",
+            Aiuti.testo(root(), "Prima le prove: fotografala com'è. Chi la guarda può accorgersi che "
+                + "si è staccata."));
+        assertNotNull("l'indirizzo da cercare", Aiuti.testo(root(), "44:19:B6:12:34:56"));
+        assertNotNull("lo fa la persona", Aiuti.testo(root(), "Apri il router"));
+        Shot.take(a, "sg-blocca", true);
+        a.openDetail("mac:D8:1F:12:60:3B:20");
+        Aiuti.tocca(Aiuti.testo(root(), "Sospendi Internet"));
+        Shot.take(a, "sh-sospendi", true);
+
+        // In rete: non si toglie, perché tornerebbe e un sospetto non deve sparire per un tocco
+        a.openDetail(CAMERA);
+        Aiuti.tocca(Aiuti.testo(root(), "Togli dall'elenco"));
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE)
+            .performClick();
+        assertNotNull(Inspector.census(a).entry(Inspector.shownNet(a), CAMERA));
+        // Andata via: si toglie, e la scheda si chiude
+        a.openDetail(PRINTER);
+        Aiuti.tocca(Aiuti.testo(root(), "Togli dall'elenco"));
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE)
+            .performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertNull("non è più in elenco", Inspector.census(a).entry(Inspector.shownNet(a), PRINTER));
+        assertNull("la sua scheda è chiusa", Aiuti.testo(root(), "Brother HL-L2350DW"));
     }
 }

@@ -198,7 +198,8 @@ class Pairing {
             show(State.FAILED);
             return;
         }
-        device = remote(key.substring(PREFIX.length()));
+        // L'apparecchio dell'ultimo annuncio: porta il tipo di indirizzo giusto
+        device = host.signals().remote(key.substring(PREFIX.length()));
         if (device == null) {
             show(State.UNHEARD);
             return;
@@ -246,14 +247,6 @@ class Pairing {
             current = null;
             onBusy(false);
         }
-    }
-
-    /**
-     * L'apparecchio dell'ultimo annuncio sentito: porta il tipo di indirizzo giusto, che
-     * getRemoteDevice perderebbe. UNIRE: host.signals().remote(address) di aria.
-     */
-    private BluetoothDevice remote(String address) {
-        return null;
     }
 
     @SuppressWarnings("deprecation")
