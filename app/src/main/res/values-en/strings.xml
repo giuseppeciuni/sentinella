@@ -897,7 +897,7 @@
     <string name="rem_silent_bluetooth">It may be off, far away or connected to another phone. If you have reset it to factory settings, unpair it from its card and pair it again.</string>
     <string name="rem_silent_network">It may be off, or no longer on this network.</string>
     <string name="rem_refused">It did not give permission</string>
-    <string name="rem_refused_text">Try again and answer yes on the device\'s screen. If nothing appears, check in its settings whether it accepts remote controls over the network.</string>
+    <string name="rem_refused_text">Try again and answer yes on the device\'s screen. If nothing appears, it may remember an earlier no: look in its settings for the list of connected devices, or of remotes over the network.</string>
     <string name="rem_closed">I do not know how to control it</string>
     <string name="rem_unavailable">I cannot right now</string>
     <string name="rem_unavailable_bluetooth">The phone\'s Bluetooth is off, the permission to connect to nearby devices is missing, or the device is no longer paired.</string>
@@ -913,7 +913,7 @@
     <string name="rem_edit">Edit button</string>
     <string name="rem_edit_named">Edit %1$s</string>
     <string name="rem_done">Received.</string>
-    <string name="rem_sent">Sent. It gives no confirmation: look whether it did what you wanted.</string>
+    <string name="rem_sent">Sent: look whether it did it.</string>
     <string name="rem_no">Not accepted: %1$s.</string>
     <string name="rem_unknown">The connection dropped while it was leaving: I do not know whether it arrived.</string>
     <string name="rem_failed">It was not sent.</string>

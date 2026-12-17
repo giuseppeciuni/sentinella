@@ -897,7 +897,7 @@
     <string name="rem_silent_bluetooth">Forse è spento, lontano o collegato a un altro telefono. Se l\'hai riportato alle impostazioni di fabbrica, disaccoppialo dalla sua scheda e accoppialo di nuovo.</string>
     <string name="rem_silent_network">Forse è spento, o non è più su questa rete.</string>
     <string name="rem_refused">Non ha dato il permesso</string>
-    <string name="rem_refused_text">Riprova e rispondi di sì sullo schermo dell\'apparecchio. Se non compare nulla, guarda nelle sue impostazioni se accetta telecomandi dalla rete.</string>
+    <string name="rem_refused_text">Riprova e rispondi di sì sullo schermo dell\'apparecchio. Se non compare nulla, forse ricorda un no di prima: cerca nelle sue impostazioni l\'elenco dei dispositivi collegati, o dei telecomandi dalla rete.</string>
     <string name="rem_closed">Non so come comandarlo</string>
     <string name="rem_unavailable">Adesso non posso</string>
     <string name="rem_unavailable_bluetooth">Il Bluetooth del telefono è spento, manca il permesso per collegarsi agli apparecchi vicini, o l\'apparecchio non è più accoppiato.</string>
@@ -913,7 +913,7 @@
     <string name="rem_edit">Modifica pulsante</string>
     <string name="rem_edit_named">Modifica %1$s</string>
     <string name="rem_done">Ricevuto.</string>
-    <string name="rem_sent">Inviato. Non dà conferma: guarda se ha fatto ciò che volevi.</string>
+    <string name="rem_sent">Inviato: guarda se l\'ha fatto.</string>
     <string name="rem_no">Non accettato: %1$s.</string>
     <string name="rem_unknown">Il collegamento è caduto mentre partiva: non so se è arrivato.</string>
     <string name="rem_failed">Non è partito.</string>

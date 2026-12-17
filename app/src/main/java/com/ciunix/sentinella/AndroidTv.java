@@ -118,7 +118,7 @@ class AndroidTv extends TvDialect {
     // ---------------------------------------------------------------- linee
 
     /** Una linea di messaggi protobuf, ognuno con davanti la sua misura. */
-    private abstract static class Wire extends Line {
+    private abstract static class Wire extends TvLine {
         Wire(Target target, int port, Identity own) {
             super(target, port, true, own.managers());
         }

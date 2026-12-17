@@ -160,8 +160,8 @@ public class TvTest {
 
         /** Aspetta che sia arrivato un certo numero di messaggi, e che non ne arrivino altri. */
         List<String> got(int wanted) throws InterruptedException {
-            long end = Line.deadline(2000);
-            while (got.size() < wanted && Line.left(end) > 0) {
+            long end = TvLine.deadline(2000);
+            while (got.size() < wanted && TvLine.left(end) > 0) {
                 Thread.sleep(5);
             }
             Thread.sleep(50);
@@ -260,12 +260,12 @@ public class TvTest {
         abstract void run() throws IOException;
 
         boolean failsWithin(int timeoutMs) {
-            long end = Line.deadline(timeoutMs);
+            long end = TvLine.deadline(timeoutMs);
             try {
                 run();
                 return false;
             } catch (IOException expected) {
-                return Line.left(end) > 0;
+                return TvLine.left(end) > 0;
             }
         }
     }
@@ -929,8 +929,8 @@ public class TvTest {
                 remote.press(RemoteKey.OK);
             }
         } .failsWithin(200));
-        long end = Line.deadline(2000);
-        while (listeners() > before && Line.left(end) > 0) {
+        long end = TvLine.deadline(2000);
+        while (listeners() > before && TvLine.left(end) > 0) {
             Thread.sleep(10);
         }
         check("Con la chiusura finisce anche il thread che ascoltava", listeners() <= before);

@@ -95,7 +95,7 @@ class LgTv extends TvDialect {
 
     /** Un saluto, a cui la TV risponde dicendo che cos'è: sullo schermo non compare nulla. */
     static Dialect find(Target target) throws IOException {
-        long end = Line.deadline(FIND_MS);
+        long end = TvLine.deadline(FIND_MS);
         if (greets(new Main(target, SECURE, true), end)
                 || greets(new Main(target, CLEAR, false), end)) {
             return new LgTv(target);
@@ -105,9 +105,9 @@ class LgTv extends TvDialect {
 
     private static boolean greets(Main line, long end) {
         try {
-            line.open(Math.min(1500, Line.left(end)));
+            line.open(Math.min(1500, TvLine.left(end)));
             line.say("hello", HELLO);
-            Json answer = line.answer(Line.left(end));
+            Json answer = line.answer(TvLine.left(end));
             return answer != null && answer.get("type").text().equals("hello");
         } catch (IOException other) {
             return false;

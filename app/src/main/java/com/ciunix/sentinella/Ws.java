@@ -15,7 +15,7 @@ import java.util.Locale;
  * testi corti, nessuna estensione.
  * Nessuna classe Android: tutto si collauda su un PC.
  */
-abstract class Ws extends Line {
+abstract class Ws extends TvLine {
 
     private static final int MAX_HEAD = 8 * 1024;
 

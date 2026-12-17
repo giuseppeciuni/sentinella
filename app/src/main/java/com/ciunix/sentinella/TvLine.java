@@ -22,7 +22,7 @@ import javax.net.ssl.SSLSocket;
  * Una linea si apre una volta sola: per ricollegarsi se ne fa un'altra.
  * Nessuna classe Android: tutto si collauda su un PC.
  */
-abstract class Line {
+abstract class TvLine {
 
     /** Il messaggio più lungo che si legge: è il massimo di Cast, gli altri ne usano meno. */
     static final int MAX_MESSAGE = 64 * 1024;
@@ -65,7 +65,7 @@ abstract class Line {
     private Exception cause = null;
 
     /** own: il nostro certificato, null se la TV non lo chiede. */
-    Line(Dialect.Target target, int port, boolean secure, KeyManager[] own) {
+    TvLine(Dialect.Target target, int port, boolean secure, KeyManager[] own) {
         this.target = target;
         this.port = port;
         this.secure = secure;

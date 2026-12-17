@@ -39,11 +39,11 @@ class Cast extends TvDialect {
 
     /** Chiede come sta l'apparecchio, come fa ogni telefono per mostrare il tasto Trasmetti. */
     static Dialect find(Target target) throws IOException {
-        long end = Line.deadline(FIND_MS);
+        long end = TvLine.deadline(FIND_MS);
         Wire line = new Wire(target);
         try {
-            line.open(Line.left(end));
-            if (line.readStatus(Line.left(end))) {
+            line.open(TvLine.left(end));
+            if (line.readStatus(TvLine.left(end))) {
                 return new Cast(target);
             }
             return null;
@@ -107,7 +107,7 @@ class Cast extends TvDialect {
     // ---------------------------------------------------------------- linea
 
     /** Messaggi JSON dentro un protobuf, ognuno con davanti la sua misura in quattro byte. */
-    private static class Wire extends Line {
+    private static class Wire extends TvLine {
         private int requests = 0;
         /** Il numero della domanda a cui si aspetta risposta. */
         private int waited = 0;

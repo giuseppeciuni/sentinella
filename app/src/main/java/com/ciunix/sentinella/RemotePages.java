@@ -719,10 +719,16 @@ class RemotePages {
         if (editor != null && MainActivity.PAGE_BUTTON.equals(host.currentPage())) {
             view = editor.noteView();
         }
-        if (view != null) {
-            view.setText(text);
-            view.setVisibility(BluetoothPages.visible(!text.isEmpty()));
+        if (view == null) {
+            return;
         }
+        if (text.isEmpty() && view == noteView && state() == RemoteLink.State.READY) {
+            // Il suo posto resta: se no a ogni tocco i tasti scappano da sotto il dito
+            view.setVisibility(View.INVISIBLE);
+            return;
+        }
+        view.setText(text);
+        view.setVisibility(BluetoothPages.visible(!text.isEmpty()));
     }
 
     private String wordsOf(RemoteLink.Result result, String words) {

@@ -33,7 +33,7 @@ class Dialects {
     private static final int TOGETHER = 4;
     /** Tutta la ricerca. Ogni modo si dà da sé al massimo tre secondi. */
     private static final long WHOLE_MS = 12000L;
-    private static final int COUNT = 0;
+    private static final int COUNT = 4;
 
     private Dialects() {
     }
@@ -41,6 +41,14 @@ class Dialects {
     /** Un modo solo; null se l'apparecchio non lo parla. */
     static Dialect find(int number, Dialect.Target target) throws IOException {
         switch (number) {
+            case 0:
+                return SamsungTv.find(target);
+            case 1:
+                return LgTv.find(target);
+            case 2:
+                return AndroidTv.find(target);
+            case 3:
+                return Cast.find(target);
             default:
                 return null;
         }

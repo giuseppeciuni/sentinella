@@ -84,7 +84,11 @@ abstract class Dialect {
         return Reply.DONE;
     }
 
-    /** Il codice letto sullo schermo dell'apparecchio, dopo che open() ha risposto CODE. */
+    /**
+     * Il codice letto sullo schermo dell'apparecchio, dopo che open() ha risposto CODE. REFUSED se
+     * non è quello: si può riscrivere. Se l'apparecchio non lo aspetta più dà un errore, e si
+     * ricomincia da open().
+     */
     Reply enter(String code) throws IOException {
         return Reply.REFUSED;
     }

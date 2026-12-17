@@ -11,7 +11,7 @@ import java.util.List;
  */
 abstract class TvDialect extends Dialect {
 
-    private final List<Line> lines = new ArrayList<Line>();
+    private final List<TvLine> lines = new ArrayList<TvLine>();
     private boolean closed = false;
 
     TvDialect(Target target) {
@@ -19,7 +19,7 @@ abstract class TvDialect extends Dialect {
     }
 
     /** Apre una linea e la tiene fra quelle da chiudere. Dopo close() non se ne aprono più. */
-    final void connect(Line line, int timeoutMs) throws IOException {
+    final void connect(TvLine line, int timeoutMs) throws IOException {
         synchronized (lines) {
             if (closed) {
                 throw new IOException("Telecomando chiuso");
@@ -32,7 +32,7 @@ abstract class TvDialect extends Dialect {
     /** Chiude le linee di adesso: ci si può ricollegare. */
     final void drop() {
         synchronized (lines) {
-            for (Line line : lines) {
+            for (TvLine line : lines) {
                 line.close();
             }
             lines.clear();
