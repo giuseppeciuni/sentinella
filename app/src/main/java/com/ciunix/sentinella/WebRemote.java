@@ -698,9 +698,9 @@ abstract class WebRemote extends Dialect {
                 "output", "/rpc/Light.Set?id=0&on=true", "/rpc/Light.Set?id=0&on=false"},
             {"wled", "Luce WLED", "WLED light", "/json/state", "on",
                 "{\"on\":true}", "{\"on\":false}"},
-            // Un comando senza valore è una domanda. Con più relè il primo si chiama POWER1. Di
-            // suo Tasmota ascolta solo la propria pagina, finché chi l'ha installato non mette
-            // SetOption128 a 1: qui non ci si finge quella pagina
+            // Un comando senza valore è una domanda. Con più relè il primo si chiama POWER1. Dalla
+            // 15.4.0.2 Tasmota ascolta solo la propria pagina, finché chi l'ha installato non
+            // mette SetOption128 a 1: qui non ci si finge quella pagina
             {"tasmota", "Interruttore Tasmota", "Tasmota switch", "/cm?cmnd=Power", "POWER",
                 "/cm?cmnd=Power%20On", "/cm?cmnd=Power%20Off"}};
         private final String status;

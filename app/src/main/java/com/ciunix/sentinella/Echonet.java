@@ -13,9 +13,10 @@ import java.util.Set;
 
 /**
  * ECHONET Lite, lo standard aperto degli apparecchi di casa giapponesi: climatizzatori di molte
- * marche, anche in Europa (Mitsubishi Electric con la sua scheda Wi-Fi), e luci. Pacchetti UDP
- * senza password; ogni apparecchio è un oggetto con delle proprietà, ognuna un numero di un byte.
- * Un comando nomina solo le proprietà che cambia.
+ * marche, e luci. Pacchetti UDP senza password; ogni apparecchio è un oggetto con delle
+ * proprietà, ognuna un numero di un byte. Un comando nomina solo le proprietà che cambia.
+ * Può essere spento: sulle schede Wi-Fi di Mitsubishi Electric lo si accende dall'app della marca
+ * (scottyphillips/echonetlite_homeassistant, su GitHub).
  * Fonti: ECHONET Lite Specification 1.14, parte 2 (il pacchetto), e Detailed Requirements for
  * ECHONET Device Objects, Release R (le classi), dal sito echonet.jp.
  * Nessuna classe Android: tutto si collauda su un PC.
