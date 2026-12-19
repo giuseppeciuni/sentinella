@@ -15,7 +15,8 @@
 7. [Cercare a vista](#cercare-a-vista): Dove guardare, come si cerca un obiettivo, il controllo guidato.
 8. [Che cosa non vedo](#che-cosa-non-vedo): Ciò che mi sfugge, e perché devi guardare anche tu.
 9. [Controllo continuo](#controllo-continuo): Come ti avviso mentre dormi o sei fuori, e i suoni.
-10. [I tuoi dati](#i-tuoi-dati): Che cosa resta sul telefono e che cosa esce solo se lo condividi tu.
+10. [Storico](#storico): Chi ho sentito negli ultimi sette giorni, e quando.
+11. [I tuoi dati](#i-tuoi-dati): Che cosa resta sul telefono e che cosa esce solo se lo condividi tu.
 
 ## Se trovi qualcosa
 
@@ -502,6 +503,33 @@ Mentre dormi o sei fuori guardo la rete da solo, e ti avviso se arriva qualcosa.
 - **Un beep lo sente anche chi è vicino**  
   O chi sta ascoltando la stanza. Il suono delle notifiche lo decide Android, nelle impostazioni delle notifiche dell'app.
 
+## Storico
+
+Segno i Bluetooth e i tracker che sento, e chi entra o esce dalla rete. Dico quando li ho sentiti, non quando sono arrivati o andati via.
+
+### Come si legge
+
+1. **Una riga, un apparecchio**  
+   L'ora è l'ultima volta che l'ho sentito. Sotto: che cos'è, per quanto l'ho sentito se più di un minuto e, nelle ultime ore, quanto tempo fa. Chi entra o esce dalla rete compare come nei «Movimenti» del Wi-Fi.
+2. **«Solo tracker»**  
+   Mostra solo i tracker. Uno lontano dal suo proprietario è da verificare: se torna in più giorni o in più posti, guarda la sezione Tracker.
+3. **Lo stesso telefono più volte**  
+   Telefoni e molti tracker cambiano indirizzo circa ogni quarto d'ora: lo stesso apparecchio può avere più righe, e una riga nuova non vuol dire un apparecchio nuovo.
+
+### Quando ascolto
+
+- **Con l'app aperta**  
+  Nelle sezioni Wi-Fi, Bluetooth, Tracker e Stanza, in «Localizza» e a ogni controllo. Nel Controllo e nella Guida non ascolto: Android concede poche ricerche.
+- **Con l'app chiusa**  
+  Solo se il controllo continuo è acceso, e solo i tracker: una decina di secondi ogni 5-15 minuti. Chi c'è a ogni giro resta su una riga sola.
+- **Un giorno vuoto**  
+  Vuol dire che non ascoltavo, o che non ho sentito nessuno. Ciò che è spento o non si annuncia mi sfugge.
+
+### Che cosa resta
+
+- **Sette giorni, sul telefono**  
+  Poi si cancella da solo. Con «Cancella lo storico» lo cancelli subito; chi è entrato e uscito dalla rete resta nei «Movimenti» del Wi-Fi.
+
 ## I tuoi dati
 
 Tutto resta sul telefono: nessun dato esce dalla rete locale.
@@ -531,6 +559,8 @@ Tutto resta sul telefono: nessun dato esce dalla rete locale.
 
 - **Lo storico di una rete**  
   Perdi entrate, uscite e dispositivi visti in quella rete. I nomi che hai dato restano.
+- **I Bluetooth e i tracker sentiti**  
+  Si cancellano da soli dopo sette giorni, o subito dalla pagina «Storico» del Controllo.
 - **Un dispositivo solo**  
   Con «Togli dall'elenco», quando non è più in rete. Il suo nome resta solo se è anche in un'altra rete.
 - **Un controllo guidato**  

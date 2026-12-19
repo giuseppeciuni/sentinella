@@ -55,10 +55,11 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centotrentaquattro file sorgente.
-  - Sessantotto **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
-    `RadioRules`, `NetworkScanner`, `Census`, `Times`, `Advice`, `Verdict`, `Waves`, `Finder`,
-    `Lang`; `Section` (le sezioni), `Radar` (dove va ogni punto del radar), `SameDevice` (il
+- Centotrentasei file sorgente.
+  - Sessantanove **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+    `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni),
+    `Times`, `Advice`, `Verdict`, `Waves`, `Finder`, `Lang`; `Section` (le sezioni), `Radar`
+    (dove va ogni punto del radar), `SameDevice` (il
     segnale proprio di un apparecchio di rete), `Guide` (la guida); per il video `Link` (la rete
     da usare), `Login` (Basic e Digest), `Rtsp` (il collegamento), `Rtp` (dai pacchetti ai
     fotogrammi), `Onvif` (la ricerca dell'indirizzo); `Xml` (le risposte di telecamere e router),
@@ -75,11 +76,12 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     e `Proto`; la casa `Renderer`, `WebRemote`, `Daikin`, `DaikinJson`, `Gree` ed `Echonet`, con
     `Climate` e `Line`; `BleRules` (quali funzioni Bluetooth accettano un comando), `RemoteButton`
     e `NetCommand` (i pulsanti della persona).
-  - Sessantasei **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
+  - Sessantasette **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
     guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
     guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
     le sezioni `HomePages`, `WifiPages`, `DevicePages`, `BluetoothPages`, `TrackerPages`,
-    `LookPages`, `GuidePages`, `SettingsPages`; il radar `RadarView`, `RadarPanel`,
+    `LookPages`, `GuidePages`, `SettingsPages`, `HistoryPages` (lo storico); il radar
+    `RadarView`, `RadarPanel`,
     `WavePanel`, `WaveView`; «Localizza» `LocatePages`, `FinderView`, `Compass`, `Motion` (passi
     e soste); `AdminActivity` (la pagina di amministrazione, in un processo a parte),
     `CameraActivity`, `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la

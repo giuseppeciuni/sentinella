@@ -2,11 +2,17 @@ package com.ciunix.sentinella;
 
 import static org.junit.Assert.*;
 
+import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
+import android.content.DialogInterface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ProgressBar;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -17,6 +23,7 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 /**
@@ -178,6 +185,85 @@ public class ControlloLab {
         assertEquals("arriva in fondo", 100, (int) seen.get(seen.size() - 1));
     }
 
+    /**
+     * Lo storico, chiesto dal proprietario: «5 minuti fa c'era un tracker o un telefonino». Ciò
+     * che la radio consegna all'ascolto comune finisce nella pagina e nel file; la scheda del
+     * Controllo dice l'ultimo tracker; «Solo tracker» lascia solo i tracker; «Cancella lo
+     * storico» toglie i Bluetooth e lascia chi è entrato e uscito dalla rete.
+     */
+    @Test public void storico() throws Exception {
+        vuoto();
+        apri();
+        Fake.install(a);
+        Timeline timeline = new Timeline();
+        Fake.set(Inspector.class, "timeline", null, timeline);
+        long now = System.currentTimeMillis();
+        // Ieri un tracker lontano dal suo proprietario, quaranta minuti fa un telefono
+        RadioRules.BleDevice away = Fake.ble("C1:00:00:00:00:09", "", -66, null, 0xFD5A, 0);
+        away.tracker = new RadioRules.Tracker(away.tracker.type, RadioRules.OwnerState.SEPARATED);
+        away.seenAt = 1000;
+        timeline.heard(Arrays.asList(away), now - 20 * Fake.HOUR, 1000);
+        RadioRules.BleDevice phone = Fake.ble("C1:00:00:00:00:0A", "Pixel 8", -74, null, 0, 0xE0);
+        phone.seenAt = 1000;
+        timeline.heard(Arrays.asList(phone), now - 40 * Fake.MIN, 1000);
+
+        // La radio parla a Signals come nell'app: il gestore che LiveSignals chiama ogni secondo
+        a.goTo(Section.BLUETOOTH);
+        Signals signals = a.signals();
+        signals.live().stop();
+        LiveSignals.Listener radio =
+            (LiveSignals.Listener) Fake.get(LiveSignals.class, "listener", signals.live());
+        radio.onSignals(Fake.networks(), Fake.bluetooth());
+        assertEquals("l'ascolto dal vivo finisce nello storico", 7, timeline.size());
+
+        a.goTo(Section.CHECK);
+        View card = nellaPagina(a.getString(R.string.hist_title) + ", ");
+        assertNotNull("la scheda dello storico", card);
+        assertTrue("dice l'ultimo tracker: " + card.getContentDescription(),
+            card.getContentDescription().toString()
+                .endsWith(a.getString(R.string.hist_card_tracker, "adesso")));
+        foto("c11-storico-scheda");
+        Aiuti.tocca(card);
+        Shot.take(a, "c12-storico", true);
+        assertNotNull("il telefono di prima", Aiuti.testo(a.root(), "Pixel 8"));
+        assertNotNull("l'orologio sentito adesso", Aiuti.testo(a.root(), "Galaxy Watch6"));
+        assertNotNull("quanto tempo fa", contiene(a.root(), "· 40 min fa"));
+        assertNotNull("chi entra in rete", Aiuti.testo(a.root(), a.getString(R.string.history_joins)));
+
+        Aiuti.tocca(nellaPagina(a.getString(R.string.hist_trackers_only)));
+        Shot.take(a, "c13-storico-tracker", true);
+        assertNull("solo tracker: niente telefoni", Aiuti.testo(a.root(), "Pixel 8"));
+        assertNull("solo tracker: niente rete", Aiuti.testo(a.root(), a.getString(R.string.history_joins)));
+        assertNotNull("il tracker lontano dal suo proprietario", contiene(a.root(),
+            RadioRules.ownerText(RadioRules.OwnerState.SEPARATED, Lang.IT)));
+
+        // Uscendo dalle sezioni con il radar l'ascolto si ferma e lo storico va sul file
+        File file = new File(a.getFilesDir(), "storico.txt");
+        for (int i = 0; i < 100 && !(file.exists() && new String(Files.readAllBytes(file.toPath()),
+                StandardCharsets.UTF_8).contains("C1:00:00:00:00:0A")); i++) {
+            Thread.sleep(20);
+        }
+        Fake.set(Inspector.class, "timeline", null, null);
+        assertEquals("si rilegge dal file", 7, Inspector.timeline(a).size());
+
+        Aiuti.tocca(nellaPagina(a.getString(R.string.hist_all)));
+        Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
+        Shot.take(a, "c14-storico-tecnico", true);
+        assertNotNull("indirizzo e segnale più forte", contiene(a.root(), "C1:00:00:00:00:0A · -74\u00A0dBm"));
+        Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, false);
+        Aiuti.tocca(nellaPagina(a.getString(R.string.history_clear)));
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("cancellato", 0, Inspector.timeline(a).size());
+        assertNull(Aiuti.testo(a.root(), "Pixel 8"));
+        assertNotNull("i movimenti della rete restano",
+            Aiuti.testo(a.root(), a.getString(R.string.history_joins)));
+        Fake.set(Inspector.class, "timeline", null, null);
+        assertEquals("cancellato anche nel file", 0, Inspector.timeline(a).size());
+        c.pause().stop().destroy();
+    }
+
     @Test public void stati() throws Exception {
         vuoto();
         apri();
@@ -233,6 +319,21 @@ public class ControlloLab {
         assertNotNull("la versione", version);
         Inspector.preferences(a).edit().putBoolean(GuardService.KEY_ENABLED, false).apply();
         c.pause().stop().destroy();
+    }
+
+    /** Il primo testo che contiene part, oppure null. */
+    private static View contiene(View view, String part) {
+        if (view instanceof android.widget.TextView
+                && ((android.widget.TextView) view).getText().toString().contains(part)) {
+            return view;
+        }
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                View found = contiene(((ViewGroup) view).getChildAt(i), part);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static View cerca(View view, String start) {

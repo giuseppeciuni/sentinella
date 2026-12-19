@@ -123,6 +123,33 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   persona. Righe con campi separati da `|`, caratteri speciali protetti in `write`, righe rovinate
   saltate in `parse`. Aggiungi campi in fondo alle righe, mai in mezzo, e chiedi prima.
 
+## Storico
+
+- **Scrivere il file dello storico a ogni elenco dell'ascolto** → l'elenco arriva sul thread
+  grafico una volta al secondo. `Inspector.heard` scrive solo in memoria; il file lo scrive un
+  thread a parte al massimo ogni minuto (`TIMELINE_SAVE_MS`) e quando l'ascolto si ferma
+  (`Signals.stop`). (`Inspector`, `Signals`)
+- **Scrivere il file fuori da `TIMELINE_LOCK`, o leggere lo storico in una presa e scriverlo in
+  un'altra** → una scrittura vecchia finirebbe dopo «Cancella lo storico» e riporterebbe in vita ciò
+  che la persona ha cancellato. `saveTimeline` legge e scrive nella stessa presa. (`Inspector`)
+- **Chiudere una visita per una pausa in cui non ascoltavo** → il controllo continuo ascolta 10
+  secondi ogni 5-15 minuti: il tracker nel borsello diventerebbe una riga a ogni giro. Una visita
+  si chiude solo se ascolto e per 3 minuti non lo sento (`QUIET_MS`, anche un elenco vuoto conta:
+  `Inspector.heard` non lo scarta) o dopo mezz'ora senza notizie (`UNWATCHED_MS`). (`Timeline`)
+- **Prendere l'ora dell'elenco come ora dell'annuncio** → `seenAt` conta dall'accensione, e
+  l'elenco dal vivo tiene chi si è sentito negli ultimi 12 secondi. `Timeline.heard` riceve l'ora
+  vera e quella dall'accensione dello stesso istante, e converte. (`Timeline`)
+- **Accendere l'ascolto nel Controllo o nello Storico per riempirlo** → è una decisione già presa
+  (`Signals`): Android concede poche ricerche. Lo storico segna ciò che sentono le sezioni con il
+  radar, «Localizza» e i controlli. La riga in cima alla pagina lo dice: senza, un giorno vuoto
+  sembrerebbe un giorno senza nessuno intorno. (`HistoryPages`)
+- **Aprire la scheda di ogni riga** → di un indirizzo di giorni fa non so più nulla, e la scheda
+  direbbe solo che non c'è più. Si tocca solo ciò che c'è nell'ultimo controllo
+  (`BluetoothPages.findingOf`). (`HistoryPages`)
+- **Cambiare il formato di `storico.txt` senza pensarci** → come per `censimento.txt`: campi nuovi
+  solo in fondo alla riga, e chiedi prima. `parse` ignora i campi in più, così il proprietario può
+  tornare a una versione vecchia senza perdere lo storico. (`Timeline`)
+
 ## Controllo continuo
 
 - **Togliere la notifica di allarme quando un giro non trova nulla** → un giro incompleto o un

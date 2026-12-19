@@ -46,7 +46,7 @@ only, so the numbers never count the same thing twice.
 Every row has a round **Locate** button on its right; tapping the row opens the
 [card](#the-card-of-every-thing) of that thing.
 
-The **Guide** holds the explanations and tutorials in ten chapters, “If you find something” first;
+The **Guide** holds the explanations and tutorials in eleven chapters, “If you find something” first;
 the **?** at the top of every page opens the chapter for that page. The pages keep only the few
 lines that, if removed, would mislead or put someone at risk: the outcome never says “safe”, a
 camera comes with “Do not touch it: photograph it and cover it”, and the flashes come with their
@@ -57,13 +57,33 @@ warning.
 At the top, the outcome in the engine's words and a small radar with what the last check saw;
 below, a card for each section with its number and the first names; what could not be checked,
 with how to fix it (Wi-Fi, Bluetooth, location, the “Location” permission); the
-[continuous check](#continuous-check).
+[history](#history) and the [continuous check](#continuous-check).
 
 The best outcome is “Nothing suspicious found”, or “Nothing suspicious found, but the check is
 incomplete” when something could not be looked at. It never means the place is safe.
 
 When a check you started finds something to look at, the app plays two notes; if there is
 nothing, it stays quiet (see [Sounds](#sounds)).
+
+### History
+
+The **History** card in Check shows, day by day, who the app heard in the last seven days:
+Bluetooth devices and trackers, together with who joined and left the network as in
+[Activity](#activity). Each row gives the last time it was heard, what it is, for how long if over
+a minute and, in the last hours, how long ago (“5 min ago”). **Trackers only** keeps just the
+trackers. Read it with these caveats:
+
+- The app listens in the Wi-Fi, Bluetooth, Trackers and Room sections, in “Locate” and at every
+  check; not in Check or in the Guide. With the app closed it hears only trackers, and only with
+  the [continuous check](#continuous-check) on: about ten seconds every 5-15 minutes.
+- It says when it heard a device, not when the device arrived or left. An empty day means it was
+  not listening, or heard no one.
+- Phones and many trackers change address about every quarter of an hour: the same device can
+  have several rows.
+- Only what is in the last check opens its card.
+
+The history stays on the phone and deletes itself after seven days. **Clear the history** removes
+the Bluetooth devices and trackers at once; who joined and left the network stays in Activity.
 
 ## The radar and the waves
 

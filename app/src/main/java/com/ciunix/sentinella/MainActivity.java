@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     static final String PAGE_REMOTE = "remote";
     static final String PAGE_BUTTON = "button";
     static final String PAGE_SETTINGS = "settings";
+    static final String PAGE_HISTORY = "history";
     /** Pagina da riaprire: la chiede una notifica (solo PAGE_WIFI) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
 
@@ -94,6 +95,7 @@ public class MainActivity extends Activity {
     private LookPages lookPages;
     private GuidePages guidePages;
     private SettingsPages settingsPages;
+    private HistoryPages historyPages;
     private TechPages techPages;
     private BlockPages blockPages;
     private RemotePages remotePages;
@@ -181,6 +183,7 @@ public class MainActivity extends Activity {
         lookPages = new LookPages(this, ui);
         guidePages = new GuidePages(this, ui);
         settingsPages = new SettingsPages(this, ui);
+        historyPages = new HistoryPages(this, ui, devicePages);
         techPages = new TechPages(this, ui, devicePages);
         blockPages = new BlockPages(this, ui, devicePages);
         remotePages = new RemotePages(this, ui, devicePages);
@@ -229,7 +232,9 @@ public class MainActivity extends Activity {
                 pages.set(0, bottom);
             }
         }
-        if (PAGE_SETTINGS.equals(page) || PAGE_GUARD.equals(page)) {
+        // Pagine che non dipendono da una cosa scelta: si possono ricostruire da sole
+        if (PAGE_SETTINGS.equals(page) || PAGE_GUARD.equals(page)
+                || PAGE_HISTORY.equals(page)) {
             pages.add(page);
         }
     }
@@ -500,6 +505,9 @@ public class MainActivity extends Activity {
         if (PAGE_GUARD.equals(page) || PAGE_SETTINGS.equals(page)) {
             return Guide.Topic.WATCH;
         }
+        if (PAGE_HISTORY.equals(page)) {
+            return Guide.Topic.HISTORY;
+        }
         return Guide.of(section());
     }
 
@@ -533,6 +541,9 @@ public class MainActivity extends Activity {
         }
         if (PAGE_SETTINGS.equals(page)) {
             return getString(R.string.menu_settings);
+        }
+        if (PAGE_HISTORY.equals(page)) {
+            return getString(R.string.hist_title);
         }
         if (PAGE_CHAPTER.equals(page)) {
             return guidePages.chapterTitle();
@@ -879,6 +890,8 @@ public class MainActivity extends Activity {
             settingsPages.renderGuard();
         } else if (PAGE_SETTINGS.equals(page)) {
             settingsPages.renderSettings();
+        } else if (PAGE_HISTORY.equals(page)) {
+            historyPages.render();
         } else {
             homePages.render();
         }

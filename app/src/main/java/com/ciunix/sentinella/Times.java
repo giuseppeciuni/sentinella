@@ -96,6 +96,18 @@ public class Times {
         return lang.pick("da " + days + " giorni", "for " + days + " days");
     }
 
+    /** Quanto tempo fa, per le ore vicine: "adesso", "5 min fa", "3 h fa" ("now", "5 min ago"). */
+    public static String ago(long time, long now, Lang lang) {
+        long passed = Math.max(0, now - time);
+        if (passed < MINUTE) {
+            return lang.pick("adesso", "now");
+        }
+        if (passed < HOUR) {
+            return lang.pick(passed / MINUTE + " min fa", passed / MINUTE + " min ago");
+        }
+        return lang.pick(passed / HOUR + " h fa", passed / HOUR + " h ago");
+    }
+
     /** Durata: "meno di un minuto", "25 min", "3 h 20 min", "2 giorni". */
     public static String duration(long milliseconds, Lang lang) {
         if (milliseconds < MINUTE) {

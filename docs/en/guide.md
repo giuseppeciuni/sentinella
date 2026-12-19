@@ -15,7 +15,8 @@ This is the guide the app shows in its Guide section, chapter by chapter. Back t
 7. [Looking around](#looking-around): Where to look, how to find a lens, the guided check.
 8. [What I cannot see](#what-i-cannot-see): What escapes me, and why you should look too.
 9. [Continuous check](#continuous-check): How I warn you while you sleep or are out, and the sounds.
-10. [Your data](#your-data): What stays on the phone and what leaves only if you share it.
+10. [History](#history): Who I heard in the last seven days, and when.
+11. [Your data](#your-data): What stays on the phone and what leaves only if you share it.
 
 ## If you find something
 
@@ -502,6 +503,33 @@ While you sleep or are out I watch the network on my own, and warn you if someth
 - **People nearby hear a beep too**  
   Or whoever is listening to the room. The notification sound is up to Android, in the app's notification settings.
 
+## History
+
+I record the Bluetooth devices and trackers I hear, and who joins or leaves the network. I say when I heard them, not when they arrived or left.
+
+### How to read it
+
+1. **One row, one device**  
+   The time is the last time I heard it. Below: what it is, how long I heard it if over a minute and, in the last hours, how long ago. Who joins or leaves the network shows up as in the Wi-Fi “Activity”.
+2. **“Trackers only”**  
+   Shows only the trackers. One away from its owner needs checking: if it comes back over several days or in several places, look at the Trackers section.
+3. **The same phone several times**  
+   Phones and many trackers change address about every quarter of an hour: the same device can have several rows, and a new row does not mean a new device.
+
+### When I listen
+
+- **With the app open**  
+  In the Wi-Fi, Bluetooth, Trackers and Room sections, in “Locate” and at every check. In Check and in the Guide I do not listen: Android allows few searches.
+- **With the app closed**  
+  Only if the continuous check is on, and only trackers: about ten seconds every 5-15 minutes. One that is there at every round stays on one row.
+- **An empty day**  
+  It means I was not listening, or heard no one. What is off or does not announce itself escapes me.
+
+### What is kept
+
+- **Seven days, on the phone**  
+  Then it deletes itself. With “Clear the history” you delete it at once; who joined and left the network stays in the Wi-Fi “Activity”.
+
 ## Your data
 
 Everything stays on the phone: no data leaves the local network.
@@ -531,6 +559,8 @@ Everything stays on the phone: no data leaves the local network.
 
 - **A network's history**  
   You lose arrivals, departures and devices seen on that network. The names you gave stay.
+- **Bluetooth devices and trackers heard**  
+  They delete themselves after seven days, or at once from the “History” page in Check.
 - **One device**  
   With “Remove from the list”, once it is no longer on the network. Its name stays only if it is also on another network.
 - **A guided check**  

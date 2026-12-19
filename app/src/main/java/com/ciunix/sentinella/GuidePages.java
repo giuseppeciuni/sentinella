@@ -116,6 +116,8 @@ class GuidePages {
                 return R.drawable.ic_eye_off;
             case WATCH:
                 return R.drawable.ic_guard;
+            case HISTORY:
+                return R.drawable.ic_clock;
             case DATA:
                 return R.drawable.ic_shield;
             default:

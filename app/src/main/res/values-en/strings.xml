@@ -951,4 +951,17 @@
     <string name="radio_paired_quiet">paired, not heard right now</string>
     <string name="radio_paired_state">paired</string>
     <!-- telecomando, fine -->
+    <!-- storico -->
+    <string name="hist_title">History</string>
+    <string name="hist_card_text">Who I heard in the last 7 days</string>
+    <string name="hist_card_tracker">Last tracker heard %1$s</string>
+    <string name="hist_card_device">Last device heard %1$s</string>
+    <string name="hist_all">Everything</string>
+    <string name="hist_trackers_only">Trackers only</string>
+    <string name="hist_note">I record what I hear in the sections with a radar and at every check. With the app closed, only trackers, and only with the continuous check on.</string>
+    <string name="hist_empty">Nothing recorded in the last 7 days.</string>
+    <string name="hist_for">for %1$s</string>
+    <string name="hist_more">Show earlier ones</string>
+    <string name="hist_clear_text">You lose the Bluetooth devices and trackers heard. Who joined and left the network stays in the Wi-Fi “Activity”.</string>
+    <!-- storico, fine -->
 </resources>

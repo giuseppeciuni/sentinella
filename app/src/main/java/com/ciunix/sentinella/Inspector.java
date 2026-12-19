@@ -69,6 +69,9 @@ public class Inspector {
     private static final int ROUTER_FROM = 80;
     private static final long FRESH_WIFI_US = 3L * 60L * 1000000L;
     private static final String CENSUS_FILE = "censimento.txt";
+    private static final String TIMELINE_FILE = "storico.txt";
+    /** Mentre si ascolta lo storico cresce in memoria e va sul file al massimo ogni minuto. */
+    private static final long TIMELINE_SAVE_MS = 60000L;
     private static final String VENDORS_ASSET = "vendors.txt";
     private static final int MAX_MAKERS = 2000;
 
@@ -135,6 +138,8 @@ public class Inspector {
     private static final Object LOG_LOCK = new Object();
     private static final Object CENSUS_LOCK = new Object();
     private static final Object PROGRESS_LOCK = new Object();
+    /** Per aprire lo storico e scriverne il file: chi scrive per ultimo ha letto per ultimo. */
+    private static final Object TIMELINE_LOCK = new Object();
     /** Produttori già cercati; null per gli indirizzi che non sono in elenco. */
     private static final Map<String, Vendors.Maker> MAKERS = new HashMap<String, Vendors.Maker>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -152,6 +157,9 @@ public class Inspector {
     /** Censimento vivo, da toccare solo con CENSUS_LOCK, e copia in sola lettura per lo schermo. */
     private static Census census = null;
     private static volatile Census shownCensus = null;
+    /** Storico dei dispositivi sentiti: si apre con TIMELINE_LOCK, poi si protegge da sé. */
+    private static volatile Timeline timeline = null;
+    private static volatile long timelineSaved = 0;
     private static volatile String lastFullKey = "";
     private static volatile long lastFullTime = 0;
 
@@ -360,6 +368,12 @@ public class Inspector {
         }
         if (bluetooth != null) {
             input.bluetooth = bluetooth.stop();
+        }
+        if (input.bluetooth != null) {
+            // Anche il controllo continuo, ad app chiusa, lascia il segno nello storico
+            timeline(app).heard(input.bluetooth, System.currentTimeMillis(),
+                SystemClock.elapsedRealtime());
+            saveTimeline(app);
         }
         input.trackerLog = updateTrackerLog(app, input);
         // Letti adesso: l'utente può aver censito qualcosa durante il controllo
@@ -1026,6 +1040,93 @@ public class Inspector {
                 saveCensus(context);
             }
         }
+    }
+
+    // ---------------------------------------------------------------- storico dei dispositivi
+
+    /** Lo storico dei dispositivi sentiti, letto dal file la prima volta. */
+    public static Timeline timeline(Context context) {
+        Timeline current = timeline;
+        if (current != null) {
+            return current;
+        }
+        synchronized (TIMELINE_LOCK) {
+            if (timeline == null) {
+                String text = "";
+                try {
+                    text = new String(timelineFile(context).readFully(),
+                        StandardCharsets.UTF_8);
+                } catch (IOException ignored) {
+                    // Prima volta: il file non c'è ancora
+                }
+                timeline = Timeline.parse(text);
+            }
+            return timeline;
+        }
+    }
+
+    private static AtomicFile timelineFile(Context context) {
+        File folder = context.getApplicationContext().getFilesDir();
+        return new AtomicFile(new File(folder, TIMELINE_FILE));
+    }
+
+    /**
+     * Segna ciò che ha sentito l'ascolto dal vivo; anche un elenco vuoto conta, chiude le visite
+     * di chi non si sente più. Arriva sul thread grafico circa una volta al secondo: qui si
+     * scrive solo in memoria, il file lo scrive un thread a parte. Null: Bluetooth spento.
+     */
+    public static void heard(Context context, List<RadioRules.BleDevice> devices) {
+        if (devices == null) {
+            return;
+        }
+        long boot = SystemClock.elapsedRealtime();
+        timeline(context).heard(devices, System.currentTimeMillis(), boot);
+        if (timelineSaved == 0 || boot - timelineSaved >= TIMELINE_SAVE_MS) {
+            saveTimelineSoon(context);
+        }
+    }
+
+    /** Scrive lo storico da un thread a parte: quando l'ascolto si ferma, o una volta al minuto. */
+    public static void saveTimelineSoon(Context context) {
+        if (timeline == null) {
+            return;
+        }
+        timelineSaved = SystemClock.elapsedRealtime();
+        final Context app = context.getApplicationContext();
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                saveTimeline(app);
+            }
+        }, "sentinella-storico");
+        thread.start();
+    }
+
+    private static void saveTimeline(Context context) {
+        synchronized (TIMELINE_LOCK) {
+            Timeline current = timeline;
+            if (current == null) {
+                return;
+            }
+            AtomicFile file = timelineFile(context);
+            FileOutputStream out = null;
+            try {
+                out = file.startWrite();
+                out.write(current.serialize().getBytes(StandardCharsets.UTF_8));
+                file.finishWrite(out);
+            } catch (IOException error) {
+                // Memoria piena: resta il file di prima, intero
+                if (out != null) {
+                    file.failWrite(out);
+                }
+            }
+        }
+    }
+
+    /** Cancella lo storico dei dispositivi sentiti; i movimenti nelle reti restano. */
+    public static void clearTimeline(Context context) {
+        timeline(context).clear();
+        saveTimeline(context);
     }
 
     /** Produttori dall'elenco dentro l'app. Quelli già cercati restano in memoria. */

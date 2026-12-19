@@ -17,7 +17,8 @@ telefono. Due lingue (italiano e inglese), due aspetti (semplice e tecnico).
 Dalla 3.0 una barra laterale porta a sei sezioni, una per mezzo: Controllo, Wi-Fi, Bluetooth,
 Tracker, Stanza, Guida. Ognuna ha il suo radar e un «Localizza» per ogni cosa; tutte le
 spiegazioni stanno nella Guida. Dalla 3.2 la scheda di un apparecchio della persona ha un
-«Telecomando»: Bluetooth accoppiati e apparecchi della rete di casa.
+«Telecomando»: Bluetooth accoppiati e apparecchi della rete di casa; lo «Storico» del Controllo
+dice chi ha sentito negli ultimi sette giorni.
 L'app non prova mai password, non entra in nessun apparecchio, non disturba segnali, non cambia
 apparecchi o impostazioni altrui, non promette mai che un posto sia sicuro.
 
@@ -136,7 +137,7 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (107 prove, circa 4 minuti),
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (108 prove, circa 4 minuti),
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
@@ -194,6 +195,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 |---|---|---|
 | Guscio: barra laterale, pila delle pagine, conti, ascolto comune | `MainActivity`, `SideBar`, `Section`, `Overview`, `Rows`, `Signals` | Sezioni e guscio |
 | Sezione Controllo, impostazioni | `HomePages`, `SettingsPages`, `Overview` | Sezioni e guscio |
+| Storico: chi ho sentito in sette giorni | `HistoryPages`, `Timeline`, `Signals`, `Inspector` | Storico |
 | Scanner di rete ed esito | `NetworkScanner`, `Names`, `Vendors`, `Symbol`, `Verdict`, `Inspector` | Scanner di rete |
 | Sezione Wi-Fi, censimento e storico | `WifiPages`, `DevicePages`, `Census`, `StripView`, `Times` | Censimento |
 | Controllo continuo | `GuardService`, `Inspector`, `SettingsPages` | Controllo continuo |
@@ -224,8 +226,9 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 - Versione 3.2-prova sul ramo `interfaccia-sezioni`: l'interfaccia a sezioni (3.0); una scheda
   per ogni cosa trovata, con informazioni tecniche, ping, porte e protocolli, percorso,
   «Accoppia», e nella rete «Sospendi Internet», «Blocca dal router» e «Togli dall'elenco» (3.1);
-  il «Telecomando» per gli apparecchi della persona, Bluetooth e di rete, «Disaccoppia», e il
-  suono del proprio Tile (3.2). Non ancora unita a `funzioni-nuove` (2.4.1); `main` è ancora alla
+  il «Telecomando» per gli apparecchi della persona, Bluetooth e di rete, «Disaccoppia», il suono
+  del proprio Tile e lo «Storico» di chi ha sentito in sette giorni (3.2). Non ancora unita a
+  `funzioni-nuove` (2.4.1); `main` è ancora alla
   2.0. `versionCode` resta 7 come la 2.4.1, di proposito: Android rifiuta di installare un
   `versionCode` più basso, e il proprietario deve poter passare dall'una all'altra e tornare
   indietro senza disinstallare (i dati salvati non hanno cambiato formato). Il proprietario prova

@@ -27,6 +27,7 @@ qualcosa è fallito.
 | `TvTest` | telecomandi delle TV contro TV finte (Samsung, LG, Android TV, TCL, Google Cast): il permesso chiesto una volta, il gettone mai a un certificato diverso, il codice sbagliato mai spedito, un tasto una volta sola, TV che tacciono o mandano spazzatura |
 | `HomeTest` | stereo e TV UPnP, marche con una richiesta web per tasto, climatizzatori Daikin, Gree ed ECHONET finti: si rilegge prima di comandare, si cambia una cosa sola, un comando non si ripete mai, gli indirizzi altrui non si seguono |
 | `WebTest` | ciò che sta sotto i telecomandi di rete: una richiesta parte una volta sola e non segue rinvii; un JSON rotto o fatto per far danni vale niente |
+| `TimelineTest` | storico dei Bluetooth: una visita finisce se ascolto e non lo sento per 3 minuti, o dopo mezz'ora senza notizie, e i giri del controllo continuo fanno una riga sola; l'ora è quella dell'ultimo annuncio, un tracker lontano dal proprietario resta da verificare, sette giorni e 3000 voci al massimo, un file guasto o d'altro tipo non fa danni; «5 min fa» |
 | `RouterStepsTest` | passi per sospendere e bloccare: la marca dalle risposte del router, gli stessi passi nelle due lingue, mai una password suggerita |
 | `GuideTest` | guida: ogni capitolo ha titolo, introduzione, promessa e parti, con gli stessi passi nelle due lingue; nessun testo vuoto o oltre 260 caratteri; «sicuro» e «safe» solo negati; «Se trovi qualcosa» è il primo dell'indice; ogni sezione e il suo capitolo si ritrovano |
 
@@ -79,7 +80,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (107 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (108 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
@@ -91,7 +92,7 @@ di `AGENTS.md`). Errori tipici:
   | le sei sezioni e la barra laterale: italiano, tecnica, stretto con caratteri grandi, inglese | `Sezioni` | `z`, `zt`, `zs`, `ze` |
   | barra laterale, pila, indietro, ricreazione, ascolto acceso solo dove serve | `Navigazione` | `n0`, `n411-` |
   | radar e pannello del radar, onde come seconda vista | `RadarLab` | `r01` - `r11` |
-  | Controllo, controllo continuo, Impostazioni | `ControlloLab` | `c01` - `c10` |
+  | Controllo, controllo continuo, Impostazioni; lo Storico, dall'ascolto vero fino al file e a «Cancella» | `ControlloLab` | `c01` - `c14` |
   | Wi-Fi: in rete, reti vicine, movimenti, scheda di una cosa | `WifiLab` | `w` |
   | Bluetooth e Tracker, righe ferme, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` |
   | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli | `SchedaLab` | `t1` - `t9`, `ta` - `ti` |

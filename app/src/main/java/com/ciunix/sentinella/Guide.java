@@ -16,7 +16,7 @@ public class Guide {
 
     /** Un capitolo. */
     public enum Topic {
-        START, RADAR, WIFI, BLUETOOTH, TRACKERS, LOOK, FOUND, LIMITS, WATCH, DATA
+        START, RADAR, WIFI, BLUETOOTH, TRACKERS, LOOK, FOUND, LIMITS, WATCH, HISTORY, DATA
     }
 
     /** Una parte di un capitolo, con il suo titoletto. */
@@ -56,6 +56,8 @@ public class Guide {
                 return lang.pick("Che cosa non vedo", "What I cannot see");
             case WATCH:
                 return lang.pick("Controllo continuo", "Continuous check");
+            case HISTORY:
+                return lang.pick("Storico", "History");
             default:
                 return lang.pick("I tuoi dati", "Your data");
         }
@@ -92,6 +94,9 @@ public class Guide {
             case WATCH:
                 return lang.pick("Come ti avviso mentre dormi o sei fuori, e i suoni.",
                     "How I warn you while you sleep or are out, and the sounds.");
+            case HISTORY:
+                return lang.pick("Chi ho sentito negli ultimi sette giorni, e quando.",
+                    "Who I heard in the last seven days, and when.");
             default:
                 return lang.pick("Che cosa resta sul telefono e che cosa esce solo se lo "
                     + "condividi tu.",
@@ -146,6 +151,12 @@ public class Guide {
                     + "se arriva qualcosa.",
                     "While you sleep or are out I watch the network on my own, and warn you "
                     + "if something turns up.");
+            case HISTORY:
+                return lang.pick("Segno i Bluetooth e i tracker che sento, e chi entra o esce "
+                    + "dalla rete. Dico quando li ho sentiti, non quando sono arrivati o andati "
+                    + "via.",
+                    "I record the Bluetooth devices and trackers I hear, and who joins or leaves "
+                    + "the network. I say when I heard them, not when they arrived or left.");
             default:
                 return lang.pick("Tutto resta sul telefono: nessun dato esce dalla rete "
                     + "locale.",
@@ -157,7 +168,8 @@ public class Guide {
     public static List<Topic> order() {
         List<Topic> all = new ArrayList<Topic>();
         Collections.addAll(all, Topic.FOUND, Topic.START, Topic.RADAR, Topic.WIFI,
-            Topic.BLUETOOTH, Topic.TRACKERS, Topic.LOOK, Topic.LIMITS, Topic.WATCH, Topic.DATA);
+            Topic.BLUETOOTH, Topic.TRACKERS, Topic.LOOK, Topic.LIMITS, Topic.WATCH, Topic.HISTORY,
+            Topic.DATA);
         return Collections.unmodifiableList(all);
     }
 
@@ -176,6 +188,7 @@ public class Guide {
         switch (topic) {
             case START:
             case WATCH:
+            case HISTORY:
                 return Section.CHECK;
             case RADAR:
             case LOOK:
@@ -237,6 +250,8 @@ public class Guide {
                 return limits(lang);
             case WATCH:
                 return watch(lang);
+            case HISTORY:
+                return history(lang);
             default:
                 return data(lang);
         }
@@ -1119,6 +1134,64 @@ public class Guide {
             Advice.blindSpots(lang).toArray(new Advice.Step[0])));
     }
 
+    // ---------------------------------------------------------------- storico
+
+    private static List<Part> history(Lang lang) {
+        return parts(
+            how(lang.pick("Come si legge", "How to read it"),
+                step(Advice.Sign.CLOCK, lang, "Una riga, un apparecchio",
+                    "L'ora è l'ultima volta che l'ho sentito. Sotto: che cos'è, per quanto l'ho "
+                    + "sentito se più di un minuto e, nelle ultime ore, quanto tempo fa. Chi "
+                    + "entra o esce dalla rete compare come nei «Movimenti» del Wi-Fi.",
+                    "One row, one device",
+                    "The time is the last time I heard it. Below: what it is, how long I heard "
+                    + "it if over a minute and, in the last hours, how long ago. Who joins or "
+                    + "leaves the network shows up as in the Wi-Fi “Activity”."),
+                step(Advice.Sign.TAG, lang, "«Solo tracker»",
+                    "Mostra solo i tracker. Uno lontano dal suo proprietario è da verificare: se "
+                    + "torna in più giorni o in più posti, guarda la sezione Tracker.",
+                    "“Trackers only”",
+                    "Shows only the trackers. One away from its owner needs checking: if it "
+                    + "comes back over several days or in several places, look at the Trackers "
+                    + "section."),
+                step(Advice.Sign.DEVICES, lang, "Lo stesso telefono più volte",
+                    "Telefoni e molti tracker cambiano indirizzo circa ogni quarto d'ora: lo "
+                    + "stesso apparecchio può avere più righe, e una riga nuova non vuol dire un "
+                    + "apparecchio nuovo.",
+                    "The same phone several times",
+                    "Phones and many trackers change address about every quarter of an hour: "
+                    + "the same device can have several rows, and a new row does not mean a new "
+                    + "device.")),
+            why(lang.pick("Quando ascolto", "When I listen"),
+                step(Advice.Sign.BLUETOOTH, lang, "Con l'app aperta",
+                    "Nelle sezioni Wi-Fi, Bluetooth, Tracker e Stanza, in «Localizza» e a ogni "
+                    + "controllo. Nel Controllo e nella Guida non ascolto: Android concede poche "
+                    + "ricerche.",
+                    "With the app open",
+                    "In the Wi-Fi, Bluetooth, Trackers and Room sections, in “Locate” and at "
+                    + "every check. In Check and in the Guide I do not listen: Android allows "
+                    + "few searches."),
+                step(Advice.Sign.GUARD, lang, "Con l'app chiusa",
+                    "Solo se il controllo continuo è acceso, e solo i tracker: una decina di "
+                    + "secondi ogni 5-15 minuti. Chi c'è a ogni giro resta su una riga sola.",
+                    "With the app closed",
+                    "Only if the continuous check is on, and only trackers: about ten seconds "
+                    + "every 5-15 minutes. One that is there at every round stays on one row."),
+                step(Advice.Sign.EYE_OFF, lang, "Un giorno vuoto",
+                    "Vuol dire che non ascoltavo, o che non ho sentito nessuno. Ciò che è spento "
+                    + "o non si annuncia mi sfugge.",
+                    "An empty day",
+                    "It means I was not listening, or heard no one. What is off or does not "
+                    + "announce itself escapes me.")),
+            why(lang.pick("Che cosa resta", "What is kept"),
+                step(Advice.Sign.SHIELD, lang, "Sette giorni, sul telefono",
+                    "Poi si cancella da solo. Con «Cancella lo storico» lo cancelli subito; chi "
+                    + "è entrato e uscito dalla rete resta nei «Movimenti» del Wi-Fi.",
+                    "Seven days, on the phone",
+                    "Then it deletes itself. With “Clear the history” you delete it at once; "
+                    + "who joined and left the network stays in the Wi-Fi “Activity”.")));
+    }
+
     // ---------------------------------------------------------------- controllo continuo
 
     private static List<Part> watch(Lang lang) {
@@ -1274,6 +1347,12 @@ public class Guide {
                     "A network's history",
                     "You lose arrivals, departures and devices seen on that network. The names "
                     + "you gave stay."),
+                step(Advice.Sign.BLUETOOTH, lang, "I Bluetooth e i tracker sentiti",
+                    "Si cancellano da soli dopo sette giorni, o subito dalla pagina «Storico» "
+                    + "del Controllo.",
+                    "Bluetooth devices and trackers heard",
+                    "They delete themselves after seven days, or at once from the “History” "
+                    + "page in Check."),
                 step(Advice.Sign.DEVICES, lang, "Un dispositivo solo",
                     "Con «Togli dall'elenco», quando non è più in rete. Il suo nome resta solo se "
                     + "è anche in un'altra rete.",

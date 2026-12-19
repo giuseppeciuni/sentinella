@@ -604,8 +604,11 @@ class DevicePages implements Signals.Listener {
             }), ui.below(22));
     }
 
-    /** Ora, chi è, e se entra o esce: la freccia e il verbo hanno lo stesso colore. */
-    private void addMovement(LinearLayout box, Census.Event event, Verdict.Finding finding,
+    /**
+     * Ora, chi è, e se entra o esce: la freccia e il verbo hanno lo stesso colore. La usa anche
+     * lo storico (HistoryPages), che mette queste righe fra i Bluetooth sentiti.
+     */
+    void addMovement(LinearLayout box, Census.Event event, Verdict.Finding finding,
                              ZoneId zone) {
         LinearLayout line = ui.line();
         line.setMinimumHeight(ui.dp(56));

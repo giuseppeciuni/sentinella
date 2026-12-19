@@ -391,6 +391,17 @@ public final class R {
         public static final int guida_sections = 2130968865;
         public static final int guscio_technical_off = 2130968866;
         public static final int guscio_technical_on = 2130968867;
+        public static final int hist_all = 2130969434;
+        public static final int hist_card_device = 2130969435;
+        public static final int hist_card_text = 2130969436;
+        public static final int hist_card_tracker = 2130969437;
+        public static final int hist_clear_text = 2130969438;
+        public static final int hist_empty = 2130969439;
+        public static final int hist_for = 2130969440;
+        public static final int hist_more = 2130969441;
+        public static final int hist_note = 2130969442;
+        public static final int hist_title = 2130969443;
+        public static final int hist_trackers_only = 2130969444;
         public static final int history_always = 2130968868;
         public static final int history_arrival_many = 2130968869;
         public static final int history_arrival_one = 2130968870;

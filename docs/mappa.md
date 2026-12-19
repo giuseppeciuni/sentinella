@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 134 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 136 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -27,14 +27,15 @@ Guscio: barra laterale, pagine, conti
 - `Rows`: le righe degli elenchi, uguali in ogni sezione (disegno, nome, stato, pulsante tondo
   «Localizza» da 48 dp), e la riga di un punto del radar (`of`). Con `host.rows()`.
 - `Signals`: l'ascolto dal vivo comune a tutte le pagine, sopra `LiveSignals`; consegna i segnali
-  solo alla pagina disegnata adesso (`Signals.Listener`). Con `host.signals()`.
+  solo alla pagina disegnata adesso (`Signals.Listener`). Con `host.signals()`. Ciò che sente va
+  nello storico (`Inspector.heard`), qualunque sia la pagina.
 
 Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `render()`)
 - `HomePages`: Controllo. Pannello scuro con l'esito del motore, parola per parola, e il radar
   piccolo di `Overview` (ciò che ha visto l'ultimo controllo, non dal vivo; pulsa mentre si
   controlla; un punto senza scheda porta alla sua sezione), una scheda per sezione con il numero
-  e fino a tre nomi oppure il suo stato, ciò che non ho potuto controllare con i rimedi, il
-  controllo continuo con il suo interruttore.
+  e fino a tre nomi oppure il suo stato, ciò che non ho potuto controllare con i rimedi, la
+  scheda «Storico», il controllo continuo con il suo interruttore.
 - `WifiPages`: Wi-Fi, tre schede: «In rete» (radar dei dispositivi più l'elenco di
   `DevicePages`), «Reti vicine» (radar con le onde come seconda vista, elenco che tiene il posto),
   «Chi va e viene» (`DevicePages.renderMovements`).
@@ -55,6 +56,10 @@ Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `
   scritto, non chiama).
 - `SettingsPages`: le pagine «Impostazioni» (aspetto, lingua, suoni, notifiche, versione letta dal
   pacchetto) e «Controllo continuo», aperte dalla barra laterale e dalla scheda del Controllo.
+- `HistoryPages`: lo «Storico», aperto dalla sua scheda nel Controllo: i Bluetooth e i tracker
+  sentiti negli ultimi sette giorni (`Timeline`) insieme a chi è entrato e uscito dalla rete
+  (`Census.events`, righe di `DevicePages.addMovement`), giorno per giorno; «Solo tracker»,
+  «Cancella lo storico». Da `MainActivity` (`PAGE_HISTORY`).
 
 Radar e «Localizza»
 - `Radar` **M**: dove va ogni punto. Distanza dal centro = forza del segnale sulle quattro fasce
@@ -107,6 +112,11 @@ Censimento
 - `Census` **M**: per ogni rete chi c'era, quando è entrato e uscito, chi è conosciuto;
   `Census.remove` toglie un dispositivo («Togli dall'elenco»). Da `Inspector` (scrive),
   `DevicePages`, `Overview`, `GuardService`, `CameraActivity`, `RoomCheck`.
+- `Timeline` **M**: lo storico dei Bluetooth sentiti, tracker compresi: una visita per indirizzo,
+  chiusa quando ascolto e per 3 minuti non lo sento, o dopo mezz'ora senza notizie (così il
+  controllo continuo, 10 secondi ogni 5-15 minuti, fa una riga sola); sette giorni, al massimo
+  3000 visite. Scrive `Inspector` (dal
+  vivo per `Signals`, e a ogni controllo); leggono `HistoryPages` e `HomePages`.
 
 Scheda tecnica e azioni su una cosa trovata
 - `Facts` **M**: una scheda tecnica, a gruppi di nome e valore; `text()` per «Copia tutto». La
@@ -170,8 +180,9 @@ Telecomandi
   certificato fatto in casa. `Json` **M**: legge le risposte. Da chi estende `Dialect`.
 
 Guida
-- `Guide` **M**: tutte le spiegazioni e i tutorial, dieci capitoli (`Topic`: START, RADAR, WIFI,
-  BLUETOOTH, TRACKERS, LOOK, FOUND, LIMITS, WATCH, DATA) fatti di parti (`Part`: passi da fare o
+- `Guide` **M**: tutte le spiegazioni e i tutorial, undici capitoli (`Topic`: START, RADAR,
+  WIFI, BLUETOOTH, TRACKERS, LOOK, FOUND, LIMITS, WATCH, HISTORY, DATA) fatti di parti (`Part`:
+  passi da fare o
   cose da sapere) di `Advice.Step`; `Guide.of(section)` dà il capitolo del «?» di una sezione.
   Da `GuidePages`, `MainActivity`.
 - `Advice` **M**: i passi «Che cosa fare» per ogni tipo di cosa trovata, e i segni (`Sign`) dei
@@ -286,6 +297,7 @@ router), `PAGE_REMOTE` (telecomando) con `PAGE_BUTTON` (un suo pulsante), `PAGE_
 | `sentinella-remote`, `sentinella-serial` | `BleLink` e `NetLink`, `SerialLink` | telecomando: un comando per volta |
 | `sentinella-close` | `NetLink` | chiude un collegamento che sta ancora aspettando |
 | `sentinella-live` | `LiveSignals` | ricerche e letture Wi-Fi dal vivo, elenco Bluetooth ogni secondo |
+| `sentinella-storico` | `Inspector.saveTimelineSoon` | scrive lo storico: al massimo ogni minuto, e quando l'ascolto si ferma |
 | `sentinella-fotocamera` | `LensCamera` | tutto ciò che tocca la fotocamera |
 | `sentinella-immagine` | `LensPicture` | «Salva immagine» |
 | `sentinella-prova` | `LensRecorder` | scrittura della prova |
@@ -298,7 +310,8 @@ router), `PAGE_REMOTE` (telecomando) con `PAGE_BUTTON` (un suo pulsante), `PAGE_
 
 Un controllo per volta: `Inspector.runCheck` tiene `SCAN_LOCK`, quindi quello a mano e quello del
 servizio si mettono in fila. `CENSUS_LOCK` e `LOG_LOCK` proteggono censimento e registro dei
-tracker. Le risposte ad Activity e pagine tornano sempre sul thread grafico (`Handler` del main
+tracker. `TIMELINE_LOCK` apre lo storico e ne scrive il file, leggendo e scrivendo nella stessa
+presa: una scrittura vecchia non può finire dopo «Cancella lo storico». Le risposte ad Activity e pagine tornano sempre sul thread grafico (`Handler` del main
 looper).
 
 ## Che cosa si salva, dove, in che formato
@@ -308,6 +321,7 @@ Tutto nella memoria privata dell'app; `allowBackup="false"`. Nulla va nella gall
 | Che cosa | Dove | Formato |
 |---|---|---|
 | Censimento | `files/censimento.txt` | testo, scritto con `AtomicFile` |
+| Storico dei Bluetooth | `files/storico.txt` | testo, scritto con `AtomicFile` |
 | Preferenze | `shared_prefs/sentinella.xml` | `Inspector.preferences(ctx)` |
 | Flussi video | preferenze, chiave `stream:<chiave apparecchio>` | `2\|b64(url)\|b64(utente)\|password\|b64(ip)` |
 | Pulsanti del telecomando | preferenze, chiave `buttons:<chiave apparecchio>` | JSON, versione 1 (`RemoteButton.save`) |
@@ -326,6 +340,13 @@ separati da `|`; `\\` vale `\`, `\p` vale `|`, `\n` va a capo. Una riga che non 
   attesa, fuso orario); `L` luogo; `S` punto con risposta, ora e nota; `P` foto del punto; `F` ciò
   che ha trovato il telefono; `G` cosa non ha potuto guardare; `X` sospetto; `D` indizio del
   sospetto.
+
+Storico (`Timeline.serialize`/`parse`): prima riga `sentinella-storico 1`, poi una visita per
+riga con undici campi separati da tabulazioni: inizio, fine, indirizzo, segnale più forte,
+simbolo, tono, tipo di tracker, stato del tracker, motivo del sospetto, produttore, nome. I testi
+si puliscono entrando: niente tabulazioni né a capo, al massimo 40 caratteri. Limiti: 3000 visite,
+sette giorni, 2 MB. Una riga che non si legge si salta, campi in più in fondo si ignorano, un file
+d'altro tipo vale vuoto.
 
 Password dei flussi (`Vault`): chiave AES/GCM nel Keystore Android, alias `sentinella-telecamere`.
 Valore salvato: `c...` cifrato, `p...` in chiaro dove il Keystore non funziona.

@@ -47,7 +47,7 @@ quindi i numeri non contano due volte la stessa cosa.
 Ogni riga ha a destra un pulsante tondo **Localizza**; toccando la riga si apre la
 [scheda](#la-scheda-di-ogni-cosa) della cosa.
 
-La **Guida** raccoglie le spiegazioni e i tutorial in dieci capitoli, primo «Se trovi qualcosa»;
+La **Guida** raccoglie le spiegazioni e i tutorial in undici capitoli, primo «Se trovi qualcosa»;
 il **?** in alto in ogni pagina apre il capitolo di quella pagina. Nelle pagine restano solo le
 poche righe che, tolte, ingannerebbero o metterebbero a rischio: l'esito non dice mai «sicuro»,
 davanti a una telecamera c'è «Non toccarla: fotografala e coprila», prima dei lampi c'è l'avviso.
@@ -57,13 +57,33 @@ davanti a una telecamera c'è «Non toccarla: fotografala e coprila», prima dei
 In cima l'esito, con le parole del motore, e un radar piccolo con ciò che ha visto l'ultimo
 controllo; sotto, una scheda per ogni sezione con il suo numero e i primi nomi; ciò che non ho
 potuto controllare, con il modo di rimediare (Wi-Fi, Bluetooth, posizione, permesso «Posizione»);
-il [controllo continuo](#controllo-continuo).
+lo [storico](#storico) e il [controllo continuo](#controllo-continuo).
 
 L'esito migliore è «Nessun sospetto trovato», o «Nessun sospetto trovato, ma il controllo è
 incompleto» se qualcosa non si è potuto guardare. Non vuol dire mai che il posto sia sicuro.
 
 Quando un controllo avviato da te trova qualcosa da guardare l'app suona due note; se non c'è nulla
 tace (vedi [Suoni](#suoni)).
+
+### Storico
+
+La scheda **Storico** del Controllo mostra, giorno per giorno, chi l'app ha sentito negli ultimi
+sette giorni: Bluetooth e tracker, insieme a chi è entrato e uscito dalla rete come nei
+[Movimenti](#movimenti). Ogni riga dice l'ultima volta che l'ha sentito, che cos'è, per quanto
+tempo se più di un minuto e, nelle ultime ore, quanto tempo fa («5 min fa»). **Solo tracker**
+lascia solo i tracker. Va letto con queste avvertenze:
+
+- L'app ascolta nelle sezioni Wi-Fi, Bluetooth, Tracker e Stanza, in «Localizza» e a ogni
+  controllo; nel Controllo e nella Guida no. Ad app chiusa sente solo i tracker, e solo con il
+  [controllo continuo](#controllo-continuo) acceso: una decina di secondi ogni 5-15 minuti.
+- Dice quando ha sentito un apparecchio, non quando è arrivato o andato via. Un giorno vuoto vuol
+  dire che non ascoltava, o che non ha sentito nessuno.
+- Telefoni e molti tracker cambiano indirizzo circa ogni quarto d'ora: lo stesso apparecchio può
+  avere più righe.
+- Si apre la scheda solo di ciò che c'è nell'ultimo controllo.
+
+Lo storico resta sul telefono e dopo sette giorni si cancella da solo. **Cancella lo storico**
+toglie subito Bluetooth e tracker; chi è entrato e uscito dalla rete resta nei Movimenti.
 
 ## Il radar e le onde
 

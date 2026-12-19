@@ -30,6 +30,7 @@ class Signals {
     private static final long LINGER_MS = 20000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Context app;
     private final LiveSignals live;
     private Listener listener;
     private List<RadioRules.WifiNet> networks = null;
@@ -59,6 +60,7 @@ class Signals {
     };
 
     Signals(Context context) {
+        app = context.getApplicationContext();
         live = new LiveSignals(context, new LiveSignals.Listener() {
             @Override
             public void onSignals(List<RadioRules.WifiNet> newNetworks,
@@ -70,6 +72,8 @@ class Signals {
                 networks = newNetworks;
                 devices = newDevices;
                 heard = true;
+                // Ciò che si sente, in qualunque pagina, finisce nello storico
+                Inspector.heard(app, newDevices);
                 if (listener != null) {
                     listener.onSignals();
                 }
@@ -114,6 +118,8 @@ class Signals {
             on = false;
             heard = false;
             live.stop();
+            // Ciò che si è sentito nell'ultimo minuto non deve aspettare il prossimo ascolto
+            Inspector.saveTimelineSoon(app);
         }
     }
 

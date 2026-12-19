@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 
 /**
  * La sezione Controllo, la prima pagina. In due secondi deve dire: ho guardato? c'è qualcosa?
@@ -47,6 +48,7 @@ class HomePages {
         addSection(Section.TRACKERS, radioState(outcome, Section.TRACKERS),
             strongest(outcome, Section.TRACKERS));
         addSection(Section.ROOM, roomState(), "");
+        addHistory();
         if (outcome != null) {
             addGaps(outcome);
         }
@@ -251,6 +253,48 @@ class HomePages {
             card.setPadding(0, 0, 0, ui.dp(8));
         }
         host.root().addView(card, ui.below(10));
+    }
+
+    /**
+     * Lo storico: l'ultimo tracker sentito che non è della persona, altrimenti l'ultimo
+     * apparecchio. Non colora nulla: chi va guardato lo dicono già le schede di sopra.
+     */
+    private void addHistory() {
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        List<Timeline.Visit> visits = Inspector.timeline(host).since(now - Timeline.KEEP_MS);
+        Set<String> mine = Inspector.trustedKeys(host);
+        Timeline.Visit tracker = null;
+        for (Timeline.Visit visit : visits) {
+            if (tracker == null && visit.isTracker() && !mine.contains(visit.key())) {
+                tracker = visit;
+            }
+        }
+        String state = s(R.string.hist_card_text);
+        if (tracker != null) {
+            state = s(R.string.hist_card_tracker,
+                HistoryPages.when(tracker.last, now, zone, ui.lang));
+        } else if (!visits.isEmpty()) {
+            state = s(R.string.hist_card_device,
+                HistoryPages.when(visits.get(0).last, now, zone, ui.lang));
+        }
+        String title = s(R.string.hist_title);
+        LinearLayout head = ui.line();
+        head.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        head.setBackground(ui.pressable(ui.rounded(Ui.CARD, 22)));
+        head.addView(ui.badge(R.drawable.ic_clock, Ui.BRAND, Ui.BRAND_TINT, 44, ""));
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(title, 17, Ui.TEXT, true), 1));
+        texts.addView(ui.label(state, 14, Ui.SOFT, false), ui.below(1));
+        head.addView(texts, ui.rest(12));
+        head.addView(ui.icon(R.drawable.ic_chevron, Ui.SOFT, 22), ui.beside(4));
+        ui.makeButton(head, title + ", " + state, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.open(MainActivity.PAGE_HISTORY);
+            }
+        });
+        host.root().addView(head, ui.below(10));
     }
 
     private LinearLayout column() {

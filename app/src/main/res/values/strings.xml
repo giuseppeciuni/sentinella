@@ -951,4 +951,17 @@
     <string name="radio_paired_quiet">accoppiato, adesso non si sente</string>
     <string name="radio_paired_state">accoppiato</string>
     <!-- telecomando, fine -->
+    <!-- storico -->
+    <string name="hist_title">Storico</string>
+    <string name="hist_card_text">Chi ho sentito negli ultimi 7 giorni</string>
+    <string name="hist_card_tracker">Ultimo tracker sentito %1$s</string>
+    <string name="hist_card_device">Ultimo dispositivo sentito %1$s</string>
+    <string name="hist_all">Tutto</string>
+    <string name="hist_trackers_only">Solo tracker</string>
+    <string name="hist_note">Segno ciò che sento nelle sezioni con il radar e a ogni controllo. Ad app chiusa, solo i tracker e solo con il controllo continuo acceso.</string>
+    <string name="hist_empty">Nessuna voce negli ultimi 7 giorni.</string>
+    <string name="hist_for">per %1$s</string>
+    <string name="hist_more">Mostra i precedenti</string>
+    <string name="hist_clear_text">Perdi i Bluetooth e i tracker sentiti. Chi è entrato e uscito dalla rete resta nei «Movimenti» del Wi-Fi.</string>
+    <!-- storico, fine -->
 </resources>
