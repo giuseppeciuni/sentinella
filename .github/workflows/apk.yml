@@ -29,6 +29,12 @@ jobs:
           exit $FAILED
       - name: Compila APK
         run: gradle --no-daemon assembleDebug
+      # L'APK di prova si carica subito: un errore nella prova dell'APK pubblico, qui sotto, si
+      # vede lo stesso ma non toglie al proprietario l'APK da installare
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sentinella-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
       # La strada della versione pubblica (release.yml) si prova a ogni push, con una chiave usa
       # e getta fatta qui: così non la si percorre per la prima volta il giorno della release
       - name: Prova l'APK pubblico con una chiave usa e getta
@@ -50,10 +56,6 @@ jobs:
           bash tools/firma.sh app/build/outputs/apk/release/app-release.apk \
             "$SENTINELLA_KEYSTORE" sentinella
           rm -f "$SENTINELLA_KEYSTORE"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Sentinella-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
 
   # Le schermate del laboratorio (lab/): un job a parte, così un suo errore si vede ma l'APK
   # viene prodotto lo stesso
