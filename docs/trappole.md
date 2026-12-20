@@ -146,6 +146,14 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Aprire la scheda di ogni riga** → di un indirizzo di giorni fa non so più nulla, e la scheda
   direbbe solo che non c'è più. Si tocca solo ciò che c'è nell'ultimo controllo
   (`BluetoothPages.findingOf`). (`HistoryPages`)
+- **Riconoscere una rete solo dal nome** → due alberghi chiamano la rete allo stesso modo, e il
+  tracker «sentito in due reti» sparirebbe o comparirebbe per sbaglio. `Timeline.Place.same`
+  confronta come `Census.find`: nome, router e MAC del router se di entrambe lo conosco. La rete la
+  chiede `Inspector.currentPlace` al massimo ogni 15 secondi: l'ascolto arriva una volta al
+  secondo. (`Timeline`, `Inspector`)
+- **Contare «Senza Wi-Fi» come un posto per l'allarme** → può essere ovunque, anche a casa con il
+  Wi-Fi spento: il tracker della persona che vive con te farebbe scattare l'allarme ogni giorno.
+  `followers` conta solo reti Wi-Fi diverse, e mai ciò che la persona ha segnato. (`Timeline`)
 - **Cambiare il formato di `storico.txt` senza pensarci** → come per `censimento.txt`: campi nuovi
   solo in fondo alla riga, e chiedi prima. `parse` ignora i campi in più, così il proprietario può
   tornare a una versione vecchia senza perdere lo storico. (`Timeline`)

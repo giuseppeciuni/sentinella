@@ -67,11 +67,20 @@ tace (vedi [Suoni](#suoni)).
 
 ### Storico
 
-La scheda **Storico** del Controllo mostra, giorno per giorno, chi l'app ha sentito negli ultimi
-sette giorni: Bluetooth e tracker, insieme a chi è entrato e uscito dalla rete come nei
-[Movimenti](#movimenti). Ogni riga dice l'ultima volta che l'ha sentito, che cos'è, per quanto
-tempo se più di un minuto e, nelle ultime ore, quanto tempo fa («5 min fa»). **Solo tracker**
-lascia solo i tracker. Va letto con queste avvertenze:
+La scheda **Storico** del Controllo mostra chi l'app ha sentito negli ultimi sette giorni, diviso
+per rete Wi-Fi. Ogni rete in cui è stato il telefono ha una scheda: l'ultima volta che c'eri e
+quanti tracker, Bluetooth e apparecchi in rete ha sentito. **Senza Wi-Fi**, in fondo, raccoglie
+ciò che ha sentito mentre il telefono non era collegato a nessuna rete.
+
+In cima compare **«… forse ti segue»** per ogni tracker sentito in due reti diverse, per esempio a
+casa e in albergo: chi resta in un posto è di solito di qualcun altro, chi va con te da un posto
+all'altro no. È da verificare: può essere di chi viaggia con te. Non conta «Senza Wi-Fi», né i
+tracker che hai segnato come tuoi.
+
+Toccando una rete si vede, giorno per giorno, ciò che è successo lì: Bluetooth e tracker, insieme
+a chi è entrato e uscito dalla rete come nei [Movimenti](#movimenti). Ogni riga dice l'ultima volta
+che l'ha sentito, che cos'è, per quanto tempo se più di un minuto e, nelle ultime ore, quanto tempo
+fa («5 min fa»). **Solo tracker** e **Solo rete** filtrano. Va letto con queste avvertenze:
 
 - L'app ascolta nelle sezioni Wi-Fi, Bluetooth, Tracker e Stanza, in «Localizza» e a ogni
   controllo; nel Controllo e nella Guida no. Ad app chiusa sente solo i tracker, e solo con il
@@ -79,11 +88,15 @@ lascia solo i tracker. Va letto con queste avvertenze:
 - Dice quando ha sentito un apparecchio, non quando è arrivato o andato via. Un giorno vuoto vuol
   dire che non ascoltava, o che non ha sentito nessuno.
 - Telefoni e molti tracker cambiano indirizzo circa ogni quarto d'ora: lo stesso apparecchio può
-  avere più righe.
+  avere più righe, e un tracker che cambia indirizzo fra un posto e l'altro non fa scattare
+  «forse ti segue».
+- La rete dice dov'era il telefono, non l'apparecchio.
 - Si apre la scheda solo di ciò che c'è nell'ultimo controllo.
 
 Lo storico resta sul telefono e dopo sette giorni si cancella da solo. **Cancella lo storico**
-toglie subito Bluetooth e tracker; chi è entrato e uscito dalla rete resta nei Movimenti.
+toglie subito Bluetooth e tracker di tutte le reti; chi è entrato e uscito dalla rete resta nei
+Movimenti. **Cancella lo storico di questa rete**, dentro una rete, toglie tutto ciò che è stato
+sentito lì, entrate e uscite comprese; i nomi che hai dato restano.
 
 ## Il radar e le onde
 

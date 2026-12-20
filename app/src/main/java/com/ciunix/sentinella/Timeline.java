@@ -20,6 +20,8 @@ import java.util.regex.Pattern;
  * Telefoni e molti tracker cambiano indirizzo ogni quarto d'ora circa, quindi lo stesso
  * apparecchio può avere più visite. Nomi e produttori arrivano dagli annunci, che chiunque può
  * scrivere: si puliscono entrando e si rileggono dal file con limiti.
+ * Ogni visita ricorda la rete Wi-Fi a cui era collegato il telefono: dice dove ero io, non dove
+ * era l'apparecchio, ma basta a dividere lo storico per posto e a vedere chi mi segue.
  * Nessuna classe Android: tutto si collauda su un PC.
  */
 public class Timeline {
@@ -39,9 +41,41 @@ public class Timeline {
     private static final int MAX_TEXT = 40;
     private static final int MAX_REASON = 120;
     private static final int MAX_FILE = 2 * 1024 * 1024;
-    private static final int FIELDS = 11;
+    /**
+     * Le righe scritte prima della divisione per rete ne hanno 11: si scartano, scelta del
+     * proprietario. Una versione vecchia dell'app legge le nuove e ignora i tre campi in fondo.
+     */
+    private static final int FIELDS = 14;
     private static final String HEADER = "sentinella-storico 1";
     private static final Pattern ADDRESS = Pattern.compile("[0-9A-F:]{1,17}");
+
+    /**
+     * La rete a cui era collegato il telefono. Due reti si distinguono come nel censimento
+     * (Census.find): stesso nome, stesso router e, se di entrambe lo conosco, stesso MAC del
+     * router. Nome e router vuoti: nessun Wi-Fi.
+     */
+    public static class Place {
+        public static final Place NONE = new Place("", "", "");
+        public final String name;
+        public final String gateway;
+        public final String router;
+
+        public Place(String name, String gateway, String router) {
+            this.name = clean(name, MAX_TEXT);
+            this.gateway = clean(gateway, MAX_TEXT);
+            this.router = clean(router, 17).toUpperCase(Locale.ROOT);
+        }
+
+        public boolean isWifi() {
+            return !name.isEmpty() || !gateway.isEmpty();
+        }
+
+        public boolean same(Place other) {
+            boolean sameRouter = router.equals(other.router) || router.isEmpty()
+                || other.router.isEmpty();
+            return name.equals(other.name) && gateway.equals(other.gateway) && sameRouter;
+        }
+    }
 
     /** Un apparecchio sentito, da quando a quando, in millisecondi dell'ora vera. */
     public static class Visit {
@@ -59,6 +93,7 @@ public class Timeline {
         public long first = 0;
         public long last = 0;
         public int strongest = -127;
+        public Place place = Place.NONE;
         /** Vero se l'ho cercato senza sentirlo: non si allunga più. Non va sul file. */
         boolean closed = false;
 
@@ -104,6 +139,7 @@ public class Timeline {
             copy.first = first;
             copy.last = last;
             copy.strongest = strongest;
+            copy.place = place;
             return copy;
         }
     }
@@ -114,11 +150,11 @@ public class Timeline {
 
     /**
      * Segna gli apparecchi di un elenco, anche vuoto: vuol dire che ho ascoltato e non ho
-     * sentito nessuno. wallNow è l'ora vera e bootNow lo stesso istante in millisecondi
-     * dall'accensione, l'orologio di seenAt: così ognuno ha l'ora del suo ultimo annuncio, non
-     * quella in cui è arrivato l'elenco.
+     * sentito nessuno. place è la rete del telefono in quel momento. wallNow è l'ora vera e
+     * bootNow lo stesso istante in millisecondi dall'accensione, l'orologio di seenAt: così
+     * ognuno ha l'ora del suo ultimo annuncio, non quella in cui è arrivato l'elenco.
      */
-    public synchronized void heard(List<RadioRules.BleDevice> devices, long wallNow,
+    public synchronized void heard(List<RadioRules.BleDevice> devices, Place place, long wallNow,
                                    long bootNow) {
         Set<String> here = new HashSet<String>();
         for (RadioRules.BleDevice device : devices) {
@@ -136,9 +172,12 @@ public class Timeline {
                 // Un elenco vecchio arrivato tardi: la visita di allora non si riapre
                 continue;
             }
-            if (visit == null || visit.closed || seen > visit.last + UNWATCHED_MS) {
+            // Cambiata rete, cambiato posto: il tracker nel borsello ha una riga per ognuno
+            if (visit == null || visit.closed || seen > visit.last + UNWATCHED_MS
+                    || !visit.place.same(place)) {
                 visit = new Visit();
                 visit.address = address;
+                visit.place = place;
                 visit.first = seen;
                 visit.last = seen;
                 visits.add(visit);
@@ -242,6 +281,17 @@ public class Timeline {
         return found;
     }
 
+    /** Toglie le visite fatte in una rete, o senza Wi-Fi con Place.NONE. */
+    public synchronized void remove(Place place) {
+        Iterator<Visit> all = visits.iterator();
+        while (all.hasNext()) {
+            if (all.next().place.same(place)) {
+                all.remove();
+            }
+        }
+        relink();
+    }
+
     public synchronized int size() {
         return visits.size();
     }
@@ -249,6 +299,111 @@ public class Timeline {
     public synchronized void clear() {
         visits.clear();
         latest.clear();
+    }
+
+    // ---------------------------------------------------------------- per rete
+
+    /** Le visite di una rete, con i conti da mostrare sulla sua scheda. */
+    public static class Group {
+        public Place place;
+        public final List<Visit> visits = new ArrayList<Visit>();
+        public long first = Long.MAX_VALUE;
+        public long last = 0;
+        public int trackers = 0;
+        /** Qualcosa da guardare: un nome da telecamera o un tracker lontano dal proprietario. */
+        public boolean warn = false;
+    }
+
+    /**
+     * Le visite divise per rete, dalla rete sentita per ultima. Quelle senza Wi-Fi fanno un
+     * gruppo come gli altri. mine: chiavi segnate dalla persona, che non danno allarme.
+     */
+    public static List<Group> byPlace(List<Visit> visits, Set<String> mine) {
+        List<Group> groups = new ArrayList<Group>();
+        for (Visit visit : visits) {
+            Group group = groupOf(groups, visit.place);
+            if (group == null) {
+                group = new Group();
+                group.place = visit.place;
+                groups.add(group);
+            }
+            // Il MAC del router a volte arriva dopo: il gruppo prende il più preciso
+            if (group.place.router.isEmpty() && !visit.place.router.isEmpty()) {
+                group.place = visit.place;
+            }
+            group.visits.add(visit);
+            group.first = Math.min(group.first, visit.first);
+            group.last = Math.max(group.last, visit.last);
+            if (visit.isTracker()) {
+                group.trackers = group.trackers + 1;
+            }
+            if (visit.tone == Waves.Tone.WARN && !mine.contains(visit.key())) {
+                group.warn = true;
+            }
+        }
+        Collections.sort(groups, new Comparator<Group>() {
+            @Override
+            public int compare(Group one, Group other) {
+                return Long.compare(other.last, one.last);
+            }
+        });
+        return groups;
+    }
+
+    private static Group groupOf(List<Group> groups, Place place) {
+        for (Group group : groups) {
+            if (group.place.same(place)) {
+                return group;
+            }
+        }
+        return null;
+    }
+
+    /** Un tracker sentito in più reti: l'ultima visita e le reti, dall'ultima. */
+    public static class Follower {
+        public Visit latest;
+        public final List<Place> places = new ArrayList<Place>();
+    }
+
+    /**
+     * I tracker sentiti in almeno due reti Wi-Fi diverse: chi resta in un posto è di solito di
+     * qualcun altro, chi va da un posto all'altro con me forse mi segue. Non conto «senza
+     * Wi-Fi»: può essere ovunque, anche a casa con il Wi-Fi spento. Né i tracker segnati dalla
+     * persona. Se un tracker cambia indirizzo fra un posto e l'altro qui non si vede.
+     */
+    public static List<Follower> followers(List<Visit> visits, Set<String> mine) {
+        List<Visit> newest = new ArrayList<Visit>(visits);
+        sortByLast(newest, true);
+        Map<String, Follower> found = new HashMap<String, Follower>();
+        List<Follower> order = new ArrayList<Follower>();
+        for (Visit visit : newest) {
+            if (!visit.isTracker() || !visit.place.isWifi() || mine.contains(visit.key())) {
+                continue;
+            }
+            Follower follower = found.get(visit.address);
+            if (follower == null) {
+                follower = new Follower();
+                follower.latest = visit;
+                found.put(visit.address, follower);
+                order.add(follower);
+            }
+            boolean known = false;
+            for (Place place : follower.places) {
+                if (place.same(visit.place)) {
+                    known = true;
+                }
+            }
+            if (!known) {
+                follower.places.add(visit.place);
+            }
+        }
+        List<Follower> followers = new ArrayList<Follower>();
+        for (Follower follower : order) {
+            if (follower.places.size() >= 2) {
+                followers.add(follower);
+            }
+        }
+        return followers;
     }
 
     // ---------------------------------------------------------------- file
@@ -262,7 +417,9 @@ public class Timeline {
                 .append(visit.symbol.name()).append('\t').append(visit.tone.name()).append('\t')
                 .append(visit.tracker).append('\t').append(visit.state.name()).append('\t')
                 .append(visit.reason).append('\t')
-                .append(visit.maker).append('\t').append(visit.name).append('\n');
+                .append(visit.maker).append('\t').append(visit.name).append('\t')
+                .append(visit.place.name).append('\t').append(visit.place.gateway).append('\t')
+                .append(visit.place.router).append('\n');
         }
         return text.toString();
     }
@@ -327,6 +484,7 @@ public class Timeline {
         visit.reason = clean(fields[8], MAX_REASON);
         visit.maker = clean(fields[9], MAX_TEXT);
         visit.name = clean(fields[10], MAX_TEXT);
+        visit.place = new Place(fields[11], fields[12], fields[13]);
         return visit;
     }
 

@@ -1139,6 +1139,23 @@ public class Guide {
     private static List<Part> history(Lang lang) {
         return parts(
             how(lang.pick("Come si legge", "How to read it"),
+                step(Advice.Sign.WIFI, lang, "Una scheda per rete",
+                    "Ogni rete Wi-Fi in cui è stato il telefono ha la sua scheda, con quando ci "
+                    + "sei stato e che cosa ho sentito. Toccala per vedere solo quel posto. «Senza "
+                    + "Wi-Fi» raccoglie ciò che ho sentito in strada, in auto o con i dati mobili.",
+                    "One card per network",
+                    "Every Wi-Fi network the phone has been on has its card, with when you were "
+                    + "there and what I heard. Tap it to see only that place. “No Wi-Fi” gathers "
+                    + "what I heard in the street, in the car or on mobile data."),
+                step(Advice.Sign.ALERT, lang, "«Forse ti segue»",
+                    "Un tracker sentito in due reti diverse va in cima: uno che va con te da un "
+                    + "posto all'altro può voler dire che qualcuno ti segue. Da verificare: può "
+                    + "essere di chi viaggia con te. Se cambia indirizzo nel frattempo mi sfugge.",
+                    "“May be following you”",
+                    "A tracker heard on two different networks goes to the top: one that goes "
+                    + "with you from place to place may mean someone is following you. To be "
+                    + "checked: it may belong to someone travelling with you. If it changes "
+                    + "address meanwhile I miss it."),
                 step(Advice.Sign.CLOCK, lang, "Una riga, un apparecchio",
                     "L'ora è l'ultima volta che l'ho sentito. Sotto: che cos'è, per quanto l'ho "
                     + "sentito se più di un minuto e, nelle ultime ore, quanto tempo fa. Chi "
@@ -1185,11 +1202,15 @@ public class Guide {
                     + "announce itself escapes me.")),
             why(lang.pick("Che cosa resta", "What is kept"),
                 step(Advice.Sign.SHIELD, lang, "Sette giorni, sul telefono",
-                    "Poi si cancella da solo. Con «Cancella lo storico» lo cancelli subito; chi "
-                    + "è entrato e uscito dalla rete resta nei «Movimenti» del Wi-Fi.",
+                    "Poi si cancella da solo. «Cancella lo storico» toglie subito Bluetooth e "
+                    + "tracker di tutte le reti; entrate e uscite restano nei «Movimenti» del "
+                    + "Wi-Fi. «Cancella lo storico di questa rete» toglie tutto ciò che ho sentito "
+                    + "lì.",
                     "Seven days, on the phone",
-                    "Then it deletes itself. With “Clear the history” you delete it at once; "
-                    + "who joined and left the network stays in the Wi-Fi “Activity”.")));
+                    "Then it deletes itself. “Clear the history” removes at once the Bluetooth "
+                    + "devices and trackers of every network; who joined and left stays in the "
+                    + "Wi-Fi “Activity”. “Clear this network's history” removes everything I "
+                    + "heard there.")));
     }
 
     // ---------------------------------------------------------------- controllo continuo

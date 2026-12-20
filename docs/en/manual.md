@@ -67,11 +67,21 @@ nothing, it stays quiet (see [Sounds](#sounds)).
 
 ### History
 
-The **History** card in Check shows, day by day, who the app heard in the last seven days:
-Bluetooth devices and trackers, together with who joined and left the network as in
-[Activity](#activity). Each row gives the last time it was heard, what it is, for how long if over
-a minute and, in the last hours, how long ago (“5 min ago”). **Trackers only** keeps just the
-trackers. Read it with these caveats:
+The **History** card in Check shows who the app heard in the last seven days, split by Wi-Fi
+network. Every network the phone has been on has a card: the last time you were there and how many
+trackers, Bluetooth devices and network devices it heard. **No Wi-Fi**, at the bottom, gathers what
+it heard while the phone was not on any network.
+
+At the top, **“… may be following you”** appears for every tracker heard on two different
+networks, for example at home and at a hotel: one that stays in one place usually belongs to
+someone else, one that goes with you from place to place does not. It needs checking: it may
+belong to someone travelling with you. “No Wi-Fi” does not count, nor do trackers you marked as
+yours.
+
+Tapping a network shows, day by day, what happened there: Bluetooth devices and trackers, together
+with who joined and left the network as in [Activity](#activity). Each row gives the last time it
+was heard, what it is, for how long if over a minute and, in the last hours, how long ago (“5 min
+ago”). **Trackers only** and **Network only** filter. Read it with these caveats:
 
 - The app listens in the Wi-Fi, Bluetooth, Trackers and Room sections, in “Locate” and at every
   check; not in Check or in the Guide. With the app closed it hears only trackers, and only with
@@ -79,11 +89,15 @@ trackers. Read it with these caveats:
 - It says when it heard a device, not when the device arrived or left. An empty day means it was
   not listening, or heard no one.
 - Phones and many trackers change address about every quarter of an hour: the same device can
-  have several rows.
+  have several rows, and a tracker that changes address between places does not trigger “may be
+  following you”.
+- The network says where the phone was, not the device.
 - Only what is in the last check opens its card.
 
 The history stays on the phone and deletes itself after seven days. **Clear the history** removes
-the Bluetooth devices and trackers at once; who joined and left the network stays in Activity.
+the Bluetooth devices and trackers of every network at once; who joined and left the network stays
+in Activity. **Clear this network's history**, inside a network, removes everything heard there,
+joins and leaves included; the names you gave stay.
 
 ## The radar and the waves
 

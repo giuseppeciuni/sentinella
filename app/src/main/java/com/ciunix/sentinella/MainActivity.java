@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
     static final String PAGE_BUTTON = "button";
     static final String PAGE_SETTINGS = "settings";
     static final String PAGE_HISTORY = "history";
+    static final String PAGE_HISTORY_NET = "historyNet";
     /** Pagina da riaprire: la chiede una notifica (solo PAGE_WIFI) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
 
@@ -236,6 +237,10 @@ public class MainActivity extends Activity {
         if (PAGE_SETTINGS.equals(page) || PAGE_GUARD.equals(page)
                 || PAGE_HISTORY.equals(page)) {
             pages.add(page);
+        }
+        // La rete scelta si è persa: si torna all'elenco delle reti
+        if (PAGE_HISTORY_NET.equals(page)) {
+            pages.add(PAGE_HISTORY);
         }
     }
 
@@ -505,7 +510,7 @@ public class MainActivity extends Activity {
         if (PAGE_GUARD.equals(page) || PAGE_SETTINGS.equals(page)) {
             return Guide.Topic.WATCH;
         }
-        if (PAGE_HISTORY.equals(page)) {
+        if (PAGE_HISTORY.equals(page) || PAGE_HISTORY_NET.equals(page)) {
             return Guide.Topic.HISTORY;
         }
         return Guide.of(section());
@@ -544,6 +549,9 @@ public class MainActivity extends Activity {
         }
         if (PAGE_HISTORY.equals(page)) {
             return getString(R.string.hist_title);
+        }
+        if (PAGE_HISTORY_NET.equals(page)) {
+            return historyPages.title();
         }
         if (PAGE_CHAPTER.equals(page)) {
             return guidePages.chapterTitle();
@@ -892,6 +900,8 @@ public class MainActivity extends Activity {
             settingsPages.renderSettings();
         } else if (PAGE_HISTORY.equals(page)) {
             historyPages.render();
+        } else if (PAGE_HISTORY_NET.equals(page)) {
+            historyPages.renderPlace();
         } else {
             homePages.render();
         }

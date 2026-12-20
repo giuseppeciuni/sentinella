@@ -963,5 +963,18 @@
     <string name="hist_for">per %1$s</string>
     <string name="hist_more">Mostra i precedenti</string>
     <string name="hist_clear_text">Perdi i Bluetooth e i tracker sentiti. Chi è entrato e uscito dalla rete resta nei «Movimenti» del Wi-Fi.</string>
+    <string name="hist_card_follow">Un tracker sentito in due reti: da verificare</string>
+    <string name="hist_no_wifi">Senza Wi-Fi</string>
+    <string name="hist_no_wifi_text">Sentiti quando il telefono non era collegato a nessuna rete: in strada, in auto, con i dati mobili.</string>
+    <string name="hist_net_only">Solo rete</string>
+    <string name="hist_last">Ultima volta %1$s</string>
+    <string name="hist_counts">Tracker: %1$d · Bluetooth: %2$d · In rete: %3$d</string>
+    <string name="hist_counts_ble">Tracker: %1$d · Bluetooth: %2$d</string>
+    <string name="hist_follow_title">%1$s forse ti segue</string>
+    <string name="hist_follow_text">Sentito in %1$s, l\'ultima volta %2$s. Da verificare: può essere di chi viaggia con te.</string>
+    <string name="hist_and">" e "</string>
+    <string name="hist_clear_net">Cancella lo storico di questa rete</string>
+    <string name="hist_clear_net_text">Perdi ciò che ho sentito in «%1$s»: Bluetooth, tracker, entrate e uscite dalla rete. I nomi che hai dato restano.</string>
+    <string name="hist_clear_none_text">Perdi i Bluetooth e i tracker sentiti senza Wi-Fi.</string>
     <!-- storico, fine -->
 </resources>

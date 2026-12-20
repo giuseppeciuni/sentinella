@@ -509,11 +509,15 @@ Segno i Bluetooth e i tracker che sento, e chi entra o esce dalla rete. Dico qua
 
 ### Come si legge
 
-1. **Una riga, un apparecchio**  
+1. **Una scheda per rete**  
+   Ogni rete Wi-Fi in cui è stato il telefono ha la sua scheda, con quando ci sei stato e che cosa ho sentito. Toccala per vedere solo quel posto. «Senza Wi-Fi» raccoglie ciò che ho sentito in strada, in auto o con i dati mobili.
+2. **«Forse ti segue»**  
+   Un tracker sentito in due reti diverse va in cima: uno che va con te da un posto all'altro può voler dire che qualcuno ti segue. Da verificare: può essere di chi viaggia con te. Se cambia indirizzo nel frattempo mi sfugge.
+3. **Una riga, un apparecchio**  
    L'ora è l'ultima volta che l'ho sentito. Sotto: che cos'è, per quanto l'ho sentito se più di un minuto e, nelle ultime ore, quanto tempo fa. Chi entra o esce dalla rete compare come nei «Movimenti» del Wi-Fi.
-2. **«Solo tracker»**  
+4. **«Solo tracker»**  
    Mostra solo i tracker. Uno lontano dal suo proprietario è da verificare: se torna in più giorni o in più posti, guarda la sezione Tracker.
-3. **Lo stesso telefono più volte**  
+5. **Lo stesso telefono più volte**  
    Telefoni e molti tracker cambiano indirizzo circa ogni quarto d'ora: lo stesso apparecchio può avere più righe, e una riga nuova non vuol dire un apparecchio nuovo.
 
 ### Quando ascolto
@@ -528,7 +532,7 @@ Segno i Bluetooth e i tracker che sento, e chi entra o esce dalla rete. Dico qua
 ### Che cosa resta
 
 - **Sette giorni, sul telefono**  
-  Poi si cancella da solo. Con «Cancella lo storico» lo cancelli subito; chi è entrato e uscito dalla rete resta nei «Movimenti» del Wi-Fi.
+  Poi si cancella da solo. «Cancella lo storico» toglie subito Bluetooth e tracker di tutte le reti; entrate e uscite restano nei «Movimenti» del Wi-Fi. «Cancella lo storico di questa rete» toglie tutto ciò che ho sentito lì.
 
 ## I tuoi dati
 

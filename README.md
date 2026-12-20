@@ -28,7 +28,7 @@ are to look at.
 
 | Section | What you find there |
 |---|---|
-| **Check** | The outcome in plain words, a small radar, a card for each section, what could not be checked and how to fix it, the history of the Bluetooth devices and trackers heard in the last seven days, the continuous check. |
+| **Check** | The outcome in plain words, a small radar, a card for each section, what could not be checked and how to fix it, the history of the Bluetooth devices and trackers heard in the last seven days, network by network, with the trackers heard on two networks at the top, the continuous check. |
 | **Wi-Fi** | *Connected*: every device on the network, suspicious ones first, with its name, maker and clues; “I know it”; what the router leaves “Open to the Internet”. *Nearby*: the networks around you, on the radar or as waves. *Activity*: who joins and leaves the network. |
 | **Bluetooth** | Devices announcing themselves over Bluetooth that are not trackers. Those to look at come first: a camera-like name, or a camera maker's code. |
 | **Trackers** | “Search for trackers now”, trackers that might follow you on top, “I am in another place”, “Make it ring” for those that allow it and, with its key, for your own Tile. |

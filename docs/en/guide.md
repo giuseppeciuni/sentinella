@@ -509,11 +509,15 @@ I record the Bluetooth devices and trackers I hear, and who joins or leaves the 
 
 ### How to read it
 
-1. **One row, one device**  
+1. **One card per network**  
+   Every Wi-Fi network the phone has been on has its card, with when you were there and what I heard. Tap it to see only that place. “No Wi-Fi” gathers what I heard in the street, in the car or on mobile data.
+2. **“May be following you”**  
+   A tracker heard on two different networks goes to the top: one that goes with you from place to place may mean someone is following you. To be checked: it may belong to someone travelling with you. If it changes address meanwhile I miss it.
+3. **One row, one device**  
    The time is the last time I heard it. Below: what it is, how long I heard it if over a minute and, in the last hours, how long ago. Who joins or leaves the network shows up as in the Wi-Fi “Activity”.
-2. **“Trackers only”**  
+4. **“Trackers only”**  
    Shows only the trackers. One away from its owner needs checking: if it comes back over several days or in several places, look at the Trackers section.
-3. **The same phone several times**  
+5. **The same phone several times**  
    Phones and many trackers change address about every quarter of an hour: the same device can have several rows, and a new row does not mean a new device.
 
 ### When I listen
@@ -528,7 +532,7 @@ I record the Bluetooth devices and trackers I hear, and who joins or leaves the 
 ### What is kept
 
 - **Seven days, on the phone**  
-  Then it deletes itself. With “Clear the history” you delete it at once; who joined and left the network stays in the Wi-Fi “Activity”.
+  Then it deletes itself. “Clear the history” removes at once the Bluetooth devices and trackers of every network; who joined and left stays in the Wi-Fi “Activity”. “Clear this network's history” removes everything I heard there.
 
 ## Your data
 

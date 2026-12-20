@@ -186,10 +186,11 @@ public class ControlloLab {
     }
 
     /**
-     * Lo storico, chiesto dal proprietario: «5 minuti fa c'era un tracker o un telefonino». Ciò
-     * che la radio consegna all'ascolto comune finisce nella pagina e nel file; la scheda del
-     * Controllo dice l'ultimo tracker; «Solo tracker» lascia solo i tracker; «Cancella lo
-     * storico» toglie i Bluetooth e lascia chi è entrato e uscito dalla rete.
+     * Lo storico, chiesto dal proprietario: «5 minuti fa c'era un tracker o un telefonino», poi
+     * diviso per rete. Ciò che la radio consegna all'ascolto comune finisce nella pagina e nel
+     * file; un tracker sentito in albergo e a casa va in cima, e la scheda del Controllo lo dice;
+     * dentro una rete i filtri lasciano solo i tracker o solo la rete; «Cancella lo storico di
+     * questa rete» toglie solo quella, «Cancella lo storico» i Bluetooth di tutte.
      */
     @Test public void storico() throws Exception {
         vuoto();
@@ -197,15 +198,20 @@ public class ControlloLab {
         Fake.install(a);
         Timeline timeline = new Timeline();
         Fake.set(Inspector.class, "timeline", null, timeline);
+        Fake.set(Inspector.class, "place", null, null);
         long now = System.currentTimeMillis();
-        // Ieri un tracker lontano dal suo proprietario, quaranta minuti fa un telefono
+        Timeline.Place casa = new Timeline.Place("Casa Vacanze Mare", "192.168.1.1",
+            "10:20:30:00:00:01");
+        Timeline.Place hotel = new Timeline.Place("Hotel Centrale", "10.0.0.1", "");
+        // Ieri in albergo e tre ore fa a casa lo stesso tracker lontano dal suo proprietario
         RadioRules.BleDevice away = Fake.ble("C1:00:00:00:00:09", "", -66, null, 0xFD5A, 0);
         away.tracker = new RadioRules.Tracker(away.tracker.type, RadioRules.OwnerState.SEPARATED);
         away.seenAt = 1000;
-        timeline.heard(Arrays.asList(away), now - 20 * Fake.HOUR, 1000);
+        timeline.heard(Arrays.asList(away), hotel, now - 20 * Fake.HOUR, 1000);
+        timeline.heard(Arrays.asList(away), casa, now - 3 * Fake.HOUR, 1000);
         RadioRules.BleDevice phone = Fake.ble("C1:00:00:00:00:0A", "Pixel 8", -74, null, 0, 0xE0);
         phone.seenAt = 1000;
-        timeline.heard(Arrays.asList(phone), now - 40 * Fake.MIN, 1000);
+        timeline.heard(Arrays.asList(phone), casa, now - 40 * Fake.MIN, 1000);
 
         // La radio parla a Signals come nell'app: il gestore che LiveSignals chiama ogni secondo
         a.goTo(Section.BLUETOOTH);
@@ -214,51 +220,78 @@ public class ControlloLab {
         LiveSignals.Listener radio =
             (LiveSignals.Listener) Fake.get(LiveSignals.class, "listener", signals.live());
         radio.onSignals(Fake.networks(), Fake.bluetooth());
-        assertEquals("l'ascolto dal vivo finisce nello storico", 7, timeline.size());
+        assertEquals("l'ascolto dal vivo finisce nello storico", 8, timeline.size());
+        Timeline.Place live = Inspector.currentPlace(a, true);
 
         a.goTo(Section.CHECK);
         View card = nellaPagina(a.getString(R.string.hist_title) + ", ");
         assertNotNull("la scheda dello storico", card);
-        assertTrue("dice l'ultimo tracker: " + card.getContentDescription(),
+        assertTrue("dice del tracker che forse segue: " + card.getContentDescription(),
             card.getContentDescription().toString()
-                .endsWith(a.getString(R.string.hist_card_tracker, "adesso")));
+                .endsWith(a.getString(R.string.hist_card_follow)));
         foto("c11-storico-scheda");
-        Aiuti.tocca(card);
+        Aiuti.tocca(nellaPagina(a.getString(R.string.hist_title) + ", "));
         Shot.take(a, "c12-storico", true);
+        assertNotNull("in cima il tracker sentito in due reti", contiene(a.root(),
+            "«Casa Vacanze Mare» e «Hotel Centrale»"));
+        assertNotNull("la scheda di casa", nellaPagina("Casa Vacanze Mare, "));
+        assertNotNull("la scheda dell'albergo", nellaPagina("Hotel Centrale, "));
+        assertNull("le righe stanno dentro le reti", Aiuti.testo(a.root(), "Pixel 8"));
+
+        Aiuti.tocca(nellaPagina("Casa Vacanze Mare, "));
+        Shot.take(a, "c13-storico-rete", true);
         assertNotNull("il telefono di prima", Aiuti.testo(a.root(), "Pixel 8"));
-        assertNotNull("l'orologio sentito adesso", Aiuti.testo(a.root(), "Galaxy Watch6"));
         assertNotNull("quanto tempo fa", contiene(a.root(), "· 40 min fa"));
         assertNotNull("chi entra in rete", Aiuti.testo(a.root(), a.getString(R.string.history_joins)));
+        assertNotNull("l'allarme anche qui", contiene(a.root(), "«Hotel Centrale»"));
 
         Aiuti.tocca(nellaPagina(a.getString(R.string.hist_trackers_only)));
-        Shot.take(a, "c13-storico-tracker", true);
+        Shot.take(a, "c14-storico-tracker", true);
         assertNull("solo tracker: niente telefoni", Aiuti.testo(a.root(), "Pixel 8"));
         assertNull("solo tracker: niente rete", Aiuti.testo(a.root(), a.getString(R.string.history_joins)));
         assertNotNull("il tracker lontano dal suo proprietario", contiene(a.root(),
             RadioRules.ownerText(RadioRules.OwnerState.SEPARATED, Lang.IT)));
+        Aiuti.tocca(nellaPagina(a.getString(R.string.hist_net_only)));
+        assertNull("solo rete: niente Bluetooth", Aiuti.testo(a.root(), "Pixel 8"));
+        assertNotNull("solo rete: i movimenti", Aiuti.testo(a.root(), a.getString(R.string.history_joins)));
 
         // Uscendo dalle sezioni con il radar l'ascolto si ferma e lo storico va sul file
         File file = new File(a.getFilesDir(), "storico.txt");
         for (int i = 0; i < 100 && !(file.exists() && new String(Files.readAllBytes(file.toPath()),
-                StandardCharsets.UTF_8).contains("C1:00:00:00:00:0A")); i++) {
+                StandardCharsets.UTF_8).contains("Hotel Centrale")); i++) {
             Thread.sleep(20);
         }
         Fake.set(Inspector.class, "timeline", null, null);
-        assertEquals("si rilegge dal file", 7, Inspector.timeline(a).size());
+        assertEquals("si rilegge dal file, con le reti", 8, Inspector.timeline(a).size());
 
         Aiuti.tocca(nellaPagina(a.getString(R.string.hist_all)));
         Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
-        Shot.take(a, "c14-storico-tecnico", true);
+        Shot.take(a, "c15-storico-tecnico", true);
         assertNotNull("indirizzo e segnale più forte", contiene(a.root(), "C1:00:00:00:00:0A · -74\u00A0dBm"));
         Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, false);
-        Aiuti.tocca(nellaPagina(a.getString(R.string.history_clear)));
+        Aiuti.tocca(nellaPagina(a.getString(R.string.hist_clear_net)));
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         ShadowLooper.idleMainLooper();
-        assertEquals("cancellato", 0, Inspector.timeline(a).size());
+        assertEquals("via solo le visite di casa", 6, Inspector.timeline(a).size());
         assertNull(Aiuti.testo(a.root(), "Pixel 8"));
-        assertNotNull("i movimenti della rete restano",
-            Aiuti.testo(a.root(), a.getString(R.string.history_joins)));
+        assertNull("e i suoi movimenti", Aiuti.testo(a.root(), a.getString(R.string.history_joins)));
+
+        a.onBackPressed();
+        String liveName = a.getString(R.string.hist_no_wifi);
+        if (live.isWifi()) {
+            liveName = live.name;
+        }
+        assertNull("casa non c'è più", nellaPagina("Casa Vacanze Mare, "));
+        Aiuti.tocca(nellaPagina(liveName + ", "));
+        assertNotNull("l'orologio sentito adesso", Aiuti.testo(a.root(), "Galaxy Watch6"));
+        a.onBackPressed();
+        Aiuti.tocca(nellaPagina(a.getString(R.string.history_clear)));
+        dialog = ShadowAlertDialog.getLatestAlertDialog();
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("cancellato", 0, Inspector.timeline(a).size());
+        assertNull("niente più allarme", contiene(a.root(), "«Hotel Centrale»"));
         Fake.set(Inspector.class, "timeline", null, null);
         assertEquals("cancellato anche nel file", 0, Inspector.timeline(a).size());
         c.pause().stop().destroy();

@@ -963,5 +963,18 @@
     <string name="hist_for">for %1$s</string>
     <string name="hist_more">Show earlier ones</string>
     <string name="hist_clear_text">You lose the Bluetooth devices and trackers heard. Who joined and left the network stays in the Wi-Fi “Activity”.</string>
+    <string name="hist_card_follow">A tracker heard on two networks: to be checked</string>
+    <string name="hist_no_wifi">No Wi-Fi</string>
+    <string name="hist_no_wifi_text">Heard while the phone was not on any network: in the street, in the car, on mobile data.</string>
+    <string name="hist_net_only">Network only</string>
+    <string name="hist_last">Last time %1$s</string>
+    <string name="hist_counts">Trackers: %1$d · Bluetooth: %2$d · On the network: %3$d</string>
+    <string name="hist_counts_ble">Trackers: %1$d · Bluetooth: %2$d</string>
+    <string name="hist_follow_title">%1$s may be following you</string>
+    <string name="hist_follow_text">Heard on %1$s, last time %2$s. To be checked: it may belong to someone travelling with you.</string>
+    <string name="hist_and">" and "</string>
+    <string name="hist_clear_net">Clear this network\'s history</string>
+    <string name="hist_clear_net_text">You lose what I heard on “%1$s”: Bluetooth devices, trackers, who joined and left the network. The names you gave stay.</string>
+    <string name="hist_clear_none_text">You lose the Bluetooth devices and trackers heard without Wi-Fi.</string>
     <!-- storico, fine -->
 </resources>

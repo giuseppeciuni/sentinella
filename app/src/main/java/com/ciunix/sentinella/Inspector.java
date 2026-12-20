@@ -64,6 +64,8 @@ public class Inspector {
     private static final String KEY_TRUSTED = "trusted";
     private static final String KEY_TRACKER_LOG = "tracker_log";
     private static final String UNKNOWN_NETWORK = "Rete Wi-Fi";
+    /** Un cambio di rete arriva nello storico al più tardi dopo questo tempo. */
+    private static final long PLACE_MS = 15000L;
     private static final long BLUETOOTH_MS = 10000L;
     /** Nel controllo completo la rete arriva fin qui sulla barra; poi il router, fino a 89. */
     private static final int ROUTER_FROM = 80;
@@ -160,6 +162,9 @@ public class Inspector {
     /** Storico dei dispositivi sentiti: si apre con TIMELINE_LOCK, poi si protegge da sé. */
     private static volatile Timeline timeline = null;
     private static volatile long timelineSaved = 0;
+    /** La rete del telefono per lo storico, chiesta ad Android al massimo ogni PLACE_MS. */
+    private static volatile Timeline.Place place = null;
+    private static volatile long placeAt = 0;
     private static volatile String lastFullKey = "";
     private static volatile long lastFullTime = 0;
 
@@ -371,8 +376,8 @@ public class Inspector {
         }
         if (input.bluetooth != null) {
             // Anche il controllo continuo, ad app chiusa, lascia il segno nello storico
-            timeline(app).heard(input.bluetooth, System.currentTimeMillis(),
-                SystemClock.elapsedRealtime());
+            timeline(app).heard(input.bluetooth, currentPlace(app, true),
+                System.currentTimeMillis(), SystemClock.elapsedRealtime());
             saveTimeline(app);
         }
         input.trackerLog = updateTrackerLog(app, input);
@@ -1080,10 +1085,38 @@ public class Inspector {
             return;
         }
         long boot = SystemClock.elapsedRealtime();
-        timeline(context).heard(devices, System.currentTimeMillis(), boot);
+        timeline(context).heard(devices, currentPlace(context, false), System.currentTimeMillis(),
+            boot);
         if (timelineSaved == 0 || boot - timelineSaved >= TIMELINE_SAVE_MS) {
             saveTimelineSoon(context);
         }
+    }
+
+    /**
+     * La rete a cui è collegato il telefono, per dividere lo storico; Place.NONE senza Wi-Fi.
+     * L'ascolto la chiede una volta al secondo: Android si interroga al massimo ogni PLACE_MS,
+     * fresh lo chiede adesso. Il MAC del router lo sa il censimento, se la rete è già controllata.
+     */
+    static Timeline.Place currentPlace(Context context, boolean fresh) {
+        long boot = SystemClock.elapsedRealtime();
+        Timeline.Place known = place;
+        if (!fresh && known != null && boot - placeAt < PLACE_MS) {
+            return known;
+        }
+        Timeline.Place found = Timeline.Place.NONE;
+        Connection connection = findConnection(context);
+        if (connection != null) {
+            String name = networkName(context);
+            String router = "";
+            Census.Net net = census(context).find(name, connection.gateway, "");
+            if (net != null) {
+                router = net.gatewayMac;
+            }
+            found = new Timeline.Place(name, connection.gateway, router);
+        }
+        place = found;
+        placeAt = boot;
+        return found;
     }
 
     /** Scrive lo storico da un thread a parte: quando l'ascolto si ferma, o una volta al minuto. */
@@ -1120,6 +1153,18 @@ public class Inspector {
                     file.failWrite(out);
                 }
             }
+        }
+    }
+
+    /**
+     * Cancella lo storico di una rete: i Bluetooth sentiti lì e le entrate e uscite del
+     * censimento (net, null se non è mai stata controllata). Place.NONE: quelli senza Wi-Fi.
+     */
+    public static void clearPlace(Context context, Timeline.Place where, Census.Net net) {
+        timeline(context).remove(where);
+        saveTimeline(context);
+        if (net != null) {
+            clearHistory(context, net);
         }
     }
 

@@ -92,7 +92,7 @@ di `AGENTS.md`). Errori tipici:
   | le sei sezioni e la barra laterale: italiano, tecnica, stretto con caratteri grandi, inglese | `Sezioni` | `z`, `zt`, `zs`, `ze` |
   | barra laterale, pila, indietro, ricreazione, ascolto acceso solo dove serve | `Navigazione` | `n0`, `n411-` |
   | radar e pannello del radar, onde come seconda vista | `RadarLab` | `r01` - `r11` |
-  | Controllo, controllo continuo, Impostazioni; lo Storico, dall'ascolto vero fino al file e a «Cancella» | `ControlloLab` | `c01` - `c14` |
+  | Controllo, controllo continuo, Impostazioni; lo Storico per rete, dall'ascolto vero fino al file, all'allarme del tracker in due reti e a «Cancella» | `ControlloLab` | `c01` - `c15` |
   | Wi-Fi: in rete, reti vicine, movimenti, scheda di una cosa | `WifiLab` | `w` |
   | Bluetooth e Tracker, righe ferme, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` |
   | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli | `SchedaLab` | `t1` - `t9`, `ta` - `ti` |

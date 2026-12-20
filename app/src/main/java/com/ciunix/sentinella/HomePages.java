@@ -271,7 +271,10 @@ class HomePages {
             }
         }
         String state = s(R.string.hist_card_text);
-        if (tracker != null) {
+        boolean follows = !Timeline.followers(visits, mine).isEmpty();
+        if (follows) {
+            state = s(R.string.hist_card_follow);
+        } else if (tracker != null) {
             state = s(R.string.hist_card_tracker,
                 HistoryPages.when(tracker.last, now, zone, ui.lang));
         } else if (!visits.isEmpty()) {
@@ -282,7 +285,12 @@ class HomePages {
         LinearLayout head = ui.line();
         head.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         head.setBackground(ui.pressable(ui.rounded(Ui.CARD, 22)));
-        head.addView(ui.badge(R.drawable.ic_clock, Ui.BRAND, Ui.BRAND_TINT, 44, ""));
+        // Un tracker che forse segue la persona si vede già da qui, nel colore dell'allarme
+        if (follows) {
+            head.addView(ui.badge(R.drawable.ic_clock, Ui.ALERT, Ui.ALERT_TINT, 44, ""));
+        } else {
+            head.addView(ui.badge(R.drawable.ic_clock, Ui.BRAND, Ui.BRAND_TINT, 44, ""));
+        }
         LinearLayout texts = ui.column();
         texts.addView(ui.lines(ui.label(title, 17, Ui.TEXT, true), 1));
         texts.addView(ui.label(state, 14, Ui.SOFT, false), ui.below(1));

@@ -240,6 +240,11 @@ public class Census {
         return best;
     }
 
+    /** Le reti ricordate: copia dell'elenco, le reti sono quelle vive. */
+    public synchronized List<Net> nets() {
+        return new ArrayList<Net>(nets);
+    }
+
     /** Ultima rete controllata, oppure null. */
     public synchronized Net latest() {
         Net best = null;

@@ -30,7 +30,7 @@ public class OgniPagina {
         Fake.install(a);
         for (int mode = 0; mode < 2; mode++) {
             Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, mode == 1);
-            for (String page : new String[] {"home", "wifi", "bluetooth", "trackers", "look", "guide", "room", "guard", "settings", "history", "chapter"}) {
+            for (String page : new String[] {"home", "wifi", "bluetooth", "trackers", "look", "guide", "room", "guard", "settings", "history", "historyNet", "chapter"}) {
                 Aiuti.vai(a, page);
                 Shot.take(a, "y", false);
             }

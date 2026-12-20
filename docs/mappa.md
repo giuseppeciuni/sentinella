@@ -56,10 +56,13 @@ Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `
   scritto, non chiama).
 - `SettingsPages`: le pagine «Impostazioni» (aspetto, lingua, suoni, notifiche, versione letta dal
   pacchetto) e «Controllo continuo», aperte dalla barra laterale e dalla scheda del Controllo.
-- `HistoryPages`: lo «Storico», aperto dalla sua scheda nel Controllo: i Bluetooth e i tracker
-  sentiti negli ultimi sette giorni (`Timeline`) insieme a chi è entrato e uscito dalla rete
-  (`Census.events`, righe di `DevicePages.addMovement`), giorno per giorno; «Solo tracker»,
-  «Cancella lo storico». Da `MainActivity` (`PAGE_HISTORY`).
+- `HistoryPages`: lo «Storico», aperto dalla sua scheda nel Controllo, diviso per rete. In
+  `PAGE_HISTORY` i tracker sentiti in due reti (`Timeline.followers`), poi una scheda per rete
+  (gruppi di `Timeline.byPlace` uniti alle reti di `Census.nets`), «Senza Wi-Fi» in fondo,
+  «Cancella lo storico». In `PAGE_HISTORY_NET` una rete, giorno per giorno: i Bluetooth sentiti
+  lì e chi è entrato e uscito (`Census.events`, righe di `DevicePages.addMovement`); «Tutto»,
+  «Solo tracker», «Solo rete», «Cancella lo storico di questa rete» (`Inspector.clearPlace`).
+  Da `MainActivity`.
 
 Radar e «Localizza»
 - `Radar` **M**: dove va ogni punto. Distanza dal centro = forza del segnale sulle quattro fasce
@@ -112,11 +115,13 @@ Censimento
 - `Census` **M**: per ogni rete chi c'era, quando è entrato e uscito, chi è conosciuto;
   `Census.remove` toglie un dispositivo («Togli dall'elenco»). Da `Inspector` (scrive),
   `DevicePages`, `Overview`, `GuardService`, `CameraActivity`, `RoomCheck`.
-- `Timeline` **M**: lo storico dei Bluetooth sentiti, tracker compresi: una visita per indirizzo,
-  chiusa quando ascolto e per 3 minuti non lo sento, o dopo mezz'ora senza notizie (così il
-  controllo continuo, 10 secondi ogni 5-15 minuti, fa una riga sola); sette giorni, al massimo
-  3000 visite. Scrive `Inspector` (dal
-  vivo per `Signals`, e a ogni controllo); leggono `HistoryPages` e `HomePages`.
+- `Timeline` **M**: lo storico dei Bluetooth sentiti, tracker compresi: una visita per indirizzo
+  e per rete del telefono (`Place`, riconosciuta come in `Census.find`), chiusa quando ascolto e
+  per 3 minuti non lo sento, dopo mezz'ora senza notizie (così il controllo continuo, 10 secondi
+  ogni 5-15 minuti, fa una riga sola) o quando il telefono cambia rete; sette giorni, al massimo
+  3000 visite. `byPlace` divide per rete, `followers` trova i tracker sentiti in due reti Wi-Fi.
+  Scrive `Inspector` (dal vivo per `Signals`, e a ogni controllo, con la rete di
+  `Inspector.currentPlace`); leggono `HistoryPages` e `HomePages`.
 
 Scheda tecnica e azioni su una cosa trovata
 - `Facts` **M**: una scheda tecnica, a gruppi di nome e valore; `text()` per «Copia tutto». La
@@ -342,8 +347,10 @@ separati da `|`; `\\` vale `\`, `\p` vale `|`, `\n` va a capo. Una riga che non 
   sospetto.
 
 Storico (`Timeline.serialize`/`parse`): prima riga `sentinella-storico 1`, poi una visita per
-riga con undici campi separati da tabulazioni: inizio, fine, indirizzo, segnale più forte,
-simbolo, tono, tipo di tracker, stato del tracker, motivo del sospetto, produttore, nome. I testi
+riga con quattordici campi separati da tabulazioni: inizio, fine, indirizzo, segnale più forte,
+simbolo, tono, tipo di tracker, stato del tracker, motivo del sospetto, produttore, nome, e la rete
+del telefono: nome, router, MAC del router (tutti vuoti senza Wi-Fi). Le righe di undici campi,
+scritte prima della divisione per rete, si scartano: lo ha deciso il proprietario. I testi
 si puliscono entrando: niente tabulazioni né a capo, al massimo 40 caratteri. Limiti: 3000 visite,
 sette giorni, 2 MB. Una riga che non si legge si salta, campi in più in fondo si ignorano, un file
 d'altro tipo vale vuoto.
