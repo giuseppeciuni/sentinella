@@ -74,6 +74,8 @@ public class ScannerTest {
         testTrace();
         testQuietNetwork();
         testVerdictTexts();
+        testChangedNetwork();
+        testClassic();
         testOpenPorts();
         testEnglish();
         testCancellation();
@@ -1707,6 +1709,116 @@ public class ScannerTest {
         input.bluetooth = new ArrayList<RadioRules.BleDevice>();
         input.trackerLog = new RadioRules.TrackerLog();
         return input;
+    }
+
+    /** Lo stesso nome e lo stesso indirizzo di rete, con il router o i DNS cambiati. */
+    private static void testChangedNetwork() {
+        System.out.println();
+        Census census = new Census();
+        NetworkScanner.Result before = fakeScan(false);
+        before.gatewayMac = "10:20:30:00:00:01";
+        Census.Net home = census.record("Hotel Roma", "192.168.1.1", before, true, START);
+        census.noteDns(home, "192.168.1.1");
+        census.noteDns(home, "8.8.8.8");
+        check("Rete cambiata: i DNS restano quelli della prima volta", "192.168.1.1", home.dns);
+        check("Rete cambiata: i DNS si salvano e si rileggono", "192.168.1.1",
+            Census.parse(census.serialize()).latest().dns);
+
+        Verdict.Input same = baseInput();
+        same.census = census;
+        same.scan.gatewayMac = "10:20:30:00:00:01";
+        same.dns = "192.168.1.1";
+        check("Rete come sempre: nessun avviso", 0, changes(Verdict.build(same)));
+
+        Verdict.Input router = baseInput();
+        NetworkScanner.Result after = fakeScan(false);
+        after.gatewayMac = "66:77:88:00:00:02";
+        census.record("Hotel Roma", "192.168.1.1", after, true, START + 10 * MINUTE);
+        router.census = census;
+        router.scan = after;
+        Verdict changed = Verdict.build(router);
+        Verdict.Finding moved = change(changed, "risk:router|");
+        check("Router diverso con lo stesso nome: da verificare", "1 WARN", changes(changed)
+            + " " + moved.level);
+        router.trusted.add(moved.key);
+        check("«È normale» lo tace", false,
+            change(Verdict.build(router), "risk:router|").isActive());
+        Verdict.Input unnamed = baseInput();
+        unnamed.census = census;
+        unnamed.scan = after;
+        unnamed.named = false;
+        check("Senza il nome della rete non confronto", 0, changes(Verdict.build(unnamed)));
+
+        Census once = new Census();
+        census.noteDns(once.record("Hotel Roma", "192.168.1.1", before, true, START), "1.1.1.1");
+        Verdict.Input dns = baseInput();
+        dns.census = once;
+        dns.scan.gatewayMac = "10:20:30:00:00:01";
+        dns.dns = "203.0.113.9";
+        Verdict poisoned = Verdict.build(dns);
+        check("DNS diversi dalle altre volte: da verificare", "1 WARN", changes(poisoned) + " "
+            + change(poisoned, "risk:dns|").level);
+        checkHonest("Rete cambiata", poisoned);
+    }
+
+    private static Verdict.Finding change(Verdict verdict, String prefix) {
+        for (Verdict.Finding finding : verdict.findings) {
+            if (finding.key.startsWith(prefix)) {
+                return finding;
+            }
+        }
+        return null;
+    }
+
+    private static int changes(Verdict verdict) {
+        int count = 0;
+        for (Verdict.Finding finding : verdict.findings) {
+            if (finding.key.startsWith("risk:router|") || finding.key.startsWith("risk:dns|")) {
+                count = count + 1;
+            }
+        }
+        return count;
+    }
+
+    /** Il Bluetooth classico: la classe dichiarata, il disegno, la voce dell'esito. */
+    private static void testClassic() {
+        System.out.println();
+        RadioRules.BleDevice mic = RadioRules.classifyClassic("aa:bb:cc:00:00:01", "BT\u0007-01",
+            0x5A0410, -60);
+        check("Classico: indirizzo in maiuscolo, nome pulito, classe senza i servizi",
+            "AA:BB:CC:00:00:01|BT -01|1040", mic.address + "|" + mic.name + "|"
+            + mic.deviceClass);
+        check("Classico: un microfono dichiarato è da verificare, ma non è una telecamera",
+            "Si dichiara microfono BLUETOOTH", mic.nameReason + " " + RadioRules.symbolOf(mic));
+        check("Classico: in inglese", "Declares itself a microphone", mic.nameReason(Lang.EN));
+        RadioRules.BleDevice cam = RadioRules.classifyClassic("AA:BB:CC:00:00:02", "", 0x0430,
+            -70);
+        check("Classico: videocamera dichiarata", "MINI_CAMERA", RadioRules.symbolOf(cam));
+        RadioRules.BleDevice headset = RadioRules.classifyClassic("AA:BB:CC:00:00:03",
+            "Cuffie", 0x0404, -50);
+        check("Classico: le cuffie restano cuffie, senza sospetto", "HEADPHONES null",
+            RadioRules.symbolOf(headset) + " " + headset.nameReason);
+
+        Verdict.Input input = baseInput();
+        input.bluetooth.add(mic);
+        input.bluetooth.add(headset);
+        Verdict verdict = Verdict.build(input);
+        Verdict.Finding found = null;
+        for (Verdict.Finding finding : verdict.findings) {
+            if (finding.key.equals("ble:AA:BB:CC:00:00:01")) {
+                found = finding;
+            }
+        }
+        check("Classico: il microfono entra nell'esito, senza «Localizza»", "WARN|",
+            found.level + "|" + found.signal);
+        boolean headsetFound = false;
+        for (Verdict.Finding finding : verdict.findings) {
+            headsetFound = headsetFound || finding.key.equals("ble:AA:BB:CC:00:00:03");
+        }
+        check("Classico: contati fra i Bluetooth, le cuffie senza voce", "2 false",
+            verdict.bluetoothCount + " " + headsetFound);
+        check("Classico: la scheda dal vivo non promette di seguirlo", "",
+            Verdict.describe(headset, Lang.IT).signal);
     }
 
     private static void checkHonest(String name, Verdict verdict) {

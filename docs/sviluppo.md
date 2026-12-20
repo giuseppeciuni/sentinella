@@ -55,7 +55,7 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centotrentasei file sorgente.
+- Centotrentasette file sorgente.
   - Sessantanove **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni),
     `Times`, `Advice`, `Verdict`, `Waves`, `Finder`, `Lang`; `Section` (le sezioni), `Radar`
@@ -76,7 +76,7 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     e `Proto`; la casa `Renderer`, `WebRemote`, `Daikin`, `DaikinJson`, `Gree` ed `Echonet`, con
     `Climate` e `Line`; `BleRules` (quali funzioni Bluetooth accettano un comando), `RemoteButton`
     e `NetCommand` (i pulsanti della persona).
-  - Sessantasette **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
+  - Sessantotto **di collegamento ad Android**: `Inspector`, `GuardService`, `MainActivity` (il
     guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
     guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
     le sezioni `HomePages`, `WifiPages`, `DevicePages`, `BluetoothPages`, `TrackerPages`,
@@ -92,6 +92,7 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     `Ringer` e `RingPanel` (far suonare un tracker); `TechPages` (le informazioni tecniche),
     `Echo` (un ping legato al Wi-Fi), `PingPanel` e `PingView` (la sua pagina), `BleReader`
     (chiedi all'apparecchio), `Pairing` (accoppia e disaccoppia), `Bonds` (gli accoppiati),
+    `ClassicSearch` (la ricerca del Bluetooth classico),
     `BlockPages` (sospendi e blocca, dal router); `RemotePages` e `ButtonPage` (il telecomando e i
     suoi pulsanti), `RemoteLink` con `BleLink`, `SerialLink` e `NetLink` (i collegamenti),
     `RemoteStore` (ciò che si ricorda di ogni apparecchio comandato);

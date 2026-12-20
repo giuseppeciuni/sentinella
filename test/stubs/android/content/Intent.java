@@ -14,6 +14,7 @@ public class Intent {
     public String getStringExtra(String name) { return null; }
     public Intent putExtra(String name, int value) { return this; }
     public int getIntExtra(String name, int defaultValue) { return 0; }
+    public short getShortExtra(String name, short defaultValue) { return defaultValue; }
     public static final String ACTION_VIEW = "android.intent.action.VIEW";
     public Intent(String action, android.net.Uri uri) { }
     public Intent addFlags(int flags) { return this; }

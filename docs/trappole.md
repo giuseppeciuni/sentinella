@@ -119,6 +119,12 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   quando il MAC diventa leggibile o diventa condiviso (`adopt`). `Inspector.recordCensus` chiama
   `takeRenamed()` e sposta le credenziali con `Streams.rename`: chi aggiunge dati per chiave deve
   spostarli lì, nello stesso giro. (`Census`, `Inspector`, `Streams`)
+- **Confrontare una rete con altre solo dal nome, o con i DNS IPv6** → «La rete è cambiata» guarda
+  la stessa rete (nome e router uguali) e il MAC del router, e mai se Android non dice il nome
+  (`Input.named`): due alberghi con «Rete Wi-Fi» darebbero l'allarme. I DNS sono solo IPv4,
+  perché gli IPv6 cambiano con il prefisso del gestore. I DNS confrontati sono quelli della prima
+  volta (`noteDns` non li sovrascrive): un router manomesso non diventa «normale» al controllo
+  dopo. (`Census`, `Verdict.addChangedNetwork`, `Inspector.dnsOf`)
 - **Cambiare il formato di `censimento.txt` senza pensarci** → è il dato più prezioso della
   persona. Righe con campi separati da `|`, caratteri speciali protetti in `write`, righe rovinate
   saltate in `parse`. Aggiungi campi in fondo alle righe, mai in mezzo, e chiedi prima.
@@ -351,6 +357,18 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   comanda solo da Internet non si comanda da qui, e la pagina lo dice.
 
 ## Tracker
+
+- **Far partire la ricerca del Bluetooth classico da sola, o ripeterla** → per 12-15 secondi le
+  altre ricerche rallentano, e Android ne concede poche. Parte solo da un tocco in Bluetooth
+  (`ClassicSearch.start`), si ferma da sola dopo `MAX_MS` e quando la schermata se ne va. Una fine
+  annunciata nei primi 2 secondi è quella della ricerca di prima (`EARLY_MS`). (`ClassicSearch`)
+- **Dare «Localizza» a un Bluetooth classico** → non si annuncia, e l'ascolto comune non lo sentirà
+  mai: la sua voce ha `signal` vuoto, e la scheda dice di rifare la ricerca in punti diversi.
+  Lo stesso per lo storico: la ricerca classica usa `Timeline.noted`, che non chiude le visite di
+  chi non ha cercato. (`Verdict.addClassic`, `Inspector.heardClassic`)
+- **Credere alla classe dichiarata** → la scrive l'apparecchio: un microfono dichiarato è da
+  verificare, uno che tace la classe non è innocuo. E un microfono non è una telecamera:
+  `symbolOf` lo lascia Bluetooth. (`RadioRules.classReason`)
 
 - **Aggiungere un comando "utile" a un tracker** → solo la funzione di suono aperta a chi non è il
   proprietario (DULT, Dov'è FD44, AirTag di prima generazione). Niente richiesta d'identità, niente

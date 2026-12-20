@@ -579,6 +579,15 @@ public class Guide {
                     "You do not know them yet",
                     "They are usually other people's phones and computers. Unidentified does "
                     + "not mean harmless: if there are too many for the place, look around."),
+                step(Advice.Sign.ROUTER, lang, "«La rete è cambiata»",
+                    "Se la stessa rete ha un router diverso, o DNS diversi dalle altre volte. "
+                    + "Spesso è un router nuovo o un altro posto con lo stesso nome; può anche "
+                    + "essere un router finto. Finché non è chiaro, niente banca e password.",
+                    "“The network has changed”",
+                    "If the same network has a different router, or DNS servers different from "
+                    + "the other times. Often it is a new router or another place with the same "
+                    + "name; it may also be a fake router. Until it is clear, no banking or "
+                    + "passwords."),
                 step(Advice.Sign.CHECKLIST, lang, "«Lo conosco» vale per l'indirizzo MAC",
                     "Un altro apparecchio che prende lo stesso IP non eredita il nome. Un MAC "
                     + "generato a caso può cambiare: allora ricompare come nuovo.",
@@ -798,6 +807,14 @@ public class Guide {
                     "When to look at it",
                     "If it has a camera-like name, or announces itself with a camera maker's "
                     + "code. It is a clue: the name is chosen by whoever installed it."),
+                step(Advice.Sign.SEARCH, lang, "Il Bluetooth classico, a richiesta",
+                    "Microspie audio e auricolari spesso non si annunciano: «Cerca il Bluetooth "
+                    + "classico», in fondo alla pagina, li chiama per 15 secondi. Chi si dichiara "
+                    + "microfono o videocamera è da verificare.",
+                    "Classic Bluetooth, on request",
+                    "Audio bugs and earpieces often do not advertise: “Search classic "
+                    + "Bluetooth”, at the bottom of the page, calls them for 15 seconds. One that "
+                    + "declares itself a microphone or a video camera needs checking."),
                 step(Advice.Sign.TAG, lang, "I tracker hanno una sezione loro",
                     "Se ne sento uno, te lo indico: lo trovi in Tracker.",
                     "Trackers have their own section",

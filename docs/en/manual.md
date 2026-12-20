@@ -281,6 +281,14 @@ tracker, it points you to the Trackers section. It needs Bluetooth on, location 
 At the bottom, **Paired with the phone** lists the devices the phone already knows, even when they
 are silent: from there you control and unpair them.
 
+**Classic Bluetooth**: audio bugs, earpieces and older devices often do not advertise, and are not
+heard live. **Search classic Bluetooth** runs an active search of about 15 seconds, only when you
+tap it, because meanwhile the other searches slow down. Every device found says what type it
+declares; one that declares itself a **microphone** or a **video camera**, or has a camera-like
+name, needs checking and enters the Check outcome for half an hour. It has no Locate: to find it,
+repeat the search in different spots and see where the signal is strongest. The type is written by
+the device itself: one that hides may not say it.
+
 Every device has its [card](#the-card-of-every-thing), with Locate, Pair or Unpair, Remote control
 if it is paired, and Technical information.
 
@@ -696,12 +704,14 @@ change at once.
 | Wi-Fi network | Smart devices of unclear kind (Tuya, HomeKit, Matter, ESP, Raspberry Pi), robot vacuums | port 6668, mDNS, names, maker from the MAC |
 | Wi-Fi network | Remotely controllable devices | Telnet, VNC, remote desktop |
 | Wi-Fi network | Possible traffic interception | several addresses with the router's MAC |
+| Wi-Fi network | The network has changed: a different router, or DNS servers different from the other times | router MAC and DNS compared with past checks of the same network |
 | Wi-Fi network | Unencrypted network; a “twin” network with the same name but no protection | list of networks |
 | Router | Devices reachable from the Internet | ports declared through UPnP, read-only |
 | In the room | Glints that may come from a lens | torch and camera |
 | Nearby | Wi-Fi networks created by cameras | network name, maker of the access point |
 | Bluetooth | AirTags and Find My accessories, AirPods, Google Find Hub, DULT trackers, Samsung SmartTag, Tile, Chipolo, Pebblebee | Bluetooth LE announcements |
 | Bluetooth | Devices with a typical camera name, or announcing a camera maker's code | name and maker data in the announcement |
+| Classic Bluetooth | Devices that declare themselves a microphone or a video camera, or have a camera-like name | active search on request, declared class |
 
 Every device on the network ends up in the list. Those the app cannot make sense of are shown as
 **unidentified**, not as harmless. Every report lists its clues; a single open port gives “to be

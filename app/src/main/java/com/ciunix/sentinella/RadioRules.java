@@ -186,6 +186,11 @@ public class RadioRules {
         public boolean truncated = false;
         /** Tipo secondo Android: 1 classico, 2 LE, 3 entrambi; NONE se non si sa. */
         public int kind = NONE;
+        /**
+         * Classe che un Bluetooth classico dichiara nella ricerca attiva (categoria e tipo, come
+         * BluetoothClass.getDeviceClass); 0 se non la dice o se l'ho sentito solo in LE.
+         */
+        public int deviceClass = 0;
         /** Accoppiamento secondo Android: 10 no, 11 in corso, 12 sì; NONE se non si sa. */
         public int bond = NONE;
         /** Tipo di indirizzo da Android 15: 0 pubblico, 1 casuale, 255 anonimo; NONE prima. */
@@ -251,6 +256,9 @@ public class RadioRules {
                 return null;
             }
             String reason = suspiciousName(name, lang);
+            if (reason == null) {
+                reason = classReason(deviceClass, lang);
+            }
             if (reason == null && !maker.isEmpty()) {
                 reason = lang.pick("Annuncio di " + maker + ", produttore di telecamere",
                     "Advertised by " + maker + ", a camera maker");
@@ -579,8 +587,16 @@ public class RadioRules {
             }
             return Symbol.TRACKER;
         }
+        // Un microfono non è una telecamera: resta un Bluetooth, segnalato dal suo motivo
+        if (isMicrophone(device.deviceClass)) {
+            return Symbol.BLUETOOTH;
+        }
         if (device.nameReason != null) {
             return Symbol.MINI_CAMERA;
+        }
+        Symbol declared = classSymbol(device.deviceClass);
+        if (declared != null) {
+            return declared;
         }
         List<Symbol> guesses = Names.guess(device.name + " " + device.maker);
         if (!guesses.isEmpty()) {
@@ -757,6 +773,91 @@ public class RadioRules {
         device.tracker = classifyTracker(appleData, serviceData, serviceIds);
         device.nameReason = suspiciousName(device.name);
         return device;
+    }
+
+    // ---------------------------------------------------------------- Bluetooth classico
+
+    /** Tipo di Bluetooth secondo Android: solo classico. */
+    public static final int CLASSIC = 1;
+    private static final int MAJOR_MASK = 0x1F00;
+    private static final int COMPUTER = 0x0100;
+    private static final int PHONE = 0x0200;
+    private static final int AUDIO_VIDEO = 0x0400;
+    private static final int IMAGING = 0x0600;
+    private static final int WEARABLE = 0x0700;
+    private static final int MICROPHONE = 0x0410;
+    private static final int VIDEO_CAMERA = 0x0430;
+    private static final int CAMCORDER = 0x0434;
+    private static final int IMAGING_CAMERA = 0x0020;
+    private static final int IMAGING_PRINTER = 0x0080;
+
+    /**
+     * Un apparecchio trovato dalla ricerca attiva del Bluetooth classico. Nome e classe li
+     * scrive l'apparecchio stesso: il nome si pulisce, la classe è solo un indizio, mai una prova.
+     */
+    public static BleDevice classifyClassic(String address, String name, int deviceClass,
+                                            int rssi) {
+        BleDevice device = new BleDevice();
+        if (address != null) {
+            device.address = address.toUpperCase(Locale.ROOT);
+        }
+        device.name = NetworkScanner.clean(name, 60);
+        device.kind = CLASSIC;
+        device.deviceClass = deviceClass & 0x1FFC;
+        device.rssi = Math.max(-127, Math.min(20, rssi));
+        device.nameReason = suspiciousName(device.name);
+        if (device.nameReason == null) {
+            device.nameReason = classReason(device.deviceClass, Lang.IT);
+        }
+        return device;
+    }
+
+    /** Si dichiara microfono o videocamera: chi si nasconde non lo dice, ma qualcuno sì. */
+    public static String classReason(int deviceClass, Lang lang) {
+        if (isMicrophone(deviceClass)) {
+            return lang.pick("Si dichiara microfono", "Declares itself a microphone");
+        }
+        boolean imagingCamera = (deviceClass & MAJOR_MASK) == IMAGING
+            && (deviceClass & IMAGING_CAMERA) != 0;
+        if (deviceClass == VIDEO_CAMERA || deviceClass == CAMCORDER || imagingCamera) {
+            return lang.pick("Si dichiara videocamera", "Declares itself a video camera");
+        }
+        return null;
+    }
+
+    public static boolean isMicrophone(int deviceClass) {
+        return deviceClass == MICROPHONE;
+    }
+
+    /** Il disegno secondo la classe dichiarata; null se la classe non basta a dirlo. */
+    static Symbol classSymbol(int deviceClass) {
+        int major = deviceClass & MAJOR_MASK;
+        if (major == COMPUTER) {
+            return Symbol.COMPUTER;
+        }
+        if (major == PHONE) {
+            return Symbol.PHONE;
+        }
+        if (major == WEARABLE) {
+            return Symbol.WATCH;
+        }
+        if (major == IMAGING && (deviceClass & IMAGING_PRINTER) != 0) {
+            return Symbol.PRINTER;
+        }
+        if (major == AUDIO_VIDEO) {
+            int minor = deviceClass & 0xFC;
+            // Cuffie, vivavoce e lettori portatili; poi casse e impianti; poi schermi
+            if (minor == 0x04 || minor == 0x08 || minor == 0x18 || minor == 0x1C) {
+                return Symbol.HEADPHONES;
+            }
+            if (minor == 0x14 || minor == 0x20 || minor == 0x28) {
+                return Symbol.SPEAKER;
+            }
+            if (minor == 0x24 || minor == 0x38 || minor == 0x3C) {
+                return Symbol.TV;
+            }
+        }
+        return null;
     }
 
     public static String ownerText(OwnerState state, Lang lang) {

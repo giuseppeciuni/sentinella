@@ -211,6 +211,8 @@ The network the phone is connected to, its router and the networks nearby.
   A camera port alone makes me say at most “possible camera, to be checked”. It stays to be checked until you see it.
 - **You do not know them yet**  
   They are usually other people's phones and computers. Unidentified does not mean harmless: if there are too many for the place, look around.
+- **“The network has changed”**  
+  If the same network has a different router, or DNS servers different from the other times. Often it is a new router or another place with the same name; it may also be a fake router. Until it is clear, no banking or passwords.
 - **“I know it” goes by MAC address**  
   Another device taking the same IP does not inherit the name. A random MAC may change: then it shows up as new.
 - **Administration page**  
@@ -298,6 +300,8 @@ Headphones, watches, phones, TVs: whatever announces itself over Bluetooth near 
   Many devices keep announcing themselves over Bluetooth, even without connecting to anything. I hear them while they are close enough.
 - **When to look at it**  
   If it has a camera-like name, or announces itself with a camera maker's code. It is a clue: the name is chosen by whoever installed it.
+- **Classic Bluetooth, on request**  
+  Audio bugs and earpieces often do not advertise: “Search classic Bluetooth”, at the bottom of the page, calls them for 15 seconds. One that declares itself a microphone or a video camera needs checking.
 - **Trackers have their own section**  
   If I hear one, I point you to it: you find it in Trackers.
 - **What it needs**  

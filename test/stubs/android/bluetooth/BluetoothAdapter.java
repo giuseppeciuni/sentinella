@@ -6,4 +6,8 @@ public final class BluetoothAdapter {
     public android.bluetooth.le.BluetoothLeScanner getBluetoothLeScanner() { return null; }
     public java.util.Set<android.bluetooth.BluetoothDevice> getBondedDevices() { return null; }
     public BluetoothDevice getRemoteDevice(String address) { return null; }
+    public static final String ACTION_DISCOVERY_FINISHED = "android.bluetooth.adapter.action.DISCOVERY_FINISHED";
+    public boolean startDiscovery() { return false; }
+    public boolean cancelDiscovery() { return false; }
+    public boolean isDiscovering() { return false; }
 }

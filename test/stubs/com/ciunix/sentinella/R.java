@@ -708,6 +708,14 @@ public final class R {
         public static final int radio_nobody = 2130969158;
         public static final int radio_none_now = 2130969159;
         public static final int radio_none_search = 2130969160;
+        public static final int radio_classic_title = 2130969458;
+        public static final int radio_classic_text = 2130969459;
+        public static final int radio_classic_search = 2130969460;
+        public static final int radio_classic_running = 2130969461;
+        public static final int radio_classic_failed = 2130969462;
+        public static final int radio_classic_when = 2130969463;
+        public static final int radio_classic_none = 2130969464;
+        public static final int radio_classic_found = 2130969465;
         public static final int radio_others = 2130969161;
         public static final int radio_owner_away = 2130969162;
         public static final int radio_owner_near = 2130969163;

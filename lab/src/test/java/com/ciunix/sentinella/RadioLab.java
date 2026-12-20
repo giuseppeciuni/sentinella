@@ -209,6 +209,76 @@ public class RadioLab {
         assertTrue(posto("ipcam-uno") < posto("Tre Band"));
     }
 
+    /**
+     * Il Bluetooth classico, chiesto dal proprietario: la ricerca parte dal pulsante, Android le
+     * manda gli apparecchi come al telefono, un microfono dichiarato diventa da verificare ed
+     * entra nell'esito e nello storico, le cuffie restano cuffie.
+     */
+    @Test public void classico() throws Exception {
+        try {
+            cercaClassico();
+        } finally {
+            // Le altre prove girano nella stessa JVM: il microfono finto non deve restare
+            Fake.set(Inspector.class, "classic", null, new ArrayList<RadioRules.BleDevice>());
+            Fake.set(Inspector.class, "classicAt", null, 0L);
+            Fake.set(Inspector.class, "lastOutcome", null, null);
+        }
+    }
+
+    private void cercaClassico() throws Exception {
+        apri(false);
+        Fake.set(Inspector.class, "classic", null, new ArrayList<RadioRules.BleDevice>());
+        Fake.set(Inspector.class, "classicAt", null, 0L);
+        Timeline timeline = new Timeline();
+        Fake.set(Inspector.class, "timeline", null, timeline);
+        esito(tanti(), new RadioRules.TrackerLog(), MIN);
+        a.goTo(Section.BLUETOOTH);
+        Aiuti.senti(a, Fake.networks(), tanti());
+        Aiuti.tocca(Aiuti.testo(a.root(), a.getString(R.string.radio_classic_search)));
+        assertNotNull("sta cercando", Aiuti.testo(a.root(),
+            a.getString(R.string.radio_classic_running)));
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        trovato(adapter, "AA:BB:CC:00:00:01", "BT-REC 01", 0x0410, -61);
+        trovato(adapter, "AA:BB:CC:00:00:02", "Cuffie Sony", 0x0404, -70);
+        trovato(adapter, "AA:BB:CC:00:00:01", "", 0x0410, -55);
+        // Android la chiude da sé; qui arriva prima il limite di 15 secondi
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(ClassicSearch.MAX_MS + 1000,
+            java.util.concurrent.TimeUnit.MILLISECONDS);
+        foto("rb-classico");
+        assertNotNull("il microfono, con il suo nome", Aiuti.testo(a.root(), "BT-REC 01"));
+        assertTrue("dice perché", testi().toString().contains("Si dichiara microfono · "));
+        assertTrue("fra quelli da guardare, con l'ora della ricerca e non del controllo",
+            testi().toString().contains("Bluetooth classico, ricerca di oggi alle"));
+        assertNotNull("le cuffie", Aiuti.testo(a.root(), "Cuffie Sony"));
+        assertEquals("una riga per apparecchio", 2, Inspector.recentClassic().size());
+        assertEquals("il segnale più forte", -55, Inspector.recentClassic().get(0).rssi);
+        Verdict.Finding voce = BluetoothPages.findingOf("ble:AA:BB:CC:00:00:01");
+        assertNotNull("il microfono entra nell'esito", voce);
+        assertEquals("da verificare, senza Localizza", "WARN|", voce.level + "|" + voce.signal);
+        assertNull("le cuffie no", BluetoothPages.findingOf("ble:AA:BB:CC:00:00:02"));
+        assertEquals("nello storico", 2, timeline.size());
+        a.goTo(Section.CHECK);
+        a.goTo(Section.BLUETOOTH);
+        assertNotNull("ritornando, l'ultima ricerca è ancora lì",
+            Aiuti.testo(a.root(), "BT-REC 01"));
+    }
+
+    private void trovato(BluetoothAdapter adapter, String address, String name, int kind,
+                         int rssi) throws Exception {
+        android.content.Intent found = new android.content.Intent(
+            android.bluetooth.BluetoothDevice.ACTION_FOUND);
+        found.putExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE,
+            adapter.getRemoteDevice(address));
+        found.putExtra(android.bluetooth.BluetoothDevice.EXTRA_NAME, name);
+        found.putExtra(android.bluetooth.BluetoothDevice.EXTRA_RSSI, (short) rssi);
+        java.lang.reflect.Constructor<android.bluetooth.BluetoothClass> make =
+            android.bluetooth.BluetoothClass.class.getDeclaredConstructor(int.class);
+        make.setAccessible(true);
+        found.putExtra(android.bluetooth.BluetoothDevice.EXTRA_CLASS, make.newInstance(kind));
+        a.sendBroadcast(found);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+    }
+
     // ---------------------------------------------------------------- Tracker
 
     @Test public void tracker() throws Exception {

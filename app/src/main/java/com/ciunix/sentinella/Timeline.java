@@ -156,6 +156,20 @@ public class Timeline {
      */
     public synchronized void heard(List<RadioRules.BleDevice> devices, Place place, long wallNow,
                                    long bootNow) {
+        record(devices, place, wallNow, bootNow, true);
+    }
+
+    /**
+     * Come heard, ma per chi non ha ascoltato tutto, come la ricerca del Bluetooth classico:
+     * chi manca dall'elenco non è stato cercato, e la sua visita resta aperta.
+     */
+    public synchronized void noted(List<RadioRules.BleDevice> devices, Place place, long wallNow,
+                                   long bootNow) {
+        record(devices, place, wallNow, bootNow, false);
+    }
+
+    private void record(List<RadioRules.BleDevice> devices, Place place, long wallNow,
+                        long bootNow, boolean complete) {
         Set<String> here = new HashSet<String>();
         for (RadioRules.BleDevice device : devices) {
             String address = clean(device.address, 17).toUpperCase(Locale.ROOT);
@@ -189,7 +203,7 @@ public class Timeline {
         }
         // Chi manca da questo elenco e tace da un po' l'ho cercato senza sentirlo
         for (Visit visit : latest.values()) {
-            if (!here.contains(visit.address) && wallNow - visit.last > QUIET_MS) {
+            if (complete && !here.contains(visit.address) && wallNow - visit.last > QUIET_MS) {
                 visit.closed = true;
             }
         }

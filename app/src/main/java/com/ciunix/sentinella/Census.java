@@ -188,6 +188,11 @@ public class Census {
         public int checks = 0;
         /** Falso se non so distinguerla da altre reti: allora non va salvata. */
         public boolean recognisable = true;
+        /**
+         * I DNS IPv4 che la rete dava quando l'ho conosciuta, separati da virgole: se cambiano,
+         * qualcuno può aver toccato il router (Verdict). Vuoto se non li so.
+         */
+        public String dns = "";
         final List<long[]> watched = new ArrayList<long[]>();
         final Map<String, Entry> entries = new LinkedHashMap<String, Entry>();
         /** MAC con cui si presentano più apparecchi: vedi noteSharedMacs. */
@@ -518,6 +523,32 @@ public class Census {
         return true;
     }
 
+    /** Ricorda i DNS della rete la prima volta che li so; poi restano quelli. */
+    public synchronized void noteDns(Net net, String dns) {
+        if (net.dns.isEmpty() && dns != null) {
+            net.dns = dns;
+        }
+    }
+
+    /**
+     * I MAC di altri router con lo stesso nome di rete e lo stesso indirizzo, diversi da
+     * gatewayMac: la rete è la stessa di prima, il router no. Vuoto se non so il MAC di adesso.
+     */
+    public synchronized List<String> otherRouters(String name, String gateway,
+                                                  String gatewayMac) {
+        List<String> found = new ArrayList<String>();
+        if (gatewayMac.isEmpty()) {
+            return found;
+        }
+        for (Net net : nets) {
+            if (net.name.equals(name) && net.gateway.equals(gateway) && !net.gatewayMac.isEmpty()
+                    && !net.gatewayMac.equals(gatewayMac) && !found.contains(net.gatewayMac)) {
+                found.add(net.gatewayMac);
+            }
+        }
+        return found;
+    }
+
     /** Cancella lo storico di una rete, ma non i nomi dati dall'utente. */
     public synchronized void clearHistory(Net net) {
         nets.remove(net);
@@ -648,8 +679,10 @@ public class Census {
             if (!net.recognisable && !everything) {
                 continue;
             }
+            // I DNS in fondo: una versione vecchia legge la riga e li ignora
             write(out, "N", net.name, net.gateway, net.gatewayMac, text(net.firstCheck),
-                text(net.lastCheck), text(net.checks), String.valueOf(net.recognisable));
+                text(net.lastCheck), text(net.checks), String.valueOf(net.recognisable),
+                net.dns);
             for (long[] span : net.watched) {
                 write(out, "W", text(span[0]), text(span[1]));
             }
@@ -777,6 +810,9 @@ public class Census {
         net.lastCheck = Long.parseLong(fields[5]);
         net.checks = Integer.parseInt(fields[6]);
         net.recognisable = Boolean.parseBoolean(fields[7]);
+        if (fields.length > 8) {
+            net.dns = fields[8];
+        }
         return net;
     }
 

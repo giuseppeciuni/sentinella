@@ -211,6 +211,8 @@ La rete a cui è collegato il telefono, il suo router e le reti nei paraggi.
   Una porta da telecamera, da sola, fa dire al massimo «possibile telecamera, da verificare». Resta da verificare finché non la vedi tu.
 - **Non li conosci ancora**  
   Di solito sono telefoni e computer di altre persone. Non identificato non vuol dire innocuo: se sono troppi per il posto, guarda la stanza.
+- **«La rete è cambiata»**  
+  Se la stessa rete ha un router diverso, o DNS diversi dalle altre volte. Spesso è un router nuovo o un altro posto con lo stesso nome; può anche essere un router finto. Finché non è chiaro, niente banca e password.
 - **«Lo conosco» vale per l'indirizzo MAC**  
   Un altro apparecchio che prende lo stesso IP non eredita il nome. Un MAC generato a caso può cambiare: allora ricompare come nuovo.
 - **Pagina di amministrazione**  
@@ -298,6 +300,8 @@ Cuffie, orologi, telefoni, TV: ciò che si annuncia via Bluetooth vicino a te.
   Molti apparecchi si annunciano via Bluetooth di continuo, anche senza collegarsi a nulla. Li sento finché sono abbastanza vicini.
 - **Quando è da guardare**  
   Se ha un nome da telecamera, o si annuncia con il codice di un produttore di telecamere. È un indizio: il nome lo sceglie chi l'ha installato.
+- **Il Bluetooth classico, a richiesta**  
+  Microspie audio e auricolari spesso non si annunciano: «Cerca il Bluetooth classico», in fondo alla pagina, li chiama per 15 secondi. Chi si dichiara microfono o videocamera è da verificare.
 - **I tracker hanno una sezione loro**  
   Se ne sento uno, te lo indico: lo trovi in Tracker.
 - **Che cosa serve**  

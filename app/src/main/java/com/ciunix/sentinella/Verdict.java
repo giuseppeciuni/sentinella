@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -16,7 +17,7 @@ import java.util.TreeSet;
 public class Verdict {
 
     /** Un apparecchio Bluetooth solo classico, come lo numera Android. */
-    private static final int CLASSIC = 1;
+    private static final int CLASSIC = RadioRules.CLASSIC;
 
     /** Esito complessivo, dal più grave al meno grave. */
     public enum Level { ALERT, WARN, INCOMPLETE, CLEAR }
@@ -114,6 +115,10 @@ public class Verdict {
         /** Censimento, per i nomi dati dall'utente; null se non c'è. */
         public Census census = null;
         public Set<String> trusted = new HashSet<String>();
+        /** Falso se Android non dice il nome della rete: allora non la confronto con altre. */
+        public boolean named = true;
+        /** I DNS IPv4 che la rete dà adesso, separati da virgole; vuoto se non li so. */
+        public String dns = "";
         /** Lingua in cui scrivere l'esito. */
         public Lang lang = Lang.IT;
     }
@@ -460,6 +465,7 @@ public class Verdict {
                 "Same MAC declared by: ") + join(scan.gatewayMacSharedBy));
             findings.add(finding);
         }
+        addChangedNetwork(input);
         if (input.connectedCapabilities != null) {
             int rank = RadioRules.securityRank(input.connectedCapabilities);
             if (rank <= 1) {
@@ -491,6 +497,71 @@ public class Verdict {
     }
 
     /** Abbina ogni apertura dichiarata dal router a chi ha adesso quell'indirizzo. */
+    /**
+     * La stessa rete di prima con un router diverso, o con DNS diversi: può essere un router
+     * finto con il nome di quello vero, o qualcuno che ha cambiato il router per leggere il
+     * traffico. Più spesso è un router nuovo o un altro posto con una rete dallo stesso nome:
+     * resta «da verificare», e «È normale» la tace per quel router o per quei DNS.
+     */
+    private void addChangedNetwork(Input input) {
+        NetworkScanner.Result scan = input.scan;
+        if (input.census == null || !input.named) {
+            return;
+        }
+        List<String> routers = input.census.otherRouters(input.networkName, scan.gatewayIp,
+            scan.gatewayMac);
+        if (!routers.isEmpty()) {
+            Finding finding = changedNetwork(input, "risk:router|" + input.networkName + "|"
+                + scan.gatewayIp + "|" + scan.gatewayMac);
+            finding.subtitle = lang.pick("Il router non è quello delle altre volte",
+                "The router is not the one from the other times");
+            finding.what = lang.pick("La rete ha lo stesso nome e lo stesso indirizzo delle "
+                + "altre volte, ma risponde un router diverso. Può essere un router nuovo, un "
+                + "altro posto con una rete dallo stesso nome, oppure un router finto messo al "
+                + "posto di quello vero.",
+                "The network has the same name and address as the other times, but a different "
+                + "router answers. It may be a new router, another place with a network of the "
+                + "same name, or a fake router put in place of the real one.");
+            finding.explain(lang.pick("MAC del router adesso: ", "Router MAC now: ")
+                + scan.gatewayMac);
+            finding.explain(lang.pick("Le altre volte: ", "Other times: ") + join(routers));
+            findings.add(finding);
+        }
+        Census.Net net = input.census.find(input.networkName, scan.gatewayIp, scan.gatewayMac);
+        if (net != null && !net.dns.isEmpty() && !input.dns.isEmpty()
+                && !net.dns.equals(input.dns)) {
+            Finding finding = changedNetwork(input, "risk:dns|" + input.networkName + "|"
+                + scan.gatewayIp + "|" + input.dns);
+            finding.subtitle = lang.pick("I DNS non sono quelli delle altre volte",
+                "The DNS servers are not the ones from the other times");
+            finding.what = lang.pick("I DNS traducono i nomi dei siti in indirizzi. Questa rete "
+                + "adesso ne dà di diversi dalle altre volte: chi controlla i DNS può mandarti "
+                + "su siti falsi. Spesso è solo il gestore o il router che li ha cambiati.",
+                "DNS servers turn site names into addresses. This network now gives different "
+                + "ones from the other times: whoever controls DNS can send you to fake sites. "
+                + "Often it is just the provider or the router that changed them.");
+            finding.explain(lang.pick("DNS adesso: ", "DNS now: ") + input.dns);
+            finding.explain(lang.pick("Le altre volte: ", "Other times: ") + net.dns);
+            findings.add(finding);
+        }
+    }
+
+    private Finding changedNetwork(Input input, String key) {
+        Finding finding = new Finding();
+        finding.source = Source.NETWORK;
+        finding.level = Level.WARN;
+        finding.key = key;
+        finding.title = lang.pick("La rete è cambiata", "The network has changed");
+        sketch(finding, Symbol.INTERCEPTION, input.networkName, Advice.forNetwork(lang));
+        finding.advice = lang.pick("Finché non è chiarito, su questa rete evita banca, acquisti "
+            + "e password: usa i dati mobili oppure una VPN. Se la rete è tua e l'hai cambiata "
+            + "tu, o sei in un altro posto con una rete dallo stesso nome, tocca «È normale».",
+            "Until this is cleared up, avoid banking, shopping and passwords on this network: "
+            + "use mobile data or a VPN. If the network is yours and you changed it, or you are "
+            + "in another place with a network of the same name, tap “It's normal”.");
+        return finding;
+    }
+
     private void addExposures(Input input) {
         Map<String, Exposure> byAddress = new LinkedHashMap<String, Exposure>();
         for (Gateway.Opening opening : input.gateway.openings) {
@@ -745,7 +816,9 @@ public class Verdict {
         Finding finding = new Finding();
         finding.source = Source.BLUETOOTH;
         finding.key = "ble:" + device.address;
-        finding.signal = finding.key;
+        if (device.kind != CLASSIC) {
+            finding.signal = finding.key;
+        }
         finding.name = device.title(lang);
         finding.symbol = RadioRules.symbolOf(device);
         finding.type = finding.symbol.label(lang);
@@ -885,6 +958,10 @@ public class Verdict {
         } else if (!device.maker.isEmpty()) {
             line = line + "\n" + device.maker;
         }
+        if (device.deviceClass != 0) {
+            line = line + "\n" + lang.pick("classico, classe ", "classic, class ")
+                + String.format(Locale.ROOT, "0x%04X", device.deviceClass);
+        }
         return line;
     }
 
@@ -895,6 +972,8 @@ public class Verdict {
         for (RadioRules.BleDevice device : input.bluetooth) {
             if (device.tracker != null) {
                 addTracker(input, device);
+            } else if (device.nameReason != null && device.kind == RadioRules.CLASSIC) {
+                addClassic(device);
             } else if (device.nameReason != null) {
                 Finding finding = new Finding();
                 finding.source = Source.BLUETOOTH;
@@ -924,6 +1003,46 @@ public class Verdict {
                 findings.add(finding);
             }
         }
+    }
+
+    /**
+     * Un Bluetooth classico trovato dalla ricerca attiva, con un nome o una classe da
+     * microfono o da telecamera. Non si annuncia: niente «Localizza», si cerca rifacendo la
+     * ricerca in punti diversi.
+     */
+    private void addClassic(RadioRules.BleDevice device) {
+        Finding finding = new Finding();
+        finding.source = Source.BLUETOOTH;
+        finding.level = Level.WARN;
+        finding.key = "ble:" + device.address;
+        boolean microphone = RadioRules.isMicrophone(device.deviceClass);
+        finding.title = lang.pick("Bluetooth classico con nome o tipo da telecamera",
+            "Classic Bluetooth with a camera-like name or type");
+        finding.type = lang.pick("Bluetooth da telecamera", "Camera-like Bluetooth");
+        if (microphone) {
+            finding.title = lang.pick("Bluetooth classico che si dichiara microfono",
+                "Classic Bluetooth that declares itself a microphone");
+            finding.type = lang.pick("Bluetooth da microfono", "Microphone-like Bluetooth");
+        }
+        sketch(finding, RadioRules.symbolOf(device), device.title(lang),
+            Advice.forRadioCamera(lang));
+        finding.technical = bleLine(device, lang);
+        finding.subtitle = device.title(lang) + " · " + RadioRules.nearness(device.rssi, lang);
+        finding.what = lang.pick("La ricerca del Bluetooth classico ha trovato qui vicino un "
+            + "apparecchio che si presenta così. Lo dice lui stesso: un indizio, non una prova. "
+            + "Il Bluetooth arriva a pochi metri.",
+            "The classic Bluetooth search found a device close by that presents itself this "
+            + "way. It says so itself: a clue, not proof. Bluetooth only reaches a few metres.");
+        finding.advice = lang.pick("Rifai la ricerca in punti diversi della stanza e guarda "
+            + "dove il segnale è più forte, poi fai il controllo a vista. Se trovi l'apparecchio: ",
+            "Repeat the search in different spots of the room and see where the signal is "
+            + "strongest, then do the visual check. If you find the device: ")
+            + advicePlace(lang) + " " + adviceMine(lang);
+        finding.explain(device.nameReason(lang));
+        finding.details.add(lang.pick("Segnale: ", "Signal: ") + device.rssi + " dBm");
+        finding.details.add(lang.pick("Indirizzo Bluetooth: ", "Bluetooth address: ")
+            + device.address);
+        findings.add(finding);
     }
 
     private void addTracker(Input input, RadioRules.BleDevice device) {

@@ -715,6 +715,14 @@
     <string name="radio_nobody">I do not hear any Bluetooth device right now.</string>
     <string name="radio_look">To look at</string>
     <string name="radio_others">The others, nearest first</string>
+    <string name="radio_classic_title">Classic Bluetooth</string>
+    <string name="radio_classic_text">Audio bugs, earpieces and older devices often do not advertise: I only hear them with an active search, of about 15 seconds. Meanwhile the other searches slow down.</string>
+    <string name="radio_classic_search">Search classic Bluetooth</string>
+    <string name="radio_classic_running">Searching classic Bluetooth, about 15 seconds…</string>
+    <string name="radio_classic_failed">The search did not start: check that Bluetooth and location are on, then try again.</string>
+    <string name="radio_classic_when">Last search: %1$s</string>
+    <string name="radio_classic_none">No classic device answered.</string>
+    <string name="radio_classic_found">Classic Bluetooth, search of %1$s</string>
     <string name="radio_reason_name">camera-like name</string>
     <string name="radio_reason_maker">camera maker (%1$s)</string>
     <string name="radio_quiet">heard a moment ago</string>

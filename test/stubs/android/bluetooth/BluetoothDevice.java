@@ -17,6 +17,11 @@ public final class BluetoothDevice implements android.os.Parcelable {
     public int getType() { return 0; }
     public int getAddressType() { return 0; }
     public static final int DEVICE_TYPE_CLASSIC = 1;
+    public static final int DEVICE_TYPE_LE = 2;
+    public static final String ACTION_FOUND = "android.bluetooth.device.action.FOUND";
+    public static final String EXTRA_NAME = "android.bluetooth.device.extra.NAME";
+    public static final String EXTRA_RSSI = "android.bluetooth.device.extra.RSSI";
+    public static final String EXTRA_CLASS = "android.bluetooth.device.extra.CLASS";
     public String getName() { return null; }
     public BluetoothClass getBluetoothClass() { return null; }
     public android.os.ParcelUuid[] getUuids() { return null; }

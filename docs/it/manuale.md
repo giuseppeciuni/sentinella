@@ -286,6 +286,14 @@ solo le reti Wi-Fi.
 In fondo, **Accoppiati con il telefono** elenca gli apparecchi che il telefono conosce già, anche
 quando tacciono: da lì si comandano e si disaccoppiano.
 
+**Bluetooth classico**: microspie audio, auricolari e apparecchi vecchi spesso non si annunciano, e
+dal vivo non si sentono. **Cerca il Bluetooth classico** fa una ricerca attiva di circa 15 secondi,
+solo quando la tocchi, perché intanto le altre ricerche rallentano. Ogni apparecchio trovato dice
+che tipo dichiara di essere; chi si dichiara **microfono** o **videocamera**, o ha un nome da
+telecamera, è da verificare ed entra nell'esito del Controllo per mezz'ora. Non ha «Localizza»: per
+trovarlo rifai la ricerca in punti diversi e guarda dove il segnale è più forte. Il tipo lo scrive
+l'apparecchio stesso: chi si nasconde può non dirlo.
+
 Ogni apparecchio ha la sua [scheda](#la-scheda-di-ogni-cosa), con «Localizza», «Accoppia» o
 «Disaccoppia», «Telecomando» se è accoppiato, e «Informazioni tecniche».
 
@@ -697,12 +705,14 @@ consigli cambiano subito.
 | Rete Wi-Fi | Dispositivi smart di tipo non chiaro (Tuya, HomeKit, Matter, ESP, Raspberry Pi), robot aspirapolvere | porta 6668, mDNS, nomi, produttore dal MAC |
 | Rete Wi-Fi | Apparecchi comandabili a distanza | Telnet, VNC, desktop remoto |
 | Rete Wi-Fi | Possibile intercettazione del traffico | più indirizzi con lo stesso MAC del router |
+| Rete Wi-Fi | La rete è cambiata: router diverso, o DNS diversi dalle altre volte | MAC del router e DNS confrontati con i controlli passati della stessa rete |
 | Rete Wi-Fi | Rete senza cifratura; rete «gemella» con lo stesso nome ma senza protezione | elenco delle reti |
 | Router | Apparecchi raggiungibili da Internet | porte dichiarate via UPnP, in sola lettura |
 | Nella stanza | Riflessi che possono venire da un obiettivo | torcia e fotocamera |
 | Nei paraggi | Reti Wi-Fi create da telecamere | nome della rete, produttore del punto di accesso |
 | Bluetooth | AirTag e accessori Dov'è, AirPods, Google Find Hub, tracker DULT, Samsung SmartTag, Tile, Chipolo, Pebblebee | annunci Bluetooth LE |
 | Bluetooth | Dispositivi con nome tipico di telecamere, o che si annunciano con il codice di un produttore di telecamere | nome e dati di produttore nell'annuncio |
+| Bluetooth classico | Apparecchi che si dichiarano microfono o videocamera, o con nome da telecamera | ricerca attiva a richiesta, classe dichiarata |
 
 Ogni dispositivo della rete finisce in elenco. Quelli di cui non si capisce nulla sono mostrati
 come **non identificati**, non come innocui. Ogni segnalazione elenca gli indizi; una sola porta

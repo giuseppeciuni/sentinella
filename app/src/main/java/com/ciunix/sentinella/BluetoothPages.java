@@ -70,10 +70,14 @@ class BluetoothPages implements Signals.Listener {
     /** Gli accoppiati con il telefono, per chiave e in ordine di nome. Riletti a ogni render. */
     private final Map<String, Verdict.Finding> bonded =
         new LinkedHashMap<String, Verdict.Finding>();
+    private final ClassicSearch classic;
+    /** Vero se l'ultima ricerca del classico non è partita: lo dice la scheda. */
+    private boolean classicFailed = false;
 
     BluetoothPages(MainActivity host, Ui ui) {
         this.host = host;
         this.ui = ui;
+        classic = new ClassicSearch(host);
         radar = new RadarPanel(host, ui, new RadarPanel.Source() {
             @Override
             public List<Radar.Blip> blips() {
@@ -155,6 +159,113 @@ class BluetoothPages implements Signals.Listener {
         lookShelf = new Shelf(ui, lookBox);
         restShelf = new Shelf(ui, restBox);
         update();
+        addClassic();
+    }
+
+    // ---------------------------------------------------------------- Bluetooth classico
+
+    /**
+     * La ricerca del Bluetooth classico e ciò che ha trovato l'ultima volta. Parte solo da un
+     * tocco: rallenta le altre ricerche e Android ne concede poche.
+     */
+    private void addClassic() {
+        heading(s(R.string.radio_classic_title));
+        LinearLayout card = ui.card();
+        card.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
+        card.addView(ui.label(s(R.string.radio_classic_text), 15, Ui.SOFT, false));
+        if (classic.isRunning()) {
+            card.addView(ui.label(s(R.string.radio_classic_running), 16, Ui.TEXT, true),
+                ui.below(12));
+        } else {
+            card.addView(ui.secondary(R.drawable.ic_bluetooth, s(R.string.radio_classic_search),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        startClassic();
+                    }
+                }), ui.below(12));
+        }
+        if (classicFailed) {
+            card.addView(ui.label(s(R.string.radio_classic_failed), 15, Ui.ALERT, false),
+                ui.below(10));
+        }
+        host.root().addView(card, ui.below(8));
+        long at = Inspector.classicAt();
+        if (at == 0 || classic.isRunning()) {
+            return;
+        }
+        List<RadioRules.BleDevice> found = Inspector.recentClassic();
+        String when = Times.moment(at, System.currentTimeMillis(), ZoneId.systemDefault(),
+            ui.lang);
+        TextView last = ui.label(s(R.string.radio_classic_when, when), 14, Ui.SOFT, false);
+        host.root().addView(last, ui.below(10));
+        if (found.isEmpty()) {
+            host.root().addView(ui.label(s(R.string.radio_classic_none), 15, Ui.SOFT, false),
+                ui.below(6));
+            return;
+        }
+        // Prima ciò che si dichiara microfono o videocamera, poi dal più vicino
+        Collections.sort(found, new Comparator<RadioRules.BleDevice>() {
+            @Override
+            public int compare(RadioRules.BleDevice one, RadioRules.BleDevice other) {
+                if ((one.nameReason == null) != (other.nameReason == null)) {
+                    return Boolean.compare(one.nameReason == null, other.nameReason == null);
+                }
+                return Integer.compare(other.rssi, one.rssi);
+            }
+        });
+        Set<String> mine = Inspector.trustedKeys(host);
+        for (RadioRules.BleDevice device : found) {
+            host.root().addView(classicRow(device, mine), ui.below(8));
+        }
+    }
+
+    private void startClassic() {
+        classicFailed = !classic.start(new ClassicSearch.Done() {
+            @Override
+            public void onDone(List<RadioRules.BleDevice> found) {
+                Inspector.heardClassic(host, found);
+                if (MainActivity.PAGE_BLUETOOTH.equals(host.currentPage())) {
+                    host.render();
+                }
+            }
+        });
+        host.render();
+    }
+
+    /** Un classico trovato: niente «Localizza», non si annuncia; la scheda solo se segnalato. */
+    private View classicRow(RadioRules.BleDevice device, Set<String> mine) {
+        String key = "ble:" + device.address;
+        Waves.Tone tone = Waves.Tone.NORMAL;
+        if (mine.contains(key)) {
+            tone = Waves.Tone.OWN;
+        } else if (device.nameReason != null) {
+            tone = Waves.Tone.WARN;
+        }
+        String name = device.title(ui.lang);
+        String about = device.nameReason(ui.lang);
+        if (about == null) {
+            about = RadioRules.symbolOf(device).label(ui.lang);
+        }
+        String state = about + " · " + RadioRules.nearnessShort(device.rssi, ui.lang);
+        String technical = "";
+        if (host.isTechnical()) {
+            technical = Verdict.bleLine(device, ui.lang);
+        }
+        View.OnClickListener open = null;
+        View badge = badgeOf(ui, tone, RadioRules.symbolOf(device), 48);
+        Verdict.Finding finding = findingOf(key);
+        if (finding != null) {
+            open = host.rows().opener(key);
+            badge = ui.badge(finding, 48);
+        }
+        return host.rows().row(badge, host.rows().texts(name, state, technical), name,
+            name + ", " + state, open, null);
+    }
+
+    /** La schermata se ne va: una ricerca a metà si ferma, non serve più a nessuno. */
+    void stopClassic() {
+        classic.cancel();
     }
 
     private TextView heading(String text) {
@@ -306,7 +417,7 @@ class BluetoothPages implements Signals.Listener {
                 continue;
             }
             if (entry == null) {
-                looks.add("past|" + pastState());
+                looks.add("past|" + pastState(key));
                 continue;
             }
             looks.add(stateOf(entry) + "|" + technicalOf(entry) + "|" + entry.quiet + "|"
@@ -361,14 +472,24 @@ class BluetoothPages implements Signals.Listener {
             finding.name + ", " + state, host.rows().opener(finding.key), null);
     }
 
-    /** Quando l'ha sentito l'ultimo controllo: adesso non si sente, quindi niente «Localizza». */
-    private String pastState() {
-        return s(R.string.radio_heard_at, Times.moment(pastTime, System.currentTimeMillis(),
-            ZoneId.systemDefault(), ui.lang));
+    /**
+     * Quando l'ha sentito l'ultimo controllo: adesso non si sente, quindi niente «Localizza».
+     * Un classico l'ha trovato la ricerca a richiesta, non il controllo: si dice quella.
+     */
+    private String pastState(String key) {
+        long now = System.currentTimeMillis();
+        for (RadioRules.BleDevice device : Inspector.recentClassic()) {
+            if (key.equals("ble:" + device.address)) {
+                return s(R.string.radio_classic_found, Times.moment(Inspector.classicAt(), now,
+                    ZoneId.systemDefault(), ui.lang));
+            }
+        }
+        return s(R.string.radio_heard_at, Times.moment(pastTime, now, ZoneId.systemDefault(),
+            ui.lang));
     }
 
     private View pastRow(final Verdict.Finding finding) {
-        String state = pastState();
+        String state = pastState(finding.key);
         String technical = "";
         if (host.isTechnical()) {
             technical = finding.technical;

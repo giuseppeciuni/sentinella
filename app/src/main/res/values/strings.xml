@@ -715,6 +715,14 @@
     <string name="radio_nobody">Non sento apparecchi Bluetooth adesso.</string>
     <string name="radio_look">Da guardare</string>
     <string name="radio_others">Gli altri, dal più vicino</string>
+    <string name="radio_classic_title">Bluetooth classico</string>
+    <string name="radio_classic_text">Microspie audio, auricolari e apparecchi vecchi spesso non si annunciano: li sento solo con una ricerca attiva, di circa 15 secondi. Intanto le altre ricerche rallentano.</string>
+    <string name="radio_classic_search">Cerca il Bluetooth classico</string>
+    <string name="radio_classic_running">Cerco il Bluetooth classico, circa 15 secondi…</string>
+    <string name="radio_classic_failed">La ricerca non è partita: controlla che Bluetooth e posizione siano accesi, poi riprova.</string>
+    <string name="radio_classic_when">Ultima ricerca: %1$s</string>
+    <string name="radio_classic_none">Nessun apparecchio classico ha risposto.</string>
+    <string name="radio_classic_found">Bluetooth classico, ricerca di %1$s</string>
     <string name="radio_reason_name">nome da telecamera</string>
     <string name="radio_reason_maker">marca di telecamere (%1$s)</string>
     <string name="radio_quiet">sentito poco fa</string>

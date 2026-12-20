@@ -294,6 +294,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         beeper.release();
+        // Una ricerca del Bluetooth classico a metà non deve avvisare una schermata che non c'è
+        bluetoothPages.stopClassic();
         super.onDestroy();
     }
 

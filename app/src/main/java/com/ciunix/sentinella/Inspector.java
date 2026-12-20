@@ -39,6 +39,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -64,6 +65,12 @@ public class Inspector {
     private static final String KEY_TRUSTED = "trusted";
     private static final String KEY_TRACKER_LOG = "tracker_log";
     private static final String UNKNOWN_NETWORK = "Rete Wi-Fi";
+    /**
+     * Quanto vale una ricerca del Bluetooth classico: l'apparecchio non si annuncia e un
+     * controllo non lo sente, perciò i controlli di questo tempo lo tengono nell'esito.
+     */
+    private static final long CLASSIC_MS = 30L * 60L * 1000L;
+    private static final int MAX_DNS = 4;
     /** Un cambio di rete arriva nello storico al più tardi dopo questo tempo. */
     private static final long PLACE_MS = 15000L;
     private static final long BLUETOOTH_MS = 10000L;
@@ -162,6 +169,10 @@ public class Inspector {
     /** Storico dei dispositivi sentiti: si apre con TIMELINE_LOCK, poi si protegge da sé. */
     private static volatile Timeline timeline = null;
     private static volatile long timelineSaved = 0;
+    /** L'ultima ricerca del Bluetooth classico, e quando è finita (ora vera; 0 mai). */
+    private static volatile List<RadioRules.BleDevice> classic =
+        new ArrayList<RadioRules.BleDevice>();
+    private static volatile long classicAt = 0;
     /** La rete del telefono per lo storico, chiesta ad Android al massimo ogni PLACE_MS. */
     private static volatile Timeline.Place place = null;
     private static volatile long placeAt = 0;
@@ -301,6 +312,8 @@ public class Inspector {
         outcome.wifiConnected = connection != null;
         if (connection != null) {
             input.networkName = networkName(app);
+            input.named = !input.networkName.equals(UNKNOWN_NETWORK);
+            input.dns = dnsOf(app, connection);
             outcome.networkKey = input.networkName + "|" + connection.gateway;
             input.networkKey = outcome.networkKey;
         }
@@ -320,7 +333,7 @@ public class Inspector {
                     // Il MAC del router distingue due reti con lo stesso nome e gli stessi
                     // indirizzi
                     input.networkKey = outcome.networkKey + "|" + scan.gatewayMac;
-                    recordCensus(app, input.networkName, connection.gateway, scan);
+                    recordCensus(app, input.networkName, connection.gateway, scan, input.dns);
                     if (mode == MODE_FULL && !scan.cancelled) {
                         lastFullKey = outcome.networkKey;
                         lastFullTime = SystemClock.elapsedRealtime();
@@ -373,6 +386,9 @@ public class Inspector {
         }
         if (bluetooth != null) {
             input.bluetooth = bluetooth.stop();
+        }
+        if (input.bluetooth != null) {
+            input.bluetooth = withClassic(input.bluetooth);
         }
         if (input.bluetooth != null) {
             // Anche il controllo continuo, ad app chiusa, lascia il segno nello storico
@@ -948,12 +964,14 @@ public class Inspector {
     }
 
     private static void recordCensus(Context context, String name, String gateway,
-                                     NetworkScanner.Result scan) {
+                                     NetworkScanner.Result scan, String dns) {
         // Senza il nome e senza il MAC del router non distinguo questa rete da un'altra
         boolean recognisable = !name.equals(UNKNOWN_NETWORK) || !scan.gatewayMac.isEmpty();
         synchronized (CENSUS_LOCK) {
             Census live = liveCensus(context);
-            live.record(name, gateway, scan, recognisable, System.currentTimeMillis());
+            Census.Net net = live.record(name, gateway, scan, recognisable,
+                System.currentTimeMillis());
+            live.noteDns(net, dns);
             saveCensus(context);
             for (Map.Entry<String, String> change : live.takeRenamed().entrySet()) {
                 Streams.rename(context, change.getKey(), change.getValue());
@@ -1117,6 +1135,79 @@ public class Inspector {
         place = found;
         placeAt = boot;
         return found;
+    }
+
+    /**
+     * Ciò che ha trovato la ricerca del Bluetooth classico: va nello storico e, finché vale,
+     * nell'esito, dove un microfono o una videocamera dichiarati diventano da verificare.
+     * Sul thread grafico, alla fine della ricerca.
+     */
+    static void heardClassic(Context context, List<RadioRules.BleDevice> devices) {
+        classic = new ArrayList<RadioRules.BleDevice>(devices);
+        classicAt = System.currentTimeMillis();
+        timeline(context).noted(devices, currentPlace(context, true), classicAt,
+            SystemClock.elapsedRealtime());
+        saveTimelineSoon(context);
+        Outcome outcome = lastOutcome;
+        if (outcome != null && outcome.input != null && outcome.input.bluetooth != null) {
+            outcome.input.bluetooth = withClassic(outcome.input.bluetooth);
+            rebuildVerdict(context);
+        }
+    }
+
+    /** L'ultima ricerca del Bluetooth classico, se vale ancora; altrimenti vuota. */
+    static List<RadioRules.BleDevice> recentClassic() {
+        if (System.currentTimeMillis() - classicAt > CLASSIC_MS) {
+            return new ArrayList<RadioRules.BleDevice>();
+        }
+        return new ArrayList<RadioRules.BleDevice>(classic);
+    }
+
+    static long classicAt() {
+        return classicAt;
+    }
+
+    /** Un elenco nuovo con anche i classici recenti; chi c'è già nell'elenco non si ripete. */
+    private static List<RadioRules.BleDevice> withClassic(List<RadioRules.BleDevice> heard) {
+        List<RadioRules.BleDevice> all = new ArrayList<RadioRules.BleDevice>(heard);
+        Set<String> known = new HashSet<String>();
+        for (RadioRules.BleDevice device : heard) {
+            known.add(device.address);
+        }
+        for (RadioRules.BleDevice device : recentClassic()) {
+            if (!known.contains(device.address)) {
+                all.add(device);
+            }
+        }
+        return all;
+    }
+
+    /** I DNS IPv4 che la rete dà al telefono, in ordine: per accorgersi se cambiano (Verdict). */
+    private static String dnsOf(Context context, Connection connection) {
+        List<String> found = new ArrayList<String>();
+        try {
+            LinkProperties properties = connectivity(context).getLinkProperties(
+                connection.network);
+            if (properties != null && properties.getDnsServers() != null) {
+                for (InetAddress server : properties.getDnsServers()) {
+                    // Gli IPv6 cambiano con il prefisso del gestore: darebbero falsi allarmi
+                    if (server instanceof Inet4Address && found.size() < MAX_DNS) {
+                        found.add(server.getHostAddress());
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Rete appena caduta: non li so
+        }
+        Collections.sort(found);
+        StringBuilder text = new StringBuilder();
+        for (String server : found) {
+            if (text.length() > 0) {
+                text.append(',');
+            }
+            text.append(server);
+        }
+        return text.toString();
     }
 
     /** Scrive lo storico da un thread a parte: quando l'ascolto si ferma, o una volta al minuto. */

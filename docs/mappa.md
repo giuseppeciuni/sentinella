@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 136 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 137 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -46,7 +46,11 @@ Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `
   (`renderName`), i punti del radar dei dispositivi (`blips`). Da `WifiPages` e `MainActivity`.
 - `StripView`: la barra di una giornata di un dispositivo. Da `DevicePages`.
 - `BluetoothPages`: Bluetooth che non sono tracker; radar con le onde, «Da guardare» e gli altri
-  dal più vicino, righe ferme (`Shelf`), una riga che porta ai tracker se se ne sentono.
+  dal più vicino, righe ferme (`Shelf`), una riga che porta ai tracker se se ne sentono; in fondo
+  «Bluetooth classico», la ricerca a richiesta (`ClassicSearch`) e ciò che ha trovato.
+- `ClassicSearch`: la ricerca attiva del Bluetooth classico (`startDiscovery`), solo da un tocco,
+  al massimo 15 secondi e 200 apparecchi; tiene solo i classici. Da `BluetoothPages`; i risultati
+  li riceve `Inspector.heardClassic`.
 - `TrackerPages`: tracker; radar, «Cerca tracker adesso» (`MODE_TRACKERS`), un elenco che unisce
   l'ultima ricerca e l'ascolto, chi segue in cima, «Sono in un altro posto».
 - `LookPages`: Stanza. «Cerca un obiettivo», «Controllo guidato» con il suo stato, «Guarda da
@@ -102,8 +106,10 @@ Rete ed esito
 - `Vendors` **M**: produttore dal MAC, legge `vendors.txt`. Da `Inspector`, `NetworkScanner`.
 - `Symbol` **M**: il simbolo di ogni cosa trovata e il suo significato; il disegno lo fa `Ui`.
 - `Verdict` **M**: unisce rete, router, Wi-Fi e Bluetooth in un esito (`Level`: ALERT, WARN,
-  INCOMPLETE, CLEAR) fatto di `Finding`. Da `Inspector`; letto da `Overview`, `HomePages`,
-  `DevicePages`, `GuardService`, `RoomCheck`.
+  INCOMPLETE, CLEAR) fatto di `Finding`; fra i rischi di rete «La rete è cambiata»
+  (`addChangedNetwork`: router o DNS diversi dalle altre volte), fra i Bluetooth i classici che si
+  dichiarano microfono o videocamera (`addClassic`). Da `Inspector`; letto da `Overview`,
+  `HomePages`, `DevicePages`, `GuardService`, `RoomCheck`.
 - `Times` **M**: date e durate "come le direbbe una persona".
 - `Lang` **M**: enum `IT`/`EN` con `pick(it, en)`, per i testi del motore.
 - `Inspector`: colla fra motore e Android. Avvia i controlli (`startCheck` dalla schermata, `check`
@@ -112,7 +118,8 @@ Rete ed esito
   (un `Link` legato al Wi-Fi) e `preferences()`. Da quasi tutte le classi Android.
 
 Censimento
-- `Census` **M**: per ogni rete chi c'era, quando è entrato e uscito, chi è conosciuto;
+- `Census` **M**: per ogni rete chi c'era, quando è entrato e uscito, chi è conosciuto, i DNS
+  della prima volta (`noteDns`) e gli altri router con lo stesso nome (`otherRouters`);
   `Census.remove` toglie un dispositivo («Togli dall'elenco»). Da `Inspector` (scrive),
   `DevicePages`, `Overview`, `GuardService`, `CameraActivity`, `RoomCheck`.
 - `Timeline` **M**: lo storico dei Bluetooth sentiti, tracker compresi: una visita per indirizzo
@@ -205,7 +212,8 @@ Router
 - `Xml` **M**: lettore XML minimo e tollerante, senza DTD né entità. Da `Gateway`, `Onvif`.
 
 Radio e tracker
-- `RadioRules` **M**: regole per reti Wi-Fi sospette, tracker e apparecchi Bluetooth;
+- `RadioRules` **M**: regole per reti Wi-Fi sospette, tracker e apparecchi Bluetooth, anche
+  classici (`classifyClassic`, la classe dichiarata);
   `nearnessShort` (le quattro distanze a parole); `TrackerLog` (avvistamenti per capire se un
   tracker segue la persona).
 - `BleSession`: una ricerca Bluetooth LE, per un controllo (`start`) o dal vivo (`startLive`). Da
@@ -338,7 +346,9 @@ Tutto nella memoria privata dell'app; `allowBackup="false"`. Nulla va nella gall
 
 Testi su righe (censimento e controlli): ogni riga comincia con una lettera di tipo, i campi sono
 separati da `|`; `\\` vale `\`, `\p` vale `|`, `\n` va a capo. Una riga che non si legge si salta.
-- Censimento (`Census.serialize`/`parse`): `K` apparecchio conosciuto; `N` rete; `W` periodo
+- Censimento (`Census.serialize`/`parse`): `K` apparecchio conosciuto; `N` rete (nome, router,
+  MAC del router, primo e ultimo controllo, controlli, riconoscibile, e in fondo i DNS della prima
+  volta, che una versione vecchia ignora); `W` periodo
   controllato; `M` MAC condiviso; `D` dispositivo; `S` periodo in rete di quel dispositivo; `E` dati
   in più del dispositivo. Limiti: 30 reti, 400 dispositivi per rete, 80 periodi, 60 giorni.
 - Controllo guidato (`RoomCheck.serialize`/`parse`): `C` testa (fine, punto, punto delle foto,
