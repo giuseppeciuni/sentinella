@@ -524,6 +524,13 @@ I record the Bluetooth devices and trackers I hear, and who joins or leaves the 
 5. **The same phone several times**  
    Phones and many trackers change address about every quarter of an hour: the same device can have several rows, and a new row does not mean a new device.
 
+### Positions
+
+- **Where the phone was**  
+  In the “Positions” card of Check: 50 things at a time, those following you first. It is the phone's position when it heard it, not the thing's: the thing was within a few tens of metres.
+- **When I note it**  
+  At every check and, while I listen, at most once a minute; only if location is on and recent. I keep it up to one year.
+
 ### When I listen
 
 - **With the app open**  

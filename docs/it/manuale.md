@@ -126,6 +126,23 @@ anche da muri, corpi e antenne.
   circa.
 - L'ascolto è uno solo per tutte le pagine e si ferma quando l'app non si vede.
 
+### Posizioni
+
+La scheda **Posizioni** del Controllo mostra dove era il telefono quando ha sentito ogni cosa.
+L'app segna la posizione a ogni controllo, per la rete, per le cose trovate e per gli
+apparecchi intorno, e dall'ascolto dal vivo al massimo una volta al minuto. Serve la posizione
+accesa e una lettura degli ultimi cinque minuti: senza, non segna nulla.
+
+- L'elenco mostra **50 cose per volta**: prima i tracker che ti seguono, dal più lontano, poi gli
+  altri tracker, le cose da verificare, le reti dei controlli e gli altri apparecchi. Ogni riga
+  dice in quante zone di circa un chilometro e quante volte l'ha segnato, e quando l'ultima.
+- Toccando una cosa si vedono le sue posizioni, dalla più recente: quando, quanto è precisa
+  (± metri, GPS o rete), quante volte l'ha sentita lì, le coordinate e **Copia le coordinate**.
+- Una posizione è quella **del telefono**, non della cosa: la cosa era entro qualche decina di
+  metri. Le cuffie del vicino sentite tutta la notte fanno una riga sola per giorno.
+- Le posizioni si tengono fino a un anno. Per ora le coordinate non sono protette da impronta, e
+  dall'app non si cancellano: arriverà nelle prossime versioni.
+
 ## Wi-Fi
 
 Tre schede: **In rete**, **Reti vicine**, **Movimenti**.

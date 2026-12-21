@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 141 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 142 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -151,6 +151,10 @@ Posizione del telefono
   `clear`. Scrive `Inspector.recordTrail` a ogni controllo e al massimo una volta al minuto
   dall'ascolto; a ogni controllo `Inspector` legge i `travels` dei tracker sentiti e li passa
   all'esito (`Verdict.Input.travels`), che rifà se uno segue.
+- `PositionPages`: le pagine delle posizioni, aperte dalla scheda «Posizioni» del Controllo
+  (`HomePages.addPositions`, `MainActivity.openPositions`): `render` l'elenco, 50 cose per volta
+  da `TrailDb.top`; `renderThing` le posizioni di una cosa (`PAGE_POSITION`), 50 per volta, con
+  «Copia le coordinate». Nessuna mappa: il proprietario le ha rimandate.
 
 Scheda tecnica e azioni su una cosa trovata
 - `Facts` **M**: una scheda tecnica, a gruppi di nome e valore; `text()` per «Copia tutto». La

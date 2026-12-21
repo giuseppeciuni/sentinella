@@ -1198,6 +1198,21 @@ public class Guide {
                     "Phones and many trackers change address about every quarter of an hour: "
                     + "the same device can have several rows, and a new row does not mean a new "
                     + "device.")),
+            why(lang.pick("Le posizioni", "Positions"),
+                step(Advice.Sign.LOCATE, lang, "Dove era il telefono",
+                    "Nella scheda «Posizioni» del Controllo: 50 cose per volta, prima chi ti "
+                    + "segue. È la posizione del telefono quando l'ha sentita, non della cosa: "
+                    + "la cosa era entro qualche decina di metri.",
+                    "Where the phone was",
+                    "In the “Positions” card of Check: 50 things at a time, those following you "
+                    + "first. It is the phone's position when it heard it, not the thing's: the "
+                    + "thing was within a few tens of metres."),
+                step(Advice.Sign.CLOCK, lang, "Quando la segno",
+                    "A ogni controllo e, mentre ascolto, al massimo una volta al minuto; solo se "
+                    + "la posizione è accesa e recente. La tengo fino a un anno.",
+                    "When I note it",
+                    "At every check and, while I listen, at most once a minute; only if location "
+                    + "is on and recent. I keep it up to one year.")),
             why(lang.pick("Quando ascolto", "When I listen"),
                 step(Advice.Sign.BLUETOOTH, lang, "Con l'app aperta",
                     "Nelle sezioni Wi-Fi, Bluetooth, Tracker e Stanza, in «Localizza» e a ogni "

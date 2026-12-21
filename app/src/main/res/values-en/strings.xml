@@ -987,5 +987,29 @@
     <string name="hist_clear_net">Clear this network\'s history</string>
     <string name="hist_clear_net_text">You lose what I heard on “%1$s”: Bluetooth devices, trackers, who joined and left the network. The names you gave stay.</string>
     <string name="hist_clear_none_text">You lose the Bluetooth devices and trackers heard without Wi-Fi.</string>
+    <string name="pos_title">Positions</string>
+    <string name="pos_card_text">Where the phone was when it heard each thing.</string>
+    <string name="pos_card_count">%1$d things, the last %2$s</string>
+    <string name="pos_note">The position is the phone\'s when it heard the thing: the thing was within a few tens of metres. For now the coordinates are not protected by fingerprint.</string>
+    <string name="pos_empty">No positions yet. I note one at every check, if location is on and the phone knows where it is.</string>
+    <string name="pos_follow">following you: %1$s from the first place</string>
+    <string name="pos_zones">%1$d areas</string>
+    <string name="pos_one_zone">one area</string>
+    <string name="pos_points">%1$d positions</string>
+    <string name="pos_one_point">one position</string>
+    <string name="pos_last">last %1$s</string>
+    <string name="pos_kind_tracker">Tracker</string>
+    <string name="pos_kind_finding">To be checked</string>
+    <string name="pos_kind_network">Network of the checks</string>
+    <string name="pos_kind_device">Device</string>
+    <string name="pos_unnamed">No name</string>
+    <string name="pos_more">Show 50 more things</string>
+    <string name="pos_more_points">Show 50 more positions</string>
+    <string name="pos_span">%1$s, until %2$s</string>
+    <string name="pos_once">heard once</string>
+    <string name="pos_times">heard %1$d times</string>
+    <string name="pos_source_network">network</string>
+    <string name="pos_source_fused">GPS and network</string>
+    <string name="pos_copy">Copy the coordinates</string>
     <!-- storico, fine -->
 </resources>

@@ -200,6 +200,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   (300 m), almeno `FOLLOW_M` (1,5 km: due zone accanto distano già circa 1 km) e almeno dieci
   minuti fra prima e ultima volta (`Trail.follows`). L'esito si rifà dopo aver segnato la
   posizione di adesso, se no l'ultimo passo del viaggio non conterebbe. (`Inspector.doCheck`)
+- **Leggere tutte le posizioni per una pagina, o tenerle in memoria** → si chiede a `TrailDb`
+  una pagina sola (`top`, `points`, con una riga in più per sapere se ce n'è un'altra), sul
+  thread grafico perché sono 51 righe con l'indice. Un errore del database lascia la pagina
+  vuota, non chiude l'app. (`PositionPages`)
+- **Aggiungere un pulsante per le mappe** → il proprietario le ha rimandate: un'app di mappe o un
+  sito ricevono la posizione, e `Controlli` vieta indirizzi Internet nel codice. Per ora solo
+  «Copia le coordinate».
 - **Credere che le coordinate siano protette** → per ora sono in chiaro in
   `databases/posizioni.db`, nella memoria privata dell'app (backup spento). Cifratura e blocco
   con impronta o PIN li ha rimandati il proprietario: arrivano insieme, prima di mostrarle.

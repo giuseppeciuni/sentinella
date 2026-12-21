@@ -142,7 +142,7 @@ final class Trail {
         }
         if (input.bluetooth != null) {
             for (RadioRules.BleDevice device : input.bluetooth) {
-                put(found, "ble:" + device.address, kindOf(device), device.name);
+                put(found, "ble:" + device.address, kindOf(device), labelOf(device));
             }
         }
         if (input.networks != null) {
@@ -158,10 +158,19 @@ final class Trail {
         Map<String, Sighting> found = new LinkedHashMap<String, Sighting>();
         if (devices != null) {
             for (RadioRules.BleDevice device : devices) {
-                put(found, "ble:" + device.address, kindOf(device), device.name);
+                put(found, "ble:" + device.address, kindOf(device), labelOf(device));
             }
         }
         return limit(found);
+    }
+
+    /** Il nome annunciato; per un tracker muto il suo tipo, «AirTag», che si legge meglio. */
+    private static String labelOf(RadioRules.BleDevice device) {
+        // Il nome può mancare del tutto: Android lo dà null a chi non lo annuncia
+        if ((device.name == null || device.name.isEmpty()) && device.tracker != null) {
+            return device.tracker.type;
+        }
+        return device.name;
     }
 
     private static int kindOf(RadioRules.BleDevice device) {

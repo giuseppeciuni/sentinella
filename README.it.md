@@ -30,7 +30,7 @@ sull'icona dice quante cose ci sono da guardare.
 
 | Sezione | Che cosa ci trovi |
 |---|---|
-| **Controllo** | L'esito in parole semplici, un radar piccolo, una scheda per ogni sezione, ciò che non è stato possibile controllare e come rimediare, lo storico dei Bluetooth e dei tracker sentiti negli ultimi sette giorni, rete per rete, con in cima i tracker sentiti in due reti, il controllo continuo. |
+| **Controllo** | L'esito in parole semplici, un radar piccolo, una scheda per ogni sezione, ciò che non è stato possibile controllare e come rimediare, lo storico dei Bluetooth e dei tracker sentiti negli ultimi sette giorni, rete per rete, con in cima i tracker sentiti in due reti, le posizioni in cui il telefono ha sentito ogni cosa (50 per volta, prima chi ti segue), il controllo continuo. |
 | **Wi-Fi** | *In rete*: ogni dispositivo della rete, prima i sospetti, con nome, produttore e indizi; «Lo conosco»; ciò che il router lascia «Aperto verso Internet». *Reti vicine*: le reti intorno, sul radar o come onde. *Movimenti*: chi entra ed esce dalla rete. |
 | **Bluetooth** | Gli apparecchi che si annunciano via Bluetooth e non sono tracker. Prima quelli da guardare: un nome da telecamera, o il codice di un produttore di telecamere. |
 | **Tracker** | «Cerca tracker adesso», in cima i tracker che potrebbero seguirti (sentiti in reti Wi-Fi diverse, o a più di 1,5 km di distanza per il GPS), «Sono in un altro posto», «Fallo suonare» per quelli che lo permettono e, con la sua chiave, per il tuo Tile. |

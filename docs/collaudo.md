@@ -82,7 +82,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (110 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (111 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
@@ -110,7 +110,7 @@ di `AGENTS.md`). Errori tipici:
   | video: avvio, errori, chiusura | `LettoreVideo` | |
   | aperto verso Internet | `PortsShots` | `p1` - `p7` |
   | far suonare un tracker | `RingLab` | |
-  | database delle posizioni con il SQLite vero: righe unite, ordine, scadenze | `PosizioniLab` | |
+  | posizioni: il database con il SQLite vero (righe unite, ordine, scadenze, letture imprecise) e la pagina, dal Controllo all'elenco, alle posizioni di una cosa e a «Copia» | `PosizioniLab` | `pos1` - `pos3` |
   | far suonare un Tile proprio, con la sua chiave: un Tile finto che rifà ogni firma, e che tace o cade; è «mio» solo dopo che ha suonato | `TileLab` | `tile` |
   | controllo guidato, resoconto, PDF | `Room` | |
   | suoni | `SoundShots` | `s01`, `s02` |

@@ -987,5 +987,29 @@
     <string name="hist_clear_net">Cancella lo storico di questa rete</string>
     <string name="hist_clear_net_text">Perdi ciò che ho sentito in «%1$s»: Bluetooth, tracker, entrate e uscite dalla rete. I nomi che hai dato restano.</string>
     <string name="hist_clear_none_text">Perdi i Bluetooth e i tracker sentiti senza Wi-Fi.</string>
+    <string name="pos_title">Posizioni</string>
+    <string name="pos_card_text">Dove era il telefono quando ha sentito ogni cosa.</string>
+    <string name="pos_card_count">%1$d cose, l\'ultima %2$s</string>
+    <string name="pos_note">La posizione è quella del telefono quando ha sentito la cosa: la cosa era entro qualche decina di metri. Per ora le coordinate non sono protette da impronta.</string>
+    <string name="pos_empty">Ancora nessuna posizione. La segno a ogni controllo, se la posizione è accesa e il telefono sa dove si trova.</string>
+    <string name="pos_follow">ti segue: a %1$s dal primo posto</string>
+    <string name="pos_zones">%1$d zone</string>
+    <string name="pos_one_zone">una zona</string>
+    <string name="pos_points">%1$d posizioni</string>
+    <string name="pos_one_point">una posizione</string>
+    <string name="pos_last">ultima %1$s</string>
+    <string name="pos_kind_tracker">Tracker</string>
+    <string name="pos_kind_finding">Da verificare</string>
+    <string name="pos_kind_network">Rete dei controlli</string>
+    <string name="pos_kind_device">Apparecchio</string>
+    <string name="pos_unnamed">Senza nome</string>
+    <string name="pos_more">Mostra altre 50 cose</string>
+    <string name="pos_more_points">Mostra altre 50 posizioni</string>
+    <string name="pos_span">%1$s, fino alle %2$s</string>
+    <string name="pos_once">sentito una volta</string>
+    <string name="pos_times">sentito %1$d volte</string>
+    <string name="pos_source_network">rete</string>
+    <string name="pos_source_fused">GPS e rete</string>
+    <string name="pos_copy">Copia le coordinate</string>
     <!-- storico, fine -->
 </resources>

@@ -7,19 +7,27 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import android.content.ClipboardManager;
+import android.content.Context;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 /**
  * Il database delle posizioni con il SQLite vero: le cuffie sentite tutta la notte fanno una
  * riga sola, il tracker che va a Ostia sale in cima con la sua distanza, e quando le righe
- * lontane scadono il riassunto torna giusto. Nessuna immagine: non c'è ancora una pagina.
+ * lontane scadono il riassunto torna giusto. Poi la pagina: dal Controllo all'elenco, chi
+ * ti segue in cima, le posizioni di una cosa e «Copia». Le immagini pos*.png si guardano.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34)
+@Config(sdk = 34, qualifiers = "it-w411dp-h891dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class PosizioniLab {
 
     private static final long DAY = Trail.DAY_MS;
@@ -90,5 +98,71 @@ public class PosizioniLab {
         assertEquals(0.0, db.travels(Arrays.asList("ble:TA:G3")).get("ble:TA:G3").far, 1);
         db.clear();
         assertEquals(0, db.things());
+    }
+
+    @Test public void pagina() throws Exception {
+        Aiuti.prepara();
+        Fake.set(Inspector.class, "lastOutcome", null, null);
+        TrailDb db = TrailDb.get(RuntimeEnvironment.getApplication());
+        db.clear();
+        long now = System.currentTimeMillis();
+        long start = now - 2 * 60 * 60000L;
+        db.record(one("ble:TA:G1", Trail.TRACKER, "AirTag"), at(41.9028, 12.4964, start), start,
+            null);
+        db.record(one("ble:TA:G1", Trail.TRACKER, ""), at(41.8500, 12.4100, start + 40 * 60000L),
+            start + 40 * 60000L, null);
+        db.record(one("ble:TA:G1", Trail.TRACKER, ""), at(41.7330, 12.2870, now - 60000L),
+            now - 60000L, null);
+        db.record(one("wifi:CA:ME", Trail.FINDING, "Telecamera Wi-Fi"), at(41.9028, 12.4964,
+            start), start, null);
+        db.record(one("net:Hotel Centrale|192.168.1.1", Trail.NETWORK, "Hotel Centrale"),
+            at(41.9028, 12.4964, start), start, null);
+        for (int i = 0; i < 12; i++) {
+            db.record(one("ble:CU:FF", Trail.DEVICE, "Cuffie Sony"), at(41.9028, 12.4964, start),
+                start + i * 5 * 60000L, null);
+        }
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
+        MainActivity a = c.get();
+        c.create().start().resume().visible();
+        Aiuti.tocca(Aiuti.testo(a.root(), "Posizioni"));
+        Shot.take(a, "pos1-elenco", true);
+        assertTrue("chi ti segue lo dice", contiene(a.root(), "ti segue: a 25 km dal primo posto"));
+        Aiuti.tocca(Aiuti.testo(a.root(), "AirTag"));
+        Shot.take(a, "pos2-tracker", true);
+        assertTrue("tre posizioni, con le coordinate", Aiuti.testo(a.root(), "41.73300, 12.28700")
+            != null && Aiuti.testo(a.root(), "41.90280, 12.49640") != null);
+        Aiuti.tocca(Aiuti.testo(a.root(), "Copia le coordinate"));
+        ClipboardManager clip = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+        assertEquals("41.73300, 12.28700", clip.getPrimaryClip().getItemAt(0).getText()
+            .toString());
+        a.onBackPressed();
+        Aiuti.tocca(Aiuti.testo(a.root(), "Cuffie Sony"));
+        Shot.take(a, "pos3-cuffie", true);
+        // Una riga per giorno: a cavallo della mezzanotte sono due, e va bene così
+        int righe = db.points("ble:CU:FF", 50).size();
+        int volte = 0;
+        for (TrailDb.Point p : db.points("ble:CU:FF", 50)) {
+            volte = volte + p.count;
+        }
+        assertTrue("dodici volte, al massimo una riga per giorno", volte == 12 && righe <= 2);
+        assertTrue("la riga lo dice", contiene(a.root(), "sentito " + db.points("ble:CU:FF", 50)
+            .get(0).count + " volte"));
+        db.clear();
+    }
+
+    private static boolean contiene(android.view.View view, String part) {
+        if (view instanceof android.widget.TextView
+                && ((android.widget.TextView) view).getText().toString().contains(part)) {
+            return true;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (contiene(group.getChildAt(i), part)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

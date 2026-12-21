@@ -125,6 +125,24 @@ Never metres: strength also depends on walls, bodies and antennas.
   network the phone is connected to is the exception, read again every 3 seconds or so.
 - There is one listener for all pages, and it stops when the app is not on screen.
 
+### Positions
+
+The **Positions** card in Check shows where the phone was when it heard each thing. The app notes
+the position at every check, for the network, for the things found and for the devices around,
+and from live listening at most once a minute. Location must be on, with a reading from the last
+five minutes: without one, nothing is noted.
+
+- The list shows **50 things at a time**: first the trackers following you, the farthest first,
+  then the other trackers, things to be checked, the networks of the checks and other devices.
+  Each row says in how many areas of about a kilometre and how many times it was noted, and when
+  last.
+- Tapping a thing shows its positions, most recent first: when, how precise (± metres, GPS or
+  network), how many times it was heard there, the coordinates and **Copy the coordinates**.
+- A position is **the phone's**, not the thing's: the thing was within a few tens of metres. The
+  neighbour's headphones heard all night make one row per day.
+- Positions are kept up to one year. For now the coordinates are not protected by fingerprint,
+  and they cannot be deleted from the app: that comes in the next versions.
+
 ## Wi-Fi
 
 Three tabs: **Connected**, **Nearby**, **Activity**.

@@ -412,7 +412,11 @@ public class Inspector {
         outcome.verdict = Verdict.build(input);
         // Prima segno dove sono, poi chiedo quanto si sono spostati i tracker: così conta
         // anche la posizione di adesso. Se uno mi segue l'esito si rifà, una volta sola
-        recordTrail(app, Trail.fromCheck(input, outcome.verdict), outcome.fix);
+        try {
+            recordTrail(app, Trail.fromCheck(input, outcome.verdict), outcome.fix);
+        } catch (RuntimeException e) {
+            // Le posizioni non devono mai fermare un controllo: la barra resterebbe a metà
+        }
         input.travels = travelsOf(app, input.bluetooth);
         if (anyFollows(input.travels)) {
             outcome.verdict = Verdict.build(input);

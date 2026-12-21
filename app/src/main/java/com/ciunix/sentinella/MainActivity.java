@@ -63,6 +63,8 @@ public class MainActivity extends Activity {
     static final String PAGE_SETTINGS = "settings";
     static final String PAGE_HISTORY = "history";
     static final String PAGE_HISTORY_NET = "historyNet";
+    static final String PAGE_POSITIONS = "positions";
+    static final String PAGE_POSITION = "position";
     /** Pagina da riaprire: la chiede una notifica (solo PAGE_WIFI) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
 
@@ -97,6 +99,7 @@ public class MainActivity extends Activity {
     private GuidePages guidePages;
     private SettingsPages settingsPages;
     private HistoryPages historyPages;
+    private PositionPages positionPages;
     private TechPages techPages;
     private BlockPages blockPages;
     private RemotePages remotePages;
@@ -185,6 +188,7 @@ public class MainActivity extends Activity {
         guidePages = new GuidePages(this, ui);
         settingsPages = new SettingsPages(this, ui);
         historyPages = new HistoryPages(this, ui, devicePages);
+        positionPages = new PositionPages(this, ui);
         techPages = new TechPages(this, ui, devicePages);
         blockPages = new BlockPages(this, ui, devicePages);
         remotePages = new RemotePages(this, ui, devicePages);
@@ -235,12 +239,16 @@ public class MainActivity extends Activity {
         }
         // Pagine che non dipendono da una cosa scelta: si possono ricostruire da sole
         if (PAGE_SETTINGS.equals(page) || PAGE_GUARD.equals(page)
-                || PAGE_HISTORY.equals(page)) {
+                || PAGE_HISTORY.equals(page) || PAGE_POSITIONS.equals(page)) {
             pages.add(page);
         }
         // La rete scelta si è persa: si torna all'elenco delle reti
         if (PAGE_HISTORY_NET.equals(page)) {
             pages.add(PAGE_HISTORY);
+        }
+        // Lo stesso per la cosa scelta fra le posizioni
+        if (PAGE_POSITION.equals(page)) {
+            pages.add(PAGE_POSITIONS);
         }
     }
 
@@ -512,7 +520,8 @@ public class MainActivity extends Activity {
         if (PAGE_GUARD.equals(page) || PAGE_SETTINGS.equals(page)) {
             return Guide.Topic.WATCH;
         }
-        if (PAGE_HISTORY.equals(page) || PAGE_HISTORY_NET.equals(page)) {
+        if (PAGE_HISTORY.equals(page) || PAGE_HISTORY_NET.equals(page)
+                || PAGE_POSITIONS.equals(page) || PAGE_POSITION.equals(page)) {
             return Guide.Topic.HISTORY;
         }
         return Guide.of(section());
@@ -554,6 +563,12 @@ public class MainActivity extends Activity {
         }
         if (PAGE_HISTORY_NET.equals(page)) {
             return historyPages.title();
+        }
+        if (PAGE_POSITIONS.equals(page)) {
+            return getString(R.string.pos_title);
+        }
+        if (PAGE_POSITION.equals(page)) {
+            return positionPages.title();
         }
         if (PAGE_CHAPTER.equals(page)) {
             return guidePages.chapterTitle();
@@ -637,6 +652,12 @@ public class MainActivity extends Activity {
             return Math.min(2, narrow);
         }
         return narrow;
+    }
+
+    /** Le posizioni salvate, dall'inizio: elenco e pagine ripartono da capo. */
+    void openPositions() {
+        positionPages.reset();
+        open(PAGE_POSITIONS);
     }
 
     void open(String page) {
@@ -904,6 +925,10 @@ public class MainActivity extends Activity {
             historyPages.render();
         } else if (PAGE_HISTORY_NET.equals(page)) {
             historyPages.renderPlace();
+        } else if (PAGE_POSITIONS.equals(page)) {
+            positionPages.render();
+        } else if (PAGE_POSITION.equals(page)) {
+            positionPages.renderThing();
         } else {
             homePages.render();
         }

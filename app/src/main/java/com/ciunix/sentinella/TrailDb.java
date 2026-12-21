@@ -442,6 +442,11 @@ final class TrailDb extends SQLiteOpenHelper {
         return out;
     }
 
+    /** L'ora dell'ultima posizione segnata, o 0 se non ce ne sono. */
+    synchronized long latest() {
+        return count(getReadableDatabase(), "SELECT IFNULL(MAX(last), 0) FROM things");
+    }
+
     /** Quante cose ci sono. */
     synchronized int things() {
         return (int) count(getReadableDatabase(), "SELECT COUNT(*) FROM things", new String[0]);

@@ -49,6 +49,7 @@ class HomePages {
             strongest(outcome, Section.TRACKERS));
         addSection(Section.ROOM, roomState(), "");
         addHistory();
+        addPositions();
         if (outcome != null) {
             addGaps(outcome);
         }
@@ -308,6 +309,44 @@ class HomePages {
             @Override
             public void onClick(View view) {
                 host.open(MainActivity.PAGE_HISTORY);
+            }
+        });
+        host.root().addView(head, ui.below(10));
+    }
+
+    /**
+     * Le posizioni salvate: quante cose e quando l'ultima. Non colora nulla, come lo storico;
+     * chi ti segue lo dicono già l'esito e la scheda dei tracker.
+     */
+    private void addPositions() {
+        int count = 0;
+        long latest = 0;
+        try {
+            TrailDb db = TrailDb.get(host);
+            count = db.things();
+            latest = db.latest();
+        } catch (RuntimeException e) {
+            // Database rovinato: la scheda dice solo che cos'è
+        }
+        String state = s(R.string.pos_card_text);
+        if (count > 0) {
+            state = s(R.string.pos_card_count, count, HistoryPages.when(latest,
+                System.currentTimeMillis(), ZoneId.systemDefault(), ui.lang));
+        }
+        String title = s(R.string.pos_title);
+        LinearLayout head = ui.line();
+        head.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        head.setBackground(ui.pressable(ui.rounded(Ui.CARD, 22)));
+        head.addView(ui.badge(R.drawable.ic_locate, Ui.BRAND, Ui.BRAND_TINT, 44, ""));
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(title, 17, Ui.TEXT, true), 1));
+        texts.addView(ui.label(state, 14, Ui.SOFT, false), ui.below(1));
+        head.addView(texts, ui.rest(12));
+        head.addView(ui.icon(R.drawable.ic_chevron, Ui.SOFT, 22), ui.beside(4));
+        ui.makeButton(head, title + ", " + state, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openPositions();
             }
         });
         host.root().addView(head, ui.below(10));

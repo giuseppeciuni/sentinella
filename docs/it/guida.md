@@ -524,6 +524,13 @@ Segno i Bluetooth e i tracker che sento, e chi entra o esce dalla rete. Dico qua
 5. **Lo stesso telefono più volte**  
    Telefoni e molti tracker cambiano indirizzo circa ogni quarto d'ora: lo stesso apparecchio può avere più righe, e una riga nuova non vuol dire un apparecchio nuovo.
 
+### Le posizioni
+
+- **Dove era il telefono**  
+  Nella scheda «Posizioni» del Controllo: 50 cose per volta, prima chi ti segue. È la posizione del telefono quando l'ha sentita, non della cosa: la cosa era entro qualche decina di metri.
+- **Quando la segno**  
+  A ogni controllo e, mentre ascolto, al massimo una volta al minuto; solo se la posizione è accesa e recente. La tengo fino a un anno.
+
 ### Quando ascolto
 
 - **Con l'app aperta**  
