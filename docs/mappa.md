@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 139 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 141 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -136,7 +136,16 @@ Posizione del telefono
   un chilometro e `zoneMeters` la distanza fra i centri di due zone. Da `Positions`, `HomePages`.
 - `Positions`: chiede ad Android una lettura sola (`refresh`, all'inizio di ogni controllo) e
   tiene l'ultima buona (`current`, non più vecchia di cinque minuti). Da `Inspector`, che la
-  mette in `Outcome.fix`; per ora non si salva da nessuna parte.
+  mette in `Outcome.fix` e la dà a `TrailDb`.
+- `Trail` **M**: le regole delle posizioni salvate: che cosa si segna da un controllo
+  (`fromCheck`: la rete, le voci dell'esito, gli apparecchi di rete, i Bluetooth, le reti vicine)
+  e dall'ascolto (`fromLive`), con il peso (`DEVICE` < `NETWORK` < `FINDING` < `TRACKER`, e
+  `FOLLOWING` per il tracker a più di 1,5 km dal primo posto); quando una lettura si unisce a una
+  riga (`joins`), le scadenze (`keep`, mai oltre un anno). Da `Inspector`, `TrailDb`.
+- `TrailDb`: il database SQLite delle posizioni, `points` (una riga per cosa, zona e giorno) e
+  `things` (un riassunto per cosa, già ordinabile); `record`, `purge` (scadenze e tetto),
+  `top` (una pagina di 50), `points`, `clear`. Scrive `Inspector.recordTrail` a ogni controllo e
+  al massimo una volta al minuto dall'ascolto; nessuna pagina lo legge ancora.
 
 Scheda tecnica e azioni su una cosa trovata
 - `Facts` **M**: una scheda tecnica, a gruppi di nome e valore; `text()` per «Copia tutto». La
@@ -351,6 +360,7 @@ Tutto nella memoria privata dell'app; `allowBackup="false"`. Nulla va nella gall
 | Foto senza controllo | `files/stanze/sciolte/` | JPEG |
 | Resoconti | `cache/resoconti/<inizio>/Sentinella-<Luogo>-aaaa-MM-gg.pdf` | PDF; bozza `.parte` |
 | Prove | `cache/prove/prova-*.zip` | ZIP con `prova.txt` e immagini (vedi `Trial`) |
+| Posizioni | `databases/posizioni.db` | SQLite, tabelle `points` e `things` (`TrailDb`); coordinate per ora in chiaro |
 
 Testi su righe (censimento e controlli): ogni riga comincia con una lettera di tipo, i campi sono
 separati da `|`; `\\` vale `\`, `\p` vale `|`, `\n` va a capo. Una riga che non si legge si salta.

@@ -55,10 +55,11 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centotrentanove file sorgente.
-  - Settanta **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Centoquarantuno file sorgente.
+  - Settantuno **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni), `Fix`
-    (una posizione del telefono, la distanza e la zona),
+    (una posizione del telefono, la distanza e la zona), `Trail` (che cosa si segna delle
+    posizioni, come si ordina, quanto si tiene),
     `Times`, `Advice`, `Verdict`, `Waves`, `Finder`, `Lang`; `Section` (le sezioni), `Radar`
     (dove va ogni punto del radar), `SameDevice` (il
     segnale proprio di un apparecchio di rete), `Guide` (la guida); per il video `Link` (la rete
@@ -77,8 +78,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     e `Proto`; la casa `Renderer`, `WebRemote`, `Daikin`, `DaikinJson`, `Gree` ed `Echonet`, con
     `Climate` e `Line`; `BleRules` (quali funzioni Bluetooth accettano un comando), `RemoteButton`
     e `NetCommand` (i pulsanti della persona).
-  - Sessantanove **di collegamento ad Android**: `Inspector`, `Positions` (la posizione del
-    telefono), `GuardService`, `MainActivity` (il
+  - Settanta **di collegamento ad Android**: `Inspector`, `Positions` (la posizione del
+    telefono), `TrailDb` (il database delle posizioni), `GuardService`, `MainActivity` (il
     guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
     guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
     le sezioni `HomePages`, `WifiPages`, `DevicePages`, `BluetoothPages`, `TrackerPages`,

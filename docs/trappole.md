@@ -179,8 +179,25 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Mostrare le coordinate** → sono il dato più delicato dell'app: per ora lo schermo dice solo
   precisione, fonte e ora (`Fix.describe`, aspetto tecnico del Controllo). La pagina delle
   posizioni, il blocco con impronta e la cifratura li ha decisi il proprietario, per dopo.
-- La posizione salvata sarà quella **del telefono** quando ha sentito qualcosa, non della cosa:
+- La posizione salvata è quella **del telefono** quando ha sentito qualcosa, non della cosa:
   il segnale arriva da 10 a 100 metri. Le pagine devono dirlo.
+- **Segnare con una posizione vecchia** → direbbe un posto dove la cosa non c'era. `recordTrail`
+  non segna nulla senza una lettura degli ultimi cinque minuti. (`Inspector`)
+- **Scrivere nel database dal thread grafico, o a ogni elenco dell'ascolto** → l'elenco arriva
+  una volta al secondo: `Inspector.heard` segna al massimo una volta al minuto
+  (`TRAIL_LIVE_MS`), su un thread a parte. Un errore del database non ferma un controllo.
+- **Caricare tutte le posizioni per mostrarle** → decisione del proprietario: si leggono 50 alla
+  volta (`TrailDb.top`), già in ordine grazie al riassunto `things`.
+- **Una riga a ogni lettura** → le cuffie del vicino sentite tutta la notte riempirebbero il
+  file: una riga per cosa, zona e giorno; per tracker e cose da verificare una riga nuova anche
+  quando tornano in una zona già vista, così resta la strada (`Trail.joins`).
+- **Cancellare le righe scadute senza rifare il riassunto** → un tracker resterebbe «a 25 km»
+  dopo che le righe lontane sono sparite (`TrailDb.resummarize`). Le scadenze sono per tipo,
+  mai oltre un anno (`Trail.keep`), e c'è un tetto di `MAX_POINTS` righe: oltre, via prima le
+  più vecchie degli apparecchi qualunque.
+- **Credere che le coordinate siano protette** → per ora sono in chiaro in
+  `databases/posizioni.db`, nella memoria privata dell'app (backup spento). Cifratura e blocco
+  con impronta o PIN li ha rimandati il proprietario: arrivano insieme, prima di mostrarle.
 
 ## Controllo continuo
 

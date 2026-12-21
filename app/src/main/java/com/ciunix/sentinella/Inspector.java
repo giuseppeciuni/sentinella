@@ -81,6 +81,9 @@ public class Inspector {
     private static final String TIMELINE_FILE = "storico.txt";
     /** Mentre si ascolta lo storico cresce in memoria e va sul file al massimo ogni minuto. */
     private static final long TIMELINE_SAVE_MS = 60000L;
+    /** L'ascolto dal vivo segna le posizioni al massimo una volta al minuto. */
+    private static final long TRAIL_LIVE_MS = 60000L;
+    private static volatile long trailLiveAt = 0;
     private static final String VENDORS_ASSET = "vendors.txt";
     private static final int MAX_MAKERS = 2000;
 
@@ -408,6 +411,7 @@ public class Inspector {
         outcome.fix = Positions.current(app);
         outcome.verdict = Verdict.build(input);
         lastOutcome = outcome;
+        recordTrail(app, Trail.fromCheck(input, outcome.verdict), outcome.fix);
         report(100, lang.pick("Controllo terminato", "Check finished"));
         return outcome;
     }
@@ -1113,6 +1117,45 @@ public class Inspector {
         if (timelineSaved == 0 || boot - timelineSaved >= TIMELINE_SAVE_MS) {
             saveTimelineSoon(context);
         }
+        if (trailLiveAt == 0 || boot - trailLiveAt >= TRAIL_LIVE_MS) {
+            trailLiveAt = boot;
+            Positions.refresh(context);
+            recordTrailSoon(context, Trail.fromLive(devices));
+        }
+    }
+
+    // ---------------------------------------------------------------- posizioni
+
+    /**
+     * Segna dove era il telefono quando ha sentito queste cose. Senza una posizione recente non
+     * segna nulla: una posizione vecchia direbbe un posto sbagliato. Un errore del database non
+     * deve fermare il controllo.
+     */
+    static void recordTrail(Context context, List<Trail.Sighting> sightings, Fix fix) {
+        if (fix == null || sightings.isEmpty()) {
+            return;
+        }
+        try {
+            TrailDb.get(context).record(sightings, fix, System.currentTimeMillis(), null);
+        } catch (RuntimeException e) {
+            // Memoria piena o database rovinato: la posizione di questa volta si perde
+        }
+    }
+
+    /** Come recordTrail, su un thread a parte: l'ascolto arriva sul thread grafico. */
+    static void recordTrailSoon(Context context, final List<Trail.Sighting> sightings) {
+        final Context app = context.getApplicationContext();
+        final Fix fix = Positions.current(app);
+        if (fix == null || sightings.isEmpty()) {
+            return;
+        }
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                recordTrail(app, sightings, fix);
+            }
+        }, "sentinella-posizioni");
+        thread.start();
     }
 
     /**
@@ -1153,6 +1196,7 @@ public class Inspector {
         timeline(context).noted(devices, currentPlace(context, true), classicAt,
             SystemClock.elapsedRealtime());
         saveTimelineSoon(context);
+        recordTrailSoon(context, Trail.fromLive(devices));
         Outcome outcome = lastOutcome;
         if (outcome != null && outcome.input != null && outcome.input.bluetooth != null) {
             outcome.input.bluetooth = withClassic(outcome.input.bluetooth);
