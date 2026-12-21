@@ -204,6 +204,11 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   una pagina sola (`top`, `points`, con una riga in più per sapere se ce n'è un'altra), sul
   thread grafico perché sono 51 righe con l'indice. Un errore del database lascia la pagina
   vuota, non chiude l'app. (`PositionPages`)
+- **Cambiare l'ordine dell'elenco solo nella domanda** → l'indice `things_list` contiene la
+  stessa espressione (`FAR_FIRST`): se sono diverse SQLite non lo usa più, e con molte cose
+  l'elenco rilegge e riordina tutta la tabella. Gli indici si creano in `onOpen`, non con una
+  versione nuova, perché le versioni di prova che conoscono solo la 1 aprano ancora il file.
+  (`TrailDb`)
 - **Aggiungere un pulsante per le mappe** → il proprietario le ha rimandate: un'app di mappe o un
   sito ricevono la posizione, e `Controlli` vieta indirizzi Internet nel codice. Per ora solo
   «Copia le coordinate».

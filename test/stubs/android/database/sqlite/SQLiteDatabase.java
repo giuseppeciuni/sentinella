@@ -4,6 +4,7 @@ package android.database.sqlite;
 import android.content.ContentValues;
 import android.database.Cursor;
 public final class SQLiteDatabase {
+    public boolean isReadOnly() { return false; }
     public void execSQL(String sql) { }
     public void execSQL(String sql, Object[] args) { }
     public Cursor rawQuery(String sql, String[] args) { return null; }

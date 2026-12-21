@@ -7,6 +7,7 @@ public abstract class SQLiteOpenHelper {
         int version) { }
     public abstract void onCreate(SQLiteDatabase db);
     public abstract void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion);
+    public void onOpen(SQLiteDatabase db) { }
     public SQLiteDatabase getWritableDatabase() { return null; }
     public SQLiteDatabase getReadableDatabase() { return null; }
 }

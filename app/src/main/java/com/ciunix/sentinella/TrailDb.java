@@ -29,6 +29,10 @@ final class TrailDb extends SQLiteOpenHelper {
     /** Una pulizia delle scadenze ogni tanto basta: si cancella per giorni, non per secondi. */
     private static final long PURGE_MS = 60L * 60L * 1000L;
 
+    /** Chi ti segue dal più lontano, gli altri a pari merito: uguale in indice e domanda. */
+    private static final String FAR_FIRST = "CASE WHEN rank = " + Trail.FOLLOWING
+        + " THEN far ELSE 0 END";
+
     private static TrailDb shared = null;
     private long purgedAt = 0;
 
@@ -81,6 +85,27 @@ final class TrailDb extends SQLiteOpenHelper {
             + " zones INTEGER NOT NULL, far REAL NOT NULL, first_zone TEXT NOT NULL,"
             + " rank INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX things_order ON things (rank, last)");
+    }
+
+    /**
+     * Indici per le pagine: senza, l'elenco e la scheda del Controllo rileggono e riordinano
+     * tutta la tabella delle cose. Si creano all'apertura e non con una versione nuova: così
+     * le versioni di prova che conoscono solo la 1 aprono ancora il database, e i dati restano
+     * com'erano. L'espressione deve essere identica a quella di top().
+     */
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+        if (db.isReadOnly()) {
+            return;
+        }
+        try {
+            db.execSQL("CREATE INDEX IF NOT EXISTS things_last ON things (last)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS things_list ON things (rank DESC, (" + FAR_FIRST
+                + ") DESC, last DESC)");
+        } catch (RuntimeException e) {
+            // Senza indici le pagine sono solo più lente
+        }
     }
 
     @Override
@@ -355,8 +380,7 @@ final class TrailDb extends SQLiteOpenHelper {
         Cursor cursor = getReadableDatabase().rawQuery("SELECT t.key, t.kind, t.label,"
             + " t.first, t.last, t.zones, t.far,"
             + " (SELECT COUNT(*) FROM points p WHERE p.key = t.key) FROM things t"
-            + " ORDER BY t.rank DESC, CASE WHEN t.rank = " + Trail.FOLLOWING
-            + " THEN t.far ELSE 0 END DESC, t.last DESC LIMIT ? OFFSET ?",
+            + " ORDER BY t.rank DESC, (" + FAR_FIRST + ") DESC, t.last DESC LIMIT ? OFFSET ?",
             new String[] {String.valueOf(Math.max(0, limit)),
                 String.valueOf(Math.max(0, offset))});
         try {

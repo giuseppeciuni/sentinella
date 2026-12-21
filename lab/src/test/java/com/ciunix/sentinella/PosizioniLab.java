@@ -105,6 +105,12 @@ public class PosizioniLab {
         Fake.set(Inspector.class, "lastOutcome", null, null);
         TrailDb db = TrailDb.get(RuntimeEnvironment.getApplication());
         db.clear();
+        // L'elenco deve usare l'indice: senza, con molte cose, la pagina si apre a fatica
+        android.database.Cursor plan = db.getReadableDatabase().rawQuery("SELECT name FROM"
+            + " sqlite_master WHERE type = 'index' AND name IN ('things_last', 'things_list')",
+            null);
+        assertEquals("i due indici delle pagine", 2, plan.getCount());
+        plan.close();
         long now = System.currentTimeMillis();
         long start = now - 2 * 60 * 60000L;
         db.record(one("ble:TA:G1", Trail.TRACKER, "AirTag"), at(41.9028, 12.4964, start), start,
