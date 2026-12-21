@@ -565,6 +565,22 @@ mostrato man mano che arriva.
   pochi servizi UDP fa la domanda pubblica che li descrive (DNS, NTP, mDNS, SSDP, nome NetBIOS,
   WS-Discovery, CoAP). Mai un accesso, nemmeno vuoto.
 
+Sotto, **Che cosa puoi aprire**: per ogni porta trovata i pulsanti adatti, senza domande nuove.
+
+- **Apri la pagina** e **Analizza HTTP** (o HTTPS) per una pagina web. L'analisi fa una sola
+  richiesta e mostra stato, tempi, intestazioni, titolo e, in HTTPS, versione TLS, impronta
+  SHA-256 e certificato, anche se autofirmato. Se la pagina rimanda altrove lo dice, ma non ci va.
+  Funziona solo se il telefono è nella rete dell'apparecchio.
+- **Guarda e usa lo schermo (VNC)**, solo per un apparecchio tuo segnato «Lo conosco», e solo nella
+  rete in cui si trova: tocca per un clic, tieni premuto per il tasto destro, trascina per spostare,
+  e una riga per scrivere. La password la scrivi tu, resta nella pagina e non si salva; se è
+  sbagliata l'app si ferma. VNC non cifra: chi è nella rete può vedere lo schermo. Uscendo dalla
+  pagina ci si scollega. Gli accessi di Apple e quelli cifrati non li conosce.
+- **Desktop remoto, con un'altra app** per la porta 3389 di Windows: l'indirizzo passa a un'app di
+  desktop remoto installata, senza utente né password; se non c'è, l'app lo copia. Su un computer
+  non segnato come tuo prima chiede conferma.
+- **Copia l'indirizzo** per tutto il resto (SSH, FTP, condivisioni e così via).
+
 ### Percorso
 
 La strada dal telefono a un dispositivo della rete (come un traceroute): ogni passaggio con

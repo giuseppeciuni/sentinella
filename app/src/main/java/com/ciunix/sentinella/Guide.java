@@ -630,6 +630,14 @@ public class Guide {
                     "Which ports are open and what answers there: I only ask, never log in. All "
                     + "the ports only on a device of yours or of the place where you are "
                     + "staying: some cheap devices stall."),
+                step(Advice.Sign.DEVICES, lang, "Che cosa puoi aprire",
+                    "Sotto le porte: la pagina e la sua analisi, il desktop remoto con un'altra "
+                    + "app, l'indirizzo da copiare. Lo schermo VNC solo su un apparecchio tuo, "
+                    + "segnato «Lo conosco»: la password non la salvo.",
+                    "What you can open",
+                    "Below the ports: the page and its analysis, remote desktop with another "
+                    + "app, the address to copy. The VNC screen only on a device of yours, marked "
+                    + "“I know it”: I do not save the password."),
                 step(Advice.Sign.ROUTER, lang, "Percorso",
                     "La strada dal telefono all'apparecchio, solo dentro la rete locale: dice se "
                     + "c'è un altro router in mezzo.",

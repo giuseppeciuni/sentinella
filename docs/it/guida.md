@@ -228,6 +228,8 @@ La rete a cui è collegato il telefono, il suo router e le reti nei paraggi.
   Gli chiedo ogni secondo se risponde, e in quanto tempo. Con il beep stacchi una spina alla volta senza guardare: quando tace, probabilmente era la sua. Chi tace sempre non è per forza spento.
 - **Porte e protocolli**  
   Quali porte sono aperte e che cosa ci risponde: chiedo soltanto, mai un accesso. Tutte le porte solo su un apparecchio tuo o del posto in cui stai: certi apparecchi economici si bloccano.
+- **Che cosa puoi aprire**  
+  Sotto le porte: la pagina e la sua analisi, il desktop remoto con un'altra app, l'indirizzo da copiare. Lo schermo VNC solo su un apparecchio tuo, segnato «Lo conosco»: la password non la salvo.
 - **Percorso**  
   La strada dal telefono all'apparecchio, solo dentro la rete locale: dice se c'è un altro router in mezzo.
 - **Togli dall'elenco**  

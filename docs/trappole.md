@@ -268,6 +268,16 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 
 ## Scheda tecnica e azioni
 
+- **Aprire lo schermo VNC di un apparecchio non segnato «Lo conosco», o a un indirizzo ricordato**
+  → VNC comanda il computer: fuori casa a quell'indirizzo c'è quello di un altro. `VncActivity`
+  ricontrolla il censimento, la rete (`Link.isNear`) e il MAC prima di collegarsi; la password
+  si usa una volta, non si salva e non si riprova. (`Services.of`, `VncActivity.reach`)
+- **Seguire il rinvio di una pagina in «Analizza HTTP»** → porterebbe il telefono da un altro
+  apparecchio, o su Internet. Si mostra dove porta e se esce dall'apparecchio, e ci si ferma.
+  `HttpURLConnection` non va bene: può ripetere la richiesta da sé. (`HttpCheck`, con `Web`)
+- **Mandare tocchi e tasti VNC dal thread grafico** → è rete: Android chiude l'app. Partono da un
+  thread a parte, in fila. (`VncActivity.send`)
+
 - **Rifare la pagina delle porte a ogni passo della barra** → la barra avanza decine di volte, e
   «Interrompi», rifatto ogni volta, sparisce da sotto il dito: il tocco si perde. La pagina si
   rifà solo quando arriva una riga nuova, altrimenti cambiano la barra e la sua riga

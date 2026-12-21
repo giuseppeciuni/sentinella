@@ -63,6 +63,14 @@
             android:process=":pagina"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Schermo VNC di un computer segnato «Lo conosco»: la password la scrive l'utente e non
+             si salva. Girando il telefono non si deve perdere il collegamento -->
+        <activity
+            android:name=".VncActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Video di una telecamera dichiarata propria: indirizzo e credenziali li mette l'utente -->
         <activity
             android:name=".CameraActivity"

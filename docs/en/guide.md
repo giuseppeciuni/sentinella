@@ -228,6 +228,8 @@ The network the phone is connected to, its router and the networks nearby.
   I ask it every second whether it answers, and how fast. With the beep you unplug one thing at a time without looking: when it goes quiet, that was probably its plug. One that never answers is not necessarily off.
 - **Ports and protocols**  
   Which ports are open and what answers there: I only ask, never log in. All the ports only on a device of yours or of the place where you are staying: some cheap devices stall.
+- **What you can open**  
+  Below the ports: the page and its analysis, remote desktop with another app, the address to copy. The VNC screen only on a device of yours, marked “I know it”: I do not save the password.
 - **Route**  
   The path from the phone to the device, only inside the local network: it tells whether there is another router in between.
 - **Remove from the list**  

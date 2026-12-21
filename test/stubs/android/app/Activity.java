@@ -11,6 +11,7 @@ public class Activity extends android.content.ContextWrapper {
     public void onConfigurationChanged(Configuration newConfig) { }
     protected void onStart() { }
     protected void onStop() { }
+    protected void onRestart() { }
     public void onBackPressed() { }
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) { }
     public final void requestPermissions(String[] permissions, int requestCode) { }

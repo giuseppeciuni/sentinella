@@ -57,6 +57,7 @@ public class View {
     public ViewPropertyAnimator animate() { return null; }
     public void scrollTo(int x, int y) { }
     public void invalidate() { }
+    public void postInvalidate() { }
     public void postInvalidateOnAnimation() { }
     public void requestLayout() { }
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) { }

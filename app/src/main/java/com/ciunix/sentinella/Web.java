@@ -7,6 +7,8 @@ import java.net.InetAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -35,6 +37,11 @@ class Web {
 
         boolean isOk() {
             return status >= 200 && status < 300;
+        }
+
+        /** Le righe dell'intestazione, la prima è quella dello stato. */
+        List<String> lines() {
+            return Arrays.asList(head.split("\r\n"));
         }
 
         /** Valore di un'intestazione, vuoto se manca. */

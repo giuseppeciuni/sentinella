@@ -237,13 +237,23 @@ public class LanFacts {
         }
     }
 
-    private static String name(NetworkScanner.Datum datum, Lang lang) {
-        String label = datum.name;
+    /** Il nome tecnico tradotto, se è fra quelli che si traducono. */
+    static String label(String raw, Lang lang) {
+        String label = raw;
         for (String[] row : LABELS) {
-            if (row[0].equals(label)) {
+            if (row[0].equals(raw)) {
                 label = lang.pick(row[1], row[2]);
             }
         }
+        if (raw.equals("self-signed")) {
+            label = lang.pick("lui stesso (certificato autofirmato)",
+                "itself (self-signed certificate)");
+        }
+        return label;
+    }
+
+    private static String name(NetworkScanner.Datum datum, Lang lang) {
+        String label = label(datum.name, lang);
         if (datum.source.isEmpty() || datum.source.equals(label)) {
             return label;
         }

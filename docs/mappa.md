@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 142 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 146 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -166,6 +166,15 @@ Scheda tecnica e azioni su una cosa trovata
   domanda parte da un tocco e si ferma uscendo (`leave`). Da `DevicePages`, `BlockPages`.
 - `Ports` **M**: le porte di un solo apparecchio e che cosa ci parla, con domande innocue. Da
   `Inspector.examine`.
+- `Services` **M**: quali pulsanti sotto ogni porta trovata (pagina, analisi HTTP, schermo VNC,
+  desktop remoto, copia l'indirizzo); VNC spento se l'apparecchio non è della persona. Da
+  `TechPages.addServices`.
+- `HttpCheck` **M**: «Analizza HTTP», una GET sola con `Web`: stato, tempi, intestazioni,
+  titolo, TLS e certificato; i rinvii si dicono, non si seguono. Da `TechPages.startHttp`.
+- `Vnc` **M**: il client RFB (VNC) su un collegamento già aperto e controllato; schermo in un
+  `int[]`, limiti su misura e rettangoli. `VncActivity`: la pagina, solo per un apparecchio
+  «Lo conosco», nella rete del telefono e con lo stesso MAC; la password non si salva, uscendo
+  ci si scollega. Da `TechPages`.
 - `Trace` **M**: il percorso a salti con il comando `ping`, solo nella rete locale. Da
   `Inspector.trace`; la sua riserva di ping serve anche a `Echo`.
 - `Ping` **M**: i conti di una serie di ping e che cosa vuol dire. `Echo`: una domanda, con un socket

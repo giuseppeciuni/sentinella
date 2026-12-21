@@ -563,6 +563,22 @@ as it arrives.
   a few UDP services asks the public question that describes them (DNS, NTP, mDNS, SSDP, NetBIOS
   name, WS-Discovery, CoAP). Never a login, not even an empty one.
 
+Below, **What you can open**: for each port found, the right buttons, without new questions.
+
+- **Open the page** and **Analyse HTTP** (or HTTPS) for a web page. The analysis makes a single
+  request and shows status, times, headers, title and, in HTTPS, TLS version, SHA-256 fingerprint
+  and certificate, even a self-signed one. If the page redirects elsewhere it says so, but does not
+  go there. It works only if the phone is on the device's network.
+- **See and use the screen (VNC)**, only for a device of yours marked “I know it”, and only on the
+  network where it is: tap to click, hold for the right button, drag to move, and a line to type.
+  You type the password, it stays on the page and is not saved; if it is wrong the app stops. VNC
+  is not encrypted: anyone on the network can see the screen. Leaving the page disconnects. Apple's
+  and encrypted access methods are not supported.
+- **Remote desktop, with another app** for Windows port 3389: the address goes to an installed
+  remote desktop app, without user or password; if there is none, the app copies it. On a computer
+  not marked as yours it asks first.
+- **Copy the address** for everything else (SSH, FTP, shares and so on).
+
 ### Route
 
 The path from the phone to a device on the network (like a traceroute): each hop with its address,

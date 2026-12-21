@@ -1,9 +1,13 @@
 package com.ciunix.sentinella;
 
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,6 +19,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import java.io.IOException;
+import java.net.InetAddress;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -80,6 +86,12 @@ class TechPages implements Signals.Listener {
     private final List<String> log = new ArrayList<String>();
     private NetworkScanner.Device deeper = null;
     private boolean portsFailed = false;
+
+    // «Analizza HTTP»: una porta alla volta
+    private int httpPort = -1;
+    private boolean httpRunning = false;
+    private Facts httpFacts = null;
+    private String httpProblem = "";
 
     // Percorso
     private boolean pathStarted = false;
@@ -149,6 +161,8 @@ class TechPages implements Signals.Listener {
             connectionAsked = false;
             portsStarted = false;
             pathStarted = false;
+            httpPort = -1;
+            httpFacts = null;
         }
         if (wantedMode != mode) {
             leave();
@@ -197,6 +211,11 @@ class TechPages implements Signals.Listener {
         if (pathRunning) {
             pathRunning = false;
             Inspector.stopTrace();
+        }
+        // La risposta che arriverà dopo non conta più: si potrà richiedere
+        if (httpRunning) {
+            httpRunning = false;
+            httpPort = -1;
         }
     }
 
@@ -667,6 +686,9 @@ class TechPages implements Signals.Listener {
                 }), ui.below(12));
         }
         if (deeper != null) {
+            if (!portsRunning) {
+                addServices(moving);
+            }
             for (Facts.Group group : LanFacts.of(deeper, ui.lang).groups) {
                 addGroup(moving, group);
             }
@@ -700,6 +722,191 @@ class TechPages implements Signals.Listener {
                     }
                 }), ui.below(10));
             addNote(moving, s(R.string.tech_ports_all_note));
+        }
+    }
+
+    // ---------------------------------------------------------------- servizi
+
+    /**
+     * Un pulsante per ciò che si può aprire su ogni porta trovata (`Services`). Lo schermo VNC
+     * solo per un apparecchio della persona, come il Telecomando; il resto per tutti.
+     */
+    private void addServices(LinearLayout page) {
+        boolean own = finding.trusted && finding.device != null && RemotePages.suits(finding);
+        boolean first = true;
+        for (Ports.Open open : deeper.getServices()) {
+            List<Services.Action> actions = Services.of(open, own);
+            if (actions.isEmpty()) {
+                continue;
+            }
+            if (first) {
+                page.addView(ui.label(s(R.string.svc_title), 16, Ui.SOFT, true), ui.below(22));
+                addNote(page, s(R.string.svc_note));
+                first = false;
+            }
+            LinearLayout box = ui.card();
+            box.addView(ui.label(open.port + " · " + LanFacts.describe(open, ui.lang), 15,
+                Ui.TEXT, true));
+            for (Services.Action action : actions) {
+                addService(box, action);
+            }
+            page.addView(box, ui.below(8));
+            if (open.port == httpPort) {
+                addHttp(page);
+            }
+        }
+    }
+
+    private void addService(LinearLayout box, final Services.Action action) {
+        final String ip = finding.device.ip;
+        if (action.kind == Services.Kind.WEB) {
+            box.addView(ui.secondary(R.drawable.ic_external, s(R.string.svc_web),
+                devices.adminListener(finding, Services.page(ip, action.port, action.secure))),
+                ui.below(8));
+        } else if (action.kind == Services.Kind.HTTP) {
+            int text = R.string.svc_http;
+            if (action.secure) {
+                text = R.string.svc_https;
+            }
+            box.addView(ui.secondary(R.drawable.ic_search, s(text), new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    startHttp(action.port, action.secure);
+                }
+            }), ui.below(8));
+        } else if (action.kind == Services.Kind.VNC && action.locked) {
+            box.addView(ui.label(s(R.string.svc_vnc_locked), 14, Ui.SOFT, false), ui.below(8));
+        } else if (action.kind == Services.Kind.VNC) {
+            box.addView(ui.secondary(R.drawable.ic_computer, s(R.string.svc_vnc),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        VncActivity.open(host, finding.key, finding.name, finding.device,
+                            action.port);
+                    }
+                }), ui.below(8));
+        } else if (action.kind == Services.Kind.RDP) {
+            box.addView(ui.secondary(R.drawable.ic_external, s(R.string.svc_rdp),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        askRdp(action.port);
+                    }
+                }), ui.below(8));
+        } else {
+            box.addView(ui.secondary(R.drawable.ic_share, s(R.string.svc_copy),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        copyText(Services.address(ip, action.port));
+                    }
+                }), ui.below(8));
+        }
+    }
+
+    /** Su un computer non segnato come suo la persona deve sapere che entra in casa d'altri. */
+    private void askRdp(final int port) {
+        if (finding.trusted) {
+            openRdp(port);
+            return;
+        }
+        new AlertDialog.Builder(host)
+            .setTitle(s(R.string.svc_other_title))
+            .setMessage(s(R.string.svc_other_text))
+            .setPositiveButton(s(R.string.svc_other_yes), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    openRdp(port);
+                }
+            })
+            .setNegativeButton(s(R.string.action_not_now), null)
+            .show();
+    }
+
+    private void openRdp(int port) {
+        try {
+            host.startActivity(new Intent(Intent.ACTION_VIEW,
+                Uri.parse(Services.rdp(finding.device.ip, port))));
+        } catch (RuntimeException none) {
+            // Nessuna app lo apre: l'indirizzo serve lo stesso a quella che si installerà
+            copyText(Services.address(finding.device.ip, port));
+            host.toast(s(R.string.svc_rdp_none));
+        }
+    }
+
+    private void copyText(String text) {
+        ClipboardManager clipboard =
+            (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText(finding.name, text));
+        if (Build.VERSION.SDK_INT < 33) {
+            host.toast(s(R.string.tech_copied));
+        }
+    }
+
+    /** Una richiesta sola, dal Wi-Fi, e solo se l'indirizzo è nella rete del telefono. */
+    private void startHttp(final int port, final boolean secure) {
+        if (httpRunning) {
+            return;
+        }
+        final int mine = run;
+        final String ip = finding.device.ip;
+        httpPort = port;
+        httpRunning = true;
+        httpFacts = null;
+        httpProblem = "";
+        fillPorts();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                Facts facts = null;
+                String problem = s(R.string.svc_http_failed);
+                try {
+                    Link link = Inspector.wifiLink(host);
+                    if (link == null) {
+                        problem = s(R.string.svc_not_here);
+                    } else {
+                        InetAddress there = link.resolve(ip);
+                        if (!link.isNear(there)) {
+                            problem = s(R.string.svc_not_here);
+                        } else {
+                            facts = HttpCheck.run(link, there, port, secure, ui.lang);
+                        }
+                    }
+                } catch (IOException error) {
+                    facts = null;
+                } catch (RuntimeException error) {
+                    // Una risposta scritta per far danni non deve chiudere l'app
+                    facts = null;
+                }
+                final Facts done = facts;
+                final String why = problem;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mine != TechPages.this.run) {
+                            return;
+                        }
+                        httpRunning = false;
+                        httpFacts = done;
+                        httpProblem = why;
+                        fillPorts();
+                    }
+                });
+            }
+        }, "sentinella-http").start();
+    }
+
+    private void addHttp(LinearLayout page) {
+        if (httpRunning) {
+            page.addView(working(s(R.string.svc_http_running), -1), ui.below(8));
+            return;
+        }
+        if (httpFacts == null) {
+            page.addView(ui.label(httpProblem, 15, Ui.TEXT, true), ui.below(8));
+            return;
+        }
+        for (Facts.Group group : httpFacts.groups) {
+            addGroup(page, group);
         }
     }
 

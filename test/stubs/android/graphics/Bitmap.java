@@ -13,4 +13,6 @@ public final class Bitmap {
     public void recycle() { }
     public void copyPixelsFromBuffer(java.nio.Buffer src) { }
     public Bitmap copy(Config config, boolean isMutable) { return null; }
+    public void setPixels(int[] pixels, int offset, int stride, int x, int y, int width,
+        int height) { }
 }

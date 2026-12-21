@@ -240,4 +240,82 @@ public class SchedaLab {
         assertNull("non è più in elenco", Inspector.census(a).entry(Inspector.shownNet(a), PRINTER));
         assertNull("la sua scheda è chiusa", Aiuti.testo(root(), "Brother HL-L2350DW"));
     }
+
+    /**
+     * Sotto le porte, che cosa si può aprire: la pagina e la sua analisi per tutti, lo schermo
+     * VNC solo dopo «Lo conosco», il desktop remoto con un'altra app, l'indirizzo per il resto.
+     * Le immagini tj, tk e tl si guardano.
+     */
+    @Test
+    public void serviziDiUnaPorta() throws Exception {
+        apri();
+        a.goTo(Section.WIFI);
+        NetworkScanner.Device pc = Fake.dev("192.168.1.90", "30:05:5C:18:44:30", null, null,
+            80, 5900, 3389, 22);
+        List<Ports.Open> open = new ArrayList<Ports.Open>();
+        open.add(porta(80, "HTTP", true));
+        open.add(porta(5900, "VNC", true));
+        open.add(porta(3389, "RDP", false));
+        open.add(porta(22, "SSH", true));
+        pc.setServices(open);
+
+        TechPages tech = tecnica(PRINTER, TechPages.Mode.PORTS);
+        tech.onExamined(pc);
+        assertNotNull("la pagina si apre per tutti", Aiuti.testo(root(), "Apri la pagina"));
+        assertNotNull("VNC chiede «Lo conosco»", parte(root(),
+            "Lo apro solo per un apparecchio tuo"));
+        assertNull("niente schermo per un altro", Aiuti.testo(root(),
+            "Guarda e usa lo schermo (VNC)"));
+        assertNotNull("desktop remoto", Aiuti.testo(root(), "Desktop remoto, con un'altra app"));
+        assertNotNull("SSH: solo l'indirizzo", Aiuti.testo(root(), "Copia l'indirizzo"));
+        Shot.take(a, "tj-servizi", true);
+
+        // Una richiesta: nel laboratorio non c'è Wi-Fi, e lo dice
+        Aiuti.tocca(Aiuti.testo(root(), "Analizza HTTP"));
+        for (int i = 0; i < 100 && parte(root(), "non è nella rete") == null; i++) {
+            Thread.sleep(20);
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        }
+        assertNotNull("senza la rete dell'apparecchio non chiede", parte(root(),
+            "non è nella rete di questo apparecchio"));
+
+        Inspector.setKnown(a, PRINTER, "PC dello studio", Symbol.COMPUTER);
+        tech = tecnica(PRINTER, TechPages.Mode.PORTS);
+        tech.onExamined(pc);
+        Shot.take(a, "tk-servizi-miei", true);
+        Aiuti.tocca(Aiuti.testo(root(), "Guarda e usa lo schermo (VNC)"));
+        android.content.Intent opened = Shadows.shadowOf(a).getNextStartedActivity();
+        assertNotNull("lo schermo si apre", opened);
+        VncActivity vnc = Robolectric.buildActivity(VncActivity.class, opened).setup().get();
+        assertNotNull("la password la scrive la persona", Aiuti.testo(
+            vnc.getWindow().getDecorView(), "Password VNC (vuota se non serve)"));
+        Shot.take(vnc, "tl-vnc", false);
+    }
+
+    private static Ports.Open porta(int port, String protocol, boolean answered) {
+        Ports.Open open = new Ports.Open(port, false);
+        open.protocol = protocol;
+        if (answered) {
+            open.how = Ports.How.ANSWER;
+        }
+        return open;
+    }
+
+    /** Il primo testo che contiene part, o null. */
+    private static View parte(View view, String part) {
+        if (view instanceof android.widget.TextView
+                && ((android.widget.TextView) view).getText().toString().contains(part)) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = parte(group.getChildAt(i), part);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
 }

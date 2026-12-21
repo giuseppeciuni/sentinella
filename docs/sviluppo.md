@@ -55,8 +55,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centoquarantadue file sorgente.
-  - Settantuno **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Centoquarantasei file sorgente.
+  - Settantaquattro **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni), `Fix`
     (una posizione del telefono, la distanza e la zona), `Trail` (che cosa si segna delle
     posizioni, come si ordina, quanto si tiene),
@@ -70,7 +70,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi degli obiettivi), `Trial` (una
     prova registrata), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`;
     `Facts` con `BleFacts`, `WifiFacts` e `LanFacts` (le schede tecniche), `Ports` (porte e
-    protocolli di un apparecchio), `Trace` (il percorso), `Ping` (i conti di una serie di ping),
+    protocolli di un apparecchio), `Services` (che cosa aprire su una porta), `HttpCheck`
+    («Analizza HTTP»), `Vnc` (lo schermo di un computer), `Trace` (il percorso), `Ping` (i conti di una serie di ping),
     `RouterSteps` (dove si tocca nella pagina del router); per i telecomandi `RemoteKey` (i
     tasti), `Dialect` (un modo di comandare), `Dialects` (quali parla un apparecchio), `Web` (una
     richiesta HTTP mai ripetuta), `Tls` (la cifratura), `Json` (le risposte); le TV `SamsungTv`,
@@ -78,7 +79,7 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     e `Proto`; la casa `Renderer`, `WebRemote`, `Daikin`, `DaikinJson`, `Gree` ed `Echonet`, con
     `Climate` e `Line`; `BleRules` (quali funzioni Bluetooth accettano un comando), `RemoteButton`
     e `NetCommand` (i pulsanti della persona).
-  - Settantuno **di collegamento ad Android**: `Inspector`, `Positions` (la posizione del
+  - Settantadue **di collegamento ad Android**: `Inspector`, `Positions` (la posizione del
     telefono), `TrailDb` (il database delle posizioni), `PositionPages` (le sue pagine), `GuardService`, `MainActivity` (il
     guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
     guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
@@ -88,7 +89,7 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     `WavePanel`, `WaveView`; «Localizza» `LocatePages`, `FinderView`, `Compass`, `Motion` (passi
     e soste); `AdminActivity` (la pagina di amministrazione, in un processo a parte),
     `CameraActivity`, `CameraPlayer`, `Streams` e `Vault` (il video di una telecamera propria, la
-    sua configurazione e la password cifrata), `BleSession`, `LiveSignals`, `Locales` (la
+    sua configurazione e la password cifrata), `VncActivity` (lo schermo VNC), `BleSession`, `LiveSignals`, `Locales` (la
     lingua), `Ui`, `StripView`; `LensActivity`, `LensSearch`, `LensCloseUp`, `LensCamera`,
     `LensJob`, `LensSpecs`, `GlintView`, `LensPicture` e `LensRecorder` (la ricerca degli
     obiettivi: fotocamera, torcia, sguardo da vicino, immagini salvate, prove registrate);
