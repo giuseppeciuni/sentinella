@@ -439,6 +439,8 @@ public final class R {
         public static final int home_check_again = 2130968889;
         public static final int home_check_failed = 2130968890;
         public static final int home_check_room = 2130968891;
+        public static final int home_position = 2130969466;
+        public static final int home_position_none = 2130969467;
         public static final int home_checked_at = 2130968892;
         public static final int home_checking = 2130968893;
         public static final int home_checking_text = 2130968894;

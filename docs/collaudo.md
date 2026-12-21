@@ -28,6 +28,7 @@ qualcosa è fallito.
 | `HomeTest` | stereo e TV UPnP, marche con una richiesta web per tasto, climatizzatori Daikin, Gree ed ECHONET finti: si rilegge prima di comandare, si cambia una cosa sola, un comando non si ripete mai, gli indirizzi altrui non si seguono |
 | `WebTest` | ciò che sta sotto i telecomandi di rete: una richiesta parte una volta sola e non segue rinvii; un JSON rotto o fatto per far danni vale niente |
 | `TimelineTest` | storico dei Bluetooth: una visita finisce se ascolto e non lo sento per 3 minuti, o dopo mezz'ora senza notizie, e i giri del controllo continuo fanno una riga sola; l'ora è quella dell'ultimo annuncio, un tracker lontano dal proprietario resta da verificare, sette giorni e 3000 voci al massimo, un file guasto o d'altro tipo non fa danni; «5 min fa» |
+| `FixTest` | posizione del telefono: letture che non reggono scartate (0,0, precisione di chilometri), distanze vere, zona di circa 1 km anche a Oslo e al polo, zone rovinate senza danni, il GPS di un minuto prima vale più della rete, il testo dice la precisione e mai le coordinate |
 | `RouterStepsTest` | passi per sospendere e bloccare: la marca dalle risposte del router, gli stessi passi nelle due lingue, mai una password suggerita |
 | `GuideTest` | guida: ogni capitolo ha titolo, introduzione, promessa e parti, con gli stessi passi nelle due lingue; nessun testo vuoto o oltre 260 caratteri; «sicuro» e «safe» solo negati; «Se trovi qualcosa» è il primo dell'indice; ogni sezione e il suo capitolo si ritrovano |
 

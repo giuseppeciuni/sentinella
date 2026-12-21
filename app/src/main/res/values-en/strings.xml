@@ -42,6 +42,8 @@
     <string name="home_check_room">Check this room</string>
     <string name="home_check">Check</string>
     <string name="home_checked_at">Checked %1$s</string>
+    <string name="home_position">Phone position: %1$s</string>
+    <string name="home_position_none">not available</string>
     <string name="home_wave_caption">The higher the wave, the closer it is to you</string>
     <string name="home_check_again">Check again</string>
     <string name="home_fact_this_phone">This phone</string>

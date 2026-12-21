@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 137 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 139 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -129,6 +129,14 @@ Censimento
   3000 visite. `byPlace` divide per rete, `followers` trova i tracker sentiti in due reti Wi-Fi.
   Scrive `Inspector` (dal vivo per `Signals`, e a ogni controllo, con la rete di
   `Inspector.currentPlace`); leggono `HistoryPages` e `HomePages`.
+
+Posizione del telefono
+- `Fix` **M**: una posizione con precisione, ora e fonte (GPS, rete, fusione); `of` scarta le
+  letture che non reggono, `better` sceglie fra due, `distance` in metri, `zone` la zona di circa
+  un chilometro e `zoneMeters` la distanza fra i centri di due zone. Da `Positions`, `HomePages`.
+- `Positions`: chiede ad Android una lettura sola (`refresh`, all'inizio di ogni controllo) e
+  tiene l'ultima buona (`current`, non più vecchia di cinque minuti). Da `Inspector`, che la
+  mette in `Outcome.fix`; per ora non si salva da nessuna parte.
 
 Scheda tecnica e azioni su una cosa trovata
 - `Facts` **M**: una scheda tecnica, a gruppi di nome e valore; `text()` per «Copia tutto». La

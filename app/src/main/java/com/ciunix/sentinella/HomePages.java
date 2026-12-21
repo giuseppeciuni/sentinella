@@ -149,6 +149,14 @@ class HomePages {
         long now = System.currentTimeMillis();
         text = text + "\n" + s(R.string.home_checked_at,
             Times.moment(outcome.time, now, ZoneId.systemDefault(), ui.lang));
+        if (host.isTechnical()) {
+            // Solo precisione e fonte: le coordinate le mostrerà la pagina delle posizioni
+            String where = s(R.string.home_position_none);
+            if (outcome.fix != null) {
+                where = outcome.fix.describe(now, ui.lang);
+            }
+            text = text + "\n" + s(R.string.home_position, where);
+        }
         addTitle(hero, icon, ink, back, verdict.headline, text);
         if (!host.overview().blips().isEmpty()) {
             addRadar(hero);

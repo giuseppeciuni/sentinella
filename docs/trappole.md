@@ -164,6 +164,24 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   solo in fondo alla riga, e chiedi prima. `parse` ignora i campi in più, così il proprietario può
   tornare a una versione vecchia senza perdere lo storico. (`Timeline`)
 
+## Posizione
+
+- **Tenere il GPS acceso o aspettarlo** → consuma la batteria, e al chiuso può non rispondere
+  mai. `Positions.refresh` chiede una lettura sola, al massimo una al minuto, e la annulla dopo
+  `WAIT_MS`; il controllo non la aspetta: prende ciò che c'è alla fine (`current`). (`Positions`)
+- **Usare librerie di Google per la posizione** → regola 10. Basta `LocationManager`; la fusione
+  di GPS e rete solo da Android 12 (`FUSED_PROVIDER`), prima GPS e rete separati.
+- **Fidarsi di ogni lettura** → certi telefoni danno 0,0 o una precisione di decine di
+  chilometri quando non sanno nulla: `Fix.of` le scarta. La lettura più nuova non è sempre la
+  migliore: al chiuso la rete dà ±500 m e il GPS di un minuto prima vale di più (`Fix.better`).
+- **Contare le zone per dire quanto è lontano** → due letture a 50 m possono cadere in zone
+  accanto, al confine. La distanza si misura fra i centri (`Fix.zoneMeters`), mai «zone diverse».
+- **Mostrare le coordinate** → sono il dato più delicato dell'app: per ora lo schermo dice solo
+  precisione, fonte e ora (`Fix.describe`, aspetto tecnico del Controllo). La pagina delle
+  posizioni, il blocco con impronta e la cifratura li ha decisi il proprietario, per dopo.
+- La posizione salvata sarà quella **del telefono** quando ha sentito qualcosa, non della cosa:
+  il segnale arriva da 10 a 100 metri. Le pagine devono dirlo.
+
 ## Controllo continuo
 
 - **Togliere la notifica di allarme quando un giro non trova nulla** → un giro incompleto o un

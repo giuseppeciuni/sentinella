@@ -42,6 +42,8 @@
     <string name="home_check_room">Controlla questa stanza</string>
     <string name="home_check">Controlla</string>
     <string name="home_checked_at">Controllo di %1$s</string>
+    <string name="home_position">Posizione del telefono: %1$s</string>
+    <string name="home_position_none">non disponibile</string>
     <string name="home_wave_caption">Più alta è l\'onda, più è vicino a te</string>
     <string name="home_check_again">Controlla di nuovo</string>
     <string name="home_fact_this_phone">Questo telefono</string>

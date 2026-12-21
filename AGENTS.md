@@ -197,6 +197,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Guscio: barra laterale, pila delle pagine, conti, ascolto comune | `MainActivity`, `SideBar`, `Section`, `Overview`, `Rows`, `Signals` | Sezioni e guscio |
 | Sezione Controllo, impostazioni | `HomePages`, `SettingsPages`, `Overview` | Sezioni e guscio |
 | Storico: chi ho sentito in sette giorni | `HistoryPages`, `Timeline`, `Signals`, `Inspector` | Storico |
+| Posizione del telefono | `Positions`, `Fix` | Posizione |
 | Scanner di rete ed esito | `NetworkScanner`, `Names`, `Vendors`, `Symbol`, `Verdict`, `Inspector` | Scanner di rete |
 | Sezione Wi-Fi, censimento e storico | `WifiPages`, `DevicePages`, `Census`, `StripView`, `Times` | Censimento |
 | Controllo continuo | `GuardService`, `Inspector`, `SettingsPages` | Controllo continuo |

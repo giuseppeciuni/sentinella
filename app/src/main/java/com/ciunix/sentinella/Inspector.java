@@ -104,6 +104,8 @@ public class Inspector {
         public boolean bluetoothOff = false;
         /** Vero se la rete è cambiata durante il controllo: i risultati di rete sono scartati. */
         public boolean networkChanged = false;
+        /** Dove era il telefono durante il controllo, o null se Android non l'ha detto. */
+        public Fix fix = null;
     }
 
     /** Riceve, sul thread grafico, l'esito della prova su un solo dispositivo. */
@@ -305,6 +307,8 @@ public class Inspector {
         outcome.permissionMissing = !hasLocationPermission(app);
         outcome.locationOff = !isLocationOn(app);
         outcome.bluetoothOff = !isBluetoothOn(app);
+        // Chiesta subito: il GPS ci mette secondi, e il controllo dura di più
+        Positions.refresh(app);
 
         long bluetoothStart = SystemClock.elapsedRealtime();
         BleSession bluetooth = BleSession.start(app, background);
@@ -401,6 +405,7 @@ public class Inspector {
         input.census = census(app);
         input.trusted = trustedKeys(app);
         outcome.time = System.currentTimeMillis();
+        outcome.fix = Positions.current(app);
         outcome.verdict = Verdict.build(input);
         lastOutcome = outcome;
         report(100, lang.pick("Controllo terminato", "Check finished"));

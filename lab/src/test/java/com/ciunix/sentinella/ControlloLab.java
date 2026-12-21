@@ -326,6 +326,17 @@ public class ControlloLab {
         Inspector.Outcome warn = esito("retai", Fake.networks(), soloTelefoni());
         foto("c04-avviso");
         assertNotEquals(Verdict.Level.ALERT, warn.verdict.level);
+        // Aspetto tecnico: la posizione del telefono si dice con la precisione, mai le coordinate
+        Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, true);
+        assertNotNull("senza lettura lo dice", contiene(a.root(),
+            "Posizione del telefono: non disponibile"));
+        warn.fix = Fix.of(41.9028, 12.4964, 12f, System.currentTimeMillis() - 60000L, "gps");
+        a.render();
+        Shot.take(a, "c04-avviso-tecnico", false);
+        assertNotNull("con la lettura, precisione e fonte",
+            contiene(a.root(), "Posizione del telefono: ± 12 m, GPS"));
+        assertNull("mai le coordinate", contiene(a.root(), "41.90"));
+        Fake.call(a, "setTechnical", new Class<?>[] {boolean.class}, false);
 
         Inspector.Outcome none = esito("rea", new ArrayList<RadioRules.WifiNet>(Fake.networks().subList(0, 2)),
             soloTelefoni());
