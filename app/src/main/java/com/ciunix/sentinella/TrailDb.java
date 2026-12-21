@@ -7,8 +7,11 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
@@ -121,7 +124,11 @@ final class TrailDb extends SQLiteOpenHelper {
         boolean known = false;
         int kind = sighting.kind;
         String label = sighting.label;
-        String firstZone = zone;
+        // Il primo posto conta solo se la lettura è precisa: con la rete sarebbe a chilometri
+        String firstZone = "";
+        if (fix.accuracy <= Trail.TRAVEL_ACCURACY_M) {
+            firstZone = zone;
+        }
         double far = 0;
         int zones = 0;
         try {
@@ -171,7 +178,12 @@ final class TrailDb extends SQLiteOpenHelper {
             if (newZone) {
                 zones = zones + 1;
             }
-            far = Trail.farther(far, firstZone, zone);
+            if (fix.accuracy <= Trail.TRAVEL_ACCURACY_M) {
+                if (firstZone.isEmpty()) {
+                    firstZone = zone;
+                }
+                far = Trail.farther(far, firstZone, zone);
+            }
         }
         ContentValues summary = new ContentValues();
         summary.put("kind", kind);
@@ -180,12 +192,12 @@ final class TrailDb extends SQLiteOpenHelper {
         summary.put("zones", Math.max(1, zones));
         summary.put("far", far);
         summary.put("rank", Trail.rank(kind, far));
+        summary.put("first_zone", firstZone);
         if (known) {
             db.update("things", summary, "key = ?", key);
         } else {
             summary.put("key", sighting.key);
             summary.put("first", now);
-            summary.put("first_zone", zone);
             db.insert("things", null, summary);
         }
     }
@@ -286,14 +298,19 @@ final class TrailDb extends SQLiteOpenHelper {
     private static void resummarize(SQLiteDatabase db, String key) {
         String[] args = {key};
         List<String> zones = new ArrayList<String>();
+        List<String> precise = new ArrayList<String>();
         long first = 0;
         long last = 0;
-        Cursor rows = db.rawQuery("SELECT zone, first, last FROM points WHERE key = ?"
+        Cursor rows = db.rawQuery("SELECT zone, first, last, accuracy FROM points WHERE key = ?"
             + " ORDER BY first ASC", args);
         try {
             while (rows.moveToNext()) {
                 if (!zones.contains(rows.getString(0))) {
                     zones.add(rows.getString(0));
+                }
+                if (rows.getFloat(3) <= Trail.TRAVEL_ACCURACY_M
+                    && !precise.contains(rows.getString(0))) {
+                    precise.add(rows.getString(0));
                 }
                 if (first == 0) {
                     first = rows.getLong(1);
@@ -309,14 +326,18 @@ final class TrailDb extends SQLiteOpenHelper {
         }
         int kind = (int) count(db, "SELECT kind FROM things WHERE key = ?", args);
         double far = 0;
-        for (String zone : zones) {
-            far = Trail.farther(far, zones.get(0), zone);
+        String firstZone = "";
+        if (!precise.isEmpty()) {
+            firstZone = precise.get(0);
+        }
+        for (String zone : precise) {
+            far = Trail.farther(far, firstZone, zone);
         }
         ContentValues summary = new ContentValues();
         summary.put("first", first);
         summary.put("last", last);
         summary.put("zones", zones.size());
-        summary.put("first_zone", zones.get(0));
+        summary.put("first_zone", firstZone);
         summary.put("far", far);
         summary.put("rank", Trail.rank(kind, far));
         db.update("things", summary, "key = ?", args);
@@ -375,6 +396,45 @@ final class TrailDb extends SQLiteOpenHelper {
                 point.last = cursor.getLong(6);
                 point.count = cursor.getInt(7);
                 out.add(point);
+            }
+        } finally {
+            cursor.close();
+        }
+        return out;
+    }
+
+    /**
+     * Quanto si è spostata ciascuna delle cose chieste, per l'esito: solo quelle che ci sono, al
+     * massimo 500 per domanda (il limite di SQLite sui parametri è più alto, ma basta così).
+     */
+    synchronized Map<String, Trail.Travel> travels(Collection<String> keys) {
+        Map<String, Trail.Travel> out = new HashMap<String, Trail.Travel>();
+        List<String> asked = new ArrayList<String>();
+        for (String key : keys) {
+            if (asked.size() < 500) {
+                asked.add(key);
+            }
+        }
+        if (asked.isEmpty()) {
+            return out;
+        }
+        StringBuilder marks = new StringBuilder();
+        for (int i = 0; i < asked.size(); i++) {
+            if (i > 0) {
+                marks.append(',');
+            }
+            marks.append('?');
+        }
+        Cursor cursor = getReadableDatabase().rawQuery("SELECT key, far, zones, first, last"
+            + " FROM things WHERE key IN (" + marks + ")", asked.toArray(new String[0]));
+        try {
+            while (cursor.moveToNext()) {
+                Trail.Travel travel = new Trail.Travel();
+                travel.far = cursor.getDouble(1);
+                travel.zones = cursor.getInt(2);
+                travel.first = cursor.getLong(3);
+                travel.last = cursor.getLong(4);
+                out.put(cursor.getString(0), travel);
             }
         } finally {
             cursor.close();

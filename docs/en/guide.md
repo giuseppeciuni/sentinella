@@ -346,8 +346,8 @@ AirTag, SmartTag, Tile, Chipolo, Pebblebee and the others that announce themselv
    Bluetooth and location must be on, with the “Location” permission. A tracker can stay silent for a moment: if in doubt, search again.
 2. **Following you? Search in two places**  
    Search here. Then really move, a few hundred metres, and search again after at least ten minutes. If I find it in both places, I warn you.
-3. **Tell me when you change place**  
-   I recognise places by the visible Wi-Fi networks. Where there are none, for example in a car, tap “I am somewhere else”.
+3. **How I recognise places**  
+   By the visible Wi-Fi networks and, with location on, by distance: if I hear it more than 1.5 km from the first place, I warn you. With no networks and no GPS, in a tunnel for example, tap “I am somewhere else”.
 4. **Get closer with “Locate”**  
    The dot moves towards the centre as you get closer. Where to look and what to do are in “If you find something”.
 

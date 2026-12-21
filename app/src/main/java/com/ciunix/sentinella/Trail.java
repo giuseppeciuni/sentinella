@@ -32,6 +32,13 @@ final class Trail {
 
     /** Da quanto lontano un tracker conta come «ti segue»: due zone accanto non bastano. */
     static final double FOLLOW_M = 1500;
+    /** E da quanto tempo: un salto del GPS in un minuto non è un viaggio. */
+    static final long FOLLOW_MIN_MS = 10L * 60L * 1000L;
+    /**
+     * Una lettura più incerta di così non conta per la distanza: la posizione dalla rete sbaglia
+     * di chilometri, e un tracker fermo sembrerebbe viaggiare.
+     */
+    static final float TRAVEL_ACCURACY_M = 300f;
     /** Quante cose per pagina. */
     static final int PAGE = 50;
     /** Tetto delle righe: oltre, via le più vecchie degli apparecchi qualunque, poi le altre. */
@@ -42,6 +49,41 @@ final class Trail {
     static final int MAX_LABEL = 60;
 
     private Trail() {
+    }
+
+    /** Quanto si è spostata una cosa insieme al telefono, dalle posizioni salvate. */
+    static final class Travel {
+        /** Metri fra il primo posto e il più lontano, solo da letture precise. */
+        double far = 0;
+        int zones = 0;
+        long first = 0;
+        long last = 0;
+    }
+
+    /** Vero se un tracker è stato sentito lontano dal primo posto, e non in un attimo. */
+    static boolean follows(Travel travel) {
+        return travel != null && travel.far >= FOLLOW_M
+            && travel.last - travel.first >= FOLLOW_MIN_MS;
+    }
+
+    /** «Sentito in 3 zone, la più lontana a 14 km dal primo posto, nell'arco di 2 ore». */
+    static String travelText(Travel travel, Lang lang) {
+        String span = Times.duration(travel.last - travel.first, lang);
+        return lang.pick("Sentito in " + travel.zones + " zone, la più lontana a "
+            + km(travel.far, lang) + " dal primo posto, nell'arco di " + span,
+            "Heard in " + travel.zones + " areas, the farthest " + km(travel.far, lang)
+            + " from the first place, over " + span);
+    }
+
+    /** «1,5 km» sotto i dieci chilometri, «14 km» sopra; con il punto in inglese. */
+    static String km(double meters, Lang lang) {
+        double value = Math.max(0, meters) / 1000.0;
+        if (value >= 10) {
+            return Math.round(value) + " km";
+        }
+        long tenths = Math.round(value * 10);
+        String text = (tenths / 10) + lang.pick(",", ".") + (tenths % 10);
+        return text + " km";
     }
 
     /** Una cosa sentita adesso: chiave come nel resto dell'app, tipo, nome da mostrare. */

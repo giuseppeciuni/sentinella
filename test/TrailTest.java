@@ -151,8 +151,49 @@ public class TrailTest {
         check("Una scelta strana diventa un anno", Trail.keep(-5) == Trail.KEEP_MAX);
     }
 
+    private static Trail.Travel travel(double far, int zones, long minutes) {
+        Trail.Travel travel = new Trail.Travel();
+        travel.far = far;
+        travel.zones = zones;
+        travel.first = 1000L;
+        travel.last = 1000L + minutes * 60000L;
+        return travel;
+    }
+
+    private static void testFollows() {
+        check("14 km in due ore: ti segue", Trail.follows(travel(14000, 3, 120)));
+        check("Una zona accanto no", !Trail.follows(travel(1000, 2, 120)));
+        check("Un salto in un minuto no", !Trail.follows(travel(14000, 2, 1)));
+        check("Senza posizioni no", !Trail.follows(null));
+        check("Chilometri in italiano e in inglese", Trail.km(1500, Lang.IT).equals("1,5 km")
+            && Trail.km(1500, Lang.EN).equals("1.5 km") && Trail.km(14300, Lang.IT)
+            .equals("14 km"));
+        check("Il testo dice zone, distanza e tempo", Trail.travelText(travel(14000, 3, 120),
+            Lang.IT).startsWith("Sentito in 3 zone, la più lontana a 14 km dal primo posto"));
+
+        Verdict.Input input = new Verdict.Input();
+        input.bluetooth = new ArrayList<RadioRules.BleDevice>();
+        RadioRules.BleDevice tag = ble("AA:00:00:00:00:09", "");
+        tag.tracker = new RadioRules.Tracker("AirTag", RadioRules.OwnerState.SEPARATED);
+        input.bluetooth.add(tag);
+        Verdict.Finding before = Verdict.build(input).findings.get(0);
+        check("Senza viaggio è solo lontano dal proprietario",
+            before.level == Verdict.Level.WARN && before.travelled == 0);
+        input.travels.put("ble:AA:00:00:00:00:09", travel(14000, 3, 120));
+        Verdict.Finding after = Verdict.build(input).findings.get(0);
+        check("Con 14 km in auto, senza reti Wi-Fi: ti segue",
+            after.level == Verdict.Level.ALERT && after.title.equals("Un tracker ti sta seguendo")
+                && after.travelled == 14000);
+        boolean said = false;
+        for (String line : after.clues) {
+            said = said || line.contains("14 km");
+        }
+        check("E dice quanto", said);
+    }
+
     public static void main(String[] args) {
         testFromCheck();
+        testFollows();
         testLive();
         testRows();
         testOrder();

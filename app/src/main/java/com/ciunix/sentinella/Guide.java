@@ -918,12 +918,14 @@ public class Guide {
                     "Following you? Search in two places",
                     "Search here. Then really move, a few hundred metres, and search again "
                     + "after at least ten minutes. If I find it in both places, I warn you."),
-                step(Advice.Sign.WIFI, lang, "Dimmi quando cambi posto",
-                    "Riconosco i posti dalle reti Wi-Fi visibili. Dove non ce ne sono, per "
-                    + "esempio in auto, tocca «Sono in un altro posto».",
-                    "Tell me when you change place",
-                    "I recognise places by the visible Wi-Fi networks. Where there are none, "
-                    + "for example in a car, tap “I am somewhere else”."),
+                step(Advice.Sign.WIFI, lang, "Come riconosco i posti",
+                    "Dalle reti Wi-Fi visibili e, con la posizione accesa, dalla distanza: se "
+                    + "lo sento a più di 1,5 km dal primo posto, ti avviso. Senza reti né GPS, "
+                    + "per esempio in galleria, tocca «Sono in un altro posto».",
+                    "How I recognise places",
+                    "By the visible Wi-Fi networks and, with location on, by distance: if I "
+                    + "hear it more than 1.5 km from the first place, I warn you. With no "
+                    + "networks and no GPS, in a tunnel for example, tap “I am somewhere else”."),
                 step(Advice.Sign.LOCATE, lang, "Avvicinati con «Localizza»",
                     "Il punto va verso il centro quando ti avvicini. Dove cercarlo e che cosa "
                     + "fare sono in «Se trovi qualcosa».",

@@ -301,8 +301,13 @@ if it is paired, and Technical information.
 - **Trackers that might follow you** come first. To tell, search here, then really move, a few
   hundred metres, and search again after at least ten minutes: if the app finds it in both places,
   it warns you.
-- **I am in another place**: the app recognises places by the visible Wi-Fi networks; where there
-  are none, in a car for example, you tell it.
+- **How it recognises places**: by the visible Wi-Fi networks and, with location on, by
+  distance. If it hears the same tracker more than 1.5 km from the first place, at least ten
+  minutes apart, it warns you that it is following you and says how far: “Heard in 3 areas, the
+  farthest 14 km from the first place”. So it works in a car and on foot too. Only precise
+  positions count, within 300 m: the one from the network is off by kilometres. The position is
+  the phone's when it heard the tracker, not the tracker's. Where there are neither networks nor
+  GPS, in a tunnel for example, tap **I am in another place**.
 - Trackers change identity: about every 15 minutes when their owner is near, every 24 hours when
   far. Over time the app recognises only those away from their owner, which are also the ones used
   to follow someone. “It's mine” lasts about a day; then your tracker changes address. A Tile usually

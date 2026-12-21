@@ -346,8 +346,8 @@ AirTag, SmartTag, Tile, Chipolo, Pebblebee e gli altri che si annunciano via Blu
    Servono Bluetooth e posizione accesi e il permesso «Posizione». Un tracker può tacere per qualche istante: se hai un dubbio, ripeti.
 2. **Ti sta seguendo? Cerca in due posti**  
    Cerca qui. Poi spostati davvero, qualche centinaio di metri, e cerca di nuovo dopo almeno dieci minuti. Se lo ritrovo nei due posti, ti avviso.
-3. **Dimmi quando cambi posto**  
-   Riconosco i posti dalle reti Wi-Fi visibili. Dove non ce ne sono, per esempio in auto, tocca «Sono in un altro posto».
+3. **Come riconosco i posti**  
+   Dalle reti Wi-Fi visibili e, con la posizione accesa, dalla distanza: se lo sento a più di 1,5 km dal primo posto, ti avviso. Senza reti né GPS, per esempio in galleria, tocca «Sono in un altro posto».
 4. **Avvicinati con «Localizza»**  
    Il punto va verso il centro quando ti avvicini. Dove cercarlo e che cosa fare sono in «Se trovi qualcosa».
 

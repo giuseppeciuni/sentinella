@@ -141,11 +141,16 @@ Posizione del telefono
   (`fromCheck`: la rete, le voci dell'esito, gli apparecchi di rete, i Bluetooth, le reti vicine)
   e dall'ascolto (`fromLive`), con il peso (`DEVICE` < `NETWORK` < `FINDING` < `TRACKER`, e
   `FOLLOWING` per il tracker a più di 1,5 km dal primo posto); quando una lettura si unisce a una
-  riga (`joins`), le scadenze (`keep`, mai oltre un anno). Da `Inspector`, `TrailDb`.
+  riga (`joins`), le scadenze (`keep`, mai oltre un anno); `follows` dice se un tracker si è
+  spostato con la persona (`Travel`: almeno 1,5 km dal primo posto in almeno dieci minuti, solo
+  da letture entro 300 m) e `travelText` lo scrive. Da `Inspector`, `TrailDb`, `Verdict`,
+  `TrackerPages`.
 - `TrailDb`: il database SQLite delle posizioni, `points` (una riga per cosa, zona e giorno) e
   `things` (un riassunto per cosa, già ordinabile); `record`, `purge` (scadenze e tetto),
-  `top` (una pagina di 50), `points`, `clear`. Scrive `Inspector.recordTrail` a ogni controllo e
-  al massimo una volta al minuto dall'ascolto; nessuna pagina lo legge ancora.
+  `top` (una pagina di 50), `points`, `travels` (quanto si sono spostate le cose chieste),
+  `clear`. Scrive `Inspector.recordTrail` a ogni controllo e al massimo una volta al minuto
+  dall'ascolto; a ogni controllo `Inspector` legge i `travels` dei tracker sentiti e li passa
+  all'esito (`Verdict.Input.travels`), che rifà se uno segue.
 
 Scheda tecnica e azioni su una cosa trovata
 - `Facts` **M**: una scheda tecnica, a gruppi di nome e valore; `text()` per «Copia tutto». La

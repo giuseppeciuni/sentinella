@@ -75,6 +75,19 @@ public class PosizioniLab {
         assertEquals("ble:TA:G1", tag.key);
         assertEquals("non segue più: le righe lontane sono scadute", 0.0, tag.far, 1);
         assertEquals(1, tag.zones);
+        // Un tracker fermo, letto una volta con il GPS e una con la rete a 2 km di errore
+        db.record(one("ble:TA:G3", Trail.TRACKER, ""), at(41.9028, 12.4964, now), now - 60 * 60000L,
+            null);
+        db.record(one("ble:TA:G3", Trail.TRACKER, ""), Fix.of(41.92, 12.52, 1800f, now, "network"),
+            now, null);
+        TrailDb.Thing still = null;
+        for (TrailDb.Thing thing : db.top(0, Trail.PAGE)) {
+            if (thing.key.equals("ble:TA:G3")) {
+                still = thing;
+            }
+        }
+        assertEquals("la lettura imprecisa non lo fa viaggiare", 0.0, still.far, 1);
+        assertEquals(0.0, db.travels(Arrays.asList("ble:TA:G3")).get("ble:TA:G3").far, 1);
         db.clear();
         assertEquals(0, db.things());
     }

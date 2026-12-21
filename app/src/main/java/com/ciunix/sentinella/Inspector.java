@@ -410,8 +410,14 @@ public class Inspector {
         outcome.time = System.currentTimeMillis();
         outcome.fix = Positions.current(app);
         outcome.verdict = Verdict.build(input);
-        lastOutcome = outcome;
+        // Prima segno dove sono, poi chiedo quanto si sono spostati i tracker: così conta
+        // anche la posizione di adesso. Se uno mi segue l'esito si rifà, una volta sola
         recordTrail(app, Trail.fromCheck(input, outcome.verdict), outcome.fix);
+        input.travels = travelsOf(app, input.bluetooth);
+        if (anyFollows(input.travels)) {
+            outcome.verdict = Verdict.build(input);
+        }
+        lastOutcome = outcome;
         report(100, lang.pick("Controllo terminato", "Check finished"));
         return outcome;
     }
@@ -1140,6 +1146,34 @@ public class Inspector {
         } catch (RuntimeException e) {
             // Memoria piena o database rovinato: la posizione di questa volta si perde
         }
+    }
+
+    /** Quanto si sono spostati i tracker sentiti; vuoto se il database non risponde. */
+    private static Map<String, Trail.Travel> travelsOf(Context context,
+                                                       List<RadioRules.BleDevice> devices) {
+        List<String> keys = new ArrayList<String>();
+        if (devices != null) {
+            for (RadioRules.BleDevice device : devices) {
+                if (device.tracker != null) {
+                    keys.add("ble:" + device.address);
+                }
+            }
+        }
+        try {
+            return TrailDb.get(context).travels(keys);
+        } catch (RuntimeException e) {
+            // Database rovinato: l'esito resta quello dei luoghi Wi-Fi
+            return new HashMap<String, Trail.Travel>();
+        }
+    }
+
+    private static boolean anyFollows(Map<String, Trail.Travel> travels) {
+        for (Trail.Travel travel : travels.values()) {
+            if (Trail.follows(travel)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Come recordTrail, su un thread a parte: l'ascolto arriva sul thread grafico. */

@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,6 +58,8 @@ public class Verdict {
         public String signal = "";
         /** Vero per un tracker: gli altri Bluetooth stanno in un'altra sezione. */
         public boolean tracker = false;
+        /** Per un tracker che si è spostato con la persona: metri dal primo posto, se no 0. */
+        public double travelled = 0;
         /** Falso per i dispositivi di cui non si è capito nulla. */
         public boolean identified = true;
         /** Vero se l'utente ha detto che è suo o che è normale. */
@@ -119,6 +122,8 @@ public class Verdict {
         public boolean named = true;
         /** I DNS IPv4 che la rete dà adesso, separati da virgole; vuoto se non li so. */
         public String dns = "";
+        /** Quanto si sono spostati i tracker con il telefono, per chiave «ble:…». */
+        public Map<String, Trail.Travel> travels = new HashMap<String, Trail.Travel>();
         /** Lingua in cui scrivere l'esito. */
         public Lang lang = Lang.IT;
     }
@@ -1050,7 +1055,11 @@ public class Verdict {
         if (input.trackerLog != null) {
             sighting = input.trackerLog.get(device.address);
         }
-        boolean following = RadioRules.TrackerLog.isFollowing(sighting);
+        // Segue se l'ho sentito in luoghi Wi-Fi diversi, o lontano dal primo posto per il GPS:
+        // la seconda strada vale anche in auto e a piedi, dove non ci sono reti conosciute
+        Trail.Travel travel = input.travels.get("ble:" + device.address);
+        boolean travelled = Trail.follows(travel);
+        boolean following = RadioRules.TrackerLog.isFollowing(sighting) || travelled;
         boolean lingering = RadioRules.TrackerLog.isLingering(sighting);
         String type = RadioRules.trackerType(device.tracker.type, lang);
         Finding finding = new Finding();
@@ -1075,6 +1084,14 @@ public class Verdict {
                 + " luoghi diversi, nell'arco di " + minutes + " minuti",
                 "Seen in " + sighting.places.size() + " different places, over " + minutes
                 + " minutes"));
+        }
+        if (travelled) {
+            finding.travelled = travel.far;
+            finding.explain(Trail.travelText(travel, lang));
+            finding.details.add(lang.pick("La posizione è quella del telefono quando l'ha "
+                + "sentito; il tracker era entro qualche decina di metri.",
+                "The position is the phone's when it heard it; the tracker was within a few "
+                + "tens of metres."));
         }
         if (following && device.tracker.state == RadioRules.OwnerState.NEAR_OWNER) {
             finding.level = Level.WARN;

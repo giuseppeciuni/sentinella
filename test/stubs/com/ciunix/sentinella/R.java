@@ -725,6 +725,7 @@ public final class R {
         public static final int radio_paired = 2130969165;
         public static final int radio_paired_quiet = 2130969166;
         public static final int radio_paired_state = 2130969167;
+        public static final int radio_far = 2130969468;
         public static final int radio_places = 2130969168;
         public static final int radio_quiet = 2130969169;
         public static final int radio_reason_maker = 2130969170;

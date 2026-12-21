@@ -738,6 +738,7 @@
     <string name="radio_owner_near">vicino al proprietario</string>
     <string name="radio_owner_unknown">nei paraggi</string>
     <string name="radio_places">visto in %1$d posti</string>
+    <string name="radio_far">a %1$s dal primo posto</string>
     <string name="radio_staying">vicino a te da %1$s</string>
     <string name="radio_heard_at">sentito %1$s</string>
     <string name="radio_none_now">Non sento tracker adesso.</string>

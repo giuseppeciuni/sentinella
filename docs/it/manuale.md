@@ -305,8 +305,13 @@ Ogni apparecchio ha la sua [scheda](#la-scheda-di-ogni-cosa), con «Localizza»,
 - **Chi potrebbe seguirti** sta in cima. Per capirlo cerca qui, poi spostati davvero, qualche
   centinaio di metri, e cerca di nuovo dopo almeno dieci minuti: se lo trova in tutti e due i
   posti, avvisa.
-- **Sono in un altro posto**: l'app riconosce i posti dalle reti Wi-Fi visibili; dove non ce ne
-  sono, per esempio in auto, glielo dici tu.
+- **Come riconosce i posti**: dalle reti Wi-Fi visibili e, con la posizione accesa, dalla
+  distanza. Se sente lo stesso tracker a più di 1,5 km dal primo posto, a distanza di almeno
+  dieci minuti, avvisa che ti segue e dice quanto: «Sentito in 3 zone, la più lontana a 14 km dal
+  primo posto». Così funziona anche in auto e a piedi. Contano solo le posizioni precise, entro
+  300 m: quella data dalla rete sbaglia di chilometri. La posizione è quella del telefono quando
+  ha sentito il tracker, non del tracker. Dove non ci sono né reti né GPS, per esempio in
+  galleria, tocca **Sono in un altro posto**.
 - I tracker cambiano identità: circa ogni 15 minuti se il proprietario è vicino, ogni 24 ore se è
   lontano. Con il tempo si riconoscono solo quelli lontani dal proprietario, che sono anche quelli
   usati per seguire qualcuno. «È mio» dura circa un giorno, poi il tuo tracker cambia indirizzo; un

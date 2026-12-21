@@ -195,6 +195,11 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   dopo che le righe lontane sono sparite (`TrailDb.resummarize`). Le scadenze sono per tipo,
   mai oltre un anno (`Trail.keep`), e c'è un tetto di `MAX_POINTS` righe: oltre, via prima le
   più vecchie degli apparecchi qualunque.
+- **Dire «ti segue» da una posizione qualunque** → la posizione dalla rete sbaglia di 1-2 km, e
+  un tracker fermo sembrerebbe viaggiare. Distanza solo da letture entro `TRAVEL_ACCURACY_M`
+  (300 m), almeno `FOLLOW_M` (1,5 km: due zone accanto distano già circa 1 km) e almeno dieci
+  minuti fra prima e ultima volta (`Trail.follows`). L'esito si rifà dopo aver segnato la
+  posizione di adesso, se no l'ultimo passo del viaggio non conterebbe. (`Inspector.doCheck`)
 - **Credere che le coordinate siano protette** → per ora sono in chiaro in
   `databases/posizioni.db`, nella memoria privata dell'app (backup spento). Cifratura e blocco
   con impronta o PIN li ha rimandati il proprietario: arrivano insieme, prima di mostrarle.

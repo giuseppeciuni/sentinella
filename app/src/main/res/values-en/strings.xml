@@ -738,6 +738,7 @@
     <string name="radio_owner_near">near its owner</string>
     <string name="radio_owner_unknown">nearby</string>
     <string name="radio_places">seen in %1$d places</string>
+    <string name="radio_far">%1$s from the first place</string>
     <string name="radio_staying">near you for %1$s</string>
     <string name="radio_heard_at">heard %1$s</string>
     <string name="radio_none_now">I do not hear any tracker right now.</string>

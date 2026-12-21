@@ -278,6 +278,10 @@ class TrackerPages implements Signals.Listener {
             item.sighting = outcomeLog().get(item.key.substring(4));
         }
         item.following = isFollowing(item.sighting);
+        // L'esito sa anche quanto si è spostato con il telefono, per il GPS
+        if (item.finding != null && item.finding.travelled > 0) {
+            item.following = true;
+        }
         item.lingering = RadioRules.TrackerLog.isLingering(item.sighting);
         if (item.finding != null) {
             item.look = item.finding.isActive();
@@ -446,7 +450,9 @@ class TrackerPages implements Signals.Listener {
     /** Se potrebbe seguire, che cos'è per il suo proprietario, quanto è vicino o quando. */
     private String stateOf(Item item) {
         List<String> parts = new ArrayList<String>();
-        if (item.following) {
+        if (item.following && item.finding != null && item.finding.travelled > 0) {
+            parts.add(s(R.string.radio_far, Trail.km(item.finding.travelled, ui.lang)));
+        } else if (item.following && item.sighting != null) {
             parts.add(s(R.string.radio_places, item.sighting.places.size()));
         } else if (item.lingering) {
             parts.add(s(R.string.radio_staying, Times.duration(
