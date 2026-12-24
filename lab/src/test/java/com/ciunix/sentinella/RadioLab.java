@@ -7,10 +7,12 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.bluetooth.BluetoothAdapter;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +25,7 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowSystemClock;
 
 /**
  * Le sezioni Bluetooth e Tracker: pochi apparecchi, tanti, sospetti, tracker presenti e no, un
@@ -207,6 +210,70 @@ public class RadioLab {
         Aiuti.senti(a, null, dopo);
         assertTrue(posto("Da guardare") < posto("ipcam-uno"));
         assertTrue(posto("ipcam-uno") < posto("Tre Band"));
+    }
+
+    /**
+     * Scelte del proprietario (dicembre 2026): ogni 4 s il più vicino sale in cima, mai con il
+     * dito sullo schermo né per 3 s dopo; i tentativi di collegarsi si vedono nella riga.
+     */
+    @Test public void vicinanzaETentativi() throws Exception {
+        Attempts.clear();
+        apri(false);
+        a.goTo(Section.BLUETOOTH);
+        List<RadioRules.BleDevice> prima = new ArrayList<RadioRules.BleDevice>();
+        prima.add(ble("D3:00:00:00:00:01", "Uno Watch", -80, 0x75));
+        prima.add(ble("D3:00:00:00:00:02", "Due Speaker", -70, 0x57));
+        prima.add(ble("D3:00:00:00:00:03", "Tre Band", -60, 0x38F));
+        Aiuti.senti(a, null, prima);
+        assertTrue("dal più vicino", posto("Tre Band") < posto("Due Speaker"));
+        assertTrue(posto("Due Speaker") < posto("Uno Watch"));
+        // Uno si avvicina: dopo 4 s sale in cima
+        prima.set(0, ble("D3:00:00:00:00:01", "Uno Watch", -45, 0x75));
+        ShadowSystemClock.advanceBy(Duration.ofMillis(BluetoothPages.REORDER_MS));
+        Aiuti.senti(a, null, prima);
+        assertTrue("il più vicino sale", posto("Uno Watch") < posto("Tre Band"));
+        // Con il dito sullo schermo l'ordine non si muove, nemmeno dopo 4 s
+        long t = android.os.SystemClock.uptimeMillis();
+        a.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 10f, 10f, 0));
+        prima.set(1, ble("D3:00:00:00:00:02", "Due Speaker", -40, 0x57));
+        ShadowSystemClock.advanceBy(Duration.ofMillis(BluetoothPages.REORDER_MS));
+        Aiuti.senti(a, null, prima);
+        assertTrue("fermo sotto il dito", posto("Uno Watch") < posto("Due Speaker"));
+        a.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_UP, 10f, 10f, 0));
+        ShadowSystemClock.advanceBy(Duration.ofMillis(BluetoothPages.HOLD_MS - 1000));
+        Aiuti.senti(a, null, prima);
+        assertTrue("fermo subito dopo", posto("Uno Watch") < posto("Due Speaker"));
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1000));
+        Aiuti.senti(a, null, prima);
+        assertTrue("poi si riordina", posto("Due Speaker") < posto("Uno Watch"));
+        // I tentativi: verde riuscito, rosso con il motivo, grigio in corso
+        Attempts.done("ble:D3:00:00:00:00:01", Attempts.Kind.PAIR);
+        Attempts.failed("ble:D3:00:00:00:00:02", Attempts.Kind.REMOTE, Attempts.Why.NO_ANSWER);
+        Attempts.trying("ble:D3:00:00:00:00:03", Attempts.Kind.READ);
+        Aiuti.senti(a, null, prima);
+        foto("rc-tentativi");
+        assertNotNull(Aiuti.testo(a.root(), "Accoppia: riuscito"));
+        assertNotNull(Aiuti.testo(a.root(), "Telecomando: non riuscito · non ha risposto"));
+        assertNotNull(Aiuti.testo(a.root(), "Chiedi all'apparecchio: in corso"));
+        // Nella scheda di un tracker «Fallo suonare» sta subito sotto «Localizza»
+        RadioRules.BleDevice tag = airtag("D4:00:00:00:00:01", -62, true);
+        List<RadioRules.BleDevice> trovati = new ArrayList<RadioRules.BleDevice>();
+        trovati.add(tag);
+        esito(trovati, segue(tag), MIN);
+        Aiuti.senti(a, null, trovati);
+        Attempts.failed("ble:D4:00:00:00:00:01", Attempts.Kind.RING, Attempts.Why.NOT_HEARD);
+        a.openDetail("ble:D4:00:00:00:00:01");
+        foto("rd-scheda-suono");
+        List<String> scheda = testi();
+        int suona = scheda.indexOf(a.getString(R.string.ring_button));
+        assertTrue("c'è «Fallo suonare»", suona >= 0);
+        int fare = scheda.indexOf(a.getString(R.string.dev_what_to_do));
+        assertTrue("prima di «Che cosa fare»", fare < 0 || suona < fare);
+        a.goTo(Section.TRACKERS);
+        Aiuti.senti(a, null, trovati);
+        foto("re-tracker-tentativo");
+        assertNotNull(Aiuti.testo(a.root(), "Fallo suonare: non riuscito · adesso non si sente"));
+        Attempts.clear();
     }
 
     /**

@@ -21,8 +21,9 @@ import java.util.Set;
 /**
  * La sezione Bluetooth: gli apparecchi nei paraggi che non sono tracker. Prima quelli da
  * guardare, poi quelli accoppiati con il telefono, che si possono comandare e restano in elenco
- * anche se tacciono, poi gli altri dal più vicino. Mentre la pagina è aperta le righe restano al
- * loro posto: chi arriva si mette in fondo al suo gruppo, chi tace sbiadisce e poi se ne va.
+ * anche se tacciono, poi gli altri. In ogni gruppo prima il più vicino: l'ordine si rifà ogni
+ * REORDER_MS, mai mentre il dito tocca lo schermo né subito dopo (HOLD_MS). Fra un riordino e
+ * l'altro chi arriva si mette in fondo al suo gruppo; chi tace sbiadisce, scende e poi se ne va.
  */
 class BluetoothPages implements Signals.Listener {
 
@@ -30,6 +31,10 @@ class BluetoothPages implements Signals.Listener {
     static final long CLOSED_MS = 15000L;
     /** Chi tace da tanto lascia l'elenco; prima resta, sbiadito. */
     static final long GONE_MS = 60000L;
+    /** Ogni quanto l'elenco si rimette in ordine di vicinanza: l'ha scelto il proprietario. */
+    static final long REORDER_MS = 4000L;
+    /** Dopo un tocco l'elenco resta fermo ancora così: la riga non scappa da sotto il dito. */
+    static final long HOLD_MS = 3000L;
     /** Trasparenza di una riga che tace. */
     static final float QUIET_ALPHA = 0.55f;
 
@@ -56,6 +61,7 @@ class BluetoothPages implements Signals.Listener {
     private long pastTime = 0;
     private final List<RadioRules.BleDevice> trackers = new ArrayList<RadioRules.BleDevice>();
     private long touched = -CLOSED_MS;
+    private long sortedAt = -REORDER_MS;
     /** Vero se manca qualcosa per ascoltare: lo dicono già le schede per rimediare. */
     private boolean blocked = false;
     private LinearLayout trackerBox;
@@ -259,8 +265,11 @@ class BluetoothPages implements Signals.Listener {
             open = host.rows().opener(key);
             badge = ui.badge(finding, 48);
         }
-        return host.rows().row(badge, host.rows().texts(name, state, technical), name,
-            name + ", " + state, open, null);
+        View row = host.rows().row(badge,
+            host.rows().texts(name, state, technical, host.rows().attempt(key)), name,
+            host.rows().saidOf(name, state, key), open, null);
+        host.rows().markAttempt(row, key);
+        return row;
     }
 
     /** La schermata se ne va: una ricerca a metà si ferma, non serve più a nessuno. */
@@ -295,6 +304,7 @@ class BluetoothPages implements Signals.Listener {
             entries.clear();
             lookOrder.clear();
             restOrder.clear();
+            sortedAt = -REORDER_MS;
         }
         touched = now;
         trackers.clear();
@@ -347,6 +357,11 @@ class BluetoothPages implements Signals.Listener {
                 all.remove();
             }
         }
+        if (now - sortedAt >= REORDER_MS && !host.touchedWithin(HOLD_MS)) {
+            sortedAt = now;
+            byNearness(lookOrder);
+            byNearness(restOrder);
+        }
         pastOrder.clear();
         past.clear();
         Inspector.Outcome outcome = Inspector.getLastOutcome();
@@ -362,6 +377,21 @@ class BluetoothPages implements Signals.Listener {
         }
         showTrackers();
         showList();
+    }
+
+    /** Prima chi si sente, dal più vicino; poi chi tace, dall'ultimo segnale più forte. */
+    private void byNearness(List<String> keys) {
+        Collections.sort(keys, new Comparator<String>() {
+            @Override
+            public int compare(String first, String second) {
+                Entry one = entries.get(first);
+                Entry other = entries.get(second);
+                if (one.quiet != other.quiet) {
+                    return Boolean.compare(one.quiet, other.quiet);
+                }
+                return Integer.compare(other.device.rssi, one.device.rssi);
+            }
+        });
     }
 
     private List<String> orderOf(boolean look) {
@@ -412,16 +442,17 @@ class BluetoothPages implements Signals.Listener {
         List<String> looks = new ArrayList<String>();
         for (String key : keys) {
             Entry entry = entries.get(key);
+            String attempt = Rows.attemptLook(key);
             if (entry == null && bonded.containsKey(key)) {
-                looks.add("bonded");
+                looks.add("bonded|" + attempt);
                 continue;
             }
             if (entry == null) {
-                looks.add("past|" + pastState(key));
+                looks.add("past|" + pastState(key) + "|" + attempt);
                 continue;
             }
             looks.add(stateOf(entry) + "|" + technicalOf(entry) + "|" + entry.quiet + "|"
-                + entry.device.title(ui.lang) + "|" + (findingOf(key) != null));
+                + entry.device.title(ui.lang) + "|" + (findingOf(key) != null) + "|" + attempt);
         }
         return looks;
     }
@@ -467,9 +498,13 @@ class BluetoothPages implements Signals.Listener {
         if (finding.signal.isEmpty()) {
             state = s(R.string.radio_paired_state);
         }
-        return host.rows().row(ui.badge(finding, 48),
-            host.rows().texts(finding.name, state, finding.technical), finding.name,
-            finding.name + ", " + state, host.rows().opener(finding.key), null);
+        View row = host.rows().row(ui.badge(finding, 48),
+            host.rows().texts(finding.name, state, finding.technical,
+                host.rows().attempt(finding.key)), finding.name,
+            host.rows().saidOf(finding.name, state, finding.key),
+            host.rows().opener(finding.key), null);
+        host.rows().markAttempt(row, finding.key);
+        return row;
     }
 
     /**
@@ -495,13 +530,15 @@ class BluetoothPages implements Signals.Listener {
             technical = finding.technical;
         }
         View row = host.rows().row(ui.badge(finding, 48),
-            host.rows().texts(finding.name, state, technical), finding.name,
-            finding.name + ", " + state, new View.OnClickListener() {
+            host.rows().texts(finding.name, state, technical, host.rows().attempt(finding.key)),
+            finding.name, host.rows().saidOf(finding.name, state, finding.key),
+            new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     host.openDetail(finding.key);
                 }
             }, null);
+        host.rows().markAttempt(row, finding.key);
         row.setAlpha(QUIET_ALPHA);
         return row;
     }
@@ -525,13 +562,15 @@ class BluetoothPages implements Signals.Listener {
             badge = ui.badge(blip.finding, 48);
             open = host.rows().opener(blip.finding.key);
         }
-        View row = host.rows().row(badge, host.rows().texts(name, state, technicalOf(entry)),
-            name, name + ", " + state, open, new View.OnClickListener() {
+        View row = host.rows().row(badge,
+            host.rows().texts(name, state, technicalOf(entry), host.rows().attempt(key)),
+            name, host.rows().saidOf(name, state, key), open, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     host.openLocate(blip);
                 }
             });
+        host.rows().markAttempt(row, key);
         if (entry.quiet) {
             row.setAlpha(QUIET_ALPHA);
         }

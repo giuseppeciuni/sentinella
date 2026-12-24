@@ -174,6 +174,12 @@ class Pairing {
             if (!paired && state != State.WAITING && state != State.LEAVING) {
                 state = State.ALREADY;
             }
+            // L'accoppiamento chiesto da qui è riuscito anche se la risposta non è arrivata
+            Attempts.Attempt last = Attempts.of(key);
+            if (last != null && last.kind == Attempts.Kind.PAIR
+                    && last.result != Attempts.Result.DONE) {
+                Attempts.done(key, Attempts.Kind.PAIR);
+            }
         } else if (paired) {
             // Tolto nelle impostazioni del telefono
             state = null;
@@ -187,6 +193,7 @@ class Pairing {
     void leave() {
         if (current == this) {
             stopWaiting();
+            Attempts.stopped(key, Attempts.Kind.PAIR);
             state = null;
         }
     }
@@ -194,8 +201,26 @@ class Pairing {
     /** Per il laboratorio e per chi ridisegna: mostra uno stato. */
     void show(State newState) {
         state = newState;
+        record(key, newState);
         if (box != null) {
             draw();
+        }
+    }
+
+    /** Lo dice agli elenchi; disaccoppiare non è un tentativo di collegarsi. */
+    private static void record(String key, State state) {
+        if (state == State.WAITING) {
+            Attempts.trying(key, Attempts.Kind.PAIR);
+        } else if (state == State.PAIRED || state == State.ALREADY) {
+            Attempts.done(key, Attempts.Kind.PAIR);
+        } else if (state == State.REFUSED) {
+            Attempts.failed(key, Attempts.Kind.PAIR, Attempts.Why.REFUSED);
+        } else if (state == State.SILENT) {
+            Attempts.failed(key, Attempts.Kind.PAIR, Attempts.Why.NO_ANSWER);
+        } else if (state == State.UNHEARD) {
+            Attempts.failed(key, Attempts.Kind.PAIR, Attempts.Why.NOT_HEARD);
+        } else if (state == State.FAILED) {
+            Attempts.failed(key, Attempts.Kind.PAIR, Attempts.Why.RADIO);
         }
     }
 
@@ -245,6 +270,7 @@ class Pairing {
         registered = true;
         handler.postDelayed(noAnswer, limitMs);
         state = first;
+        record(key, first);
         draw();
     }
 

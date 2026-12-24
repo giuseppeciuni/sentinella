@@ -300,7 +300,18 @@ installato l'apparecchio. Se sente un tracker, l'app rimanda alla sezione Tracke
 Bluetooth acceso, posizione accesa e il permesso «Posizione»; con il Bluetooth spento l'app sente
 solo le reti Wi-Fi.
 
-In fondo, **Accoppiati con il telefono** elenca gli apparecchi che il telefono conosce già, anche
+In ogni gruppo il più vicino sta in cima. L'elenco si rimette in ordine ogni 4 secondi, ma resta
+fermo mentre tocchi lo schermo e per 3 secondi dopo: così la riga non scappa da sotto il dito e
+non apri la scheda di un altro apparecchio. Chi tace sbiadisce, scende in fondo e dopo un minuto
+lascia l'elenco.
+
+**I tuoi tentativi**: dopo **Accoppia**, **Chiedi all'apparecchio**, **Fallo suonare** o
+**Telecomando** la riga dell'apparecchio porta un'etichetta. È grigia mentre ci prova, verde con
+il bordo verde se è riuscito, rossa con il bordo rosso se non è riuscito, con il motivo: per
+esempio «non ha risposto», «adesso non si sente», «ha detto di no», «chiede un accoppiamento».
+L'app lo ricorda finché resta aperta, e non lo salva.
+
+**Accoppiati con il telefono** elenca gli apparecchi che il telefono conosce già, anche
 quando tacciono: da lì si comandano e si disaccoppiano.
 
 **Bluetooth classico**: microspie audio, auricolari e apparecchi vecchi spesso non si annunciano, e
@@ -334,12 +345,15 @@ Ogni apparecchio ha la sua [scheda](#la-scheda-di-ogni-cosa), con «Localizza»,
   usati per seguire qualcuno. «È mio» dura circa un giorno, poi il tuo tracker cambia indirizzo; un
   Tile di solito tiene lo stesso.
 - Con il controllo continuo l'app cerca i tracker da sola ogni 15 minuti circa.
+- L'elenco va dal più vicino e porta le etichette dei tuoi tentativi, come nella sezione
+  [Bluetooth](#bluetooth).
 
 ### Far suonare un tracker
 
 Un tracker trovato si può far suonare anche se non è tuo: è la funzione contro gli inseguimenti
 che i produttori offrono a chiunque, senza account. L'app usa solo quella: si collega al tracker
-via Bluetooth solo quando tocchi **Fallo suonare** e confermi.
+via Bluetooth solo quando tocchi **Fallo suonare** e confermi. Nella scheda del tracker il
+pulsante sta subito sotto «Localizza», quando il tracker lo permette.
 
 | Tracker | Si può far suonare? |
 |---|---|

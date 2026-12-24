@@ -25,6 +25,10 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   (`BluetoothPages.Shelf`, `GONE_MS`); l'ordine riparte da capo solo se la pagina è rimasta chiusa
   più di 15 s (`CLOSED_MS`). Lo stesso in `WifiPages` (reti vicine), `TrackerPages.arrange`,
   `LookPages.fillList`. Anche i punti del radar restano al loro posto (`Radar.place`).
+  Bluetooth e Tracker, per scelta del proprietario (dicembre 2026), si rimettono in ordine di
+  vicinanza dentro ogni gruppo, ma solo ogni `REORDER_MS` (4 s) e mai se il dito è sullo schermo
+  o l'ha lasciato da meno di `HOLD_MS` (3 s): `MainActivity.dispatchTouchEvent` lo ricorda
+  (`touchedWithin`). Non togliere la pausa dopo il tocco: è ciò che tiene ferma la riga.
 - **Colorare una cosa a modo suo in una pagina** → la stessa telecamera rossa sul radar e ambra
   nell'elenco: chi guarda non sa a quale credere, e il rosso spaventa più di quanto l'indizio
   valga. Un nome o una marca sono un indizio: ambra, come nell'esito (`Verdict`). Il colore viene
@@ -474,6 +478,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   la conferma lo dice ogni volta. E se non si sente nulla non prova niente.
 - **Gestire i messaggi Bluetooth sul thread che li consegna** → arrivano su thread diversi, tardi o
   due volte. `Ringer` li rimette in fila sul suo `HandlerThread` e scarta chi arriva dopo la fine.
+- **Ricordare un tentativo di collegarsi in un file** → il proprietario ha scelto: solo in
+  memoria finché l'app è aperta (`Attempts`, al massimo `MAX_KEYS` apparecchi). Chi chiude la
+  pagina a metà lascia «interrotto», ma un successo già avuto resta (`Attempts.stopped`).
+  L'etichetta e il bordo verdi o rossi dicono com'è andato il collegamento, non quanto la cosa è
+  pericolosa: il testo accanto lo dice sempre, mai il colore da solo. (`Rows.attempt`)
+- **Mettere «Fallo suonare» in fondo alla scheda** → il proprietario lo vuole fra le prime cose,
+  subito sotto «Localizza» (`DevicePages.renderDetail`).
 
 ## Localizza e radar
 

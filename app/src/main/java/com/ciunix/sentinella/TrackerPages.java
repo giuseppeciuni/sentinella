@@ -55,6 +55,7 @@ class TrackerPages implements Signals.Listener {
     private final List<String> restOrder = new ArrayList<String>();
     private Map<String, Item> items = new LinkedHashMap<String, Item>();
     private long touched = -BluetoothPages.CLOSED_MS;
+    private long sortedAt = -BluetoothPages.REORDER_MS;
     private long outcomeTime = -1;
     private RadioRules.TrackerLog log = new RadioRules.TrackerLog();
     private Set<String> trusted = new HashSet<String>();
@@ -222,6 +223,7 @@ class TrackerPages implements Signals.Listener {
             restOrder.clear();
             lastDevice.clear();
             heardAt.clear();
+            sortedAt = -BluetoothPages.REORDER_MS;
         }
         touched = now;
         Map<String, Item> fresh = new LinkedHashMap<String, Item>();
@@ -268,6 +270,12 @@ class TrackerPages implements Signals.Listener {
         }
         items = fresh;
         arrange();
+        if (now - sortedAt >= BluetoothPages.REORDER_MS
+                && !host.touchedWithin(BluetoothPages.HOLD_MS)) {
+            sortedAt = now;
+            byNearness(lookOrder);
+            byNearness(restOrder);
+        }
         show();
     }
 
@@ -319,7 +327,10 @@ class TrackerPages implements Signals.Listener {
         return item.finding.name;
     }
 
-    /** Chi c'era resta al suo posto; i nuovi vanno in fondo al loro gruppo, i più gravi prima. */
+    /**
+     * Fra un riordino e l'altro chi c'era resta al suo posto; i nuovi vanno in fondo al loro
+     * gruppo, i più gravi prima.
+     */
     private void arrange() {
         lookOrder.retainAll(items.keySet());
         restOrder.retainAll(items.keySet());
@@ -354,6 +365,21 @@ class TrackerPages implements Signals.Listener {
                 restOrder.add(item.key);
             }
         }
+    }
+
+    /** Prima chi si sente, dal più vicino; poi chi tace, dall'ultimo segnale più forte. */
+    private void byNearness(List<String> keys) {
+        Collections.sort(keys, new Comparator<String>() {
+            @Override
+            public int compare(String first, String second) {
+                Item one = items.get(first);
+                Item other = items.get(second);
+                if (one.heardNow != other.heardNow) {
+                    return Boolean.compare(other.heardNow, one.heardNow);
+                }
+                return Integer.compare(rssiOf(other), rssiOf(one));
+            }
+        });
     }
 
     private static int rssiOf(Item item) {
@@ -422,7 +448,8 @@ class TrackerPages implements Signals.Listener {
         for (String key : keys) {
             Item item = items.get(key);
             looks.add(nameOf(item) + "|" + stateOf(item) + "|" + technicalOf(item) + "|"
-                + item.heardNow + "|" + item.look + "|" + (item.finding != null));
+                + item.heardNow + "|" + item.look + "|" + (item.finding != null) + "|"
+                + Rows.attemptLook(key));
         }
         return looks;
     }
@@ -519,8 +546,10 @@ class TrackerPages implements Signals.Listener {
         if (item.finding != null) {
             open = host.rows().opener(item.finding.key);
         }
-        View row = host.rows().row(badge, host.rows().texts(name, state, technicalOf(item)),
-            name, name + ", " + state, open, locate);
+        View row = host.rows().row(badge,
+            host.rows().texts(name, state, technicalOf(item), host.rows().attempt(item.key)),
+            name, host.rows().saidOf(name, state, item.key), open, locate);
+        host.rows().markAttempt(row, item.key);
         if (item.device != null && !item.heardNow) {
             row.setAlpha(BluetoothPages.QUIET_ALPHA);
         }

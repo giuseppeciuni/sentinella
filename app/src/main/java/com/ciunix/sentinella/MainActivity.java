@@ -16,9 +16,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -121,6 +123,9 @@ public class MainActivity extends Activity {
     private int pendingMode = Inspector.MODE_FULL;
     private boolean technical = false;
     private boolean started = false;
+    /** Il dito sullo schermo, e quando l'ha toccato l'ultima volta (elapsedRealtime). */
+    private boolean touching = false;
+    private long touchedAt = 0;
     private Beeper beeper;
     /** Vero dal tocco su un controllo alla sua fine: i giri del controllo continuo non suonano. */
     private boolean awaitingCheck = false;
@@ -284,6 +289,23 @@ public class MainActivity extends Activity {
         Inspector.setWatcher(watcher);
         catchUp();
         render();
+    }
+
+    /**
+     * Ricorda quando il dito tocca lo schermo: gli elenchi non si riordinano sotto il dito, se
+     * no si aprirebbe la scheda di un altro.
+     */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        touching = action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL;
+        touchedAt = SystemClock.elapsedRealtime();
+        return super.dispatchTouchEvent(event);
+    }
+
+    /** Vero se il dito è sullo schermo, o l'ha lasciato da meno di ms. */
+    boolean touchedWithin(long ms) {
+        return touching || SystemClock.elapsedRealtime() - touchedAt < ms;
     }
 
     @Override

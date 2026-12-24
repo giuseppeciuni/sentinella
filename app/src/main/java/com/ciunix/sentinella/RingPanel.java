@@ -146,6 +146,7 @@ class RingPanel {
             ringer.leave();
             ringer = null;
             onBusy(false);
+            Attempts.stopped(key, Attempts.Kind.RING);
         }
     }
 
@@ -246,6 +247,7 @@ class RingPanel {
             });
         stage = Ringer.Stage.SEARCHING;
         trace = "";
+        Attempts.trying(key, Attempts.Kind.RING);
         onBusy(true);
         draw();
         ringer.start();
@@ -255,6 +257,7 @@ class RingPanel {
         stage = newStage;
         stoppable = canStop;
         trace = newTrace;
+        record(key, newStage);
         // Obbedisce solo a chi ha la sua chiave: se suona è suo, e non è più da segnalare
         boolean proven = stage == Ringer.Stage.RINGING && tileKey() != null
             && !Inspector.trustedKeys(host).contains(key);
@@ -270,6 +273,47 @@ class RingPanel {
             host.render();
         } else {
             draw();
+        }
+    }
+
+    /**
+     * Lo dice agli elenchi. Un comando arrivato è un collegamento riuscito, anche se il
+     * tracker non dice se suona.
+     */
+    private static void record(String key, Ringer.Stage stage) {
+        Attempts.Kind ring = Attempts.Kind.RING;
+        switch (stage) {
+            case RINGING:
+            case SENT:
+            case FINISHED:
+            case CUT:
+            case UNCONFIRMED:
+                Attempts.done(key, ring);
+                break;
+            case STOPPED:
+                Attempts.stopped(key, ring);
+                break;
+            case REFUSED:
+                Attempts.failed(key, ring, Attempts.Why.REFUSED);
+                break;
+            case WRONG_KEY:
+                Attempts.failed(key, ring, Attempts.Why.WRONG_KEY);
+                break;
+            case CLOSED:
+                Attempts.failed(key, ring, Attempts.Why.CLOSED);
+                break;
+            case NOT_FOUND:
+                Attempts.failed(key, ring, Attempts.Why.NOT_HEARD);
+                break;
+            case SILENT:
+                Attempts.failed(key, ring, Attempts.Why.NO_ANSWER);
+                break;
+            case BUSY:
+            case UNAVAILABLE:
+                Attempts.failed(key, ring, Attempts.Why.RADIO);
+                break;
+            default:
+                break;
         }
     }
 

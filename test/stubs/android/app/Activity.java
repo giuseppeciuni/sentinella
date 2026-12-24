@@ -35,4 +35,5 @@ public class Activity extends android.content.ContextWrapper {
     protected void onPause() { }
     public final void setResult(int resultCode, Intent data) { }
     public boolean isDestroyed() { return false; }
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) { return false; }
 }

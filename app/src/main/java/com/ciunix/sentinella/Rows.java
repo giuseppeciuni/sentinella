@@ -1,5 +1,6 @@
 package com.ciunix.sentinella;
 
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -127,6 +128,64 @@ class Rows {
         view.setIncludeFontPadding(false);
         view.setSingleLine(true);
         return view;
+    }
+
+    // ---------------------------------------------------------------- tentativi
+
+    /**
+     * L'ultimo tentativo di collegarsi a questa cosa, come etichetta: verde se è riuscito, rossa
+     * con il motivo se non è riuscito, grigia se è in corso. Null se non ce n'è.
+     */
+    TextView attempt(String key) {
+        Attempts.Attempt last = Attempts.of(key);
+        if (last == null) {
+            return null;
+        }
+        TextView view = tag(Attempts.label(last, ui.lang), attemptInk(last));
+        // Il motivo può essere lungo: va a capo invece di sparire
+        view.setSingleLine(false);
+        view.setMaxLines(3);
+        return view;
+    }
+
+    /** Il bordo della riga nel colore dell'esito, perché si veda anche scorrendo in fretta. */
+    void markAttempt(View row, String key) {
+        Attempts.Attempt last = Attempts.of(key);
+        if (last == null || last.result == Attempts.Result.TRYING) {
+            return;
+        }
+        GradientDrawable shape = ui.rounded(Ui.CARD, 20);
+        shape.setStroke(ui.dp(2), attemptInk(last));
+        row.setBackground(ui.pressable(shape));
+    }
+
+    /** Ciò che ne dice chi legge lo schermo a voce, con l'ultimo tentativo se c'è. */
+    String saidOf(String name, String state, String key) {
+        String said = name + ", " + state;
+        Attempts.Attempt last = Attempts.of(key);
+        if (last != null) {
+            said = said + ", " + Attempts.label(last, ui.lang);
+        }
+        return said;
+    }
+
+    /** Ciò che dell'etichetta si vede, per sapere quando rifare la riga. */
+    static String attemptLook(String key) {
+        Attempts.Attempt last = Attempts.of(key);
+        if (last == null) {
+            return "";
+        }
+        return last.look();
+    }
+
+    private static int attemptInk(Attempts.Attempt last) {
+        if (last.result == Attempts.Result.DONE) {
+            return Ui.ONLINE;
+        }
+        if (last.result == Attempts.Result.FAILED) {
+            return Ui.ALERT;
+        }
+        return Ui.NEUTRAL;
     }
 
     /** La riga di una cosa sul radar. */

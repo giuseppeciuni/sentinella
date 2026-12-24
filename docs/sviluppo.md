@@ -55,8 +55,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centoquarantasei file sorgente.
-  - Settantaquattro **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Centoquarantasette file sorgente.
+  - Settantacinque **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni), `Fix`
     (una posizione del telefono, la distanza e la zona), `Trail` (che cosa si segna delle
     posizioni, come si ordina, quanto si tiene),
@@ -65,8 +65,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     segnale proprio di un apparecchio di rete), `Guide` (la guida); per il video `Link` (la rete
     da usare), `Login` (Basic e Digest), `Rtsp` (il collegamento), `Rtp` (dai pacchetti ai
     fotogrammi), `Onvif` (la ricerca dell'indirizzo); `Xml` (le risposte di telecamere e router),
-    `Gateway` (le domande al router), `Chime` (il suono dei tracker), `TileTalk` (quello
-    di un Tile della persona, con la sua chiave), `Glints` con
+    `Gateway` (le domande al router), `Chime` (il suono dei tracker), `Attempts` (i tentativi
+    di collegarsi), `TileTalk` (quello di un Tile della persona, con la sua chiave), `Glints` con
     `GlintsMotion`, `GlintsSpots` e `GlintsTrack` (i riflessi degli obiettivi), `Trial` (una
     prova registrata), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`;
     `Facts` con `BleFacts`, `WifiFacts` e `LanFacts` (le schede tecniche), `Ports` (porte e

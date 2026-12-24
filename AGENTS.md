@@ -138,7 +138,7 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (112 prove, circa 4 minuti),
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (113 prove, circa 4 minuti),
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
@@ -211,7 +211,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Telecomando: apparecchi della rete | `NetLink`, `NetCommand`, `Dialects`, `Dialect`, `RemoteKey`, `Web`, `Tls`, `Json` | Telecomando |
 | Telecomando: TV | `TvDialect`, `TvLine`, `SamsungTv`, `LgTv`, `AndroidTv`, `TclTv`, `Cast`, `Ws`, `Grant`, `Identity`, `Proto` | Telecomando |
 | Telecomando: stereo, interruttori, climatizzatori | `Renderer`, `WebRemote`, `Climate`, `Daikin`, `DaikinJson`, `Gree`, `Echonet`, `Line` | Telecomando |
-| Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `ClassicSearch`, `TrackerPages`, `RadioRules`, `BleSession`, `Chime`, `TileTalk`, `Ringer`, `RingPanel` | Tracker |
+| Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `ClassicSearch`, `TrackerPages`, `Attempts`, `RadioRules`, `BleSession`, `Chime`, `TileTalk`, `Ringer`, `RingPanel` | Tracker |
 | Radar di ogni sezione | `Radar`, `RadarView`, `RadarPanel`, `WavePanel`, `Waves`, `WaveView` | Localizza e radar |
 | «Localizza» | `LocatePages`, `SameDevice`, `Finder`, `FinderView`, `LiveSignals`, `Motion`, `Compass` | Localizza e radar |
 | Video di una telecamera propria | `CameraActivity`, `CameraPlayer`, `Rtsp`, `Rtp`, `Login`, `Onvif`, `Streams`, `Vault`, `Link` | Video |

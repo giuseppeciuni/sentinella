@@ -42,6 +42,7 @@ class Ui {
     static final int NEUTRAL_TINT = 0xFFDFE6E9;
     static final int WHITE = 0xFFFFFFFF;
     static final int ONLINE = 0xFF1F9D6B;
+    static final int ONLINE_TINT = 0xFFD7F0E4;
 
     static final int NIGHT = 0xFF0A2823;
     static final int NIGHT_RAISED = 0xFF123B34;
@@ -115,6 +116,9 @@ class Ui {
         }
         if (ink == BRAND) {
             return BRAND_TINT;
+        }
+        if (ink == ONLINE) {
+            return ONLINE_TINT;
         }
         return NEUTRAL_TINT;
     }

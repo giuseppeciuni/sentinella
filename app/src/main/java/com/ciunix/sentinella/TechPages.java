@@ -199,6 +199,7 @@ class TechPages implements Signals.Listener {
             reader.leave();
             reader = null;
             host.signals().pause(false);
+            Attempts.stopped(key, Attempts.Kind.READ);
         }
         ping.leave();
         // Se la risposta si è persa uscendo, la prossima volta si richiede
@@ -523,6 +524,7 @@ class TechPages implements Signals.Listener {
         // La ricerca disturba il collegamento: l'ascolto riprende appena finito
         host.signals().pause(true);
         asked = null;
+        Attempts.trying(key, Attempts.Kind.READ);
         fillAsk();
         reader.start();
     }
@@ -535,6 +537,17 @@ class TechPages implements Signals.Listener {
         }
         asked = outcome;
         askedFacts = facts;
+        if (outcome == BleReader.Outcome.READ) {
+            Attempts.done(key, Attempts.Kind.READ);
+        } else if (outcome == BleReader.Outcome.LOCKED) {
+            Attempts.failed(key, Attempts.Kind.READ, Attempts.Why.LOCKED);
+        } else if (outcome == BleReader.Outcome.UNHEARD) {
+            Attempts.failed(key, Attempts.Kind.READ, Attempts.Why.NOT_HEARD);
+        } else if (outcome == BleReader.Outcome.SILENT) {
+            Attempts.failed(key, Attempts.Kind.READ, Attempts.Why.NO_ANSWER);
+        } else {
+            Attempts.failed(key, Attempts.Kind.READ, Attempts.Why.RADIO);
+        }
         host.render();
     }
 

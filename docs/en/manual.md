@@ -296,7 +296,18 @@ announcement. It is a clue: the name is chosen by whoever set the device up. If 
 tracker, it points you to the Trackers section. It needs Bluetooth on, location on and the
 “Location” permission; with Bluetooth off the app only hears Wi-Fi networks.
 
-At the bottom, **Paired with the phone** lists the devices the phone already knows, even when they
+In each group the closest device is at the top. The list puts itself back in order every 4
+seconds, but stays still while you touch the screen and for 3 seconds after: so a row does not
+slip from under your finger and you do not open another device's page. A silent device fades,
+moves to the bottom and leaves the list after a minute.
+
+**Your attempts**: after **Pair**, **Ask the device**, **Make it ring** or **Remote control**, the
+device's row carries a label. It is grey while trying, green with a green border if it worked, red
+with a red border if it did not, with the reason: for example “no answer”, “not heard right
+now”, “it said no”, “it asks for pairing”. The app remembers it while it stays open, and does not
+save it.
+
+**Paired with the phone** lists the devices the phone already knows, even when they
 are silent: from there you control and unpair them.
 
 **Classic Bluetooth**: audio bugs, earpieces and older devices often do not advertise, and are not
@@ -331,12 +342,15 @@ if it is paired, and Technical information.
   to follow someone. “It's mine” lasts about a day; then your tracker changes address. A Tile usually
   keeps the same one.
 - With the continuous check the app searches for trackers on its own about every 15 minutes.
+- The list goes from the closest and carries the labels of your attempts, as in the
+  [Bluetooth](#bluetooth) section.
 
 ### Making a tracker ring
 
 A tracker you found can be made to ring even if it is not yours: it is the anti-stalking feature
 makers offer to everyone, with no account. The app uses only that: it connects to the tracker over
-Bluetooth only when you tap **Make it ring** and confirm.
+Bluetooth only when you tap **Make it ring** and confirm. On the tracker's page the button sits
+right below “Locate”, when the tracker allows it.
 
 | Tracker | Can it be made to ring? |
 |---|---|

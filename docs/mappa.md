@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 146 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 147 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -258,6 +258,9 @@ Radio e tracker
   `Ringer`, quando ha una chiave; `RingPanel` la chiede, `RemoteStore` la tiene cifrata.
 - `Ringer`: il collegamento GATT che esegue `Chime` o `TileTalk`, su un suo thread. Da `RingPanel`;
   `GuardService` ne guarda `isBusy()`.
+- `Attempts` **M**: l'ultimo tentativo di collegarsi a ogni apparecchio («Accoppia», «Chiedi
+  all'apparecchio», «Fallo suonare», «Telecomando») e com'è andato, in memoria finché l'app è
+  aperta. Lo scrivono `Pairing`, `TechPages`, `RingPanel`, `RemotePages`; lo mostra `Rows`.
 - `RingPanel`: il riquadro «Fallo suonare», e per un Tile «È mio: ho la sua chiave». Da `DevicePages`
   (scheda tracker) e `LocatePages`, che mentre suona mette in pausa l'ascolto (`onBusy` →
   `Signals.pause`).

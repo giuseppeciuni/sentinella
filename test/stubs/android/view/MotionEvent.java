@@ -6,6 +6,7 @@ public final class MotionEvent {
     public static final int ACTION_UP = 1;
     public final int getActionMasked() { return 0; }
     public static final int ACTION_MOVE = 2;
+    public static final int ACTION_CANCEL = 3;
     public final long getEventTime() { return 0L; }
     public final float getX() { return 0; }
     public final float getY() { return 0; }

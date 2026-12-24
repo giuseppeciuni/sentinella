@@ -71,6 +71,9 @@ class RemotePages {
     private final RemoteLink.Watcher watcher = new RemoteLink.Watcher() {
         @Override
         public void onState() {
+            if (link != null) {
+                record(key, link.state);
+            }
             if (editor != null && MainActivity.PAGE_BUTTON.equals(host.currentPage())) {
                 editor.onState();
             } else if (statusBox != null) {
@@ -206,9 +209,38 @@ class RemotePages {
             // La radio è una sola: cercare intanto disturba il collegamento
             host.signals().pause(true);
         }
+        Attempts.trying(key, Attempts.Kind.REMOTE);
         link.start();
         if (statusBox != null) {
             draw();
+        }
+    }
+
+    /** Lo dice agli elenchi: pronto è riuscito, le domande sullo schermo sono in corso. */
+    private static void record(String key, RemoteLink.State state) {
+        Attempts.Kind remote = Attempts.Kind.REMOTE;
+        switch (state) {
+            case READY:
+                Attempts.done(key, remote);
+                break;
+            case LOST:
+                Attempts.failed(key, remote, Attempts.Why.LOST);
+                break;
+            case SILENT:
+                Attempts.failed(key, remote, Attempts.Why.NO_ANSWER);
+                break;
+            case REFUSED:
+                Attempts.failed(key, remote, Attempts.Why.REFUSED);
+                break;
+            case CLOSED:
+                Attempts.failed(key, remote, Attempts.Why.CLOSED);
+                break;
+            case UNAVAILABLE:
+                Attempts.failed(key, remote, Attempts.Why.RADIO);
+                break;
+            default:
+                Attempts.trying(key, remote);
+                break;
         }
     }
 
@@ -216,6 +248,7 @@ class RemotePages {
         if (link != null) {
             link.leave();
             link = null;
+            Attempts.stopped(key, Attempts.Kind.REMOTE);
             if (!isNetwork()) {
                 host.signals().pause(false);
             }

@@ -846,6 +846,10 @@ class DevicePages implements Signals.Listener {
         addPortrait(finding, net, entry);
         addLive(finding);
         addLocate(finding);
+        if (isTracker(finding)) {
+            // Il suono è il modo più rapido per trovarlo: subito sotto «Localizza», se c'è
+            ring.addTo(finding.key);
+        }
         addWhatToDo(finding);
         if (finding.device != null) {
             addDeviceActions(finding);
@@ -1060,6 +1064,12 @@ class DevicePages implements Signals.Listener {
             }), ui.below(10));
     }
 
+    /** Un tracker sentito con il Bluetooth: l'unico a cui si può chiedere un suono. */
+    private static boolean isTracker(Verdict.Finding finding) {
+        return finding.device == null && finding.source == Verdict.Source.BLUETOOTH
+            && finding.tracker;
+    }
+
     static boolean isCamera(Verdict.Finding finding) {
         return finding.symbol.isCamera() || finding.symbol == Symbol.WIFI_CAMERA;
     }
@@ -1242,11 +1252,9 @@ class DevicePages implements Signals.Listener {
 
     /** Reti, tracker e rischi: si possono far suonare (i tracker) oppure accettare. */
     private void addSignalActions(final Verdict.Finding finding) {
-        // Accoppiare solo ciò che non è un tracker; far suonare solo i tracker
+        // Accoppiare solo ciò che non è un tracker; il suono dei tracker sta più in alto
         if (finding.source == Verdict.Source.BLUETOOTH && !finding.tracker) {
             pairing.addTo(finding);
-        } else if (finding.source == Verdict.Source.BLUETOOTH) {
-            ring.addTo(finding.key);
         }
         boolean ownable = finding.source == Verdict.Source.BLUETOOTH
             || finding.key.startsWith("wifi:");
