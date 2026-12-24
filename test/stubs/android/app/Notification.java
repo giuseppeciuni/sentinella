@@ -24,4 +24,5 @@ public class Notification {
         public Builder setOnlyAlertOnce(boolean onlyAlertOnce) { return this; }
         public Notification build() { return null; }
     }
+    public static final String CATEGORY_REMINDER = "reminder";
 }

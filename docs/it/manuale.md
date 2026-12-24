@@ -311,6 +311,14 @@ il bordo verde se è riuscito, rossa con il bordo rosso se non è riuscito, con 
 esempio «non ha risposto», «adesso non si sente», «ha detto di no», «chiede un accoppiamento».
 L'app lo ricorda finché resta aperta, e non lo salva.
 
+**Avvisami se resta indietro**: nella scheda di un apparecchio accoppiato e segnato «È mio»
+(cuffie, orologio, casse, auto) puoi chiedere un avviso quando si scollega dal telefono e non
+torna entro pochi secondi: ti accorgi subito se lo hai lasciato al bar. Funziona anche ad app
+chiusa e senza il controllo continuo. L'avviso arriva anche se lo spegni tu o lo metti nella
+custodia; non arriva se spegni il Bluetooth del telefono. Non vale per i tracker, che non si
+collegano al telefono. Collegare o scollegare l'audio di cuffie e casse dall'app non si può:
+Android lo lascia fare solo alle sue impostazioni.
+
 **Accoppiati con il telefono** elenca gli apparecchi che il telefono conosce già, anche
 quando tacciono: da lì si comandano e si disaccoppiano.
 

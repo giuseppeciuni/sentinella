@@ -3,6 +3,7 @@ package com.ciunix.sentinella;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertSame;
 
 import android.app.AlertDialog;
@@ -109,6 +110,64 @@ public class SchedaLab {
             Collections.singleton(adapter.getRemoteDevice(SPEAKER)));
         a.render();
         assertNotNull(Aiuti.testo(root(), "Già accoppiato"));
+    }
+
+    /**
+     * «Avvisami se resta indietro», chiesto dal proprietario: solo per un accoppiato «È mio»;
+     * avvisa se si scollega e non torna, tace se torna subito.
+     */
+    @Test
+    public void restaIndietro() throws Exception {
+        apri();
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        Shadows.shadowOf(adapter).setState(BluetoothAdapter.STATE_ON);
+        android.bluetooth.BluetoothDevice speaker = adapter.getRemoteDevice(SPEAKER);
+        Shadows.shadowOf(adapter).setBondedDevices(Collections.singleton(speaker));
+        String key = "ble:" + SPEAKER;
+        a.openDetail(key);
+        assertNull("prima va segnato come suo", Aiuti.testo(root(), "Avvisami se resta indietro"));
+        Inspector.setTrusted(a, key, true);
+        a.render();
+        Aiuti.tocca(Aiuti.testo(root(), "Avvisami se resta indietro"));
+        assertTrue("la scelta resta", LeftBehind.watched(a).contains(key));
+        assertNotNull(Aiuti.testo(root(), "Non avvisarmi più se resta indietro"));
+        Shot.take(a, "tn-resta-indietro", true);
+
+        android.app.NotificationManager manager = (android.app.NotificationManager)
+            a.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        org.robolectric.shadows.ShadowNotificationManager notices = Shadows.shadowOf(manager);
+        // Si scollega e torna subito: nessun avviso
+        a.sendBroadcast(acl(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED, speaker));
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        a.sendBroadcast(acl(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED, speaker));
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(LeftBehind.WAIT_MS + 500,
+            java.util.concurrent.TimeUnit.MILLISECONDS);
+        assertEquals("tornato subito: niente", 0, notices.size());
+        // Si scollega e non torna: avviso
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1));
+        a.sendBroadcast(acl(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED, speaker));
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(LeftBehind.WAIT_MS + 500,
+            java.util.concurrent.TimeUnit.MILLISECONDS);
+        assertEquals("rimasto indietro: un avviso", 1, notices.size());
+        String title = notices.getAllNotifications().get(0).extras
+            .getCharSequence(android.app.Notification.EXTRA_TITLE).toString();
+        assertTrue(title, title.endsWith("si è scollegato"));
+        // Il Bluetooth del telefono si spegne: scollega tutto, ma non è una cosa dimenticata
+        manager.cancelAll();
+        Shadows.shadowOf(adapter).setState(BluetoothAdapter.STATE_TURNING_OFF);
+        a.sendBroadcast(acl(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED, speaker));
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(LeftBehind.WAIT_MS + 500,
+            java.util.concurrent.TimeUnit.MILLISECONDS);
+        assertEquals("Bluetooth spento: niente", 0, notices.size());
+        Shadows.shadowOf(adapter).setState(BluetoothAdapter.STATE_ON);
+        LeftBehind.setWatched(a, key, false);
+    }
+
+    private static android.content.Intent acl(String action,
+                                              android.bluetooth.BluetoothDevice device) {
+        android.content.Intent intent = new android.content.Intent(action);
+        intent.putExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE, device);
+        return intent;
     }
 
     @Test

@@ -360,7 +360,7 @@ class Pairing {
     }
 
     @SuppressWarnings("deprecation")
-    private static BluetoothDevice deviceOf(Intent intent) {
+    static BluetoothDevice deviceOf(Intent intent) {
         if (Build.VERSION.SDK_INT >= 33) {
             return intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
         }

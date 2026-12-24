@@ -427,6 +427,16 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   (`Echonet.ask`)
 - **Passare dai server di un produttore** → nulla esce dalla rete di casa. Un apparecchio che si
   comanda solo da Internet non si comanda da qui, e la pagina lo dice.
+- **Avvisare «resta indietro» a ogni scollegamento** → un collegamento cade un istante e torna,
+  e chi spegne il Bluetooth del telefono scollega tutto. `LeftBehind` ignora lo scollegamento se
+  la radio non è `STATE_ON`, e aspetta `WAIT_MS` (8 s, sotto i 10 s concessi a `goAsync`): se nel
+  frattempo arriva `ACL_CONNECTED` non avvisa. Un apparecchio spento dalla persona fa comunque
+  scattare l'avviso, e il testo lo dice. Non registrare il ricevitore nel codice: ad app chiusa
+  non arriverebbe nulla; nel manifest va bene perché i due messaggi ACL sono fra le eccezioni.
+- **Collegare o scollegare l'audio di cuffie e casse** → fino ad Android 16 non c'è un modo
+  pubblico (`BluetoothA2dp.connect` è nascosto, bloccato da Android 9 per chi punta oltre la 28);
+  `BluetoothDevice.connect` arriva con l'API 37 e vuole un permesso di sistema. Non provarci
+  con la riflessione.
 
 ## Tracker
 

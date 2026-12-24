@@ -282,6 +282,13 @@ public final class R {
         public static final int dev_not_recognisable = 2130968756;
         public static final int dev_open_router = 2130968757;
         public static final int dev_refresh_quick = 2130968758;
+        public static final int dev_left_on = 2130969532;
+        public static final int dev_left_off = 2130969533;
+        public static final int dev_left_note = 2130969534;
+        public static final int left_channel = 2130969535;
+        public static final int left_channel_text = 2130969536;
+        public static final int left_title = 2130969537;
+        public static final int left_text = 2130969538;
         public static final int dev_wake = 2130969528;
         public static final int dev_wake_sent = 2130969529;
         public static final int dev_wake_failed = 2130969530;

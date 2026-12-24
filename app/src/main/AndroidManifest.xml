@@ -102,6 +102,19 @@
             android:name=".GuardService$TickReceiver"
             android:exported="false" />
 
+        <!-- «Avvisami se resta indietro»: Android dice quando un accoppiato si scollega.
+             Esportato perché il messaggio lo manda il Bluetooth del sistema, un'altra app:
+             con exported="false" non arriverebbe. Un messaggio falso di un'altra app può solo
+             far comparire un avviso, e solo per un apparecchio scelto dalla persona. -->
+        <receiver
+            android:name=".LeftBehind"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".GuardService$BootReceiver"
             android:exported="true">

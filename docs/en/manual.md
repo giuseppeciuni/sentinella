@@ -307,6 +307,14 @@ with a red border if it did not, with the reason: for example “no answer”, �
 now”, “it said no”, “it asks for pairing”. The app remembers it while it stays open, and does not
 save it.
 
+**Tell me if it gets left behind**: on the card of a device paired and marked “It's mine”
+(headphones, watch, speakers, car) you can ask for a notice when it disconnects from the phone and
+does not come back within a few seconds: you notice at once if you left it at the bar. It works
+with the app closed and without the continuous check. The notice also comes if you turn the
+device off or put it in its case; it does not come if you turn off the phone's Bluetooth. It does
+not apply to trackers, which do not connect to the phone. Connecting or disconnecting the audio
+of headphones and speakers from the app is not possible: Android leaves that to its own settings.
+
 **Paired with the phone** lists the devices the phone already knows, even when they
 are silent: from there you control and unpair them.
 

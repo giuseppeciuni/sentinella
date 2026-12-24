@@ -73,9 +73,10 @@ public class Controlli {
         "android.permission.WAKE_LOCK",
         "android.permission.CAMERA"
     };
-
+    /** Componenti che altre app possono aprire: icona, riavvio, Bluetooth del sistema. */
     /** Componenti che altre app possono aprire: l'icona dell'app e il riavvio del telefono. */
-    private static final String[] EXPORTED = {".MainActivity", ".GuardService$BootReceiver"};
+    private static final String[] EXPORTED = {".MainActivity", ".GuardService$BootReceiver",
+        ".LeftBehind"};
 
     /** Le sole domande che l'app fa al router: tutte di lettura (vedi Gateway). */
     private static final String[] GATEWAY_ACTIONS = {

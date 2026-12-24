@@ -10,4 +10,6 @@ public final class BluetoothAdapter {
     public boolean startDiscovery() { return false; }
     public boolean cancelDiscovery() { return false; }
     public boolean isDiscovering() { return false; }
+    public static final int STATE_ON = 12;
+    public int getState() { return STATE_ON; }
 }

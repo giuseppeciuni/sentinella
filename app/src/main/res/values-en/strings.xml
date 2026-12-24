@@ -95,6 +95,13 @@
     <string name="dev_show_video">Show the video</string>
     <string name="dev_no_admin_page">It offers no administration page: it is usually controlled only from its maker\'s app.</string>
     <string name="dev_change_name">Change name or type</string>
+    <string name="dev_left_on">Tell me if it gets left behind</string>
+    <string name="dev_left_off">Stop telling me if it gets left behind</string>
+    <string name="dev_left_note">If it disconnects from the phone and does not come back within a few seconds, I send you a notice. It also comes if you turn it off or put it in its case: check that you have it.</string>
+    <string name="left_channel">Things left behind</string>
+    <string name="left_channel_text">One of your Bluetooth devices disconnected and did not come back</string>
+    <string name="left_title">%1$s disconnected</string>
+    <string name="left_text">If you did not turn it off, it may have been left behind: go back to where you last used it.</string>
     <string name="dev_wake">Turn on (Wake-on-LAN)</string>
     <string name="dev_wake_sent">I sent the wake-up to %1$s. If it is off and allows it, it turns on in a few seconds: you will see it at the next check.</string>
     <string name="dev_wake_failed">The wake-up did not go out: the phone must be on the Wi-Fi where I saw it.</string>

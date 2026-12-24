@@ -1294,6 +1294,32 @@ class DevicePages implements Signals.Listener {
         }, "wake").start();
     }
 
+    /**
+     * «Avvisami se resta indietro»: solo per un Bluetooth accoppiato e segnato «È mio», perché
+     * solo ciò che si collega al telefono fa sapere quando si scollega.
+     */
+    private void addLeftBehind(final Verdict.Finding finding) {
+        if (finding.source != Verdict.Source.BLUETOOTH || finding.tracker || !finding.trusted
+                || Bonds.get(host, finding.key) == null) {
+            return;
+        }
+        final boolean on = LeftBehind.watched(host).contains(finding.key);
+        String text = s(R.string.dev_left_on);
+        if (on) {
+            text = s(R.string.dev_left_off);
+        }
+        addAction(R.drawable.ic_alert, text, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                LeftBehind.setWatched(host, finding.key, !on);
+                host.render();
+            }
+        });
+        if (on) {
+            addNote(s(R.string.dev_left_note));
+        }
+    }
+
     /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
     private static boolean isOwnCamera(Verdict.Finding finding) {
         return finding.device != null && finding.trusted && finding.symbol.isCamera();
@@ -1332,9 +1358,14 @@ class DevicePages implements Signals.Listener {
             @Override
             public void onClick(View view) {
                 Inspector.setTrusted(host, finding.key, newValue);
+                if (!newValue) {
+                    // Non più suo: niente più avvisi su di lui
+                    LeftBehind.setWatched(host, finding.key, false);
+                }
                 host.render();
             }
         });
+        addLeftBehind(finding);
         // Un Tile di solito tiene lo stesso indirizzo
         if (finding.tracker && !finding.trusted && !ring.isTile()) {
             addNote(s(R.string.dev_tracker_address_note));

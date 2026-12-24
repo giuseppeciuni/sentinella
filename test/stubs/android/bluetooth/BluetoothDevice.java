@@ -26,4 +26,6 @@ public final class BluetoothDevice implements android.os.Parcelable {
     public BluetoothClass getBluetoothClass() { return null; }
     public android.os.ParcelUuid[] getUuids() { return null; }
     public BluetoothSocket createRfcommSocketToServiceRecord(java.util.UUID uuid) throws java.io.IOException { return null; }
+    public static final String ACTION_ACL_CONNECTED = "android.bluetooth.device.action.ACL_CONNECTED";
+    public static final String ACTION_ACL_DISCONNECTED = "android.bluetooth.device.action.ACL_DISCONNECTED";
 }
