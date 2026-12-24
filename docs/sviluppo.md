@@ -55,8 +55,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centoquarantasette file sorgente.
-  - Settantacinque **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Centoquarantotto file sorgente.
+  - Settantasei **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni), `Fix`
     (una posizione del telefono, la distanza e la zona), `Trail` (che cosa si segna delle
     posizioni, come si ordina, quanto si tiene),
@@ -71,7 +71,7 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     prova registrata), `RoomCheck` (il controllo guidato e il testo del resoconto), `Pdf`;
     `Facts` con `BleFacts`, `WifiFacts` e `LanFacts` (le schede tecniche), `Ports` (porte e
     protocolli di un apparecchio), `Services` (che cosa aprire su una porta), `HttpCheck`
-    («Analizza HTTP»), `Vnc` (lo schermo di un computer), `Trace` (il percorso), `Ping` (i conti di una serie di ping),
+    («Analizza HTTP»), `Vnc` (lo schermo di un computer), `Wake` (il Wake-on-LAN), `Trace` (il percorso), `Ping` (i conti di una serie di ping),
     `RouterSteps` (dove si tocca nella pagina del router); per i telecomandi `RemoteKey` (i
     tasti), `Dialect` (un modo di comandare), `Dialects` (quali parla un apparecchio), `Web` (una
     richiesta HTTP mai ripetuta), `Tls` (la cifratura), `Json` (le risposte); le TV `SamsungTv`,

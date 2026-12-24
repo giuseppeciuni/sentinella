@@ -204,7 +204,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Aperto verso Internet | `Gateway`, `Xml` | Router |
 | Informazioni tecniche di ogni cosa | `TechPages`, `Facts`, `BleFacts`, `WifiFacts`, `LanFacts`, `BleReader` | Scheda tecnica e azioni |
 | Ping, porte e protocolli, percorso | `TechPages`, `Ping`, `Echo`, `PingPanel`, `PingView`, `Ports`, `Trace`, `Inspector` | Scheda tecnica e azioni |
-| Che cosa aprire su una porta: pagina, analisi HTTP, schermo VNC, desktop remoto | `TechPages`, `Services`, `HttpCheck`, `Vnc`, `VncActivity` | Scheda tecnica e azioni |
+| Che cosa aprire su una porta: pagina, analisi HTTP, schermo VNC, desktop remoto; Wake-on-LAN | `TechPages`, `Services`, `HttpCheck`, `Vnc`, `VncActivity`, `Wake` | Scheda tecnica e azioni |
 | Accoppia; sospendi, blocca, togli dall'elenco | `Pairing`, `BlockPages`, `RouterSteps`, `DevicePages`, `Census` | Scheda tecnica e azioni |
 | Telecomando: pagina, pulsanti della persona, accoppiati | `RemotePages`, `ButtonPage`, `RemoteButton`, `RemoteStore`, `Bonds` | Telecomando |
 | Telecomando: collegamenti Bluetooth | `RemoteLink`, `BleLink`, `SerialLink`, `BleRules` | Telecomando |
@@ -276,6 +276,7 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | Mai i server di un produttore, nemmeno per un climatizzatore che si comanda solo così | nulla esce dal telefono; la pagina dice che serve l'app del produttore |
 | La chiave di un Tile la prende la persona con `tools/ChiaveTile.java`, sul suo computer | l'app non parla con Tile e non chiede la password di nessun account |
 | Porte, percorso e ping solo verso la rete locale, e solo a richiesta | nulla esce dalla rete; certi apparecchi si bloccano |
+| Wake-on-LAN solo per un apparecchio «Lo conosco» che il Telecomando accetta, con il telefono in quella rete, un pacchetto per tocco a tutta la rete (porta 9) | accende un apparecchio: è un comando, come il Telecomando; l'ha chiesto il proprietario (dicembre 2026) |
 | Schermo VNC solo per un apparecchio «Lo conosco», nella rete del telefono e con il suo MAC; desktop remoto e altre app per tutti, con un avviso se non è segnato come suo | VNC comanda il computer, come il Telecomando; l'ha deciso il proprietario (dicembre 2026), portando i servizi 1-4 dalla 5.4 di un altro ramo |
 | Fotocamera: stesse richieste su tutti i telefoni, esposizione automatica | l'esposizione manuale spegne la torcia sui telefoni vecchi |
 | Torcia: al massimo due lampi al secondo, e luce fissa come scelta pari | rischio per chi soffre di epilessia |

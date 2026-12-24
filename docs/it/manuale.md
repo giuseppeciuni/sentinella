@@ -663,6 +663,16 @@ produttore, e la pagina lo dice.
 **Accendi dalla rete** manda il segnale che sveglia un apparecchio spento (Wake-on-LAN). Funziona solo
 se l'apparecchio lo permette, di solito con una voce delle sue impostazioni.
 
+### Accendere un computer (Wake-on-LAN)
+
+Nella scheda di un apparecchio della rete segnato «Lo conosco» (non router, telefoni, telecamere o
+baby monitor), con il telefono nel Wi-Fi di quella rete, **Accendi (Wake-on-LAN)** manda il
+«pacchetto magico» che accende un computer spento: un messaggio a tutta la rete di casa con il suo
+indirizzo MAC, uno per tocco. Il computer deve avere il Wake-on-LAN acceso nelle sue impostazioni
+e, di solito, essere collegato con il cavo. Non risponde: se si è acceso lo vedi al controllo
+successivo. Se il suo MAC è inventato dal sistema (indirizzo privato), da spento non lo ascolta, e
+la scheda lo dice.
+
 ### Apparecchi Bluetooth
 
 I **comandi già pronti** sono quelli uguali per ogni marca, e compaiono solo se l'apparecchio li

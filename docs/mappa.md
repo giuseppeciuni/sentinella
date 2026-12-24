@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 147 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 148 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -166,6 +166,8 @@ Scheda tecnica e azioni su una cosa trovata
   domanda parte da un tocco e si ferma uscendo (`leave`). Da `DevicePages`, `BlockPages`.
 - `Ports` **M**: le porte di un solo apparecchio e che cosa ci parla, con domande innocue. Da
   `Inspector.examine`.
+- `Wake` **M**: il «pacchetto magico» del Wake-on-LAN, quali MAC lo possono ricevere, l'indirizzo
+  di tutta la rete dal prefisso. Da `DevicePages` («Accendi»), con `Inspector.wifiLink`.
 - `Services` **M**: quali pulsanti sotto ogni porta trovata (pagina, analisi HTTP, schermo VNC,
   desktop remoto, copia l'indirizzo); VNC spento se l'apparecchio non è della persona. Da
   `TechPages.addServices`.

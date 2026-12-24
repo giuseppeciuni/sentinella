@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.time.ZoneId;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -1124,6 +1125,7 @@ class DevicePages implements Signals.Listener {
                 }
             });
         }
+        addWake(finding);
         List<NetworkScanner.WebPage> pages = finding.device.getPages();
         if (!pages.isEmpty()) {
             addAction(R.drawable.ic_gear, s(R.string.dev_admin_page),
@@ -1230,6 +1232,66 @@ class DevicePages implements Signals.Listener {
             }
         }
         return null;
+    }
+
+    /**
+     * «Accendi (Wake-on-LAN)»: solo per ciò che la persona ha segnato «Lo conosco» e che il
+     * Telecomando accetta. Che il telefono sia nella sua rete lo guardo al tocco: la scheda può
+     * restare aperta mentre il Wi-Fi cambia. Un tocco, un pacchetto.
+     */
+    private void addWake(final Verdict.Finding finding) {
+        if (!finding.trusted || !RemotePages.suits(finding)) {
+            return;
+        }
+        final String mac = finding.device.mac;
+        if (!Wake.usable(mac)) {
+            if (RadioRules.isRandomMac(mac)) {
+                addFact(R.drawable.ic_power, s(R.string.dev_wake_random));
+            }
+            return;
+        }
+        final String name = finding.name;
+        final String key = finding.key;
+        addAction(R.drawable.ic_power, s(R.string.dev_wake), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                wake(key, name, mac);
+            }
+        });
+    }
+
+    private void wake(String key, final String name, final String mac) {
+        // Solo nella rete in cui il censimento l'ha visto: altrove andrebbe ad altri
+        Census.Net net = null;
+        if (Inspector.currentNetworkKey(host) != null) {
+            net = Inspector.shownNet(host);
+        }
+        final Link link = Inspector.wifiLink(host);
+        if (link == null || net == null || Inspector.census(host).entry(net, key) == null) {
+            host.toast(s(R.string.dev_wake_failed));
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String said = s(R.string.dev_wake_sent, name);
+                try {
+                    Wake.send(link, link.everyone(), mac);
+                } catch (IOException error) {
+                    said = s(R.string.dev_wake_failed);
+                } catch (RuntimeException error) {
+                    // Wi-Fi caduto o permesso tolto proprio adesso
+                    said = s(R.string.dev_wake_failed);
+                }
+                final String text = said;
+                host.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        host.toast(text);
+                    }
+                });
+            }
+        }, "wake").start();
     }
 
     /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */

@@ -663,6 +663,16 @@ the page says so.
 **Turn on over the network** sends the signal that wakes a device that is off (Wake-on-LAN). It only
 works if the device allows it, usually with an entry in its settings.
 
+### Turning on a computer (Wake-on-LAN)
+
+On the card of a network device marked “I know it” (not routers, phones, cameras or baby
+monitors), with the phone on that network's Wi-Fi, **Turn on (Wake-on-LAN)** sends the “magic
+packet” that turns on a computer that is off: a message to the whole home network with its MAC
+address, one per tap. The computer must have Wake-on-LAN enabled in its settings and, usually, be
+connected by cable. It does not answer: if it turned on, you see it at the next check. If its MAC
+is made up by the system (private address), it does not listen to it when off, and the card says
+so.
+
 ### Bluetooth devices
 
 The **ready-made commands** are the ones that are the same for every maker, and they appear only if

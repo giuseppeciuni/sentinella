@@ -282,6 +282,10 @@ public final class R {
         public static final int dev_not_recognisable = 2130968756;
         public static final int dev_open_router = 2130968757;
         public static final int dev_refresh_quick = 2130968758;
+        public static final int dev_wake = 2130969528;
+        public static final int dev_wake_sent = 2130969529;
+        public static final int dev_wake_failed = 2130969530;
+        public static final int dev_wake_random = 2130969531;
         public static final int dev_same_wifi_needed = 2130968759;
         public static final int dev_show_video = 2130968760;
         public static final int dev_status_last_seen = 2130968761;

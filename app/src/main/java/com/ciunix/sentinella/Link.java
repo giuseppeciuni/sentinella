@@ -26,6 +26,11 @@ interface Link {
         return false;
     }
 
+    /** L'indirizzo di tutta la rete del telefono (IPv4), per il Wake-on-LAN; null se non lo so. */
+    default InetAddress everyone() {
+        return null;
+    }
+
     /** Connessione TCP già aperta, oppure un errore entro il tempo dato. */
     Socket tcp(InetAddress address, int port, int timeoutMs) throws IOException;
 

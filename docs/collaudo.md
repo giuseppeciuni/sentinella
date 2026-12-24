@@ -97,7 +97,7 @@ di `AGENTS.md`). Errori tipici:
   | Controllo, controllo continuo, Impostazioni; lo Storico per rete, dall'ascolto vero fino al file, all'allarme del tracker in due reti e a «Cancella» | `ControlloLab` | `c01` - `c15` |
   | Wi-Fi: in rete, reti vicine, movimenti, scheda di una cosa | `WifiLab` | `w` |
   | Bluetooth e Tracker, righe ferme e ordine di vicinanza, tentativi di collegarsi, «Fallo suonare» nella scheda, Bluetooth classico, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` - `re` |
-  | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli; che cosa aprire su una porta, VNC solo dopo «Lo conosco» | `SchedaLab` | `t1` - `t9`, `ta` - `tl` |
+  | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli; che cosa aprire su una porta, VNC e Wake-on-LAN solo dopo «Lo conosco» | `SchedaLab` | `t1` - `t9`, `ta` - `tm` |
   | telecomando: un tocco manda solo il codice scritto, mai senza «È mio», mai a un telefono; un tocco in attesa dietro a uno non riuscito non parte più; ogni tasto è alto abbastanza; «Disaccoppia» | `TelecomandoLab` | `tel` |
   | telecomando di rete, dalla pagina ai socket, con una TV e un climatizzatore finti: il permesso sullo schermo, un comando per tocco, i tasti fermi sotto il dito, il collegamento chiuso andando via; un apparecchio spento, e il telefono in un'altra rete | `ReteLab` | `rete` |
   | Stanza, inizio del controllo guidato e di «Cerca un obiettivo» | `StanzaLab` | `s1` - `s5` |

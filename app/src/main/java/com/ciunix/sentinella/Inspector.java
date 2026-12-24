@@ -1519,6 +1519,11 @@ public class Inspector {
             }
 
             @Override
+            public InetAddress everyone() {
+                return Wake.broadcast(own.getAddress(), own.getPrefixLength());
+            }
+
+            @Override
             public InetAddress resolve(String host) throws IOException {
                 return network.getByName(host);
             }

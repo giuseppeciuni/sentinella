@@ -1,5 +1,6 @@
 package com.ciunix.sentinella;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -290,6 +291,16 @@ public class SchedaLab {
         assertNotNull("la password la scrive la persona", Aiuti.testo(
             vnc.getWindow().getDecorView(), "Password VNC (vuota se non serve)"));
         Shot.take(vnc, "tl-vnc", false);
+
+        // Wake-on-LAN nella scheda di ciò che è suo; nel laboratorio non c'è Wi-Fi: non parte
+        a.openDetail(PRINTER);
+        View wake = Aiuti.testo(root(), "Accendi (Wake-on-LAN)");
+        assertNotNull("accendi, per un apparecchio suo", wake);
+        Shot.take(a, "tm-accendi", true);
+        Aiuti.tocca(wake);
+        assertEquals("fuori dalla sua rete non manda nulla",
+            a.getString(R.string.dev_wake_failed),
+            org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
     }
 
     private static Ports.Open porta(int port, String protocol, boolean answered) {

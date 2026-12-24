@@ -331,6 +331,12 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Aggiungere lavoro a ogni annuncio sentito** → ne arrivano centinaia al secondo. Dell'annuncio si
   tengono i byte, e si leggono quando si apre la scheda; non più di 400 apparecchi (`MAX_SEEN`).
   (`BleSession`)
+- **Mandare il Wake-on-LAN all'indirizzo dell'apparecchio** → da spento non ha più un indirizzo
+  IP e il router non sa a chi consegnarlo: va a tutta la rete (`Link.everyone`, dal prefisso del
+  telefono), con il MAC dentro il pacchetto. Un MAC inventato (bit «locale») non serve: da spenta
+  la scheda ascolta quello vero (`Wake.usable`). Un pacchetto per tocco, solo a un apparecchio
+  «Lo conosco» che `RemotePages.suits` accetta e con il telefono in quella rete; nessuna risposta
+  arriva, perciò l'app non dice mai «acceso». (`DevicePages.addWake`)
 
 ## Telecomando
 

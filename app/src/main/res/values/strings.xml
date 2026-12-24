@@ -95,6 +95,10 @@
     <string name="dev_show_video">Mostra il video</string>
     <string name="dev_no_admin_page">Non offre una pagina di amministrazione: di solito si comanda solo dall\'app di chi l\'ha prodotto.</string>
     <string name="dev_change_name">Cambia nome o tipo</string>
+    <string name="dev_wake">Accendi (Wake-on-LAN)</string>
+    <string name="dev_wake_sent">Ho mandato l\'accensione a %1$s. Se è spento e lo permette, si accende in pochi secondi: lo vedrai al prossimo controllo.</string>
+    <string name="dev_wake_failed">L\'accensione non è partita: il telefono deve essere nel Wi-Fi in cui l\'ho visto.</string>
+    <string name="dev_wake_random">Non si può accendere da qui: il suo indirizzo MAC è inventato dal sistema, e da spento ascolta quello vero.</string>
     <string name="dev_same_wifi_needed">Per aprirla il telefono deve essere sullo stesso Wi-Fi</string>
     <string name="dev_trust_normal">È normale, non segnalarlo più</string>
     <string name="dev_trust_mine">È mio, non segnalarlo più</string>

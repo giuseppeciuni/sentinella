@@ -95,6 +95,10 @@
     <string name="dev_show_video">Show the video</string>
     <string name="dev_no_admin_page">It offers no administration page: it is usually controlled only from its maker\'s app.</string>
     <string name="dev_change_name">Change name or type</string>
+    <string name="dev_wake">Turn on (Wake-on-LAN)</string>
+    <string name="dev_wake_sent">I sent the wake-up to %1$s. If it is off and allows it, it turns on in a few seconds: you will see it at the next check.</string>
+    <string name="dev_wake_failed">The wake-up did not go out: the phone must be on the Wi-Fi where I saw it.</string>
+    <string name="dev_wake_random">It cannot be turned on from here: its MAC address is made up by the system, and when off it listens to the real one.</string>
     <string name="dev_same_wifi_needed">To open it the phone must be on the same Wi-Fi</string>
     <string name="dev_trust_normal">It\'s normal, stop reporting it</string>
     <string name="dev_trust_mine">It\'s mine, stop reporting it</string>
