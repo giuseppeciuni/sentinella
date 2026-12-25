@@ -737,9 +737,12 @@ so.
 ### Bluetooth devices
 
 The **ready-made commands** are the ones that are the same for every maker, and they appear only if
-the device declares them: make it ring or buzz, set it to the phone's time. The volume and tracks of
-speakers and headphones already follow the phone's own keys. For everything else there are your
-buttons.
+the device declares them: make it ring or buzz, set it to the phone's time. For everything else
+there are your buttons.
+
+If the phone is playing its music through that device (speakers, headphones, car radio), at the top
+you get **previous track, play or pause, next track and volume**: they go to the phone's player and
+music volume, not to the device, and they work even if the remote does not connect.
 
 As soon as it is connected, the remote reads by itself what the device declares by the standard,
 without sending it anything:

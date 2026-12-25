@@ -1035,6 +1035,7 @@
     <string name="rem_rename_empty">Il nome è vuoto: non l\'ho mandato.</string>
     <string name="rem_state_same">È così adesso</string>
     <string name="rem_state_now">Adesso vale %1$s</string>
+    <string name="rem_music">Musica del telefono, che esce da qui</string>
     <string name="radio_paired">Accoppiati con il telefono</string>
     <string name="radio_paired_quiet">accoppiato, adesso non si sente</string>
     <string name="radio_paired_state">accoppiato</string>

@@ -3,10 +3,13 @@ package com.ciunix.sentinella;
 import android.app.AlertDialog;
 import android.bluetooth.BluetoothDevice;
 import android.content.DialogInterface;
+import android.content.Context;
 import android.content.res.ColorStateList;
+import android.media.AudioManager;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -49,6 +52,9 @@ class RemotePages {
             null, RemoteKey.DIGIT_0, null}
     };
     private static final int PER_ROW = 3;
+    /** I tasti della musica del telefono, per casse e cuffie che la stanno suonando. */
+    private static final RemoteKey[] MUSIC = {RemoteKey.PREVIOUS, RemoteKey.PLAY_PAUSE,
+        RemoteKey.NEXT, RemoteKey.VOLUME_DOWN, null, RemoteKey.VOLUME_UP};
 
     private final MainActivity host;
     private final Ui ui;
@@ -302,7 +308,7 @@ class RemotePages {
     private void draw() {
         drawStatus();
         say(note);
-        String look = state() + "|" + (link != null && link.open);
+        String look = state() + "|" + (link != null && link.open) + "|" + playsHere();
         if (link != null) {
             look = look + link.keys + link.functions.size() + "|" + link.ready.size()
                 + "|" + valuesLook();
@@ -538,17 +544,27 @@ class RemotePages {
 
     // ---------------------------------------------------------------- tasti
 
+    /** Vero se la musica del telefono adesso esce da questo apparecchio. */
+    private boolean playsHere() {
+        return !isNetwork() && Linked.playsAudio(host, key);
+    }
+
     private void drawKeys() {
         keysBox.removeAllViews();
+        if (playsHere()) {
+            // Non passa dal collegamento: sono i tasti della musica del telefono, che esce da lì
+            keysBox.addView(ui.label(s(R.string.rem_music), 16, Ui.SOFT, true), ui.below(4));
+            addGroup(MUSIC, true);
+        }
         if (link == null || state() != RemoteLink.State.READY) {
             return;
         }
         for (RemoteKey[] group : LAYOUT) {
             if (group == LAYOUT[0]) {
                 // Accendi e spegni non hanno un posto loro: si allargano
-                addGroup(accepted(group));
+                addGroup(accepted(group), false);
             } else {
-                addGroup(group);
+                addGroup(group, false);
             }
         }
         if (!link.ready.isEmpty()) {
@@ -639,8 +655,11 @@ class RemotePages {
             .show();
     }
 
-    /** Un gruppo di tasti, tre per riga; le righe senza nessun tasto accettato non ci sono. */
-    private void addGroup(RemoteKey[] group) {
+    /**
+     * Un gruppo di tasti, tre per riga; le righe senza nessun tasto accettato non ci sono. music:
+     * i tasti della musica del telefono, sempre tutti.
+     */
+    private void addGroup(RemoteKey[] group, boolean music) {
         LinearLayout card = ui.card();
         int rows = 0;
         for (int from = 0; from < group.length; from = from + PER_ROW) {
@@ -650,9 +669,12 @@ class RemotePages {
                 // Anche un posto vuoto è alto quanto la riga: con un'altezza sua la riga prende
                 // quella, e i tasti accanto spariscono
                 View tile = ui.column();
-                if (accepts(group[index])) {
+                if (music && group[index] != null) {
                     any = true;
-                    tile = tile(group[index]);
+                    tile = tile(group[index], musicListener(group[index]));
+                } else if (!music && accepts(group[index])) {
+                    any = true;
+                    tile = tile(group[index], keyListener(group[index]));
                 }
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.MATCH_PARENT, 1.0f);
@@ -699,7 +721,55 @@ class RemotePages {
         return remoteKey != null && keys.contains(remoteKey);
     }
 
-    private View tile(final RemoteKey remoteKey) {
+    private View.OnClickListener keyListener(final RemoteKey remoteKey) {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (link != null) {
+                    say("");
+                    link.press(remoteKey);
+                }
+            }
+        };
+    }
+
+    private View.OnClickListener musicListener(final RemoteKey remoteKey) {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                music(host, remoteKey);
+            }
+        };
+    }
+
+    /**
+     * Un tasto della musica del telefono: brani al lettore in corso, volume a quello della
+     * musica, con la barra di Android a mostrarlo. Nessun permesso.
+     */
+    static void music(Context context, RemoteKey remoteKey) {
+        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) {
+            return;
+        }
+        if (remoteKey == RemoteKey.VOLUME_UP || remoteKey == RemoteKey.VOLUME_DOWN) {
+            int way = AudioManager.ADJUST_LOWER;
+            if (remoteKey == RemoteKey.VOLUME_UP) {
+                way = AudioManager.ADJUST_RAISE;
+            }
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, way, AudioManager.FLAG_SHOW_UI);
+            return;
+        }
+        int code = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+        if (remoteKey == RemoteKey.NEXT) {
+            code = KeyEvent.KEYCODE_MEDIA_NEXT;
+        } else if (remoteKey == RemoteKey.PREVIOUS) {
+            code = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+        }
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+    }
+
+    private View tile(final RemoteKey remoteKey, View.OnClickListener listener) {
         LinearLayout tile = ui.column();
         tile.setGravity(Gravity.CENTER);
         tile.setMinimumHeight(ui.dp(60));
@@ -733,15 +803,7 @@ class RemotePages {
             face.setGravity(Gravity.CENTER);
             tile.addView(face);
         }
-        ui.makeButton(tile, remoteKey.label(ui.lang), new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (link != null) {
-                    say("");
-                    link.press(remoteKey);
-                }
-            }
-        });
+        ui.makeButton(tile, remoteKey.label(ui.lang), listener);
         return tile;
     }
 

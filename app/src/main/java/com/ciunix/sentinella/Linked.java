@@ -5,12 +5,16 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -39,6 +43,37 @@ final class Linked {
             return null;
         }
         return Boolean.valueOf(CONNECTED.contains(key));
+    }
+
+    /**
+     * Vero se il telefono adesso suona attraverso questo apparecchio (A2DP). Da Android 9 l'uscita
+     * audio dice il suo indirizzo; prima, o se non lo dice, basta un'uscita Bluetooth e che sia
+     * collegato lui. Domanda di sola lettura, senza permessi.
+     */
+    static boolean playsAudio(Context context, String key) {
+        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) {
+            return false;
+        }
+        boolean any = false;
+        boolean named = false;
+        for (AudioDeviceInfo out : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            if (out.getType() != AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+                continue;
+            }
+            any = true;
+            String address = "";
+            if (Build.VERSION.SDK_INT >= 28 && out.getAddress() != null) {
+                address = out.getAddress().toUpperCase(Locale.ROOT);
+            }
+            if (!address.isEmpty()) {
+                named = true;
+                if (key.equals("ble:" + address)) {
+                    return true;
+                }
+            }
+        }
+        return any && !named && Boolean.TRUE.equals(isConnected(key));
     }
 
     /** Da LeftBehind: Android ha appena detto che si è collegato o scollegato. */

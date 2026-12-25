@@ -1035,6 +1035,7 @@
     <string name="rem_rename_empty">The name is empty: I did not send it.</string>
     <string name="rem_state_same">It is like this now</string>
     <string name="rem_state_now">Right now it is %1$s</string>
+    <string name="rem_music">Phone music, playing through it</string>
     <string name="radio_paired">Paired with the phone</string>
     <string name="radio_paired_quiet">paired, not heard right now</string>
     <string name="radio_paired_state">paired</string>

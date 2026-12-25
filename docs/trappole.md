@@ -373,6 +373,11 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   sembrerebbe la risposta a un comando, e una notizia di batteria finirebbe nella riga dell'esito.
   Le funzioni lette per la pagina stanno in `watched`: il loro valore va nei `values`, mai in
   `heard`. (`BleLink.Look`, `BleLink.said`)
+- **Mandare i tasti della musica all'apparecchio** → casse e cuffie suonano ciò che manda il
+  telefono: brani e volume si cambiano al lettore del telefono (`dispatchMediaKeyEvent`) e al
+  volume della musica, e compaiono solo se l'uscita audio è proprio quell'apparecchio. Il nome
+  dell'uscita c'è da Android 9; prima basta che sia collegato lui. (`Linked.playsAudio`,
+  `RemotePages.music`)
 - **Promettere che «Quando lo lascio lontano» avvisa sempre** → l'apparecchio suona solo se un
   collegamento aperto cade, e da qui il collegamento vive solo con la pagina aperta. La pagina lo
   dice. (`RemotePages.addFar`)

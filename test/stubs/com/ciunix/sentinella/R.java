@@ -350,6 +350,7 @@ public final class R {
         public static final int rem_rename_empty = 2130969604;
         public static final int rem_state_same = 2130969605;
         public static final int rem_state_now = 2130969606;
+        public static final int rem_music = 2130969607;
         public static final int dev_left_on = 2130969532;
         public static final int dev_left_off = 2130969533;
         public static final int dev_left_note = 2130969534;

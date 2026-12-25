@@ -18,9 +18,13 @@ import android.bluetooth.BluetoothGattCharacteristic;
 import android.bluetooth.BluetoothGattDescriptor;
 import android.bluetooth.BluetoothGattService;
 import android.bluetooth.BluetoothSocket;
+import android.content.Context;
 import android.content.Intent;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.os.Looper;
 import android.os.ParcelUuid;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -50,6 +54,7 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.RealObject;
+import org.robolectric.shadows.AudioDeviceInfoBuilder;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowBluetoothGatt;
 import org.robolectric.shadows.ShadowBluetoothSocket;
@@ -408,6 +413,31 @@ public class TelecomandoLab {
         assertEquals(1, links);
         assertNotNull(Aiuti.testo(root(), "Pronto"));
         assertEquals("guardare non manda nulla", "[]", RECEIVED.toString());
+    }
+
+    /** Casse e cuffie che suonano la musica del telefono: i tasti vanno al lettore del telefono. */
+    @Test
+    public void musicaDelTelefono() throws Exception {
+        AudioManager audio = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
+        shadowOf(audio).setOutputDevices(Collections.singletonList(AudioDeviceInfoBuilder
+            .newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP).build()));
+        Fake.set(Linked.class, "known", null, true);
+        Linked.heard("ble:" + LAMP, true);
+        tocca("Luce letto");
+        tocca("Telecomando");
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE)
+            .performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        passa(4000);
+        assertNotNull(Aiuti.testo(root(), "Musica del telefono, che esce da qui"));
+        Shot.take(a, "tel-musica", true);
+        Aiuti.descritta(root(), "Brano dopo").performClick();
+        assertEquals("giù e su, al lettore del telefono", 2,
+            shadowOf(audio).getDispatchedMediaKeyEvents().size());
+        assertEquals(KeyEvent.KEYCODE_MEDIA_NEXT,
+            shadowOf(audio).getDispatchedMediaKeyEvents().get(0).getKeyCode());
+        assertEquals("all'apparecchio non va nulla", "[]", RECEIVED.toString());
+        Linked.heard("ble:" + LAMP, false);
     }
 
     @Test

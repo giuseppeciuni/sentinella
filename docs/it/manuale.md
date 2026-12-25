@@ -736,8 +736,12 @@ la scheda lo dice.
 ### Apparecchi Bluetooth
 
 I **comandi già pronti** sono quelli uguali per ogni marca, e compaiono solo se l'apparecchio li
-dichiara: farlo suonare o vibrare, mettergli l'ora del telefono. Di casse e cuffie il volume e i brani
-li comandano già i tasti del telefono. Per tutto il resto ci sono i tuoi pulsanti.
+dichiara: farlo suonare o vibrare, mettergli l'ora del telefono. Per tutto il resto ci sono i tuoi
+pulsanti.
+
+Se il telefono suona la sua musica attraverso quell'apparecchio (casse, cuffie, autoradio), in cima
+compaiono **brano prima, riproduci o pausa, brano dopo e volume**: vanno al lettore del telefono e
+al volume della musica, non all'apparecchio, e funzionano anche se il telecomando non si collega.
 
 Appena collegato, il telecomando legge da solo ciò che l'apparecchio dichiara secondo lo standard,
 senza mandargli nulla:
