@@ -336,6 +336,20 @@ senti da circa un minuto, di solito a 10-30 metri; uno solo, finché non torni v
 chiusa serve la posizione concessa «sempre». Un tracker che cambia indirizzo (non un Tile, che
 di solito lo tiene) dopo un po' non si riconosce più.
 
+**Fai suonare il telefono dal suo tasto**: per un apparecchio Bluetooth a basso consumo segnato
+«È mio» che non sia un tracker (un portachiavi, un telecomando): premi il suo tasto e il telefono
+suona, anche in silenzioso, finché non tocchi «Ferma» nella notifica, apri l'app, premi di nuovo
+il tasto, o al più per 30 secondi. Per il suono l'app alza al massimo il volume della sveglia e
+poi lo rimette com'era; con «Non disturbare» a silenzio totale non suona. Funziona se
+l'apparecchio offre «Trova il telefono» dello standard Bluetooth (Find Me). Molti portachiavi
+economici invece mandano il tasto da una loro funzione, spesso 0xFFE1: dopo il primo collegamento
+la scheda elenca le funzioni viste e scegli tu quella del tasto, come dicono le sue istruzioni;
+l'app non la indovina. Per sentire il tasto il telefono resta collegato all'apparecchio: c'è una
+notifica fissa finché almeno un apparecchio è scelto, e quando è lontano è il chip Bluetooth ad
+aspettarlo, con poco consumo per il telefono; la pila dell'apparecchio invece dura meno che da
+scollegato. Solo l'apparecchio scelto fa suonare il telefono, non uno qualunque collegato.
+Dopo un riavvio del telefono riparte quando apri l'app.
+
 La scheda di un apparecchio accoppiato dice anche se è **collegato al telefono adesso**, e
 nell'elenco compare «accoppiato · collegato». Collegare o scollegare l'audio di cuffie e casse
 dall'app non si può: Android lo lascia fare solo alle sue impostazioni, che si aprono con

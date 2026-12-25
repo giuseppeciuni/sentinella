@@ -21,4 +21,8 @@ public class AudioManager {
     public static final int RINGER_MODE_NORMAL = 2;
     public int getMode() { return 0; }
     public static final int MODE_NORMAL = 0;
+    public static final int STREAM_ALARM = 4;
+    public int getStreamVolume(int streamType) { return 0; }
+    public int getStreamMaxVolume(int streamType) { return 0; }
+    public void setStreamVolume(int streamType, int index, int flags) { }
 }

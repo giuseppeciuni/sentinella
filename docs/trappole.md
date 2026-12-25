@@ -459,6 +459,21 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   con l'errore 4 dentro l'intent: si passa una volta per sempre alle letture a gruppi. Un riavvio
   o il Bluetooth spento fermano l'ascolto: lo riaccendono `BootReceiver` e l'allarme di
   `CHECK_MS`; a Bluetooth spento nessun avviso (`Tether.pause`). (`Tethers`, `Tether`)
+- **Tenere «Trova il telefono» con un ascolto dell'app** → per sentire un tasto l'apparecchio
+  deve essere collegato, e ad app chiusa Android chiude il collegamento e il nostro Immediate
+  Alert. Lo tiene un servizio in primo piano, acceso solo se c'è un apparecchio scelto, con
+  `connectGatt(autoConnect=true)`: da lontano lo aspetta il chip, e a ogni scollegamento si
+  richiama `connect()` sullo stesso oggetto. Con `targetSdk 29` non servono un tipo di servizio
+  né `BLUETOOTH_CONNECT`; se un giorno sale, servono tutti e due. (`FindPhone`)
+- **Far suonare il telefono a chiunque scriva nel nostro Immediate Alert** → il servizio lo vede
+  ogni apparecchio collegato al telefono: l'auto, l'orologio, un vicino. Conta solo l'indirizzo
+  di un apparecchio scelto, una scrittura di un byte 1 o 2 non a pezzi, una sveglia ogni
+  `GAP_MS`; 0 ferma. (`FindMe.Bell.written`)
+- **Indovinare la funzione del tasto di un portachiavi** → 0xFFE1 è spesso il tasto, ma è del
+  produttore e su altri è una porta seriale che parla di continuo: il telefono suonerebbe da
+  solo. Si ascolta solo la funzione che la persona sceglie fra quelle viste al collegamento, e una
+  notizia lunga più di `MAX_NOTICE` non conta. Il «su» dello stesso tocco non ferma il suono:
+  prima di `GAP_MS` si ignora. (`FindMe.Bell.notified`)
 - **Avvisare «resta indietro» a ogni scollegamento** → un collegamento cade un istante e torna,
   e chi spegne il Bluetooth del telefono scollega tutto. `LeftBehind` ignora lo scollegamento se
   la radio non è `STATE_ON`, e aspetta `WAIT_MS` (8 s, sotto i 10 s concessi a `goAsync`): se nel
@@ -741,7 +756,11 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   quasi muto, e il focus fermerebbe la musica o la chiamata. `Beeper` usa `USAGE_MEDIA` (volume
   della musica), nessun focus.
 - **Suonare col telefono in silenzioso** → vince il telefono: niente suono se la suoneria non è
-  normale o c'è una chiamata (`Beeper.mayPlay`). Un beep lo sente anche chi è vicino.
+  normale o c'è una chiamata (`Beeper.mayPlay`). Un beep lo sente anche chi è vicino. La sola
+  eccezione è «Trova il telefono», chiesto dalla persona per un suo apparecchio: flusso della
+  sveglia (`USAGE_ALARM`), che la suoneria in silenzioso non spegne, volume della sveglia al
+  massimo per il suono e poi rimesso, al più `FindMe.RING_MS`. Con «Non disturbare» a silenzio
+  totale tace anche la sveglia. (`FindPhone.ring`)
 - **Creare un `AudioTrack` per beep** → uno solo, statico, riscritto a ogni suono; se il telefono lo
   rifiuta l'app resta muta e va avanti. `release()` in `onDestroy`.
 

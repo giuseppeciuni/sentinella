@@ -13,6 +13,7 @@ public final class BluetoothAdapter {
     public boolean cancelDiscovery() { return false; }
     public boolean isDiscovering() { return false; }
     public static final int STATE_ON = 12;
+    public static final String ACTION_STATE_CHANGED = "android.bluetooth.adapter.action.STATE_CHANGED";
     public int getState() { return STATE_ON; }
     public boolean getProfileProxy(android.content.Context context, BluetoothProfile.ServiceListener listener, int profile) { return false; }
     public void closeProfileProxy(int profile, BluetoothProfile proxy) { }

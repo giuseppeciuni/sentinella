@@ -21,4 +21,7 @@ public final class BluetoothGatt {
     public boolean readCharacteristic(BluetoothGattCharacteristic characteristic) { return false; }
     public boolean readDescriptor(BluetoothGattDescriptor descriptor) { return false; }
     public boolean requestMtu(int mtu) { return false; }
+    public boolean connect() { return false; }
+    public boolean requestConnectionPriority(int connectionPriority) { return false; }
+    public static final int CONNECTION_PRIORITY_LOW_POWER = 2;
 }

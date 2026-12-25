@@ -27,4 +27,5 @@ public class AudioTrack {
     public static final int MODE_STATIC = 0;
     public static final int STATE_UNINITIALIZED = 0;
     public int write(short[] audioData, int offsetInShorts, int sizeInShorts) { return 0; }
+    public int setLoopPoints(int startInFrames, int endInFrames, int loopCount) { return 0; }
 }

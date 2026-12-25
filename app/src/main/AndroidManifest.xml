@@ -100,6 +100,12 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- «Trova il telefono»: acceso solo se la persona ha scelto un suo apparecchio. Con
+             targetSdk 29 non serve un tipo di servizio né un permesso in più -->
+        <service
+            android:name=".FindPhone"
+            android:exported="false" />
+
         <!-- Sveglia periodica del controllo continuo -->
         <receiver
             android:name=".GuardService$TickReceiver"

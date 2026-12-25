@@ -11,4 +11,5 @@ public final class AudioAttributes {
         public AudioAttributes build() { return null; }
     }
     public static final int CONTENT_TYPE_SONIFICATION = 4;
+    public static final int USAGE_ALARM = 4;
 }

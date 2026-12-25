@@ -82,7 +82,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (120 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (121 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
@@ -99,6 +99,7 @@ di `AGENTS.md`). Errori tipici:
   | Bluetooth e Tracker, righe ferme e ordine di vicinanza, tentativi di collegarsi, «Fallo suonare» nella scheda, Bluetooth classico, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` - `re` |
   | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli; che cosa aprire su una porta, VNC e Wake-on-LAN solo dopo «Lo conosco», avviso «resta indietro» | `SchedaLab` | `t1` - `t9`, `ta` - `tn` |
   | telecomando: un tocco manda solo il codice scritto, mai senza «È mio», mai a un telefono; anche senza accoppiamento, dopo «È mio»; un tocco in attesa dietro a uno non riuscito non parte più; ogni tasto è alto abbastanza; legge batteria e livello senza scrivere nulla; i tasti della musica vanno al lettore del telefono; una sequenza manda i pulsanti nell'ordine scelto; «Disaccoppia» | `TelecomandoLab` | `tel` |
+  | «Trova il telefono»: solo per un Bluetooth a basso consumo «È mio», mai per un tracker; la funzione del tasto scelta fra quelle viste; una scrittura 0x02 sul nostro Alert Level suona solo se viene dall'apparecchio scelto, e «Ferma» lo ferma | `TrovaLab` | `trova` |
   | telecomando di rete, dalla pagina ai socket, con una TV e un climatizzatore finti: il permesso sullo schermo, un comando per tocco, i tasti fermi sotto il dito, il collegamento chiuso andando via; un apparecchio spento, e il telefono in un'altra rete | `ReteLab` | `rete` |
   | Stanza, inizio del controllo guidato e di «Cerca un obiettivo» | `StanzaLab` | `s1` - `s5` |
   | Guida, «Componi il 112» | `GuidaLab` | `g` |

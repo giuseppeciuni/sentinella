@@ -1460,6 +1460,82 @@ class DevicePages implements Signals.Listener {
     }
 
     /**
+     * «Trova il telefono» dal tasto di un Bluetooth a basso consumo «È mio»: l'ha chiesto il
+     * proprietario (dicembre 2026). Mai per un tracker: non si collega a chi non è suo. La
+     * funzione del tasto, se non è lo standard, la sceglie la persona fra quelle viste.
+     */
+    private void addFindMe(final Verdict.Finding finding) {
+        if (finding.source != Verdict.Source.BLUETOOTH || finding.tracker || !finding.trusted
+                || !finding.key.startsWith("ble:")) {
+            return;
+        }
+        // Un accoppiato solo classico non ha funzioni a basso consumo
+        android.bluetooth.BluetoothDevice bonded = Bonds.get(host, finding.key);
+        if (bonded != null
+                && bonded.getType() == android.bluetooth.BluetoothDevice.DEVICE_TYPE_CLASSIC) {
+            return;
+        }
+        final boolean on = FindPhone.isOn(host, finding.key);
+        String text = s(R.string.findme_on);
+        if (on) {
+            text = s(R.string.findme_off);
+        }
+        addAction(R.drawable.ic_volume, text, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FindPhone.setOn(host, finding.key, finding.name, !on);
+                host.render();
+            }
+        });
+        if (!on) {
+            addNote(s(R.string.findme_note));
+            return;
+        }
+        FindMe saved = FindPhone.load(host);
+        String state = s(R.string.findme_waiting);
+        if (FindPhone.isLinked(finding.key)) {
+            state = s(R.string.findme_linked);
+        }
+        String button = saved.buttonOf(finding.key);
+        String way = s(R.string.findme_button_none);
+        if (!button.isEmpty()) {
+            way = s(R.string.findme_button, FindMe.nameOfTarget(button, Locales.lang(host)));
+        }
+        addNote(state + " " + way);
+        final List<String> offered = saved.offered(finding.key);
+        if (offered.isEmpty()) {
+            addNote(s(R.string.findme_choose_empty));
+            return;
+        }
+        addAction(R.drawable.ic_bluetooth, s(R.string.findme_choose), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String[] names = new String[offered.size() + 1];
+                names[0] = s(R.string.findme_choose_standard);
+                for (int index = 0; index < offered.size(); index++) {
+                    names[index + 1] = FindMe.nameOfTarget(offered.get(index),
+                        Locales.lang(host));
+                }
+                new AlertDialog.Builder(host)
+                    .setTitle(s(R.string.findme_choose_title))
+                    .setItems(names, new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            String target = "";
+                            if (which > 0) {
+                                target = offered.get(which - 1);
+                            }
+                            FindPhone.setButton(host, finding.key, target);
+                            host.render();
+                        }
+                    })
+                    .setNegativeButton(s(R.string.action_cancel), null)
+                    .show();
+            }
+        });
+    }
+
+    /**
      * Il telecomando di un Bluetooth che non si accoppia, come certe strisce di luci: l'ha voluto
      * il proprietario (dicembre 2026). Chi è accoppiato lo trova nella riga dell'accoppiamento.
      * Ripete la domanda «È mio» di RemotePages.ask, che qui è già stata fatta.
@@ -1528,6 +1604,7 @@ class DevicePages implements Signals.Listener {
         });
         addLeftBehind(finding);
         addAway(finding);
+        addFindMe(finding);
         addLooseRemote(finding);
         // Un Tile di solito tiene lo stesso indirizzo
         if (finding.tracker && !finding.trusted && !ring.isTile()) {

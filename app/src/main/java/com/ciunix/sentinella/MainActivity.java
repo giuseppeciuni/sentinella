@@ -291,6 +291,9 @@ public class MainActivity extends Activity {
         // Un controllo finito mentre l'app era nascosta non suona più tardi
         awaitingCheck = awaitingCheck && Inspector.isRunning();
         Inspector.setWatcher(watcher);
+        // «Trova il telefono»: chi apre l'app l'ha trovato; e il servizio, se fermato, riparte
+        FindPhone.hush(this);
+        FindPhone.apply(this);
         catchUp();
         render();
     }

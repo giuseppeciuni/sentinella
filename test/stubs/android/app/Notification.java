@@ -22,7 +22,15 @@ public class Notification {
         public Builder setAutoCancel(boolean autoCancel) { return this; }
         public Builder setOngoing(boolean ongoing) { return this; }
         public Builder setOnlyAlertOnce(boolean onlyAlertOnce) { return this; }
+        public Builder setDeleteIntent(PendingIntent intent) { return this; }
+        public Builder addAction(Action action) { return this; }
         public Notification build() { return null; }
     }
     public static final String CATEGORY_REMINDER = "reminder";
+    public static class Action {
+        public static final class Builder {
+            public Builder(android.graphics.drawable.Icon icon, CharSequence title, PendingIntent intent) { }
+            public Action build() { return null; }
+        }
+    }
 }
