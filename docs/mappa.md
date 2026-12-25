@@ -365,7 +365,9 @@ Servizi comuni
 router), `PAGE_REMOTE` (telecomando) con `PAGE_BUTTON` (un suo pulsante), `PAGE_LOCATE`,
 `PAGE_ROOM` (controllo guidato o resoconto), `PAGE_CHAPTER` (capitolo o passi di una cosa trovata),
 `PAGE_GUARD`, `PAGE_SETTINGS`, `PAGE_HID` («Tastiera e mouse»: registrata come tastiera solo
-finché è in cima e la schermata è visibile).
+finché è in cima e la schermata è visibile), `PAGE_ALERTS` e `PAGE_FINDME` (dai riquadri della
+scheda di un Bluetooth «È mio» non tracker, `DevicePages.addHub`: «Avvisi» e «Trova il
+telefono»).
 - `open(page)` mette in cima e ricorda lo scorrimento della pagina di sotto (`offsets`); `back()`
   toglie la cima e ritrova lo scorrimento quando la pagina è misurata (`pendingOffset`).
 - `goTo(section)` (barra laterale, schede del Controllo, «Vai a» della guida) svuota la pila e

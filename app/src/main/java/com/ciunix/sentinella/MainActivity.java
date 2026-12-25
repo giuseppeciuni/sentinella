@@ -69,6 +69,9 @@ public class MainActivity extends Activity {
     static final String PAGE_POSITION = "position";
     static final String PAGE_NFC = "nfc";
     static final String PAGE_HID = "hid";
+    /** Avvisi e «Trova il telefono» di un Bluetooth della persona, dai riquadri della scheda. */
+    static final String PAGE_ALERTS = "alerts";
+    static final String PAGE_FINDME = "findme";
     /** Pagina da riaprire: la chiede una notifica (solo PAGE_WIFI) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
 
@@ -619,6 +622,12 @@ public class MainActivity extends Activity {
         if (PAGE_HID.equals(page)) {
             return getString(R.string.hid_title);
         }
+        if (PAGE_ALERTS.equals(page)) {
+            return getString(R.string.hub_alerts);
+        }
+        if (PAGE_FINDME.equals(page)) {
+            return getString(R.string.hub_findme);
+        }
         if (PAGE_CHAPTER.equals(page)) {
             return guidePages.chapterTitle();
         }
@@ -848,6 +857,12 @@ public class MainActivity extends Activity {
         return beeper;
     }
 
+    /** Una pagina dei riquadri di un apparecchio: PAGE_ALERTS o PAGE_FINDME. */
+    void openHub(String page, String key) {
+        devicePages.setDetail(key);
+        open(page);
+    }
+
     void openDetail(String key) {
         devicePages.setDetail(key);
         open(PAGE_DETAIL);
@@ -1000,6 +1015,10 @@ public class MainActivity extends Activity {
             nfcPages.render();
         } else if (PAGE_HID.equals(page)) {
             hidPages.render();
+        } else if (PAGE_ALERTS.equals(page)) {
+            devicePages.renderAlerts();
+        } else if (PAGE_FINDME.equals(page)) {
+            devicePages.renderFindMe();
         } else {
             homePages.render();
         }

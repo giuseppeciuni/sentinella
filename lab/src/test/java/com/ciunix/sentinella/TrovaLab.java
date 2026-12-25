@@ -83,6 +83,9 @@ public class TrovaLab {
 
         Inspector.setTrusted(a, key, true);
         a.openDetail(key);
+        Shot.take(a, "scheda-riquadri", true);
+        // Di ciò che è suo «Trova il telefono» sta nel suo riquadro
+        Aiuti.tocca(Aiuti.descritta(root(), "Trova il telefono"));
         Aiuti.tocca(Aiuti.testo(root(), "Fai suonare il telefono dal suo tasto"));
         assertTrue("la scelta resta", FindPhone.isOn(a, key));
         assertNotNull(Aiuti.testo(root(), "Non far più suonare il telefono dal suo tasto"));

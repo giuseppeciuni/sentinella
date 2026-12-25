@@ -418,7 +418,8 @@ class Pairing {
 
     /** Che cosa si può fare con un apparecchio accoppiato: comandarlo, o lasciarlo. */
     private void addPaired(LinearLayout card) {
-        if (RemotePages.suits(finding)) {
+        // Di ciò che è già segnato suo il telecomando sta nei riquadri della scheda
+        if (RemotePages.suits(finding) && !finding.trusted) {
             card.addView(ui.primary(R.drawable.ic_remote, s(R.string.rem_title),
                 new View.OnClickListener() {
                     @Override

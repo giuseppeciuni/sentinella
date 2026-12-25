@@ -130,11 +130,13 @@ public class SchedaLab {
             Aiuti.testo(root(), "Avvisami se ricompare"));
         Inspector.setTrusted(a, key, true);
         a.render();
+        assertNotNull("collegare si fa nelle impostazioni",
+            Aiuti.testo(root(), "Collega o scollega nelle impostazioni"));
+        // Di ciò che è suo gli avvisi stanno nel riquadro «Avvisi»
+        Aiuti.tocca(Aiuti.descritta(root(), "Avvisi"));
         Aiuti.tocca(Aiuti.testo(root(), "Avvisami se resta indietro"));
         assertTrue("la scelta resta", LeftBehind.watched(a).contains(key));
         assertNotNull(Aiuti.testo(root(), "Non avvisarmi più se resta indietro"));
-        assertNotNull("collegare si fa nelle impostazioni",
-            Aiuti.testo(root(), "Collega o scollega nelle impostazioni"));
         Shot.take(a, "tn-resta-indietro", true);
 
         android.app.NotificationManager manager = (android.app.NotificationManager)
@@ -179,6 +181,7 @@ public class SchedaLab {
         String key = "ble:" + SPEAKER;
         Inspector.setTrusted(a, key, true);
         a.openDetail(key);
+        Aiuti.tocca(Aiuti.descritta(root(), "Avvisi"));
         assertNull("chi è accoppiato ha «resta indietro»",
             Aiuti.testo(root(), "Avvisami se resta indietro"));
         Aiuti.tocca(Aiuti.testo(root(), "Avvisami se mi allontano"));

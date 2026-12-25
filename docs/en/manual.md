@@ -314,7 +314,13 @@ with a red border if it did not, with the reason: for example “no answer”, �
 now”, “it said no”, “it asks for pairing”. The app remembers it while it stays open, and does not
 save it.
 
-**Tell me if it gets left behind**: on the card of a device paired and marked “It's mine”
+**What it can do**: on the card of a Bluetooth device marked “It's mine” that is not a tracker,
+what it can do sits in tiles, one for each purpose, each with its current state: **Remote
+control**, **Alerts**, **Find the phone** and, for a paired computer, TV or tablet, **Keyboard
+and mouse**. Each tile opens its own page. For a tracker of yours, such as a Tile, the alert stays
+on the card.
+
+**Tell me if it gets left behind**: on the “Alerts” page of a device paired and marked “It's mine”
 (headphones, watch, speakers, car) you can ask for a notice when it disconnects from the phone and
 does not come back within a few seconds: you notice at once if you left it at the bar. It works
 with the app closed and without the continuous check. The notice also comes if you turn the
@@ -338,7 +344,7 @@ silent, until you tap “Stop” in the notification, open the app, press the bu
 at most. To ring, the app turns the alarm volume to the maximum and then puts it back as it was;
 with “Do not disturb” set to total silence it does not ring. It works if the device offers the
 Bluetooth standard “Find Me”. Many cheap key fobs send the button from a function of their own
-instead, often 0xFFE1: after the first connection the card lists the functions it saw and you
+instead, often 0xFFE1: after the first connection its page lists the functions it saw and you
 choose the button's one, as its instructions say; the app does not guess it. To hear the button
 the phone stays connected to the device: there is a permanent notification while at least one
 device is chosen, and when it is far away the Bluetooth chip waits for it, at little cost to the

@@ -1466,14 +1466,7 @@ class DevicePages implements Signals.Listener {
      * funzione del tasto, se non è lo standard, la sceglie la persona fra quelle viste.
      */
     private void addFindMe(final Verdict.Finding finding) {
-        if (finding.source != Verdict.Source.BLUETOOTH || finding.tracker || !finding.trusted
-                || !finding.key.startsWith("ble:")) {
-            return;
-        }
-        // Un accoppiato solo classico non ha funzioni a basso consumo
-        android.bluetooth.BluetoothDevice bonded = Bonds.get(host, finding.key);
-        if (bonded != null
-                && bonded.getType() == android.bluetooth.BluetoothDevice.DEVICE_TYPE_CLASSIC) {
+        if (!findMeFits(finding)) {
             return;
         }
         final boolean on = FindPhone.isOn(host, finding.key);
@@ -1536,42 +1529,169 @@ class DevicePages implements Signals.Listener {
         });
     }
 
+    // ---------------------------------------------------------------- riquadri di ciò che è suo
+
     /**
-     * Il telecomando di un Bluetooth che non si accoppia, come certe strisce di luci: l'ha voluto
-     * il proprietario (dicembre 2026). Chi è accoppiato lo trova nella riga dell'accoppiamento.
-     * Ripete la domanda «È mio» di RemotePages.ask, che qui è già stata fatta.
+     * Un Bluetooth segnato «È mio» che non è un tracker: le sue funzioni stanno in riquadri, uno
+     * per scopo, ognuno con lo stato di adesso. L'ha scelto il proprietario (dicembre 2026, il
+     * layout «B»): una lista unica di azioni mescolava avvisi, comandi e impostazioni.
      */
-    private void addLooseRemote(final Verdict.Finding finding) {
-        // Solo per ciò che la persona ha già segnato «È mio»: se no ogni cosa dei vicini avrebbe
-        // un telecomando a un tocco
-        if (finding.source != Verdict.Source.BLUETOOTH || !finding.trusted
-                || !finding.key.startsWith("ble:") || !RemotePages.suits(finding)
-                || Bonds.get(host, finding.key) != null) {
-            return;
-        }
-        addAction(R.drawable.ic_remote, s(R.string.rem_title), new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                host.askRemote(finding);
-            }
-        });
+    private static boolean isHub(Verdict.Finding finding) {
+        return finding.source == Verdict.Source.BLUETOOTH && finding.trusted && !finding.tracker
+            && finding.key.startsWith("ble:");
     }
 
-    /** «Tastiera e mouse» per un computer, una TV o un tablet accoppiato e «È mio». */
-    private void addHid(final Verdict.Finding finding) {
-        if (finding.source != Verdict.Source.BLUETOOTH || !finding.trusted) {
-            return;
+    private void addHub(final Verdict.Finding finding) {
+        final String key = finding.key;
+        BluetoothDevice bonded = Bonds.get(host, key);
+        List<View> tiles = new ArrayList<View>();
+        if (RemotePages.suits(finding)) {
+            tiles.add(hubTile(R.drawable.ic_remote, s(R.string.rem_title), remoteSummary(key),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.askRemote(finding);
+                    }
+                }));
         }
-        BluetoothDevice device = Bonds.get(host, finding.key);
-        if (device == null || !HidKeys.isHost(Bonds.classOf(device))) {
-            return;
+        tiles.add(hubTile(R.drawable.ic_alert, s(R.string.hub_alerts), alertSummary(key, bonded),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openHub(MainActivity.PAGE_ALERTS, key);
+                }
+            }));
+        if (findMeFits(finding)) {
+            tiles.add(hubTile(R.drawable.ic_volume, s(R.string.hub_findme), findMeSummary(key),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.openHub(MainActivity.PAGE_FINDME, key);
+                    }
+                }));
         }
-        addAction(R.drawable.ic_computer, s(R.string.hid_title), new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                host.openHid(finding.key);
+        if (bonded != null && HidKeys.isHost(Bonds.classOf(bonded))) {
+            tiles.add(hubTile(R.drawable.ic_computer, s(R.string.hid_title),
+                s(R.string.hub_hid_sub), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.openHid(key);
+                    }
+                }));
+        }
+        host.root().addView(ui.label(s(R.string.hub_label), 16, Ui.SOFT, true), ui.below(16));
+        for (int index = 0; index < tiles.size(); index = index + 2) {
+            LinearLayout line = ui.line();
+            for (int at = index; at < index + 2; at++) {
+                // Un posto vuoto alto quanto la riga: con un'altezza sua schiaccerebbe l'altro
+                View tile = ui.column();
+                if (at < tiles.size()) {
+                    tile = tiles.get(at);
+                }
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1.0f);
+                if (at > index) {
+                    params.leftMargin = ui.dp(10);
+                }
+                line.addView(tile, params);
             }
-        });
+            host.root().addView(line, ui.below(10));
+        }
+    }
+
+    /** Un riquadro: simbolo, nome, e lo stato di adesso in una riga. */
+    private View hubTile(int drawable, String name, String state,
+                         View.OnClickListener listener) {
+        LinearLayout tile = ui.column();
+        tile.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
+        tile.setMinimumHeight(ui.dp(112));
+        tile.setBackground(ui.pressable(ui.rounded(Ui.CARD, 20)));
+        tile.addView(ui.badge(drawable, Ui.BRAND, Ui.BRAND_TINT, 40, ""));
+        tile.addView(ui.lines(ui.label(name, 16, Ui.TEXT, true), 2), ui.below(10));
+        tile.addView(ui.lines(ui.label(state, 14, Ui.SOFT, false), 2), ui.below(2));
+        ui.makeButton(tile, name + ", " + state, listener);
+        return tile;
+    }
+
+    private String remoteSummary(String key) {
+        int buttons = RemoteStore.buttons(host, key).size();
+        int timers = Timers.of(host, key, null).size();
+        if (buttons == 0) {
+            return s(R.string.hub_remote_none);
+        }
+        if (timers == 0) {
+            return s(R.string.hub_remote_buttons, buttons);
+        }
+        return s(R.string.hub_remote_timers, buttons, timers);
+    }
+
+    private String alertSummary(String key, BluetoothDevice bonded) {
+        boolean on = Tethers.isWatched(host, key);
+        if (bonded != null) {
+            on = LeftBehind.watched(host).contains(key);
+        }
+        if (on) {
+            return s(R.string.hub_on);
+        }
+        return s(R.string.hub_off);
+    }
+
+    private String findMeSummary(String key) {
+        if (!FindPhone.isOn(host, key)) {
+            return s(R.string.hub_off);
+        }
+        if (FindPhone.isLinked(key)) {
+            return s(R.string.hub_findme_linked);
+        }
+        return s(R.string.hub_findme_waiting);
+    }
+
+    /** Solo per ciò che ha funzioni a basso consumo: un accoppiato solo classico non le ha. */
+    private boolean findMeFits(Verdict.Finding finding) {
+        if (finding.source != Verdict.Source.BLUETOOTH || finding.tracker || !finding.trusted
+                || !finding.key.startsWith("ble:")) {
+            return false;
+        }
+        BluetoothDevice bonded = Bonds.get(host, finding.key);
+        return bonded == null || bonded.getType() != BluetoothDevice.DEVICE_TYPE_CLASSIC;
+    }
+
+    /** «Avvisi» di un apparecchio suo: che cosa fa il telefono, che cosa fa l'apparecchio. */
+    void renderAlerts() {
+        final Verdict.Finding finding = findingFor(detailKey);
+        if (finding == null) {
+            host.root().addView(ui.label(s(R.string.dev_gone), 17, Ui.TEXT, false),
+                ui.below(16));
+            return;
+        }
+        host.root().addView(ui.label(finding.name, 19, Ui.TEXT, true), ui.below(4));
+        host.root().addView(ui.label(s(R.string.hub_alerts_phone), 16, Ui.SOFT, true),
+            ui.below(16));
+        addLeftBehind(finding);
+        addAway(finding);
+        if (RemotePages.suits(finding) && findMeFits(finding)) {
+            host.root().addView(ui.label(s(R.string.hub_alerts_device), 16, Ui.SOFT, true),
+                ui.below(20));
+            addNote(s(R.string.hub_far_note));
+            addAction(R.drawable.ic_remote, s(R.string.rem_title), new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.askRemote(finding);
+                }
+            });
+        }
+    }
+
+    /** «Trova il telefono» di un apparecchio suo, con la scelta del tasto. */
+    void renderFindMe() {
+        Verdict.Finding finding = findingFor(detailKey);
+        if (finding == null) {
+            host.root().addView(ui.label(s(R.string.dev_gone), 17, Ui.TEXT, false),
+                ui.below(16));
+            return;
+        }
+        host.root().addView(ui.label(finding.name, 19, Ui.TEXT, true), ui.below(4));
+        addFindMe(finding);
     }
 
     /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
@@ -1620,11 +1740,13 @@ class DevicePages implements Signals.Listener {
                 host.render();
             }
         });
-        addLeftBehind(finding);
-        addAway(finding);
-        addFindMe(finding);
-        addLooseRemote(finding);
-        addHid(finding);
+        if (isHub(finding)) {
+            addHub(finding);
+        } else {
+            // Un tracker della persona, come il suo Tile: resta la riga di «mi allontano»
+            addLeftBehind(finding);
+            addAway(finding);
+        }
         // Un Tile di solito tiene lo stesso indirizzo
         if (finding.tracker && !finding.trusted && !ring.isTile()) {
             addNote(s(R.string.dev_tracker_address_note));

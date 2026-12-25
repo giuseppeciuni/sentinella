@@ -318,7 +318,13 @@ il bordo verde se è riuscito, rossa con il bordo rosso se non è riuscito, con 
 esempio «non ha risposto», «adesso non si sente», «ha detto di no», «chiede un accoppiamento».
 L'app lo ricorda finché resta aperta, e non lo salva.
 
-**Avvisami se resta indietro**: nella scheda di un apparecchio accoppiato e segnato «È mio»
+**Le sue funzioni**: nella scheda di un apparecchio Bluetooth segnato «È mio» che non sia un
+tracker, ciò che sa fare sta in riquadri, uno per scopo, ognuno con lo stato di adesso:
+**Telecomando**, **Avvisi**, **Trova il telefono** e, per un computer, una TV o un tablet
+accoppiato, **Tastiera e mouse**. Ogni riquadro apre una pagina sua. Di un tracker tuo, come un
+Tile, l'avviso resta nella scheda.
+
+**Avvisami se resta indietro**: nella pagina «Avvisi» di un apparecchio accoppiato e segnato «È mio»
 (cuffie, orologio, casse, auto) puoi chiedere un avviso quando si scollega dal telefono e non
 torna entro pochi secondi: ti accorgi subito se lo hai lasciato al bar. Funziona anche ad app
 chiusa e senza il controllo continuo. L'avviso arriva anche se lo spegni tu o lo metti nella
@@ -343,7 +349,7 @@ di nuovo il tasto, o al più per 30 secondi. Per il suono l'app alza al massimo 
 poi lo rimette com'era; con «Non disturbare» a silenzio totale non suona. Funziona se
 l'apparecchio offre «Trova il telefono» dello standard Bluetooth (Find Me). Molti portachiavi
 economici invece mandano il tasto da una loro funzione, spesso 0xFFE1: dopo il primo collegamento
-la scheda elenca le funzioni viste e scegli tu quella del tasto, come dicono le sue istruzioni;
+la sua pagina elenca le funzioni viste e scegli tu quella del tasto, come dicono le sue istruzioni;
 l'app non la indovina. Per sentire il tasto il telefono resta collegato all'apparecchio: c'è una
 notifica fissa finché almeno un apparecchio è scelto, e quando è lontano è il chip Bluetooth ad
 aspettarlo, con poco consumo per il telefono; la pila dell'apparecchio invece dura meno che da
