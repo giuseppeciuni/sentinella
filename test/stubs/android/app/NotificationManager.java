@@ -9,4 +9,5 @@ public class NotificationManager {
     public void cancel(int id) { }
     public boolean areNotificationsEnabled() { return true; }
     public static final int IMPORTANCE_DEFAULT = 3;
+    public static final int IMPORTANCE_MIN = 1;
 }

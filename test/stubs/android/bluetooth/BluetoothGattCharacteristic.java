@@ -14,4 +14,9 @@ public class BluetoothGattCharacteristic {
     public static final int PROPERTY_READ = 2;
     public static final int WRITE_TYPE_NO_RESPONSE = 1;
     public BluetoothGattService getService() { return null; }
+    public static final int PROPERTY_NOTIFY = 16;
+    public static final int PROPERTY_WRITE = 8;
+    public static final int PROPERTY_WRITE_NO_RESPONSE = 4;
+    public static final int PERMISSION_WRITE = 16;
+    public BluetoothGattCharacteristic(UUID uuid, int properties, int permissions) { }
 }

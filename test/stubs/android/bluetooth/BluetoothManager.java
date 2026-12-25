@@ -4,4 +4,5 @@ package android.bluetooth;
 public final class BluetoothManager {
     public BluetoothAdapter getAdapter() { return null; }
     public java.util.List<BluetoothDevice> getConnectedDevices(int profile) { return null; }
+    public BluetoothGattServer openGattServer(android.content.Context context, BluetoothGattServerCallback callback) { return null; }
 }

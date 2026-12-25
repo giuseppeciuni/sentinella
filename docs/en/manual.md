@@ -332,6 +332,20 @@ not heard it for about a minute, usually at 10-30 metres; just one, until you ar
 With the app closed, location must be allowed “all the time”. A tracker that changes address (not
 a Tile, which usually keeps it) stops being recognised after a while.
 
+**Ring the phone from its button**: for a Bluetooth low energy device marked “It's mine” that is
+not a tracker (a key fob, a remote): press its button and the phone rings, even when silent,
+until you tap “Stop” in the notification, open the app, press the button again, or for 30 seconds
+at most. To ring, the app turns the alarm volume to the maximum and then puts it back as it was;
+with “Do not disturb” set to total silence it does not ring. It works if the device offers the
+Bluetooth standard “Find Me”. Many cheap key fobs send the button from a function of their own
+instead, often 0xFFE1: after the first connection the card lists the functions it saw and you
+choose the button's one, as its instructions say; the app does not guess it. To hear the button
+the phone stays connected to the device: there is a permanent notification while at least one
+device is chosen, and when it is far away the Bluetooth chip waits for it, at little cost to the
+phone; the device's battery, though, lasts less than when it is not connected. Only the chosen
+device makes the phone ring, not just anything connected. After the phone restarts, it starts
+again when you open the app.
+
 The card of a paired device also says whether it is **connected to the phone now**, and the list
 shows “paired · connected”. Connecting or disconnecting the audio of headphones and speakers from
 the app is not possible: Android leaves that to its own settings, which open with **Connect or

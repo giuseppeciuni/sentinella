@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 155 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 157 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -287,6 +287,14 @@ Radio e tracker
   `PendingIntent`, prima `FIRST_MATCH`|`MATCH_LOST`, poi letture a gruppi se il chip risponde
   `SCAN_FAILED_FEATURE_UNSUPPORTED`) e un allarme ogni `CHECK_MS` che controlla e riaccende. Lo
   riaccende anche `GuardService.BootReceiver`. La scelta la mette `DevicePages`.
+- `FindPhone`: «Trova il telefono». Servizio in primo piano non esportato, acceso da `apply`
+  solo se c'è un apparecchio scelto: offre il servizio Immediate Alert (`openGattServer`), tiene
+  `connectGatt(autoConnect=true)` verso ogni scelto, ascolta la funzione del tasto scelta e fa
+  suonare il telefono sul flusso della sveglia, con la notifica «Ferma». `MainActivity.onStart`
+  lo zittisce (`hush`) e lo riaccende (`apply`). La scelta la mette `DevicePages.addFindMe`.
+- `FindMe` **M**: chi è scelto, la funzione del tasto fra quelle viste, e il campanello (`Bell`):
+  quale scrittura o notizia suona, ferma o non conta (misura, valore, `GAP_MS`, `RING_MS`). Da
+  `FindPhone` e `DevicePages`.
 - `Tether` **M**: chi va detto lontano, con la conferma (`CONFIRM_MS`) dopo la notizia del chip o
   dopo `AWAY_MS` di silenzio; un avviso per allontanamento; i risvegli del giorno. Da `Tethers`.
 - `RingPanel`: il riquadro «Fallo suonare», e per un Tile «È mio: ho la sua chiave». Da `DevicePages`
