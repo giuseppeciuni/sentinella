@@ -282,6 +282,10 @@ public class MainActivity extends Activity {
             pages.set(0, PAGE_WIFI);
             wifiPages.showOnline();
         }
+        // Una scorciatoia della schermata Home: senza il suo segreto apre e basta, non manda nulla
+        if (intent != null && remotePages.fromShortcut(intent)) {
+            pages.add(PAGE_REMOTE);
+        }
     }
 
     @Override

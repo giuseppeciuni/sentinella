@@ -248,6 +248,7 @@ public class TelecomandoLab {
     }
 
     private MainActivity a;
+    private ActivityController<MainActivity> c;
     private BluetoothAdapter adapter;
 
     @Before
@@ -264,7 +265,7 @@ public class TelecomandoLab {
         shadowOf(lamp).setName("Luce letto");
         shadowOf(lamp).setType(BluetoothDevice.DEVICE_TYPE_LE);
         shadowOf(adapter).setBondedDevices(Collections.singleton(lamp));
-        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
+        c = Robolectric.buildActivity(MainActivity.class);
         a = c.get();
         c.create().start().resume().visible();
         Fake.install(a);
@@ -531,6 +532,39 @@ public class TelecomandoLab {
         tocca("Esporta i pulsanti in un file");
         Intent export = shadowOf(a).getNextStartedActivityForResult().intent;
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, export.getAction());
+    }
+
+    private static Intent scorciatoia(String button, String secret) {
+        Intent intent = new Intent(RemotePages.ACTION_SHORTCUT);
+        intent.putExtra(RemotePages.EXTRA_KEY, "ble:" + LAMP);
+        intent.putExtra(RemotePages.EXTRA_BUTTON, button);
+        intent.putExtra(RemotePages.EXTRA_SECRET, secret);
+        return intent;
+    }
+
+    /**
+     * MainActivity si apre da qualunque app: una scorciatoia senza il segreto giusto apre il
+     * telecomando e basta; con il segreto il pulsante parte una volta, appena è pronto.
+     */
+    @Test
+    public void scorciatoiaConIlSegreto() throws Exception {
+        pulsantiDellaLuce();
+        String secret = RemotePages.secret(a);
+        assertEquals("128 bit", 32, secret.length());
+        c.newIntent(scorciatoia("Blu", "0123456789abcdef0123456789abcdef"));
+        passa(4000);
+        assertEquals(MainActivity.PAGE_REMOTE, a.currentPage());
+        assertNotNull(Aiuti.testo(root(), "Pronto"));
+        assertEquals("senza segreto non parte nulla", "[]", RECEIVED.toString());
+
+        a.goTo(Section.CHECK);
+        passa(300);
+        c.newIntent(scorciatoia("Blu", secret));
+        passa(4000);
+        assertEquals("con il segreto, una volta", "[0xFFF3 03]", RECEIVED.toString());
+        Shot.take(a, "tel-scorciatoia", true);
+        passa(3000);
+        assertEquals("e non si ripete", 1, RECEIVED.size());
     }
 
     @Test

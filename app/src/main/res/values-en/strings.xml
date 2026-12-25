@@ -1056,6 +1056,11 @@
     <string name="rem_export_big">The file is too big: a buttons file fits in %1$d KB.</string>
     <string name="rem_export_empty">The file has no button I can read.</string>
     <string name="rem_export_added">Added at the end: %1$d. Skipped: %2$d. Buttons from another device may not work with this one: try them one by one.</string>
+    <string name="rem_home_action">On the Home screen</string>
+    <string name="rem_home_asked">The phone asks you where to put it. Each tap on the shortcut opens the remote and sends it once, as soon as the device is ready.</string>
+    <string name="rem_home_unsupported">This phone\'s Home screen does not accept shortcuts.</string>
+    <string name="rem_home_late">“%1$s” was not sent: the device was not ready within 20 seconds. Tap it here, if you like.</string>
+    <string name="rem_home_gone">“%1$s” is no longer among your buttons: nothing was sent.</string>
     <string name="radio_paired">Paired with the phone</string>
     <string name="radio_paired_quiet">paired, not heard right now</string>
     <string name="radio_paired_state">paired</string>

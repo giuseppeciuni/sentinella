@@ -1056,6 +1056,11 @@
     <string name="rem_export_big">Il file è troppo grande: un file di pulsanti sta in %1$d KB.</string>
     <string name="rem_export_empty">Nel file non c\'è nessun pulsante che riesco a leggere.</string>
     <string name="rem_export_added">Aggiunti in fondo: %1$d. Saltati: %2$d. I pulsanti di un altro apparecchio possono non funzionare con questo: provali uno per uno.</string>
+    <string name="rem_home_action">Sulla schermata Home</string>
+    <string name="rem_home_asked">Il telefono ti chiede dove metterlo. Ogni tocco sulla scorciatoia apre il telecomando e lo manda una volta, appena l\'apparecchio è pronto.</string>
+    <string name="rem_home_unsupported">La schermata Home di questo telefono non accetta scorciatoie.</string>
+    <string name="rem_home_late">«%1$s» non è partito: l\'apparecchio non era pronto entro 20 secondi. Toccalo qui, se vuoi.</string>
+    <string name="rem_home_gone">Fra i tuoi pulsanti non c\'è più «%1$s»: non è partito nulla.</string>
     <string name="radio_paired">Accoppiati con il telefono</string>
     <string name="radio_paired_quiet">accoppiato, adesso non si sente</string>
     <string name="radio_paired_state">accoppiato</string>

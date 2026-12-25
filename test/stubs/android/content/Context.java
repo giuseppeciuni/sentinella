@@ -11,6 +11,7 @@ public abstract class Context {
     public static final String POWER_SERVICE = "power";
     public static final String SENSOR_SERVICE = "sensor";
     public static final String ALARM_SERVICE = "alarm";
+    public static final String SHORTCUT_SERVICE = "shortcut";
     public static final String ACCESSIBILITY_SERVICE = "accessibility";
     public static final String AUDIO_SERVICE = "audio";
     public static final String INPUT_METHOD_SERVICE = "input_method";

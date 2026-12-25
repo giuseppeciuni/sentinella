@@ -6,11 +6,16 @@ import android.bluetooth.BluetoothDevice;
 import android.content.DialogInterface;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.content.res.ColorStateList;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -27,10 +32,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Il telecomando di un apparecchio della persona, Bluetooth o della rete di casa: a che punto è il
@@ -73,6 +81,14 @@ class RemotePages {
     private static final String KEY_FILE = "remote_file";
     /** Un file di pulsanti più grande non è un file di pulsanti: se ne legge al più tanto. */
     static final int MAX_FILE = 64 * 1024;
+    /** Le scorciatoie sulla schermata Home: chi le apre, l'apparecchio, il pulsante, il segreto. */
+    static final String ACTION_SHORTCUT = "com.ciunix.sentinella.REMOTE_BUTTON";
+    static final String EXTRA_KEY = "remote_key";
+    static final String EXTRA_BUTTON = "remote_button";
+    static final String EXTRA_SECRET = "remote_secret";
+    private static final String KEY_SECRET = "remote_secret";
+    /** Quanto una scorciatoia aspetta che l'apparecchio sia pronto: dopo, chi l'ha toccata no. */
+    static final long SHOT_MS = 20000L;
 
     private final MainActivity host;
     private final Ui ui;
@@ -100,6 +116,9 @@ class RemotePages {
     /** Com'è andato l'ultimo file, scritto nella scheda «Altro»; vuoto se non c'è nulla. */
     private String fileNote = "";
     private final Handler files = new Handler(Looper.getMainLooper());
+    /** Il pulsante di una scorciatoia appena toccata, null se non ce n'è; e quando. */
+    private String shot = null;
+    private long shotAt = 0;
 
     private final RemoteLink.Watcher watcher = new RemoteLink.Watcher() {
         @Override
@@ -112,6 +131,7 @@ class RemotePages {
             } else if (statusBox != null) {
                 draw();
             }
+            fireShot();
         }
 
         @Override
@@ -257,6 +277,15 @@ class RemotePages {
         }
     }
 
+    /**
+     * Vero se un pulsante della persona può partire adesso: collegato, o per la rete raggiunto
+     * anche se nessuno dei modi che conosco va bene. Mai mentre si aspetta un sì o un codice.
+     */
+    static boolean canSend(RemoteLink link, boolean network) {
+        return link != null && link.open && (link.state == RemoteLink.State.READY
+            || network && link.state == RemoteLink.State.CLOSED);
+    }
+
     /** Lo dice agli elenchi: pronto è riuscito, le domande sullo schermo sono in corso. */
     private static void record(String key, RemoteLink.State state) {
         Attempts.Kind remote = Attempts.Kind.REMOTE;
@@ -287,6 +316,8 @@ class RemotePages {
 
     void stopLink() {
         running = null;
+        // Una scorciatoia vale per la pagina che ha aperto: tornandoci più tardi non parte
+        shot = null;
         later.removeCallbacksAndMessages(null);
         if (link != null) {
             link.leave();
@@ -1042,6 +1073,9 @@ class RemotePages {
         LinearLayout list = ui.column();
         box.addView(list, ui.below(4));
         drawChoices(list, chosen);
+        if (index >= 0) {
+            addLater(box, buttons.get(index));
+        }
         ScrollView scroll = new ScrollView(host);
         scroll.addView(box);
         AlertDialog.Builder builder = new AlertDialog.Builder(host)
@@ -1064,6 +1098,17 @@ class RemotePages {
             });
         }
         builder.show();
+    }
+
+    /** Ciò che si fa con una sequenza già salvata, fuori da questa pagina. */
+    private void addLater(LinearLayout box, final RemoteButton saved) {
+        box.addView(ui.secondary(R.drawable.ic_home, s(R.string.rem_home_action),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    pinHome(saved);
+                }
+            }), ui.below(16));
     }
 
     private void drawChoices(final LinearLayout list, final List<String> chosen) {
@@ -1182,6 +1227,137 @@ class RemotePages {
             say(s(R.string.rem_failed));
         }
     }
+
+    // ---------------------------------------------------------------- schermata Home
+
+    /**
+     * Mette un pulsante o una sequenza sulla schermata Home, se il launcher lo sa fare: lo chiede
+     * lui alla persona. Nessun permesso: requestPinShortcut c'è dall'API 26, il minSdk.
+     */
+    void pinHome(RemoteButton button) {
+        ShortcutManager manager = (ShortcutManager) host.getSystemService(
+            Context.SHORTCUT_SERVICE);
+        if (manager == null || !manager.isRequestPinShortcutSupported()) {
+            say(s(R.string.rem_home_unsupported));
+            return;
+        }
+        Intent intent = new Intent(host, MainActivity.class);
+        intent.setAction(ACTION_SHORTCUT);
+        intent.putExtra(EXTRA_KEY, key);
+        intent.putExtra(EXTRA_BUTTON, button.name);
+        intent.putExtra(EXTRA_SECRET, secret(host));
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        String device = nameOf(key);
+        String longName = button.name;
+        if (!device.isEmpty()) {
+            longName = button.name + " · " + device;
+        }
+        try {
+            ShortcutInfo info = new ShortcutInfo.Builder(host, "remote:" + key + "/" + button.name)
+                .setShortLabel(button.name)
+                .setLongLabel(longName)
+                .setIcon(Icon.createWithResource(host, R.mipmap.ic_launcher))
+                .setIntent(intent)
+                .build();
+            if (manager.requestPinShortcut(info, null)) {
+                say(s(R.string.rem_home_asked));
+            } else {
+                say(s(R.string.rem_home_unsupported));
+            }
+        } catch (RuntimeException refused) {
+            // Telefono bloccato, o una scorciatoia con lo stesso nome spenta: non si mette
+            say(s(R.string.rem_home_unsupported));
+        }
+    }
+
+    /**
+     * Il segreto di questa installazione, che sta in ogni scorciatoia: MainActivity si apre da
+     * qualunque app, e senza di lui un intent non fa partire nulla. 128 bit casuali, nelle
+     * preferenze private, escluse dal backup.
+     */
+    static String secret(Context context) {
+        SharedPreferences preferences = Inspector.preferences(context);
+        String saved = preferences.getString(KEY_SECRET, "");
+        if (saved.length() == 32) {
+            return saved;
+        }
+        byte[] raw = new byte[16];
+        new SecureRandom().nextBytes(raw);
+        StringBuilder made = new StringBuilder();
+        for (byte one : raw) {
+            made.append(String.format(Locale.ROOT, "%02x", one & 0xFF));
+        }
+        preferences.edit().putString(KEY_SECRET, made.toString()).apply();
+        return made.toString();
+    }
+
+    /** Confronto a tempo costante: il tempo della risposta non deve dire quante cifre vanno. */
+    static boolean isSecret(Context context, String given) {
+        String saved = Inspector.preferences(context).getString(KEY_SECRET, "");
+        if (given == null || saved.length() != 32) {
+            return false;
+        }
+        return MessageDigest.isEqual(saved.getBytes(StandardCharsets.UTF_8),
+            given.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Una scorciatoia toccata: vero se va aperto il telecomando. Il pulsante parte una volta, e
+     * solo con il segreto giusto e da un tocco vero, non da una schermata ripresa dai recenti.
+     */
+    boolean fromShortcut(Intent intent) {
+        String chosen = intent.getStringExtra(EXTRA_KEY);
+        if (!ACTION_SHORTCUT.equals(intent.getAction()) || chosen == null || chosen.isEmpty()
+                || chosen.length() > 200) {
+            return false;
+        }
+        // Un collegamento ancora aperto è di un'altra pagina, forse di un altro apparecchio
+        stopLink();
+        setTarget(chosen);
+        String name = intent.getStringExtra(EXTRA_BUTTON);
+        boolean tapped = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        if (tapped && name != null && isSecret(host, intent.getStringExtra(EXTRA_SECRET))) {
+            shot = name;
+            shotAt = SystemClock.elapsedRealtime();
+            later.postDelayed(giveUp, SHOT_MS);
+        }
+        return true;
+    }
+
+    /** Appena l'apparecchio è pronto parte il pulsante della scorciatoia, una volta. */
+    private void fireShot() {
+        if (shot == null || !canSend(link, isNetwork())) {
+            return;
+        }
+        String name = shot;
+        shot = null;
+        later.removeCallbacks(giveUp);
+        if (SystemClock.elapsedRealtime() - shotAt > SHOT_MS) {
+            say(s(R.string.rem_home_late, name));
+            return;
+        }
+        for (RemoteButton button : buttons) {
+            if (button.name.equals(name) && button.isSequence()) {
+                play(button);
+                return;
+            } else if (button.name.equals(name)) {
+                send(button.target, button.code);
+                return;
+            }
+        }
+        say(s(R.string.rem_home_gone, name));
+    }
+
+    private final Runnable giveUp = new Runnable() {
+        @Override
+        public void run() {
+            if (shot != null) {
+                String name = shot;
+                shot = null;
+                say(s(R.string.rem_home_late, name));
+            }
+        }
+    };
 
     // ---------------------------------------------------------------- file
 

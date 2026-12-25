@@ -384,6 +384,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   partirebbe il pulsante che qui ha quel nome. Il file non porta gettoni né chiavi: aprirebbero
   l'apparecchio a chiunque lo riceva. (`RemotePages.read`, `RemoteButton.merge`,
   `RemoteButton.exported`)
+- **Far partire un comando da un intent qualunque** → `MainActivity` è esportata e la apre
+  qualunque app, con gli extra che vuole: un'app qualsiasi aprirebbe il cancello. Una scorciatoia
+  della schermata Home porta il segreto dell'installazione (128 bit casuali nelle preferenze
+  private), confrontato a tempo costante; senza, si apre al più il telecomando senza mandare nulla.
+  Parte una volta, entro 20 s, e mai da una schermata ripresa dai recenti
+  (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`), che riporterebbe lo stesso intent.
+  (`RemotePages.fromShortcut`, `RemotePages.fireShot`)
 - **Mandare i tasti della musica all'apparecchio** → casse e cuffie suonano ciò che manda il
   telefono: brani e volume si cambiano al lettore del telefono (`dispatchMediaKeyEvent`) e al
   volume della musica, e compaiono solo se l'uscita audio è proprio quell'apparecchio. Il nome

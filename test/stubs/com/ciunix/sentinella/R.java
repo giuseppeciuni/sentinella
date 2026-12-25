@@ -952,6 +952,11 @@ public final class R {
         public static final int rem_export_big = 2130977008;
         public static final int rem_export_empty = 2130977009;
         public static final int rem_export_added = 2130977010;
+        public static final int rem_home_action = 2130977011;
+        public static final int rem_home_asked = 2130977012;
+        public static final int rem_home_unsupported = 2130977013;
+        public static final int rem_home_late = 2130977014;
+        public static final int rem_home_gone = 2130977015;
         public static final int rem_title = 2130969235;
         public static final int rem_try = 2130969236;
         public static final int rem_unavailable = 2130969237;

@@ -787,6 +787,11 @@ nome già usato prende « (2)», un pulsante che non si legge si salta, e la pag
 aggiunti e quanti saltati. I pulsanti di un altro apparecchio possono non funzionare con questo:
 provali uno per uno.
 
+Aprendo un pulsante o una sequenza già salvati trovi **Sulla schermata Home**: il telefono ti chiede
+dove mettere la scorciatoia. Ogni tocco sulla scorciatoia apre il telecomando di quell'apparecchio e
+manda quel pulsante una volta, appena l'apparecchio è pronto; se entro 20 secondi non lo è, non parte
+e la pagina lo dice. Se nel frattempo hai cancellato o rinominato il pulsante, non parte nulla.
+
 I pulsanti restano sul telefono anche se disaccoppi l'apparecchio; se lo togli dall'elenco si
 cancellano, insieme ai permessi che ti ha dato.
 

@@ -788,6 +788,12 @@ already in use gets “ (2)”, a button that cannot be read is skipped, and the
 added and how many skipped. Buttons from another device may not work with this one: try them one by
 one.
 
+When you open a button or a sequence you have already saved you find **On the Home screen**: the
+phone asks you where to put the shortcut. Each tap on the shortcut opens that device's remote and
+sends that button once, as soon as the device is ready; if it is not ready within 20 seconds, nothing
+is sent and the page says so. If you have deleted or renamed the button in the meantime, nothing is
+sent.
+
 Your buttons stay on the phone even if you unpair the device; if you remove it from the list they are
 deleted, together with the permissions it gave you.
 
