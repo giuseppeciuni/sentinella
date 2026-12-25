@@ -7,6 +7,9 @@ public final class MotionEvent {
     public final int getActionMasked() { return 0; }
     public static final int ACTION_MOVE = 2;
     public static final int ACTION_CANCEL = 3;
+    public static final int ACTION_POINTER_DOWN = 5;
+    public static final int ACTION_POINTER_UP = 6;
+    public final int getPointerCount() { return 1; }
     public final long getEventTime() { return 0L; }
     public final float getX() { return 0; }
     public final float getY() { return 0; }

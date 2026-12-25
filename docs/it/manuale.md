@@ -797,6 +797,32 @@ Una sequenza non ne contiene altre; se rinomini un pulsante, le sequenze lo segu
 I pulsanti restano sul telefono anche se disaccoppi l'apparecchio; se lo togli dall'elenco si
 cancellano, insieme ai permessi che ti ha dato.
 
+### Tastiera e mouse
+
+Da Android 9 il telefono può fare da tastiera e mouse Bluetooth per un tuo computer, una TV o un
+tablet. Si apre da **Tastiera e mouse** in fondo alla sezione Bluetooth, o dalla scheda di un
+computer o di una TV accoppiati e segnati «È mio». Sotto Android 9 la pagina dice che non si può.
+
+- Il telefono è una tastiera **solo mentre la pagina è aperta e la guardi**: appena la lasci, o
+  passi a un'altra app, smette. Intanto tastiere e mouse Bluetooth collegati al telefono non
+  funzionano: lo vuole Android.
+- **Apparecchio**: scegli fra gli accoppiati che si dicono computer, TV, tablet o telefono, o che
+  non dicono che cosa sono. Se non l'avevi segnato «È mio», te lo chiedo prima.
+- **Collega a** prova a collegarsi. Se non ci riesce, di solito il computer non conosce ancora il
+  telefono come tastiera: **Rendi visibile il telefono**, poi dal computer cerca un nuovo
+  apparecchio Bluetooth e scegli il telefono (se era già accoppiato, toglilo e accoppialo di
+  nuovo). Non tutti i sistemi lo accettano.
+- **Mouse**: il dito sul riquadro muove il puntatore, un tocco breve è un clic, due dita fanno
+  scorrere la pagina; sotto, clic sinistro e destro.
+- **Tastiera**: scegli la disposizione dei tasti **del computer**, Italiana o Statunitense: il
+  computer riceve tasti, non lettere, e li legge con la sua. Scrivi il testo e tocca **Scrivi sul
+  computer**: parte un tasto per volta, al massimo 500 caratteri. Ciò che quella disposizione non
+  ha (per esempio `~` nell'italiana, `£` nella statunitense, le maiuscole accentate) si salta, e
+  dopo ti dico quanti.
+- **Tasti**: Invio, Cancella, Tab, Esc e le quattro frecce.
+
+Provato solo su PC: con computer, TV e tablet veri non l'ha ancora provato nessuno.
+
 ### Che cosa non si comanda mai
 
 Telecamere, router, telefoni, baby monitor, apparecchi medici e acustici. L'app li riconosce da ciò

@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 157 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 159 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -55,6 +55,13 @@ Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `
   impostazioni; con la pagina aperta e in primo piano, modalità lettura (`enableReaderMode`): Android
   non apre da solo ciò che l'etichetta chiede. Usa il messaggio già letto da Android
   (`getCachedNdefMessage`), mai scrive.
+- `HidPages`: «Tastiera e mouse», dalla sezione Bluetooth e dalla scheda di un accoppiato «È mio»
+  che è un computer o una TV. Da Android 9 (`BluetoothHidDevice`): si registra con la pagina in
+  primo piano e si cancella appena la si lascia; scelta fra gli accoppiati, riquadro del mouse
+  (`Pad`), testo scritto su un thread a parte, tasti speciali. Da `MainActivity.openHid`.
+- `HidKeys` **M**: descrittore HID (tastiera report 1, mouse report 2), tasti di un testo nella
+  disposizione Italiana o Statunitense del computer, limiti (500 caratteri, ±127), quali
+  accoppiati possono ricevere una tastiera. Da `HidPages`, `DevicePages`.
 - `TrackerPages`: tracker; radar, «Cerca tracker adesso» (`MODE_TRACKERS`), un elenco che unisce
   l'ultima ricerca e l'ascolto, chi segue in cima, «Sono in un altro posto».
 - `LookPages`: Stanza. «Cerca un obiettivo», «Controllo guidato» con il suo stato, «Guarda da
@@ -350,7 +357,8 @@ Servizi comuni
 `PAGE_TECH` (informazioni tecniche, ping, porte, percorso), `PAGE_BLOCK` (sospendi o blocca dal
 router), `PAGE_REMOTE` (telecomando) con `PAGE_BUTTON` (un suo pulsante), `PAGE_LOCATE`,
 `PAGE_ROOM` (controllo guidato o resoconto), `PAGE_CHAPTER` (capitolo o passi di una cosa trovata),
-`PAGE_GUARD`, `PAGE_SETTINGS`.
+`PAGE_GUARD`, `PAGE_SETTINGS`, `PAGE_HID` («Tastiera e mouse»: registrata come tastiera solo
+finché è in cima e la schermata è visibile).
 - `open(page)` mette in cima e ricorda lo scorrimento della pagina di sotto (`offsets`); `back()`
   toglie la cima e ritrova lo scorrimento quando la pagina è misurata (`pendingOffset`).
 - `goTo(section)` (barra laterale, schede del Controllo, «Vai a» della guida) svuota la pila e
@@ -361,10 +369,11 @@ router), `PAGE_REMOTE` (telecomando) con `PAGE_BUTTON` (un suo pulsante), `PAGE_
   su «Localizza», che è a tutto schermo e scura), i colori, la barra in alto (indietro o menu,
   titolo, grafica tecnica, «?» che apre il capitolo della pagina: `helpOf`), poi l'ascolto, poi
   la pagina. A fine controllo non si ridisegnano `PAGE_NAME` e `PAGE_BUTTON` (si sta scrivendo),
-  `PAGE_REMOTE` (i tasti scapperebbero da sotto il dito) né `PAGE_LOCATE`.
+  `PAGE_REMOTE` (i tasti scapperebbero da sotto il dito), `PAGE_HID` (si scrive e si muove il
+  dito sul riquadro) né `PAGE_LOCATE`.
 - Che cosa si ritrova dopo che Android ha ricreato la schermata (`onSaveInstanceState` salva la
   pagina in cima e la sezione): la sezione; sopra, solo `PAGE_ROOM` (sopra la Stanza),
-  `PAGE_SETTINGS`, `PAGE_GUARD`. Scheda, dati tecnici, blocco, telecomando, nome, «Localizza» e
+  `PAGE_SETTINGS`, `PAGE_GUARD`, `PAGE_HID`. Scheda, dati tecnici, blocco, telecomando, nome, «Localizza» e
   capitolo non si riaprono: la cosa che mostravano era in un campo e si è persa.
 - Da un Intent esterno (`MainActivity` è esportata) si apre solo il Controllo, o la sezione Wi-Fi
   se l'extra `page` vale `wifi` (notifica dei dispositivi nuovi): nessuna delle due fa nulla da sé.
@@ -385,6 +394,7 @@ router), `PAGE_REMOTE` (telecomando) con `PAGE_BUTTON` (un suo pulsante), `PAGE_
 | `sentinella-remote`, `sentinella-serial` | `BleLink` e `NetLink`, `SerialLink` | telecomando: un comando per volta |
 | `sentinella-close` | `NetLink` | chiude un collegamento che sta ancora aspettando |
 | `sentinella-live` | `LiveSignals` | ricerche e letture Wi-Fi dal vivo, elenco Bluetooth ogni secondo |
+| `sentinella-tastiera` | `HidPages` | scrive un testo sul computer, un tasto per volta |
 | `sentinella-storico` | `Inspector.saveTimelineSoon` | scrive lo storico: al massimo ogni minuto, e quando l'ascolto si ferma |
 | `sentinella-fotocamera` | `LensCamera` | tutto ciò che tocca la fotocamera |
 | `sentinella-immagine` | `LensPicture` | «Salva immagine» |
@@ -463,6 +473,7 @@ Chiavi delle preferenze
 | `room_place` | `RoomPages` | ultimo luogo scritto |
 | `stream:<chiave>` | `Streams` | flusso di una telecamera propria |
 | `buttons:<chiave>`, `tokens:<chiave>`, `tile:<chiave>` | `RemoteStore` | telecomandi e Tile della persona |
+| `hid_host`, `hid_layout` | `HidPages` | accoppiato scelto per «Tastiera e mouse», disposizione dei tasti (`ITALIAN`, `US`) |
 
 ## Dal tocco alla notifica
 

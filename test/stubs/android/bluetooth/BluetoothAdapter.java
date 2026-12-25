@@ -14,6 +14,8 @@ public final class BluetoothAdapter {
     public boolean isDiscovering() { return false; }
     public static final int STATE_ON = 12;
     public static final String ACTION_STATE_CHANGED = "android.bluetooth.adapter.action.STATE_CHANGED";
+    public static final String ACTION_REQUEST_DISCOVERABLE = "android.bluetooth.adapter.action.REQUEST_DISCOVERABLE";
+    public static final String EXTRA_DISCOVERABLE_DURATION = "android.bluetooth.adapter.extra.DISCOVERABLE_DURATION";
     public int getState() { return STATE_ON; }
     public boolean getProfileProxy(android.content.Context context, BluetoothProfile.ServiceListener listener, int profile) { return false; }
     public void closeProfileProxy(int profile, BluetoothProfile proxy) { }

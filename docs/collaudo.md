@@ -31,6 +31,7 @@ qualcosa è fallito.
 | `FixTest` | posizione del telefono: letture che non reggono scartate (0,0, precisione di chilometri), distanze vere, zona di circa 1 km anche a Oslo e al polo, zone rovinate senza danni, il GPS di un minuto prima vale più della rete, il testo dice la precisione e mai le coordinate |
 | `TrailTest` | posizioni salvate: che cosa si segna e con che peso (i rischi della rete no, una cosa da verificare resta tale), misure e tetti, quando una lettura si unisce alla riga di prima, il giorno del telefono, il tracker che si sposta sopra tutti, mai più di un anno |
 | `RouterStepsTest` | passi per sospendere e bloccare: la marca dalle risposte del router, gli stessi passi nelle due lingue, mai una password suggerita |
+| `HidKeysTest` | tastiera e mouse: descrittore della misura giusta, «a», «A» con le Maiuscole, «@» e «-» nelle due disposizioni, ciò che una disposizione non ha si salta e si conta, al massimo 500 caratteri, movimento a ±127, computer e TV sì, videocamere no |
 | `GuideTest` | guida: ogni capitolo ha titolo, introduzione, promessa e parti, con gli stessi passi nelle due lingue; nessun testo vuoto o oltre 260 caratteri; «sicuro» e «safe» solo negati; «Se trovi qualcosa» è il primo dell'indice; ogni sezione e il suo capitolo si ritrovano |
 
 `ScannerTest` apre porte su 127.0.0.x: le due prove sulle porte 23 e 554 si saltano senza
@@ -82,7 +83,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (121 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (123 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
@@ -101,6 +102,7 @@ di `AGENTS.md`). Errori tipici:
   | telecomando: un tocco manda solo il codice scritto, mai senza «È mio», mai a un telefono; anche senza accoppiamento, dopo «È mio»; un tocco in attesa dietro a uno non riuscito non parte più; ogni tasto è alto abbastanza; legge batteria e livello senza scrivere nulla; i tasti della musica vanno al lettore del telefono; una sequenza manda i pulsanti nell'ordine scelto; «Disaccoppia» | `TelecomandoLab` | `tel` |
   | «Trova il telefono»: solo per un Bluetooth a basso consumo «È mio», mai per un tracker; la funzione del tasto scelta fra quelle viste; una scrittura 0x02 sul nostro Alert Level suona solo se viene dall'apparecchio scelto, e «Ferma» lo ferma | `TrovaLab` | `trova` |
   | telecomando di rete, dalla pagina ai socket, con una TV e un climatizzatore finti: il permesso sullo schermo, un comando per tocco, i tasti fermi sotto il dito, il collegamento chiuso andando via; un apparecchio spento, e il telefono in un'altra rete | `ReteLab` | `rete` |
+  | «Tastiera e mouse», con un profilo HID finto: senza risposta dice che non si può; registrato solo con la pagina aperta e visibile; il testo parte tasto per tasto e dice che cosa ha saltato | `TastieraLab` | `hid` |
   | Stanza, inizio del controllo guidato e di «Cerca un obiettivo» | `StanzaLab` | `s1` - `s5` |
   | Guida, «Componi il 112» | `GuidaLab` | `g` |
   | «Localizza»: avvicinati | `Segnali` | `s1` - `s6` |

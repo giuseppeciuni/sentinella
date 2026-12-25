@@ -165,6 +165,7 @@ class BluetoothPages implements Signals.Listener {
         lookShelf = new Shelf(ui, lookBox);
         restShelf = new Shelf(ui, restBox);
         update();
+        addHid();
         addClassic();
         if (!bonded.isEmpty()) {
             Linked.refresh(host, new Runnable() {
@@ -176,6 +177,21 @@ class BluetoothPages implements Signals.Listener {
                 }
             });
         }
+    }
+
+    /** Il telefono come tastiera e mouse di un computer o di una TV della persona. */
+    private void addHid() {
+        String name = s(R.string.hid_title);
+        String state = s(R.string.hid_row_hint);
+        host.root().addView(host.rows().row(
+            ui.badge(R.drawable.ic_computer, Ui.BRAND, Ui.BRAND_TINT, 48, ""),
+            host.rows().texts(name, state, ""), name, name + ", " + state,
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openHid("");
+                }
+            }, null), ui.below(22));
     }
 
     // ---------------------------------------------------------------- Bluetooth classico

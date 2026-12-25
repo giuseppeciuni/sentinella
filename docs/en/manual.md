@@ -798,6 +798,32 @@ A sequence does not contain other sequences; if you rename a button, the sequenc
 Your buttons stay on the phone even if you unpair the device; if you remove it from the list they are
 deleted, together with the permissions it gave you.
 
+### Keyboard and mouse
+
+From Android 9 the phone can act as a Bluetooth keyboard and mouse for your computer, TV or
+tablet. It opens from **Keyboard and mouse** at the bottom of the Bluetooth section, or from the
+card of a paired computer or TV marked as yours. Below Android 9 the page says it is not possible.
+
+- The phone is a keyboard **only while the page is open and you are looking at it**: as soon as
+  you leave it, or switch to another app, it stops. Meanwhile Bluetooth keyboards and mice
+  connected to the phone do not work: Android wants it so.
+- **Device**: pick among the paired devices that say they are a computer, TV, tablet or phone, or
+  that do not say what they are. If you had not marked it as yours, I ask you first.
+- **Connect to** tries to connect. If it fails, usually the computer does not know the phone as a
+  keyboard yet: **Make the phone visible**, then on the computer search for a new Bluetooth device
+  and choose the phone (if it was already paired, remove it and pair again). Not every system
+  accepts it.
+- **Mouse**: your finger on the pad moves the pointer, a short tap is a click, two fingers scroll
+  the page; below, left and right click.
+- **Keyboard**: pick the keyboard layout **of the computer**, Italian or US: the computer receives
+  keys, not letters, and reads them with its own layout. Type the text and tap **Type on the
+  computer**: it goes one key at a time, 500 characters at most. What that layout does not have
+  (for example `~` in the Italian one, `£` in the US one, accented capitals) is skipped, and
+  afterwards I tell you how many.
+- **Keys**: Enter, Backspace, Tab, Esc and the four arrows.
+
+Tested only on a PC: nobody has tried it yet with a real computer, TV or tablet.
+
 ### What is never controlled
 
 Cameras, routers, phones, baby monitors, medical and hearing devices. The app recognises them from

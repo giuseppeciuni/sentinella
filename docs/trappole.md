@@ -480,6 +480,15 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   frattempo arriva `ACL_CONNECTED` non avvisa. Un apparecchio spento dalla persona fa comunque
   scattare l'avviso, e il testo lo dice. Non registrare il ricevitore nel codice: ad app chiusa
   non arriverebbe nulla; nel manifest va bene perché i due messaggi ACL sono fra le eccezioni.
+- **Lasciare il telefono registrato come tastiera** → resterebbe una tastiera che qualcuno può
+  usare, e intanto tastiere e mouse del telefono non funzionano (Android spegne il suo lato
+  «host» finché un'app è registrata). Si registra solo con «Tastiera e mouse» in cima e la
+  schermata visibile, e `stop` (anche da `onStop`) chiama `unregisterApp` e chiude il profilo.
+  Android può rispondere dentro `getProfileProxy`: il profilo si segna prima di chiedere, e la
+  pagina si ridisegna dopo, mai dentro il proprio disegno. Un telefono senza il profilo può dire
+  sì e poi tacere: dopo 4 s la pagina dice che non si può. Il computer legge posizioni di tasti
+  con la sua disposizione: si sceglie quella del computer, e ciò che non ha si salta e si conta,
+  mai si indovina. (`HidPages`, `HidKeys`; provato solo su PC, con un profilo finto)
 - **Collegare o scollegare l'audio di cuffie e casse** → fino ad Android 16 non c'è un modo
   pubblico (`BluetoothA2dp.connect` è nascosto, bloccato da Android 9 per chi punta oltre la 28);
   `BluetoothDevice.connect` arriva con l'API 37 e vuole un permesso di sistema. Non provarci
