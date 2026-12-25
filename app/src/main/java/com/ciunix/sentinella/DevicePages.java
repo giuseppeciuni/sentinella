@@ -1,6 +1,7 @@
 package com.ciunix.sentinella;
 
 import android.app.AlertDialog;
+import android.bluetooth.BluetoothDevice;
 import android.content.DialogInterface;
 import android.os.SystemClock;
 import android.text.InputType;
@@ -1480,6 +1481,23 @@ class DevicePages implements Signals.Listener {
         });
     }
 
+    /** «Tastiera e mouse» per un computer, una TV o un tablet accoppiato e «È mio». */
+    private void addHid(final Verdict.Finding finding) {
+        if (finding.source != Verdict.Source.BLUETOOTH || !finding.trusted) {
+            return;
+        }
+        BluetoothDevice device = Bonds.get(host, finding.key);
+        if (device == null || !HidKeys.isHost(Bonds.classOf(device))) {
+            return;
+        }
+        addAction(R.drawable.ic_computer, s(R.string.hid_title), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openHid(finding.key);
+            }
+        });
+    }
+
     /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
     private static boolean isOwnCamera(Verdict.Finding finding) {
         return finding.device != null && finding.trusted && finding.symbol.isCamera();
@@ -1529,6 +1547,7 @@ class DevicePages implements Signals.Listener {
         addLeftBehind(finding);
         addAway(finding);
         addLooseRemote(finding);
+        addHid(finding);
         // Un Tile di solito tiene lo stesso indirizzo
         if (finding.tracker && !finding.trusted && !ring.isTile()) {
             addNote(s(R.string.dev_tracker_address_note));

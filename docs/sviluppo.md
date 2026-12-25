@@ -55,9 +55,10 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centocinquantacinque file sorgente.
-  - Settantanove **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
-    `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni), `Comeback` (chi ricompare), `Tether` (chi è lontano), `NfcTag` (che cosa c'è in un'etichetta NFC), `Fix`
+- Centocinquantasette file sorgente.
+  - Ottanta **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+    `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni), `Comeback` (chi ricompare), `Tether` (chi è lontano), `NfcTag` (che cosa c'è in un'etichetta NFC), `HidKeys` (i tasti e il mouse del telefono come
+    tastiera), `Fix`
     (una posizione del telefono, la distanza e la zona), `Trail` (che cosa si segna delle
     posizioni, come si ordina, quanto si tiene),
     `Times`, `Advice`, `Verdict`, `Waves`, `Finder`, `Lang`; `Section` (le sezioni), `Radar`
@@ -79,8 +80,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     e `Proto`; la casa `Renderer`, `WebRemote`, `Daikin`, `DaikinJson`, `Gree` ed `Echonet`, con
     `Climate` e `Line`; `BleRules` (quali funzioni Bluetooth accettano un comando), `RemoteButton`
     e `NetCommand` (i pulsanti della persona).
-  - Settantasei **di collegamento ad Android**: `Inspector`, `Positions` (la posizione del
-    telefono), `TrailDb` (il database delle posizioni), `PositionPages` (le sue pagine), `GuardService`, `LeftBehind` (l'avviso «resta indietro»), `Linked` (chi è collegato), `Tethers` (l'avviso «mi allontano»), `NfcPages` (la lettura NFC), `MainActivity` (il
+  - Settantasette **di collegamento ad Android**: `Inspector`, `Positions` (la posizione del
+    telefono), `TrailDb` (il database delle posizioni), `PositionPages` (le sue pagine), `GuardService`, `LeftBehind` (l'avviso «resta indietro»), `Linked` (chi è collegato), `Tethers` (l'avviso «mi allontano»), `NfcPages` (la lettura NFC), `HidPages` (tastiera e mouse), `MainActivity` (il
     guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
     guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
     le sezioni `HomePages`, `WifiPages`, `DevicePages`, `BluetoothPages`, `TrackerPages`,
