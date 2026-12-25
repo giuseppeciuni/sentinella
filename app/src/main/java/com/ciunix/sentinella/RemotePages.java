@@ -198,11 +198,14 @@ class RemotePages {
             link = new NetLink(host, finding.device, RemoteStore.tokens(host, key), ui.lang,
                 watcher);
         } else {
-            BluetoothDevice device = Bonds.get(host, key);
+            // Chi non si accoppia si raggiunge lo stesso, ma solo a basso consumo: la porta
+            // seriale del Bluetooth classico vuole l'accoppiamento
+            boolean bonded = Bonds.get(host, key) != null;
+            BluetoothDevice device = Bonds.reach(host, key);
             if (device == null) {
                 return;
             }
-            if (serial || device.getType() == BluetoothDevice.DEVICE_TYPE_CLASSIC) {
+            if (bonded && (serial || device.getType() == BluetoothDevice.DEVICE_TYPE_CLASSIC)) {
                 link = new SerialLink(host, device, ui.lang, watcher);
             } else {
                 link = new BleLink(host, device, ui.lang, watcher);

@@ -29,8 +29,8 @@ Prodotto:
 1. Mai provare o indovinare una password, mai aggirare un accesso: è illegale e tradisce lo scopo.
 2. Mai disturbare segnali radio (jamming): è illegale e colpisce anche altri.
 3. Mai cambiare apparecchi o impostazioni altrui. Comandi solo agli apparecchi **della persona**, uno
-   per ogni suo tocco, mai ripetuti, mai di iniziativa dell'app: a un Bluetooth accoppiato con il
-   telefono e segnato «È mio»; a un apparecchio della rete segnato «Lo conosco», senza uscire dalla
+   per ogni suo tocco, mai ripetuti, mai di iniziativa dell'app: a un Bluetooth segnato «È mio»,
+   accoppiato con il telefono o, per chi non si accoppia, a basso consumo; a un apparecchio della rete segnato «Lo conosco», senza uscire dalla
    rete di casa; a un tracker solo il suono, quello aperto a tutti (`Chime`) o, se è un Tile suo,
    con la chiave del suo account. Mai funzioni di aggiornamento, apparecchi medici, telecamere.
    Al router solo le quattro domande di lettura di `Gateway.Action`. A ogni altro Bluetooth, solo
@@ -138,7 +138,7 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (117 prove, circa 4 minuti),
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (118 prove, circa 4 minuti),
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
@@ -272,7 +272,7 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | Al router solo 4 domande di lettura, mai `GetSpecificPortMappingEntry` | su certi router quella apre una porta |
 | Solo suono aperto a tutti per i tracker; niente comando Pebblebee FA25 | non è una funzione dichiarata per chi non è il proprietario |
 | «Blocca» e «Sospendi Internet» sono passi da fare nella pagina del router, non un comando dell'app | lo fa chi ha la password del router; qualunque altra strada è un disturbo o una modifica alle cose altrui. Aperta, e la decide il proprietario: un comando diretto al proprio FRITZ!Box, con la sua password |
-| Telecomando: Bluetooth solo se accoppiato **e** segnato «È mio»; rete solo se segnato «Lo conosco», e solo dentro casa; mai telecamere, router, telefoni, apparecchi medici, tracker | un comando muove cose vere: serve la prova che è della persona. Chi non si accoppia (certe strisce di luci) resta fuori: aprire anche a quelli lo decide il proprietario |
+| Telecomando: Bluetooth solo se segnato «È mio» (accoppiato, o a basso consumo se non si accoppia); rete solo se segnato «Lo conosco», e solo dentro casa; mai telecamere, router, telefoni, apparecchi medici, tracker | un comando muove cose vere: serve la prova che è della persona. Chi non si accoppia (certe strisce di luci) l'ha aperto il proprietario (dicembre 2026): il pulsante compare solo dopo «È mio» |
 | Mai i server di un produttore, nemmeno per un climatizzatore che si comanda solo così | nulla esce dal telefono; la pagina dice che serve l'app del produttore |
 | La chiave di un Tile la prende la persona con `tools/ChiaveTile.java`, sul suo computer | l'app non parla con Tile e non chiede la password di nessun account |
 | Porte, percorso e ping solo verso la rete locale, e solo a richiesta | nulla esce dalla rete; certi apparecchi si bloccano |

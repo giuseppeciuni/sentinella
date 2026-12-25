@@ -56,6 +56,28 @@ class Bonds {
         return null;
     }
 
+    /**
+     * L'apparecchio con questa chiave, accoppiato o no: chi non si accoppia mai (certe strisce di
+     * luci) si raggiunge dal suo indirizzo. Null se la chiave non è di un Bluetooth.
+     */
+    static BluetoothDevice reach(Context context, String key) {
+        BluetoothDevice bonded = get(context, key);
+        if (bonded != null || !key.startsWith(PREFIX)) {
+            return bonded;
+        }
+        String address = key.substring(PREFIX.length());
+        try {
+            BluetoothAdapter adapter = Inspector.bluetoothAdapter(context);
+            if (adapter == null || !BluetoothAdapter.checkBluetoothAddress(address)) {
+                return null;
+            }
+            return adapter.getRemoteDevice(address);
+        } catch (RuntimeException ignored) {
+            // Bluetooth spento o permesso tolto in questo momento
+            return null;
+        }
+    }
+
     private static String nameOf(BluetoothDevice device) {
         String name = device.getName();
         if (name == null) {

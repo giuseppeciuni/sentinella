@@ -376,9 +376,11 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Promettere che «Quando lo lascio lontano» avvisa sempre** → l'apparecchio suona solo se un
   collegamento aperto cade, e da qui il collegamento vive solo con la pagina aperta. La pagina lo
   dice. (`RemotePages.addFar`)
-- **Comandare un apparecchio solo segnato «È mio», o solo accoppiato** → servono tutte e due le cose:
-  l'ha deciso il proprietario. L'accoppiamento prova che l'apparecchio ha accettato il telefono, il
-  segno che la persona lo dichiara suo. (`RemotePages.startLink`)
+- **Comandare un apparecchio solo accoppiato** → serve il segno «È mio»: l'accoppiamento prova solo
+  che l'apparecchio ha accettato il telefono. Chi non si accoppia (certe strisce di luci) dal
+  dicembre 2026 si comanda lo stesso, per scelta del proprietario, ma il pulsante compare solo
+  dopo «È mio»: se no ogni cosa dei vicini ne avrebbe uno. Senza accoppiamento niente porta
+  seriale. (`RemotePages.startLink`, `DevicePages.addLooseRemote`, `Bonds.reach`)
 - **Cercare fra i segnali un apparecchio accoppiato** → da collegato di solito non si annuncia più, e
   uno classico mai: non avrebbe una scheda, e non si potrebbe né comandare né disaccoppiare.
   Si chiedono ad Android. (`Bonds`)

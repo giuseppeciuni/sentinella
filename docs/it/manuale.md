@@ -752,8 +752,9 @@ senza mandargli nulla:
 - Sotto ogni tuo pulsante, se la sua funzione si lascia leggere, **com'è adesso**: «È così adesso»
   se vale proprio il codice del pulsante.
 
-Molti apparecchi economici, come certe strisce di luci, non si accoppiano affatto: per quelli il
-telecomando non si apre.
+Molti apparecchi economici, come certe strisce di luci, non si accoppiano affatto: per quelli
+**Telecomando** compare nella scheda dopo che l'hai segnato «È mio». Se l'apparecchio cambia il
+suo indirizzo, come fanno molti per non farsi seguire, la prossima volta non lo ritrovo.
 
 ### I tuoi pulsanti
 

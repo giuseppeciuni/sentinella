@@ -395,6 +395,21 @@ public class TelecomandoLab {
         assertEquals("[0x2A06 01, 0x2A00 4C 75 63 65]", RECEIVED.toString());
     }
 
+    /** Chi non si accoppia (una striscia di luci) si comanda, se la persona l'ha segnato suo. */
+    @Test
+    public void ancheSenzaAccoppiamento() throws Exception {
+        a.openDetail("ble:" + SPEAKER);
+        tocca("È mio, non segnalarlo più");
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("segnarlo non collega", 0, links);
+        tocca("Telecomando");
+        shadowOf(Looper.getMainLooper()).idle();
+        passa(4000);
+        assertEquals(1, links);
+        assertNotNull(Aiuti.testo(root(), "Pronto"));
+        assertEquals("guardare non manda nulla", "[]", RECEIVED.toString());
+    }
+
     @Test
     public void disaccoppia() throws Exception {
         BluetoothDevice lamp = adapter.getRemoteDevice(LAMP);
@@ -434,7 +449,8 @@ public class TelecomandoLab {
         a.openDetail("ble:" + TAG);
         assertNull("mai un tracker", Aiuti.testo(root(), "Telecomando"));
         a.openDetail("ble:" + SPEAKER);
-        assertNull("mai senza accoppiamento", Aiuti.testo(root(), "Telecomando"));
+        assertNull("senza accoppiamento solo se è segnato «È mio»",
+            Aiuti.testo(root(), "Telecomando"));
         // Nemmeno per un'altra strada: la pagina aperta su un apparecchio non suo non si collega
         a.openRemote("ble:" + LAMP);
         passa(500);

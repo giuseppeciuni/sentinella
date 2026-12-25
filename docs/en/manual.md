@@ -754,7 +754,9 @@ without sending it anything:
 - Under each of your buttons, if its function can be read, **how it is now**: “It is like this now”
   if it holds exactly the button's code.
 
-Many cheap devices, such as some LED strips, do not pair at all: the remote does not open for those.
+Many cheap devices, such as some LED strips, do not pair at all: for those **Remote control**
+appears on its card once you have marked it as yours. If the device changes its address, as many
+do so as not to be followed, I will not find it next time.
 
 ### Your buttons
 

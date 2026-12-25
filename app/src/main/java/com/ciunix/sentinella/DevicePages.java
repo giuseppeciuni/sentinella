@@ -1459,6 +1459,27 @@ class DevicePages implements Signals.Listener {
         }
     }
 
+    /**
+     * Il telecomando di un Bluetooth che non si accoppia, come certe strisce di luci: l'ha voluto
+     * il proprietario (dicembre 2026). Chi è accoppiato lo trova nella riga dell'accoppiamento.
+     * Ripete la domanda «È mio» di RemotePages.ask, che qui è già stata fatta.
+     */
+    private void addLooseRemote(final Verdict.Finding finding) {
+        // Solo per ciò che la persona ha già segnato «È mio»: se no ogni cosa dei vicini avrebbe
+        // un telecomando a un tocco
+        if (finding.source != Verdict.Source.BLUETOOTH || !finding.trusted
+                || !finding.key.startsWith("ble:") || !RemotePages.suits(finding)
+                || Bonds.get(host, finding.key) != null) {
+            return;
+        }
+        addAction(R.drawable.ic_remote, s(R.string.rem_title), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.askRemote(finding);
+            }
+        });
+    }
+
     /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
     private static boolean isOwnCamera(Verdict.Finding finding) {
         return finding.device != null && finding.trusted && finding.symbol.isCamera();
@@ -1507,6 +1528,7 @@ class DevicePages implements Signals.Listener {
         });
         addLeftBehind(finding);
         addAway(finding);
+        addLooseRemote(finding);
         // Un Tile di solito tiene lo stesso indirizzo
         if (finding.tracker && !finding.trusted && !ring.isTile()) {
             addNote(s(R.string.dev_tracker_address_note));
