@@ -391,6 +391,20 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   Parte una volta, entro 20 s, e mai da una schermata ripresa dai recenti
   (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`), che riporterebbe lo stesso intent.
   (`RemotePages.fromShortcut`, `RemotePages.fireShot`)
+- **Contare su `goAsync` per un orario** → dà 10 secondi, a volte 30, e un Bluetooth che si collega
+  e chiede le funzioni ne vuole di più: a schermo spento il telefono si riaddormenta a metà. La
+  sveglia avvia un servizio in primo piano (`PendingIntent.getForegroundService`, possibile dallo
+  sfondo con targetSdk 29) che tiene sveglio il telefono al più 35 s. Con targetSdk 31 o più
+  servirebbe `SCHEDULE_EXACT_ALARM` e questo avvio dallo sfondo cambierebbe. (`TimerService`)
+- **Ripetere un orario che non è riuscito, o mandarlo tardi** → un cancello che si apre alle 9 invece
+  che alle 7:30, o due volte, è peggio di un orario saltato. Un tentativo solo; dopo 15 minuti di
+  ritardo (telefono spento o addormentato) non parte e l'avviso lo dice; una volta sola già passata
+  si toglie al riavvio. Se la pagina del telecomando è aperta non parte, perché un collegamento
+  nuovo chiuderebbe il suo. (`Schedule.LATE_MS`, `TimerService.Job`, `Timers.rearm`)
+- **Calcolare il prossimo orario sommando 24 ore** → al cambio dell'ora legale partirebbe un'ora
+  prima o dopo. Si somma un giorno al calendario e si rimette l'ora dell'orologio; un'ora che quel
+  giorno non c'è diventa quella dopo. Le sveglie restano in ora assoluta: cambiando fuso, l'orario
+  si corregge dalla volta dopo. (`Schedule.next`)
 - **Mandare i tasti della musica all'apparecchio** → casse e cuffie suonano ciò che manda il
   telefono: brani e volume si cambiano al lettore del telefono (`dispatchMediaKeyEvent`) e al
   volume della musica, e compaiono solo se l'uscita audio è proprio quell'apparecchio. Il nome

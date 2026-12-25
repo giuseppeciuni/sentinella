@@ -682,7 +682,8 @@ Sta nella [scheda](#la-scheda-di-ogni-cosa) degli apparecchi che si possono coma
 telefoni o telecamere. La prima volta l'app chiede se l'apparecchio è tuo, o se chi ne è proprietario
 è d'accordo, e lo segna.
 
-- Un tocco manda un comando, una volta sola. Nulla parte da solo e nulla si ripete: se il
+- Un tocco manda un comando, una volta sola. Nulla parte da solo, se non gli
+  [orari](#a-orario) che metti tu, e nulla si ripete: se il
   collegamento cade mentre un comando parte, l'app dice che non sa se è arrivato.
 - Dopo ogni tocco dice com'è andata: «Ricevuto» se l'apparecchio l'ha confermato, «Inviato» se è
   partito ma nessuno l'ha confermato, «Non è partito» se il collegamento non si è aperto.
@@ -791,6 +792,22 @@ Aprendo un pulsante o una sequenza già salvati trovi **Sulla schermata Home**: 
 dove mettere la scorciatoia. Ogni tocco sulla scorciatoia apre il telecomando di quell'apparecchio e
 manda quel pulsante una volta, appena l'apparecchio è pronto; se entro 20 secondi non lo è, non parte
 e la pagina lo dice. Se nel frattempo hai cancellato o rinominato il pulsante, non parte nulla.
+
+### A orario
+
+Aprendo un pulsante o una sequenza già salvati trovi anche **A orario**: scegli **Nei giorni
+scelti**, con i giorni della settimana, oppure **Una volta**, poi l'ora. Sotto il pulsante compare
+quando partirà («ogni giorno alle 7:30»); dalla stessa finestra lo togli. Al massimo 10 orari in
+tutto, per tutti gli apparecchi.
+
+- All'ora giusta l'app si collega da sola, anche a telefono in tasca, e manda il pulsante o la
+  sequenza con **un solo tentativo**: se non riesce non riprova. Ha al massimo 30 secondi.
+- Un avviso dice com'è andata: «Mandato», «Non è partito» con il perché, «Non so se è arrivato» se
+  il collegamento è caduto mentre partiva, o fin dove è arrivata una sequenza. Toccandolo si apre il
+  telecomando.
+- Un apparecchio della rete si comanda solo se in quel momento il telefono è nella sua rete.
+- Se il telefono era spento all'ora giusta, o il telecomando era aperto, non parte nulla. Dopo un
+  riavvio gli orari tornano da soli; una volta sola già passata si toglie.
 
 I pulsanti restano sul telefono anche se disaccoppi l'apparecchio; se lo togli dall'elenco si
 cancellano, insieme ai permessi che ti ha dato.

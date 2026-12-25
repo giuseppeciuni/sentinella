@@ -567,6 +567,57 @@ public class TelecomandoLab {
         assertEquals("e non si ripete", 1, RECEIVED.size());
     }
 
+    /** Fotografa una finestra di dialogo, larga quanto lo schermo. */
+    private void finestra(View decor, String name) throws Exception {
+        int width = a.getResources().getDisplayMetrics().widthPixels;
+        decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        decor.layout(0, 0, width, decor.getMeasuredHeight());
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(width,
+            Math.max(1, decor.getMeasuredHeight()), android.graphics.Bitmap.Config.ARGB_8888);
+        decor.draw(new android.graphics.Canvas(bitmap));
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(
+                new java.io.File(Shot.cartella(), name + ".png"))) {
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        }
+    }
+
+    /** «A orario» mette l'orario, arma una sveglia esatta e lo scrive sotto il pulsante. */
+    @Test
+    public void aOrario() throws Exception {
+        pulsantiDellaLuce();
+        a.openRemote("ble:" + LAMP);
+        passa(4000);
+        Aiuti.descritta(root(), "Modifica Accendi").performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        tocca("A orario");
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        finestra(dialog.getWindow().getDecorView(), "tel-orario-finestra");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        android.app.TimePickerDialog clock =
+            (android.app.TimePickerDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        clock.updateTime(7, 30);
+        clock.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        List<Schedule> timers = Timers.load(a);
+        assertEquals(1, timers.size());
+        assertEquals("ogni giorno alle 7:30", timers.get(0).describe(Lang.IT));
+        android.app.AlarmManager alarms =
+            (android.app.AlarmManager) a.getSystemService(Context.ALARM_SERVICE);
+        org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm next =
+            shadowOf(alarms).peekNextScheduledAlarm();
+        assertNotNull("la sveglia c'è", next);
+        assertEquals(android.app.AlarmManager.RTC_WAKEUP, next.getType());
+        assertEquals(timers.get(0).next(System.currentTimeMillis(),
+            java.util.TimeZone.getDefault()), next.getTriggerAtMs());
+        a.onBackPressed();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull("si vede sotto il pulsante", Aiuti.testo(root(), "ogni giorno alle 7:30"));
+        Shot.take(a, "tel-orario", true);
+        assertEquals("mettere un orario non manda nulla", "[]", RECEIVED.toString());
+    }
+
     @Test
     public void disaccoppia() throws Exception {
         BluetoothDevice lamp = adapter.getRemoteDevice(LAMP);

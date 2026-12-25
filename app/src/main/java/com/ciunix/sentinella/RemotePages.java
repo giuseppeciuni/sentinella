@@ -2,6 +2,7 @@ package com.ciunix.sentinella;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.TimePickerDialog;
 import android.bluetooth.BluetoothDevice;
 import android.content.DialogInterface;
 import android.content.Context;
@@ -17,6 +18,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.InputType;
+import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -27,6 +29,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.TimePicker;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,6 +42,7 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Il telecomando di un apparecchio della persona, Bluetooth o della rete di casa: a che punto è il
@@ -1009,29 +1013,41 @@ class RemotePages {
                     }
                 }
             }));
-        if (button.isSequence()) {
-            LinearLayout row = ui.column();
-            row.addView(line);
-            row.addView(ui.label(joined(button.steps), 14, Ui.SOFT, false), ui.below(4));
-            return row;
-        }
-        byte[] now = null;
-        if (link != null) {
-            now = link.values.get(button.target);
-        }
-        if (now == null) {
-            return line;
-        }
-        // Lo stato letto dall'apparecchio: se è il codice di questo pulsante, è già così
         LinearLayout row = ui.column();
         row.addView(line);
-        if (Arrays.equals(now, button.code)) {
+        byte[] now = null;
+        if (link != null && !button.isSequence()) {
+            now = link.values.get(button.target);
+        }
+        if (button.isSequence()) {
+            row.addView(ui.label(joined(button.steps), 14, Ui.SOFT, false), ui.below(4));
+        } else if (now != null && Arrays.equals(now, button.code)) {
+            // Lo stato letto dall'apparecchio: se è il codice di questo pulsante, è già così
             row.addView(ui.status(s(R.string.rem_state_same), true, 14), ui.below(4));
-        } else {
+        } else if (now != null) {
             row.addView(ui.status(s(R.string.rem_state_now, textOf(now)), false, 14),
                 ui.below(4));
         }
+        String timed = timesOf(button);
+        if (!timed.isEmpty()) {
+            LinearLayout when = ui.line();
+            when.addView(ui.icon(R.drawable.ic_clock, Ui.BRAND, 16));
+            when.addView(ui.label(timed, 14, Ui.BRAND, true), ui.rest(6));
+            row.addView(when, ui.below(4));
+        }
         return row;
+    }
+
+    /** Gli orari di un pulsante in una riga: "ogni giorno alle 7:30 · una volta, alle 22:00". */
+    private String timesOf(RemoteButton button) {
+        StringBuilder out = new StringBuilder();
+        for (Schedule timer : Timers.of(host, key, button.name)) {
+            if (out.length() > 0) {
+                out.append(" · ");
+            }
+            out.append(timer.describe(ui.lang));
+        }
+        return out.toString();
     }
 
     private void edit(int index) {
@@ -1092,6 +1108,7 @@ class RemotePages {
             builder.setNeutralButton(s(R.string.rem_delete), new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
+                    Timers.forget(host, key, buttons.get(index).name);
                     buttons.remove(index);
                     changed();
                 }
@@ -1109,6 +1126,13 @@ class RemotePages {
                     pinHome(saved);
                 }
             }), ui.below(16));
+        box.addView(ui.secondary(R.drawable.ic_clock, s(R.string.rem_timer_action),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    askTimer(saved);
+                }
+            }), ui.below(8));
     }
 
     private void drawChoices(final LinearLayout list, final List<String> chosen) {
@@ -1144,6 +1168,7 @@ class RemotePages {
             return;
         }
         if (index >= 0) {
+            Timers.rename(host, key, buttons.get(index).name, key, sequence.name);
             buttons.set(index, sequence);
         } else if (buttons.size() >= RemoteButton.MAX_BUTTONS) {
             say(s(R.string.rem_full, RemoteButton.MAX_BUTTONS));
@@ -1358,6 +1383,126 @@ class RemotePages {
             }
         }
     };
+
+    // ---------------------------------------------------------------- a orario
+
+    /**
+     * «A orario»: gli orari già messi, con la croce per toglierli, e uno nuovo, nei giorni scelti
+     * o una volta sola. L'ora la sceglie la persona dopo, con l'orologio di Android.
+     */
+    void askTimer(final RemoteButton saved) {
+        final LinearLayout box = ui.column();
+        int pad = ui.dp(20);
+        box.setPadding(pad, ui.dp(8), pad, ui.dp(8));
+        final AlertDialog[] shown = new AlertDialog[1];
+        for (final Schedule timer : Timers.of(host, key, saved.name)) {
+            LinearLayout line = ui.line();
+            line.addView(ui.label(timer.describe(ui.lang), 16, Ui.TEXT, true), ui.rest(0));
+            line.addView(ui.iconButton(R.drawable.ic_close, s(R.string.rem_timer_remove,
+                timer.describe(ui.lang)), Ui.SOFT, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        Timers.remove(host, timer.id);
+                        shown[0].dismiss();
+                        say(s(R.string.rem_timer_removed));
+                        changed();
+                    }
+                }));
+            box.addView(line, ui.below(4));
+        }
+        box.addView(ui.label(s(R.string.rem_timer_text, Schedule.MAX), 15, Ui.SOFT, false),
+            ui.below(8));
+        final int[] days = {Schedule.EVERY_DAY};
+        final boolean[] once = {false};
+        final LinearLayout dayBox = ui.line();
+        box.addView(ui.segments(null, new String[] {s(R.string.rem_timer_weekly),
+            s(R.string.rem_timer_once)}, 0, false, new Ui.Choice() {
+                @Override
+                public void onChosen(int index) {
+                    once[0] = index == 1;
+                    dayBox.setVisibility(BluetoothPages.visible(!once[0]));
+                }
+            }), ui.below(12));
+        drawDays(dayBox, days);
+        box.addView(dayBox, ui.below(12));
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(box);
+        shown[0] = new AlertDialog.Builder(host)
+            .setTitle(s(R.string.rem_timer_title, saved.name))
+            .setView(scroll)
+            .setPositiveButton(s(R.string.rem_timer_pick), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    pickTime(saved.name, days[0], once[0]);
+                }
+            })
+            .setNegativeButton(s(R.string.action_not_now), null)
+            .show();
+    }
+
+    /** I sette giorni, ognuno acceso o spento con un tocco. */
+    private void drawDays(final LinearLayout dayBox, final int[] days) {
+        dayBox.removeAllViews();
+        String[] names = s(R.string.rem_timer_days).split(",");
+        for (int day = 0; day < 7 && day < names.length; day++) {
+            final int bit = 1 << day;
+            boolean on = (days[0] & bit) != 0;
+            int ink = Ui.NEUTRAL;
+            int back = Ui.NEUTRAL_TINT;
+            if (on) {
+                ink = Ui.WHITE;
+                back = Ui.BRAND;
+            }
+            TextView tile = ui.label(names[day].trim(), 15, ink, true);
+            tile.setGravity(Gravity.CENTER);
+            tile.setMinHeight(ui.dp(48));
+            tile.setBackground(ui.pressable(ui.rounded(back, 12)));
+            tile.setSelected(on);
+            ui.makeButton(tile, names[day].trim(), new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    days[0] = days[0] ^ bit;
+                    drawDays(dayBox, days);
+                }
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+            if (day > 0) {
+                params.leftMargin = ui.dp(4);
+            }
+            dayBox.addView(tile, params);
+        }
+    }
+
+    private void pickTime(final String name, final int days, final boolean once) {
+        if (!once && days == 0) {
+            say(s(R.string.rem_timer_no_days));
+            return;
+        }
+        new TimePickerDialog(host, new TimePickerDialog.OnTimeSetListener() {
+            @Override
+            public void onTimeSet(TimePicker view, int hour, int minute) {
+                addTimer(name, days, once, hour, minute);
+            }
+        }, 7, 30, DateFormat.is24HourFormat(host)).show();
+    }
+
+    /** Mette l'orario e arma la sveglia; al più Schedule.MAX in tutto. */
+    void addTimer(String name, int days, boolean once, int hour, int minute) {
+        Schedule timer = Schedule.weekly(key, name, hour, minute, days);
+        if (once) {
+            timer = Schedule.once(key, name, hour, minute, System.currentTimeMillis(),
+                TimeZone.getDefault());
+        }
+        if (timer == null) {
+            say(s(R.string.rem_failed));
+        } else if (!Timers.add(host, timer)) {
+            say(s(R.string.rem_timer_full, Schedule.MAX));
+        } else {
+            say(s(R.string.rem_timer_set, name, timer.describe(ui.lang)));
+            changed();
+        }
+    }
 
     // ---------------------------------------------------------------- file
 

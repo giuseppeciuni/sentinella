@@ -681,7 +681,8 @@ It is on the [card](#the-card-of-every-thing) of the devices that can be control
 routers, phones or cameras. The first time, the app asks whether the device is yours, or whether its
 owner agrees, and marks it.
 
-- One tap sends one command, once. Nothing leaves by itself and nothing is repeated: if the
+- One tap sends one command, once. Nothing leaves by itself, except the [timers](#on-a-timer)
+  you set, and nothing is repeated: if the
   connection drops while a command is leaving, the app says it does not know whether it arrived.
 - After every tap it says how it went: “Received” if the device confirmed it, “Sent” if it left but
   nothing confirmed it, “It was not sent” if the connection never opened.
@@ -793,6 +794,22 @@ phone asks you where to put the shortcut. Each tap on the shortcut opens that de
 sends that button once, as soon as the device is ready; if it is not ready within 20 seconds, nothing
 is sent and the page says so. If you have deleted or renamed the button in the meantime, nothing is
 sent.
+
+### On a timer
+
+When you open a button or a sequence you have already saved you also find **On a timer**: choose
+**On the chosen days**, with the days of the week, or **Once**, then the time. Under the button you
+see when it will go (“every day at 7:30”); you remove it from the same window. 10 timers at most in
+all, for all devices.
+
+- At the right time the app connects by itself, even with the phone in your pocket, and sends the
+  button or the sequence with **one attempt only**: if it fails it does not try again. It has 30
+  seconds at most.
+- A notification says how it went: “Sent”, “Not sent” with the reason, “Not sure it arrived” if the
+  connection dropped while it was leaving, or how far a sequence got. Tapping it opens the remote.
+- A network device is only controlled if at that moment the phone is on its network.
+- If the phone was off at the right time, or the remote was open, nothing is sent. After a restart
+  the timers come back by themselves; a one-off timer already past is removed.
 
 Your buttons stay on the phone even if you unpair the device; if you remove it from the list they are
 deleted, together with the permissions it gave you.
