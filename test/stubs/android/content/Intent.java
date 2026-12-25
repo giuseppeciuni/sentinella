@@ -27,6 +27,7 @@ public class Intent {
     public static final int FLAG_GRANT_READ_URI_PERMISSION = 1;
     public static Intent createChooser(Intent target, CharSequence title) { return null; }
     public static final String ACTION_CREATE_DOCUMENT = "android.intent.action.CREATE_DOCUMENT";
+    public static final String ACTION_OPEN_DOCUMENT = "android.intent.action.OPEN_DOCUMENT";
     public static final String CATEGORY_OPENABLE = "android.intent.category.OPENABLE";
     public static final String EXTRA_TITLE = "android.intent.extra.TITLE";
     public android.net.Uri getData() { return null; }

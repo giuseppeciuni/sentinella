@@ -472,6 +472,67 @@ public class TelecomandoLab {
         assertNotNull(Aiuti.testo(root(), "«Sera» è partita tutta."));
     }
 
+    /** I pulsanti della luce, salvati: un «Accendi» e un «Blu». */
+    private void pulsantiDellaLuce() {
+        String target = "gatt/" + BleRules.id("FFF0") + "/" + BleRules.id("FFF3") + "/0";
+        List<RemoteButton> saved = new ArrayList<RemoteButton>();
+        for (String name : new String[] {"Accendi", "Blu"}) {
+            RemoteButton button = new RemoteButton();
+            button.name = name;
+            button.target = target;
+            button.code = new byte[] {(byte) name.length()};
+            saved.add(button);
+        }
+        Inspector.setTrusted(a, "ble:" + LAMP, true);
+        RemoteStore.saveButtons(a, "ble:" + LAMP, saved);
+    }
+
+    /** Aspetta il thread dei file, che poi scrive nella pagina. */
+    private void aspettaIlFile(String wanted) throws Exception {
+        for (int i = 0; i < 100 && Aiuti.testo(root(), wanted) == null; i++) {
+            Thread.sleep(10);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    /**
+     * Un file da fuori: si aggiunge in fondo, senza cancellare; un nome già usato prende « (2)»,
+     * un pulsante rovinato si salta, e nulla parte verso l'apparecchio.
+     */
+    @Test
+    public void importaDaUnFile() throws Exception {
+        pulsantiDellaLuce();
+        a.openRemote("ble:" + LAMP);
+        passa(4000);
+        tocca("Importa pulsanti da un file");
+        Intent asked = shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, asked.getAction());
+        String target = "gatt/" + BleRules.id("FFF0") + "/" + BleRules.id("FFF3") + "/0";
+        String file = "{\"device\":\"Altra luce\",\"v\":1,\"buttons\":["
+            + "{\"name\":\"Accendi\",\"target\":\"" + target + "\",\"code\":\"09\"},"
+            + "{\"name\":\"Rotto\",\"target\":\"" + target + "\",\"code\":\"zz\"},"
+            + "{\"name\":\"Rosso\",\"target\":\"" + target + "\",\"code\":\"05\"}]}";
+        android.net.Uri uri = android.net.Uri.parse("content://documenti/pulsanti.json");
+        shadowOf(a.getContentResolver()).registerInputStream(uri,
+            new ByteArrayInputStream(file.getBytes("UTF-8")));
+        shadowOf(a).receiveResult(asked, android.app.Activity.RESULT_OK,
+            new Intent().setData(uri));
+        aspettaIlFile("Aggiunti in fondo: 2. Saltati: 1. I pulsanti di un altro apparecchio "
+            + "possono non funzionare con questo: provali uno per uno.");
+        List<RemoteButton> now = RemoteStore.buttons(a, "ble:" + LAMP);
+        assertEquals(4, now.size());
+        assertEquals("quelli che c'erano restano", "Accendi", now.get(0).name);
+        assertEquals("Accendi (2)", now.get(2).name);
+        assertEquals("Rosso", now.get(3).name);
+        assertNotNull(Aiuti.testo(root(), "Accendi (2)"));
+        Shot.take(a, "tel-importa", true);
+        assertEquals("importare non manda nulla", "[]", RECEIVED.toString());
+
+        tocca("Esporta i pulsanti in un file");
+        Intent export = shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, export.getAction());
+    }
+
     @Test
     public void disaccoppia() throws Exception {
         BluetoothDevice lamp = adapter.getRemoteDevice(LAMP);

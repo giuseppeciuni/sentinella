@@ -781,6 +781,13 @@ at most), give it a name, and one tap sends them all, each after the answer to t
 a short pause. If one does not arrive, or the connection drops, the sequence stops and says where.
 A sequence does not contain other sequences; if you rename a button, the sequences follow it.
 
+In the **More** card, at the bottom of the page, **Export the buttons to a file** puts that device's
+buttons and sequences in a file you choose; permissions given by TVs and keys do not go in it.
+**Import buttons from a file** adds them at the end, without deleting the ones you have: a name
+already in use gets “ (2)”, a button that cannot be read is skipped, and the page says how many were
+added and how many skipped. Buttons from another device may not work with this one: try them one by
+one.
+
 Your buttons stay on the phone even if you unpair the device; if you remove it from the list they are
 deleted, together with the permissions it gave you.
 

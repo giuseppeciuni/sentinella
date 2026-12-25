@@ -1045,6 +1045,17 @@
     <string name="rem_seq_done">«%1$s» è partita tutta.</string>
     <string name="rem_seq_stopped">Sequenza fermata a «%1$s». %2$s</string>
     <string name="rem_seq_wait">Aspetta che finisca la sequenza.</string>
+    <string name="rem_export_card">Altro</string>
+    <string name="rem_export_text">Metti i pulsanti e le sequenze di questo apparecchio in un file, per tenerli da parte o passarli a un altro telefono. Nel file non vanno i permessi dati dalle TV né le chiavi.</string>
+    <string name="rem_export_action">Esporta i pulsanti in un file</string>
+    <string name="rem_export_import">Importa pulsanti da un file</string>
+    <string name="rem_export_file">Pulsanti %1$s.json</string>
+    <string name="rem_export_done">Pulsanti salvati nel file.</string>
+    <string name="rem_export_failed">Non sono riuscito a scrivere il file.</string>
+    <string name="rem_export_unread">Non sono riuscito a leggere il file.</string>
+    <string name="rem_export_big">Il file è troppo grande: un file di pulsanti sta in %1$d KB.</string>
+    <string name="rem_export_empty">Nel file non c\'è nessun pulsante che riesco a leggere.</string>
+    <string name="rem_export_added">Aggiunti in fondo: %1$d. Saltati: %2$d. I pulsanti di un altro apparecchio possono non funzionare con questo: provali uno per uno.</string>
     <string name="radio_paired">Accoppiati con il telefono</string>
     <string name="radio_paired_quiet">accoppiato, adesso non si sente</string>
     <string name="radio_paired_state">accoppiato</string>

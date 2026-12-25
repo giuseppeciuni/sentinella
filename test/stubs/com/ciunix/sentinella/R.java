@@ -941,6 +941,17 @@ public final class R {
         public static final int rem_standard = 2130969232;
         public static final int rem_text = 2130969233;
         public static final int rem_text_hint = 2130969234;
+        public static final int rem_export_card = 2130977000;
+        public static final int rem_export_text = 2130977001;
+        public static final int rem_export_action = 2130977002;
+        public static final int rem_export_import = 2130977003;
+        public static final int rem_export_file = 2130977004;
+        public static final int rem_export_done = 2130977005;
+        public static final int rem_export_failed = 2130977006;
+        public static final int rem_export_unread = 2130977007;
+        public static final int rem_export_big = 2130977008;
+        public static final int rem_export_empty = 2130977009;
+        public static final int rem_export_added = 2130977010;
         public static final int rem_title = 2130969235;
         public static final int rem_try = 2130969236;
         public static final int rem_unavailable = 2130969237;

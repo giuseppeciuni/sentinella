@@ -1,11 +1,14 @@
 package com.ciunix.sentinella;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.bluetooth.BluetoothDevice;
 import android.content.DialogInterface;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
@@ -20,6 +23,10 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -60,6 +67,12 @@ class RemotePages {
     /** I tasti della musica del telefono, per casse e cuffie che la stanno suonando. */
     private static final RemoteKey[] MUSIC = {RemoteKey.PREVIOUS, RemoteKey.PLAY_PAUSE,
         RemoteKey.NEXT, RemoteKey.VOLUME_DOWN, null, RemoteKey.VOLUME_UP};
+    private static final int REQUEST_EXPORT = 20;
+    private static final int REQUEST_IMPORT = 21;
+    /** L'apparecchio del file scelto: al ritorno dai documenti la schermata può essere nuova. */
+    private static final String KEY_FILE = "remote_file";
+    /** Un file di pulsanti più grande non è un file di pulsanti: se ne legge al più tanto. */
+    static final int MAX_FILE = 64 * 1024;
 
     private final MainActivity host;
     private final Ui ui;
@@ -84,6 +97,9 @@ class RemotePages {
     private int runAt = 0;
     private String runName = "";
     private EditText codeField = null;
+    /** Com'è andato l'ultimo file, scritto nella scheda «Altro»; vuoto se non c'è nulla. */
+    private String fileNote = "";
+    private final Handler files = new Handler(Looper.getMainLooper());
 
     private final RemoteLink.Watcher watcher = new RemoteLink.Watcher() {
         @Override
@@ -179,6 +195,7 @@ class RemotePages {
         key = newKey;
         serial = false;
         note = "";
+        fileNote = "";
         buttons = RemoteStore.buttons(host, key);
     }
 
@@ -883,9 +900,13 @@ class RemotePages {
     private void drawOwn() {
         ownBox.removeAllViews();
         boolean possible = link != null && link.open;
-        if (!possible && buttons.isEmpty()) {
-            return;
+        if (possible || !buttons.isEmpty()) {
+            drawButtons(possible);
         }
+        addMore();
+    }
+
+    private void drawButtons(boolean possible) {
         ownBox.addView(ui.label(s(R.string.rem_own), 16, Ui.SOFT, true), ui.below(22));
         if (buttons.isEmpty()) {
             ownBox.addView(ui.label(s(R.string.rem_own_none), 15, Ui.TEXT, false), ui.below(6));
@@ -1159,6 +1180,197 @@ class RemotePages {
             link.send(target, code);
         } else {
             say(s(R.string.rem_failed));
+        }
+    }
+
+    // ---------------------------------------------------------------- file
+
+    /** «Altro»: i pulsanti in un file, per tenerli da parte o passarli a un altro telefono. */
+    private void addMore() {
+        LinearLayout card = ui.card();
+        card.addView(ui.label(s(R.string.rem_export_card), 17, Ui.TEXT, true));
+        card.addView(ui.label(s(R.string.rem_export_text), 15, Ui.SOFT, false), ui.below(4));
+        if (!buttons.isEmpty()) {
+            card.addView(ui.secondary(R.drawable.ic_save, s(R.string.rem_export_action),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        chooseFile(true);
+                    }
+                }), ui.below(12));
+        }
+        card.addView(ui.secondary(R.drawable.ic_storage, s(R.string.rem_export_import),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    chooseFile(false);
+                }
+            }), ui.below(10));
+        if (!fileNote.isEmpty()) {
+            TextView told = ui.label(fileNote, 15, Ui.TEXT, true);
+            told.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            card.addView(told, ui.below(12));
+        }
+        ownBox.addView(card, ui.below(22));
+    }
+
+    /** Dove scrivere o da dove leggere lo sceglie la persona, nei documenti di Android. */
+    private void chooseFile(boolean export) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        int request = REQUEST_IMPORT;
+        // Un file arrivato per posta può non dire di essere JSON: si legge con i suoi limiti
+        String type = "*/*";
+        if (export) {
+            intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            request = REQUEST_EXPORT;
+            type = "application/json";
+            intent.putExtra(Intent.EXTRA_TITLE, s(R.string.rem_export_file, nameOf(key)));
+        }
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(type);
+        Inspector.preferences(host).edit().putString(KEY_FILE, key).apply();
+        try {
+            host.startActivityForResult(intent, request);
+        } catch (RuntimeException error) {
+            showFile(s(R.string.room_no_app));
+        }
+    }
+
+    private String nameOf(String chosen) {
+        Verdict.Finding finding = devices.findingFor(chosen);
+        if (finding == null) {
+            return "";
+        }
+        return finding.name;
+    }
+
+    /** La risposta dei documenti di Android; falso se non era per i pulsanti. */
+    boolean onResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_EXPORT && requestCode != REQUEST_IMPORT) {
+            return false;
+        }
+        final String chosen = Inspector.preferences(host).getString(KEY_FILE, "");
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null
+                || chosen.isEmpty()) {
+            return true;
+        }
+        if (!chosen.equals(key) || !MainActivity.PAGE_REMOTE.equals(host.currentPage())) {
+            setTarget(chosen);
+            host.open(MainActivity.PAGE_REMOTE);
+        }
+        final Uri uri = data.getData();
+        if (requestCode == REQUEST_EXPORT) {
+            final byte[] text = RemoteButton.exported(nameOf(chosen),
+                RemoteStore.buttons(host, chosen)).getBytes(StandardCharsets.UTF_8);
+            new Thread("sentinella-export") {
+                @Override
+                public void run() {
+                    told(chosen, write(uri, text));
+                }
+            }.start();
+        } else {
+            new Thread("sentinella-import") {
+                @Override
+                public void run() {
+                    final String text = read(uri);
+                    files.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            imported(chosen, text);
+                        }
+                    });
+                }
+            }.start();
+        }
+        return true;
+    }
+
+    private String write(Uri uri, byte[] text) {
+        try (OutputStream out = host.getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) {
+                return s(R.string.rem_export_failed);
+            }
+            out.write(text);
+            return s(R.string.rem_export_done);
+        } catch (IOException error) {
+            return s(R.string.rem_export_failed);
+        } catch (RuntimeException error) {
+            // Un'app dei documenti che sparisce o nega il permesso proprio adesso
+            return s(R.string.rem_export_failed);
+        }
+    }
+
+    /**
+     * Il file scelto, al più MAX_FILE byte: arriva da fuori, e può essere qualunque cosa. Null se
+     * non si legge, un testo vuoto se è troppo grande.
+     */
+    private String read(Uri uri) {
+        byte[] buffer = new byte[MAX_FILE + 1];
+        int count = 0;
+        try (InputStream in = host.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return null;
+            }
+            int got = 0;
+            while (got >= 0 && count < buffer.length) {
+                got = in.read(buffer, count, buffer.length - count);
+                if (got > 0) {
+                    count = count + got;
+                }
+            }
+        } catch (IOException error) {
+            return null;
+        } catch (RuntimeException error) {
+            return null;
+        }
+        if (count > MAX_FILE) {
+            return "";
+        }
+        return new String(buffer, 0, count, StandardCharsets.UTF_8);
+    }
+
+    /** Aggiunge in fondo i pulsanti del file, senza cancellare quelli che ci sono. */
+    private void imported(String chosen, String text) {
+        if (text == null) {
+            told(chosen, s(R.string.rem_export_unread));
+            return;
+        }
+        if (text.isEmpty()) {
+            told(chosen, s(R.string.rem_export_big, MAX_FILE / 1024));
+            return;
+        }
+        List<RemoteButton> found = RemoteButton.load(text);
+        int total = Math.max(RemoteButton.countIn(text), found.size());
+        if (found.isEmpty()) {
+            told(chosen, s(R.string.rem_export_empty));
+            return;
+        }
+        List<RemoteButton> all = RemoteStore.buttons(host, chosen);
+        int added = RemoteButton.merge(all, found);
+        RemoteStore.saveButtons(host, chosen, all);
+        if (chosen.equals(key)) {
+            buttons = all;
+        }
+        told(chosen, s(R.string.rem_export_added, added, total - added));
+    }
+
+    /** Dal thread dei file o da quello grafico: lo scrive nella scheda, se è ancora lì. */
+    private void told(final String chosen, final String text) {
+        files.post(new Runnable() {
+            @Override
+            public void run() {
+                if (chosen.equals(key)) {
+                    showFile(text);
+                }
+            }
+        });
+    }
+
+    private void showFile(String text) {
+        fileNote = text;
+        if (statusBox != null && MainActivity.PAGE_REMOTE.equals(host.currentPage())) {
+            keysLook = "";
+            draw();
         }
     }
 

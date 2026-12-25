@@ -121,6 +121,43 @@ public class RemoteTest {
                 + "\"code\":\"\"}]}").isEmpty());
     }
 
+    /**
+     * Il file esportato non porta altro che pulsanti; importarlo aggiunge in fondo, senza
+     * cancellare, rinomina ciò che c'è già e lascia fuori una sequenza con un passo mancante.
+     */
+    private static void testImport() {
+        RemoteButton on = new RemoteButton();
+        on.name = "Accendi";
+        on.target = "gatt/a/b/0";
+        on.code = new byte[] {1};
+        RemoteButton off = new RemoteButton();
+        off.name = "Spegni";
+        off.target = "gatt/a/b/0";
+        off.code = new byte[] {0};
+        RemoteButton night = RemoteButton.sequence("Notte", Arrays.asList("Accendi", "Spegni"));
+        String file = RemoteButton.exported("Luce \"letto\"", Arrays.asList(on, off, night));
+        check("Il file ha versione, nome e pulsanti", file.contains("\"v\":1")
+            && Json.parse(file).get("device").text().equals("Luce \"letto\"")
+            && RemoteButton.countIn(file) == 3);
+        List<RemoteButton> here = new ArrayList<RemoteButton>();
+        here.add(RemoteButton.load(RemoteButton.save(Arrays.asList(on))).get(0));
+        int added = RemoteButton.merge(here, RemoteButton.load(file));
+        check("Si aggiunge in fondo; un nome già usato prende (2), e la sequenza lo segue",
+            added == 3 && here.size() == 4 && here.get(0).code[0] == 1
+            && here.get(1).name.equals("Accendi (2)") && here.get(3).name.equals("Notte")
+            && here.get(3).steps.toString().equals("[Accendi (2), Spegni]"));
+        List<RemoteButton> full = new ArrayList<RemoteButton>();
+        for (int index = 0; index < RemoteButton.MAX_BUTTONS - 1; index++) {
+            RemoteButton one = new RemoteButton();
+            one.name = "Pulsante con un nome lungo " + index;
+            one.target = "gatt/a/b/0";
+            full.add(one);
+        }
+        int more = RemoteButton.merge(full, RemoteButton.load(file));
+        check("Mai oltre il massimo, e la sequenza a metà resta fuori", more == 1
+            && full.size() == RemoteButton.MAX_BUTTONS && !full.get(full.size() - 1).isSequence());
+    }
+
     private static BleRules.Function function(String service, String id, int properties) {
         return new BleRules.Function(BleRules.id(service), BleRules.id(id), 0, properties);
     }
@@ -291,6 +328,7 @@ public class RemoteTest {
         testCode();
         testMemory();
         testSequence();
+        testImport();
         testRules();
         testDevice();
         testNetwork();

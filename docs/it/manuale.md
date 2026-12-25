@@ -780,6 +780,13 @@ partire (al massimo 8), le dai un nome, e un tocco li manda tutti, uno dopo la r
 con una breve pausa. Se uno non arriva, o il collegamento cade, la sequenza si ferma e dice dove.
 Una sequenza non ne contiene altre; se rinomini un pulsante, le sequenze lo seguono.
 
+Nella scheda **Altro**, in fondo alla pagina, **Esporta i pulsanti in un file** mette i pulsanti e
+le sequenze di quell'apparecchio in un file che scegli tu; i permessi dati dalle TV e le chiavi non ci
+vanno. **Importa pulsanti da un file** li aggiunge in fondo, senza cancellare quelli che ci sono: un
+nome già usato prende « (2)», un pulsante che non si legge si salta, e la pagina dice quanti ne ha
+aggiunti e quanti saltati. I pulsanti di un altro apparecchio possono non funzionare con questo:
+provali uno per uno.
+
 I pulsanti restano sul telefono anche se disaccoppi l'apparecchio; se lo togli dall'elenco si
 cancellano, insieme ai permessi che ti ha dato.
 

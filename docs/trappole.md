@@ -378,6 +378,12 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   «non so» può essere arrivato. Il passo dopo parte solo dopo un «Ricevuto» o un «Inviato», e
   intanto ogni altro tocco aspetta. Una sequenza non ne fa partire altre. (`RemotePages.stepDone`,
   `RemoteButton.stepsOf`)
+- **Fidarsi di un file di pulsanti** → arriva da fuori, e può essere grande, profondo o scritto
+  apposta. Se ne leggono al più 64 KB, poi `RemoteButton.load` con i suoi limiti; i pulsanti si
+  aggiungono in fondo senza cancellare, e una sequenza con un passo rimasto fuori non entra, perché
+  partirebbe il pulsante che qui ha quel nome. Il file non porta gettoni né chiavi: aprirebbero
+  l'apparecchio a chiunque lo riceva. (`RemotePages.read`, `RemoteButton.merge`,
+  `RemoteButton.exported`)
 - **Mandare i tasti della musica all'apparecchio** → casse e cuffie suonano ciò che manda il
   telefono: brani e volume si cambiano al lettore del telefono (`dispatchMediaKeyEvent`) e al
   volume della musica, e compaiono solo se l'uscita audio è proprio quell'apparecchio. Il nome

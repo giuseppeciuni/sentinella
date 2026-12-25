@@ -1045,6 +1045,17 @@
     <string name="rem_seq_done">“%1$s” has gone through.</string>
     <string name="rem_seq_stopped">Sequence stopped at “%1$s”. %2$s</string>
     <string name="rem_seq_wait">Wait for the sequence to finish.</string>
+    <string name="rem_export_card">More</string>
+    <string name="rem_export_text">Put this device\'s buttons and sequences in a file, to keep them aside or move them to another phone. Permissions given by TVs and keys do not go in the file.</string>
+    <string name="rem_export_action">Export the buttons to a file</string>
+    <string name="rem_export_import">Import buttons from a file</string>
+    <string name="rem_export_file">Buttons %1$s.json</string>
+    <string name="rem_export_done">Buttons saved in the file.</string>
+    <string name="rem_export_failed">I could not write the file.</string>
+    <string name="rem_export_unread">I could not read the file.</string>
+    <string name="rem_export_big">The file is too big: a buttons file fits in %1$d KB.</string>
+    <string name="rem_export_empty">The file has no button I can read.</string>
+    <string name="rem_export_added">Added at the end: %1$d. Skipped: %2$d. Buttons from another device may not work with this one: try them one by one.</string>
     <string name="radio_paired">Paired with the phone</string>
     <string name="radio_paired_quiet">paired, not heard right now</string>
     <string name="radio_paired_state">paired</string>

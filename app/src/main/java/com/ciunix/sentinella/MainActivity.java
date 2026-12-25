@@ -387,7 +387,8 @@ public class MainActivity extends Activity {
             if (data != null && data.getBooleanExtra(LensActivity.RESULT_GUIDE, false)) {
                 openGuide(Guide.Topic.LOOK);
             }
-        } else {
+        } else if (!remotePages.onResult(requestCode, resultCode, data)) {
+            // I file dei pulsanti del telecomando li prende lui; il resto è del controllo guidato
             roomPages.onResult(requestCode, resultCode, data);
         }
     }
