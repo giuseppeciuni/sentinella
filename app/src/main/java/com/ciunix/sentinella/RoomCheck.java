@@ -233,12 +233,76 @@ public class RoomCheck {
         private long time = 0;
         public String note = "";
         public final List<Photo> photos = new ArrayList<Photo>();
+        /** Le etichette NFC che la persona ha letto e aggiunto a questo punto. */
+        public final List<Reading> readings = new ArrayList<Reading>();
         /** Solo per la rete e per i tracker; null se il telefono non li ha cercati. */
         public Findings findings = null;
 
         Point(Stop stop) {
             this.stop = stop;
         }
+    }
+
+    /**
+     * Un'etichetta NFC letta con «Leggi con l'NFC» (un tracker trovato, un adesivo): ciò che
+     * conteneva, così come l'ha letto NfcTag, per il resoconto.
+     */
+    public static class Reading {
+        public final long time;
+        public final String id;
+        public final List<NfcTag.Item> items = new ArrayList<NfcTag.Item>();
+
+        Reading(long time, String id) {
+            this.time = time;
+            this.id = clip(id, MAX_ID);
+        }
+
+        public boolean isApple() {
+            for (NfcTag.Item item : items) {
+                if (item.isApple()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        void add(NfcTag.Kind kind, String value, List<String> parts) {
+            if (items.size() >= NfcTag.MAX_RECORDS) {
+                return;
+            }
+            List<String> kept = new ArrayList<String>();
+            for (String part : parts) {
+                if (kept.size() < NfcTag.MAX_PARTS) {
+                    kept.add(clip(part, NfcTag.MAX_TEXT));
+                }
+            }
+            items.add(new NfcTag.Item(kind, clip(value, NfcTag.MAX_TEXT), kept));
+        }
+    }
+
+    /** Un punto con più etichette di così è un errore, non un controllo. */
+    static final int MAX_READINGS = 10;
+    private static final int MAX_ID = 60;
+
+    private static String clip(String text, int max) {
+        if (text.length() > max) {
+            return text.substring(0, max);
+        }
+        return text;
+    }
+
+    /** Aggiunge un'etichetta letta a un punto. Falso se il punto ne ha già troppe. */
+    public boolean addReading(Stop stop, long time, String id, NfcTag tag) {
+        Point point = points.get(stop);
+        if (point.readings.size() >= MAX_READINGS) {
+            return false;
+        }
+        Reading reading = new Reading(time, id);
+        for (NfcTag.Item item : tag.items) {
+            reading.add(item.kind, item.value, item.parts);
+        }
+        point.readings.add(reading);
+        return true;
     }
 
     /** Oltre questo numero un elenco di sospetti non lo legge più nessuno: il resto si conta. */
@@ -263,6 +327,11 @@ public class RoomCheck {
     /** Fuso orario del posto: il resoconto si può preparare anche dopo essere tornati a casa. */
     private ZoneId zone;
     private final Map<Stop, Point> points = new EnumMap<Stop, Point>(Stop.class);
+
+    /** Il fuso del controllo: gli orari si scrivono in quello. */
+    public ZoneId zone() {
+        return zone;
+    }
 
     public RoomCheck(long started, ZoneId zone) {
         this.started = started;
@@ -693,17 +762,50 @@ public class RoomCheck {
                     "Other things to check, not listed: ") + point.findings.more);
             }
         }
+        for (Reading reading : point.readings) {
+            addReading(blocks, reading, lang);
+        }
         for (Photo photo : point.photos) {
             blocks.add(new Pdf.Block(Pdf.Kind.PHOTO, lang.pick("Foto ", "Photo ")
                 + (numbered.indexOf(photo) + 1) + " · " + point.stop.title(lang) + " · "
                 + format(photo.time, "d MMMM yyyy, HH:mm:ss", lang), photo.name));
         }
         boolean bare = point.note.trim().isEmpty() && point.photos.isEmpty()
-            && point.findings == null;
+            && point.findings == null && point.readings.isEmpty();
         if (point.answer == Answer.SOMETHING && bare) {
             add(blocks, Pdf.Kind.TEXT, lang.pick("Nessuna nota e nessuna foto.",
                 "No note and no photo."));
         }
+    }
+
+    /** Un'etichetta NFC: ciò che c'era scritto, mai aperto, e se forse è un AirTag. */
+    private void addReading(List<Pdf.Block> blocks, Reading reading, Lang lang) {
+        String title = lang.pick("Etichetta NFC letta alle ", "NFC tag read at ")
+            + hour(reading.time, lang);
+        if (!reading.id.isEmpty()) {
+            title = title + lang.pick(" · identificativo ", " · identifier ") + reading.id;
+        }
+        add(blocks, Pdf.Kind.NAME, title);
+        if (reading.isApple()) {
+            add(blocks, Pdf.Kind.TEXT, lang.pick("Indirizzo di Apple: forse un AirTag o un "
+                + "accessorio di «Dov'è». Secondo Apple la pagina di questo indirizzo mostra il "
+                + "numero di serie e le ultime quattro cifre del telefono di chi l'ha registrato.",
+                "Apple address: maybe an AirTag or a Find My accessory. According to Apple the "
+                + "page at this address shows the serial number and the last four digits of the "
+                + "phone number of whoever registered it."));
+        }
+        if (reading.items.isEmpty()) {
+            add(blocks, Pdf.Kind.BULLET, lang.pick("Nessun contenuto leggibile",
+                "No readable content"));
+        }
+        for (NfcTag.Item item : reading.items) {
+            add(blocks, Pdf.Kind.BULLET, NfcTag.kindName(item.kind, lang) + ": " + item.value);
+            for (String part : item.parts) {
+                add(blocks, Pdf.Kind.BULLET, "   " + part);
+            }
+        }
+        add(blocks, Pdf.Kind.TEXT, lang.pick("Letta senza aprire nulla e senza scrivere "
+            + "sull'etichetta.", "Read without opening anything and without writing on the tag."));
     }
 
     /** I conti della rete, e ciò che il telefono non ha potuto vedere. */
@@ -784,6 +886,18 @@ public class RoomCheck {
             write(out, "S", point.stop.name(), point.answer.name(), text(point.time), point.note);
             for (Photo photo : point.photos) {
                 write(out, "P", photo.name, text(photo.time));
+            }
+            // Righe N e I: le versioni che non le conoscono le saltano, il resto si legge uguale
+            for (Reading reading : point.readings) {
+                write(out, "N", text(reading.time), reading.id);
+                for (NfcTag.Item item : reading.items) {
+                    List<String> fields = new ArrayList<String>();
+                    fields.add("I");
+                    fields.add(item.kind.name());
+                    fields.add(item.value);
+                    fields.addAll(item.parts);
+                    write(out, fields.toArray(new String[0]));
+                }
             }
             if (point.findings != null) {
                 writeFindings(out, point.findings);
@@ -872,6 +986,7 @@ public class RoomCheck {
         Point point = null;
         Findings found = null;
         Suspect suspect = null;
+        Reading reading = null;
         for (String line : text.split("\n")) {
             try {
                 String[] fields = split(line);
@@ -888,10 +1003,23 @@ public class RoomCheck {
                 } else if (type.equals("S")) {
                     found = null;
                     suspect = null;
+                    reading = null;
                     point = check.points.get(stop(fields[1]));
                     point.answer = Answer.valueOf(fields[2]);
                     point.time = Long.parseLong(fields[3]);
                     point.note = fields[4];
+                } else if (type.equals("N") && point != null) {
+                    reading = null;
+                    if (point.readings.size() < MAX_READINGS) {
+                        reading = new Reading(Long.parseLong(fields[1]), fields[2]);
+                        point.readings.add(reading);
+                    }
+                } else if (type.equals("I") && reading != null) {
+                    List<String> parts = new ArrayList<String>();
+                    for (int index = 3; index < fields.length; index++) {
+                        parts.add(fields[index]);
+                    }
+                    reading.add(NfcTag.Kind.valueOf(fields[1]), fields[2], parts);
                 } else if (type.equals("P") && point != null) {
                     check.addPhoto(point.stop, fields[1], Long.parseLong(fields[2]));
                 } else if (type.equals("F") && point != null) {

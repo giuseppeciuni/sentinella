@@ -323,6 +323,11 @@ public final class R {
         public static final int nfc_broken = 2130969577;
         public static final int nfc_id = 2130969578;
         public static final int nfc_no_settings = 2130969579;
+        public static final int nfc_add_room = 2130969580;
+        public static final int nfc_added_room = 2130969581;
+        public static final int nfc_add_full = 2130969582;
+        public static final int room_nfc_reading = 2130969583;
+        public static final int room_nfc_apple = 2130969584;
         public static final int dev_left_on = 2130969532;
         public static final int dev_left_off = 2130969533;
         public static final int dev_left_note = 2130969534;

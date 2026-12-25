@@ -688,6 +688,11 @@ public class MainActivity extends Activity {
     }
 
     /** Le posizioni salvate, dall'inizio: elenco e pagine ripartono da capo. */
+    /** Per «Leggi con l'NFC»: il controllo della stanza aperto lo tiene RoomPages. */
+    RoomPages roomPages() {
+        return roomPages;
+    }
+
     void openNfc() {
         nfcPages.reset();
         open(PAGE_NFC);

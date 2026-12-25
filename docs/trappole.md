@@ -681,6 +681,12 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   era; chi scrive salva senza ridisegnare.
 - **Mettere nel resoconto tutti gli apparecchi della rete** → gli altri possono essere di altre
   persone: entrano solo i sospetti, degli altri solo il numero. (`RoomCheck`)
+- **Salvare un'etichetta NFC nel controllo da `NfcPages`** → il controllo aperto sta in memoria
+  in `RoomPages`, e il suo prossimo salvataggio cancellerebbe la lettura: passa da
+  `RoomPages.addReading`. Nel file sono righe `N` (ora, identificativo) e `I` (tipo, valore,
+  parametri) dopo le foto del punto: la 2.4.1 e le altre versioni senza NFC le saltano e leggono il
+  resto uguale; il proprietario ha detto sì a questo cambiamento (dicembre 2026). Al massimo
+  `MAX_READINGS` per punto. (`RoomCheck`, `RoomPages`, `NfcPages`)
 
 ## Guida
 

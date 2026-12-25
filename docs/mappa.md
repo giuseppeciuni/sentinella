@@ -312,8 +312,9 @@ Cerca un obiettivo
   `tools/ProvaRiflessi.java`.
 
 Controllo guidato
-- `RoomCheck` **M**: punti, risposte, note, foto, scoperte del telefono, testo del resoconto,
-  formato del file. `RoomStore`: cartelle e file dei controlli. Da `RoomPages`, `LookPages`.
+- `RoomCheck` **M**: punti, risposte, note, foto, etichette NFC lette (`Reading`), scoperte del
+  telefono, testo del resoconto, formato del file. Le etichette arrivano da `NfcPages` attraverso
+  `RoomPages.addReading`. `RoomStore`: cartelle e file dei controlli. Da `RoomPages`, `LookPages`.
 - `RoomPages`: le pagine del controllo (`PAGE_ROOM`), aperte da `LookPages`. `RoomParts`: pezzi
   grafici comuni. `ReportPage`: il resoconto di un controllo chiuso (`openReport` da `LookPages`;
   Indietro torna alla Stanza).

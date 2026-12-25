@@ -383,6 +383,7 @@ quindi non trova nulla di nascosto nella stanza.
   per Carabinieri o Polizia. Il formato esatto Apple non lo pubblica: l'app mostra l'indirizzo così
   com'è, senza interpretarlo.
 - Molti tracker non hanno l'NFC; un'etichetta vuota o con un formato suo lo dice.
+- Con un controllo della stanza aperto, **Aggiungi al controllo della stanza** la mette nel PDF.
 
 ### Far suonare un tracker
 
@@ -498,6 +499,10 @@ telefono, con l'esito del suo controllo. Bastano circa dieci minuti.
 - Nel PDF ci sono copie ridotte delle foto. Sotto ognuna ci sono l'ora e l'impronta SHA-256
   dell'originale; gli originali, con lo stesso numero, si possono condividere a parte e valgono di
   più come prova.
+- Al punto «Le tue cose, borse e auto», sui telefoni con l'NFC, c'è **Leggi con l'NFC**. Con un
+  controllo aperto, ogni etichetta letta ha **Aggiungi al controllo della stanza**: va nel punto
+  in cui sei e il PDF riporta ciò che conteneva, così com'era, con l'ora (vedi
+  [Leggi con l'NFC](#leggi-con-lnfc)).
 - Il resoconto **non dimostra** che nel posto non ci siano telecamere o microfoni, e lo dice.
 - Foto e controlli stanno nella memoria privata dell'app, non nella galleria. Escono solo verso
   l'app che scegli per condividerli, o nella cartella che scegli per salvare il PDF.

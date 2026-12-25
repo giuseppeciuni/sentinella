@@ -23,6 +23,9 @@ final class NfcPages {
     private NfcTag tag = null;
     private String tagId = "";
     private boolean reading = false;
+    private long readAt = 0;
+    /** Vero quando questa lettura è già stata aggiunta al controllo della stanza. */
+    private boolean added = false;
 
     NfcPages(MainActivity host, Ui ui) {
         this.host = host;
@@ -36,6 +39,7 @@ final class NfcPages {
     void reset() {
         tag = null;
         tagId = "";
+        added = false;
     }
 
     /** null se il telefono non ha l'NFC. */
@@ -145,6 +149,33 @@ final class NfcPages {
             host.root().addView(ui.label(s(R.string.nfc_id, tagId), 13, Ui.SOFT, false),
                 ui.below(6));
         }
+        addToRoom();
+    }
+
+    /** Con un controllo della stanza aperto: la lettura va nel suo punto, e quindi nel PDF. */
+    private void addToRoom() {
+        final RoomCheck.Stop stop = host.roomPages().readingStop();
+        if (stop == null) {
+            return;
+        }
+        if (added) {
+            host.root().addView(ui.label(s(R.string.nfc_added_room, stop.title(ui.lang)), 14,
+                Ui.SOFT, false), ui.below(10));
+            return;
+        }
+        host.root().addView(ui.primary(R.drawable.ic_checklist, s(R.string.nfc_add_room),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (host.roomPages().addReading(readAt, tagId, tag)) {
+                        added = true;
+                        host.toast(s(R.string.nfc_added_room, stop.title(ui.lang)));
+                    } else {
+                        host.toast(s(R.string.nfc_add_full));
+                    }
+                    host.render();
+                }
+            }), ui.below(12));
     }
 
     private void openSettings() {
@@ -227,6 +258,8 @@ final class NfcPages {
             public void run() {
                 tag = read;
                 tagId = readId;
+                readAt = System.currentTimeMillis();
+                added = false;
                 if (MainActivity.PAGE_NFC.equals(host.currentPage())) {
                     host.render();
                 }

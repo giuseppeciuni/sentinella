@@ -380,6 +380,7 @@ centimetres, so it does not find anything hidden in the room.
   is evidence for the police. Apple does not publish the exact format: the app shows the address
   as it is, without interpreting it.
 - Many trackers have no NFC; an empty tag, or one with a format of its own, says so.
+- With a room check open, **Add to the room check** puts it in the PDF.
 
 ### Making a tracker ring
 
@@ -495,6 +496,10 @@ network stop the phone answers, with the outcome of its check. About ten minutes
 - The PDF holds reduced copies of the photos. Under each are the time and the SHA-256 fingerprint
   of the original; the originals, with the same number, can be shared separately and are worth more
   as evidence.
+- At the “Your things, bags and car” stop, on phones with NFC, there is **Read with NFC**.
+  With a check open, every tag read has **Add to the room check**: it goes to the stop you are at
+  and the PDF reports what it contained, as it was, with the time (see
+  [Read with NFC](#read-with-nfc)).
 - The report **does not prove** there are no cameras or microphones in the place, and it says so.
 - Photos and checks stay in the app's private storage, not in the gallery. They leave only towards
   the app you choose to share them with, or the folder you choose to save the PDF in.

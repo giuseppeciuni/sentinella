@@ -813,6 +813,11 @@
     <string name="nfc_broken">Part of the content is damaged or too long: I show only what I read correctly.</string>
     <string name="nfc_id">Tag identifier: %1$s</string>
     <string name="nfc_no_settings">This phone does not open the NFC settings from here. Look for them in the settings, under connections.</string>
+    <string name="nfc_add_room">Add to the room check</string>
+    <string name="nfc_added_room">Added to the “%1$s” stop of the room check: it will be in the PDF.</string>
+    <string name="nfc_add_full">I did not add it: the stop already has ten tags, or the memory is full.</string>
+    <string name="room_nfc_reading">NFC tag read at %1$s</string>
+    <string name="room_nfc_apple">maybe an AirTag</string>
     <string name="stanza_radar_empty">No strong signal nearby right now.</string>
     <string name="stanza_start_text">One stop at a time, about ten minutes. At the end, a report with the photos.</string>
     <string name="stanza_lens_how">Lights low, from half a metre, one object at a time.</string>

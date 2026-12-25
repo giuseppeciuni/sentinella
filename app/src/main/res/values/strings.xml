@@ -813,6 +813,11 @@
     <string name="nfc_broken">Una parte del contenuto è rovinata o troppo lunga: mostro solo ciò che ho letto bene.</string>
     <string name="nfc_id">Identificativo dell\'etichetta: %1$s</string>
     <string name="nfc_no_settings">Questo telefono non apre le impostazioni NFC da qui. Cercale nelle impostazioni, alla voce delle connessioni.</string>
+    <string name="nfc_add_room">Aggiungi al controllo della stanza</string>
+    <string name="nfc_added_room">Aggiunta al punto «%1$s» del controllo della stanza: sarà nel PDF.</string>
+    <string name="nfc_add_full">Non l\'ho aggiunta: il punto ha già dieci etichette, o la memoria è piena.</string>
+    <string name="room_nfc_reading">Etichetta NFC letta alle %1$s</string>
+    <string name="room_nfc_apple">forse un AirTag</string>
     <string name="stanza_radar_empty">Adesso nessun segnale forte qui vicino.</string>
     <string name="stanza_start_text">Un punto alla volta, circa dieci minuti. Alla fine, un resoconto con le foto.</string>
     <string name="stanza_lens_how">Luci basse, da mezzo metro, un oggetto alla volta.</string>

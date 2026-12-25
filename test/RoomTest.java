@@ -45,6 +45,7 @@ public class RoomTest {
         testSummary();
         testNetwork();
         testTrackers();
+        testNfc();
         byte[] pdf = testPdf();
         if (args.length > 0) {
             Files.write(Paths.get(args[0]), pdf);
@@ -161,6 +162,24 @@ public class RoomTest {
             + "P|foto-9.jpg|1\nS|BED|FINE|1|ecco\nP|../controllo.txt|1\nP|foto-8.jpg|1\nS|\nX|a");
         check("File rovinato: resta ciò che è sano", "ecco, foto: 1",
             rescued.point(RoomCheck.Stop.BED).note + ", foto: " + rescued.photos().size());
+    }
+
+    /** Un'etichetta NFC letta va nel punto, si salva, e il resoconto la riporta così com'è. */
+    private static void testNfc() {
+        RoomCheck check = sample();
+        byte[] link = {(byte) 0xD1, 1, 22, 'U', 4, 'f', 'o', 'u', 'n', 'd', '.', 'a', 'p', 'p',
+            'l', 'e', '.', 'c', 'o', 'm', '/', '?', 's', '=', 'X', '1'};
+        check.addReading(RoomCheck.Stop.BELONGINGS, START + 60000, "04 A1", NfcTag.read(link));
+        String saved = check.serialize();
+        RoomCheck again = RoomCheck.parse(START, saved);
+        check("NFC: si rilegge identica", saved, again.serialize());
+        String text = report(again);
+        check("NFC: nel resoconto l'indirizzo, il parametro e il forse AirTag", "true true true",
+            text.contains("Indirizzo: https://found.apple.com/?s=X1") + " "
+            + text.contains("s = X1") + " " + text.contains("forse un AirTag"));
+        RoomCheck old = RoomCheck.parse(START, saved.replaceAll("(?m)^[NI]\\|.*\\n", ""));
+        check("NFC: chi non conosce quelle righe legge il resto uguale", report(sample()),
+            report(old));
     }
 
     private static void testSummary() {

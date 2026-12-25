@@ -176,6 +176,30 @@ class RoomPages {
         return store.folder(current);
     }
 
+    /** Il punto a cui andrebbe un'etichetta NFC letta adesso; null se nessun controllo è aperto. */
+    RoomCheck.Stop readingStop() {
+        RoomCheck check = current();
+        if (check == null || check.finished != 0) {
+            return null;
+        }
+        if (check.at == null) {
+            return RoomCheck.Stop.BELONGINGS;
+        }
+        return check.at;
+    }
+
+    /**
+     * Da «Leggi con l'NFC», per un tocco della persona. Passa di qui perché il controllo aperto
+     * sta in memoria: salvato da un'altra parte, il prossimo salvataggio lo cancellerebbe.
+     */
+    boolean addReading(long time, String id, NfcTag tag) {
+        RoomCheck.Stop stop = readingStop();
+        if (stop == null || !current.addReading(stop, time, id, tag)) {
+            return false;
+        }
+        return save();
+    }
+
     /** Foto appena scattate nella ricerca ottica: nomi dei file dentro photoFolder(). */
     void addPhotos(List<String> names) {
         reportPage.close();
@@ -388,6 +412,7 @@ class RoomPages {
         } else if (stop == RoomCheck.Stop.BELONGINGS) {
             addSearch(box, point, R.drawable.ic_tag, s(R.string.tracker_search_now),
                 Inspector.MODE_TRACKERS);
+            addReadings(box, point);
         }
         if (stop != RoomCheck.Stop.NETWORK) {
             parts.addThumbs(box, current, point, new RoomParts.Remover() {
@@ -494,6 +519,27 @@ class RoomPages {
     }
 
     /** Ciò che a questo punto può cercare il telefono, e che cosa ha trovato. */
+    /** Un tracker trovato fra le proprie cose si legge con l'NFC, se il telefono lo ha. */
+    private void addReadings(LinearLayout box, RoomCheck.Point point) {
+        for (RoomCheck.Reading reading : point.readings) {
+            String text = s(R.string.room_nfc_reading, Times.clock(reading.time, current.zone()));
+            if (reading.isApple()) {
+                text = text + " · " + s(R.string.room_nfc_apple);
+            }
+            box.addView(ui.label(text, 14, Ui.TEXT, false), ui.below(8));
+        }
+        if (NfcPages.isOn(host) == null) {
+            return;
+        }
+        box.addView(ui.secondary(R.drawable.ic_tag, s(R.string.nfc_title),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openNfc();
+                }
+            }), ui.below(10));
+    }
+
     private void addSearch(LinearLayout box, final RoomCheck.Point point, int icon, String text,
                            final int mode) {
         parts.addFindings(box, current, point, true);
