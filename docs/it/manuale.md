@@ -338,8 +338,8 @@ di solito lo tiene) dopo un po' non si riconosce più.
 
 **Fai suonare il telefono dal suo tasto**: per un apparecchio Bluetooth a basso consumo segnato
 «È mio» che non sia un tracker (un portachiavi, un telecomando): premi il suo tasto e il telefono
-suona, anche in silenzioso, finché non tocchi «Ferma» nella notifica, apri l'app, premi di nuovo
-il tasto, o al più per 30 secondi. Per il suono l'app alza al massimo il volume della sveglia e
+suona e vibra, anche in silenzioso, finché non tocchi «Ferma» nella notifica, apri l'app, premi
+di nuovo il tasto, o al più per 30 secondi. Per il suono l'app alza al massimo il volume della sveglia e
 poi lo rimette com'era; con «Non disturbare» a silenzio totale non suona. Funziona se
 l'apparecchio offre «Trova il telefono» dello standard Bluetooth (Find Me). Molti portachiavi
 economici invece mandano il tasto da una loro funzione, spesso 0xFFE1: dopo il primo collegamento

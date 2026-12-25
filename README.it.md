@@ -158,6 +158,7 @@ un PDF. Prima di dormire puoi attivare il **controllo continuo** in *Controllo*.
 | Notifiche | Avvisarti quando il controllo continuo trova qualcosa. |
 | Fotocamera | Cercare i riflessi degli obiettivi e fare le foto del controllo guidato. Si chiede solo lì. |
 | NFC | Leggere un tracker trovato o un'etichetta appoggiati al telefono, solo dalla pagina «Leggi con l'NFC». Non si chiede: Android lo concede da solo. Senza NFC la pagina lo dice. |
+| Vibrazione | Far vibrare il telefono mentre suona per «Fai suonare il telefono dal suo tasto». Non si chiede: Android lo concede all'installazione. |
 | Servizio in primo piano, avvio al riavvio, wake lock | Il controllo continuo. |
 
 La bussola e il sensore di movimento usati da *Localizza* non chiedono permessi.

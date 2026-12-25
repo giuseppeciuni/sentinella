@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Leggere un tracker trovato o un'etichetta appoggiati al telefono, solo dalla sua pagina -->
     <uses-permission android:name="android.permission.NFC" />
+    <!-- Far vibrare il telefono mentre suona per «Trova il telefono»: concesso all'installazione -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

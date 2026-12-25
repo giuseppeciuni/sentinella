@@ -9,5 +9,6 @@ public final class Manifest {
         public static final String BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT";
         public static final String CAMERA = "android.permission.CAMERA";
         public static final String NFC = "android.permission.NFC";
+        public static final String VIBRATE = "android.permission.VIBRATE";
     }
 }

@@ -150,6 +150,7 @@ you a PDF. Before going to sleep you can turn on the **continuous check** in *Ch
 | Notifications | To warn you when the continuous check finds something. |
 | Camera | To look for lens glints and take the photos of the guided check. Asked only there. |
 | NFC | To read a tracker you found or a tag held to the phone, only from the “Read with NFC” page. Not asked: Android grants it by itself. Without NFC the page says so. |
+| Vibration | To make the phone vibrate while it rings for “Ring the phone from its button”. Not asked: Android grants it at install. |
 | Foreground service, start at boot, wake lock | The continuous check. |
 
 The compass and the motion sensor used by *Locate* need no permission.

@@ -71,6 +71,7 @@ public class Controlli {
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.WAKE_LOCK",
+        "android.permission.VIBRATE",
         "android.permission.CAMERA",
         "android.permission.NFC"
     };

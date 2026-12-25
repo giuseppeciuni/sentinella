@@ -24,6 +24,8 @@ import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -549,6 +551,7 @@ public class FindPhone extends Service {
             Log.w(TAG, "Suono non riprodotto: " + e);
             drop();
         }
+        buzz(true);
         notifyRinging();
         main.removeCallbacks(timeout);
         main.postDelayed(timeout, 1000L);
@@ -559,6 +562,7 @@ public class FindPhone extends Service {
         bell.stopped();
         main.removeCallbacks(timeout);
         drop();
+        buzz(false);
         if (oldVolume >= 0) {
             AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             try {
@@ -573,6 +577,31 @@ public class FindPhone extends Service {
         NotificationManager manager = (NotificationManager)
             getSystemService(Context.NOTIFICATION_SERVICE);
         manager.cancel(RING_ID);
+    }
+
+    /**
+     * Vibra insieme al suono, finché suona: in tasca o sul divano si sente anche quando non si
+     * sente il suono. Come sveglia, perché vibri anche con il telefono in silenzioso.
+     */
+    @SuppressWarnings("deprecation")
+    private void buzz(boolean on) {
+        Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return;
+        }
+        try {
+            if (!on) {
+                vibrator.cancel();
+                return;
+            }
+            AudioAttributes alarm = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM).build();
+            // Mezzo secondo sì e mezzo no, ripetuto dall'inizio finché non lo si ferma
+            vibrator.vibrate(VibrationEffect.createWaveform(new long[] {0, 500, 500}, 0), alarm);
+        } catch (RuntimeException e) {
+            // Vibrazione rifiutata: resta il suono
+            Log.w(TAG, "Vibrazione: " + e);
+        }
     }
 
     /** Due note alterne, un secondo che si ripete: si sente da un'altra stanza. */

@@ -333,8 +333,8 @@ With the app closed, location must be allowed “all the time”. A tracker that
 a Tile, which usually keeps it) stops being recognised after a while.
 
 **Ring the phone from its button**: for a Bluetooth low energy device marked “It's mine” that is
-not a tracker (a key fob, a remote): press its button and the phone rings, even when silent,
-until you tap “Stop” in the notification, open the app, press the button again, or for 30 seconds
+not a tracker (a key fob, a remote): press its button and the phone rings and vibrates, even when
+silent, until you tap “Stop” in the notification, open the app, press the button again, or for 30 seconds
 at most. To ring, the app turns the alarm volume to the maximum and then puts it back as it was;
 with “Do not disturb” set to total silence it does not ring. It works if the device offers the
 Bluetooth standard “Find Me”. Many cheap key fobs send the button from a function of their own
