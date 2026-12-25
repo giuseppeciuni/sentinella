@@ -12,4 +12,5 @@ public abstract class Service extends android.content.ContextWrapper {
     public void onDestroy() { }
     public final void startForeground(int id, Notification notification) { }
     public final void stopSelf() { }
+    public final void stopForeground(boolean removeNotification) { }
 }

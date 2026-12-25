@@ -1,14 +1,24 @@
 package com.ciunix.sentinella;
 
+import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.TimePickerDialog;
 import android.bluetooth.BluetoothDevice;
 import android.content.DialogInterface;
 import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.content.res.ColorStateList;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputType;
+import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -19,11 +29,20 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.TimePicker;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Il telecomando di un apparecchio della persona, Bluetooth o della rete di casa: a che punto è il
@@ -60,6 +79,20 @@ class RemotePages {
     /** I tasti della musica del telefono, per casse e cuffie che la stanno suonando. */
     private static final RemoteKey[] MUSIC = {RemoteKey.PREVIOUS, RemoteKey.PLAY_PAUSE,
         RemoteKey.NEXT, RemoteKey.VOLUME_DOWN, null, RemoteKey.VOLUME_UP};
+    private static final int REQUEST_EXPORT = 20;
+    private static final int REQUEST_IMPORT = 21;
+    /** L'apparecchio del file scelto: al ritorno dai documenti la schermata può essere nuova. */
+    private static final String KEY_FILE = "remote_file";
+    /** Un file di pulsanti più grande non è un file di pulsanti: se ne legge al più tanto. */
+    static final int MAX_FILE = 64 * 1024;
+    /** Le scorciatoie sulla schermata Home: chi le apre, l'apparecchio, il pulsante, il segreto. */
+    static final String ACTION_SHORTCUT = "com.ciunix.sentinella.REMOTE_BUTTON";
+    static final String EXTRA_KEY = "remote_key";
+    static final String EXTRA_BUTTON = "remote_button";
+    static final String EXTRA_SECRET = "remote_secret";
+    private static final String KEY_SECRET = "remote_secret";
+    /** Quanto una scorciatoia aspetta che l'apparecchio sia pronto: dopo, chi l'ha toccata no. */
+    static final long SHOT_MS = 20000L;
 
     private final MainActivity host;
     private final Ui ui;
@@ -84,6 +117,12 @@ class RemotePages {
     private int runAt = 0;
     private String runName = "";
     private EditText codeField = null;
+    /** Com'è andato l'ultimo file, scritto nella scheda «Altro»; vuoto se non c'è nulla. */
+    private String fileNote = "";
+    private final Handler files = new Handler(Looper.getMainLooper());
+    /** Il pulsante di una scorciatoia appena toccata, null se non ce n'è; e quando. */
+    private String shot = null;
+    private long shotAt = 0;
 
     private final RemoteLink.Watcher watcher = new RemoteLink.Watcher() {
         @Override
@@ -96,6 +135,7 @@ class RemotePages {
             } else if (statusBox != null) {
                 draw();
             }
+            fireShot();
         }
 
         @Override
@@ -179,6 +219,7 @@ class RemotePages {
         key = newKey;
         serial = false;
         note = "";
+        fileNote = "";
         buttons = RemoteStore.buttons(host, key);
     }
 
@@ -240,6 +281,15 @@ class RemotePages {
         }
     }
 
+    /**
+     * Vero se un pulsante della persona può partire adesso: collegato, o per la rete raggiunto
+     * anche se nessuno dei modi che conosco va bene. Mai mentre si aspetta un sì o un codice.
+     */
+    static boolean canSend(RemoteLink link, boolean network) {
+        return link != null && link.open && (link.state == RemoteLink.State.READY
+            || network && link.state == RemoteLink.State.CLOSED);
+    }
+
     /** Lo dice agli elenchi: pronto è riuscito, le domande sullo schermo sono in corso. */
     private static void record(String key, RemoteLink.State state) {
         Attempts.Kind remote = Attempts.Kind.REMOTE;
@@ -270,6 +320,8 @@ class RemotePages {
 
     void stopLink() {
         running = null;
+        // Una scorciatoia vale per la pagina che ha aperto: tornandoci più tardi non parte
+        shot = null;
         later.removeCallbacksAndMessages(null);
         if (link != null) {
             link.leave();
@@ -883,9 +935,13 @@ class RemotePages {
     private void drawOwn() {
         ownBox.removeAllViews();
         boolean possible = link != null && link.open;
-        if (!possible && buttons.isEmpty()) {
-            return;
+        if (possible || !buttons.isEmpty()) {
+            drawButtons(possible);
         }
+        addMore();
+    }
+
+    private void drawButtons(boolean possible) {
         ownBox.addView(ui.label(s(R.string.rem_own), 16, Ui.SOFT, true), ui.below(22));
         if (buttons.isEmpty()) {
             ownBox.addView(ui.label(s(R.string.rem_own_none), 15, Ui.TEXT, false), ui.below(6));
@@ -957,29 +1013,41 @@ class RemotePages {
                     }
                 }
             }));
-        if (button.isSequence()) {
-            LinearLayout row = ui.column();
-            row.addView(line);
-            row.addView(ui.label(joined(button.steps), 14, Ui.SOFT, false), ui.below(4));
-            return row;
-        }
-        byte[] now = null;
-        if (link != null) {
-            now = link.values.get(button.target);
-        }
-        if (now == null) {
-            return line;
-        }
-        // Lo stato letto dall'apparecchio: se è il codice di questo pulsante, è già così
         LinearLayout row = ui.column();
         row.addView(line);
-        if (Arrays.equals(now, button.code)) {
+        byte[] now = null;
+        if (link != null && !button.isSequence()) {
+            now = link.values.get(button.target);
+        }
+        if (button.isSequence()) {
+            row.addView(ui.label(joined(button.steps), 14, Ui.SOFT, false), ui.below(4));
+        } else if (now != null && Arrays.equals(now, button.code)) {
+            // Lo stato letto dall'apparecchio: se è il codice di questo pulsante, è già così
             row.addView(ui.status(s(R.string.rem_state_same), true, 14), ui.below(4));
-        } else {
+        } else if (now != null) {
             row.addView(ui.status(s(R.string.rem_state_now, textOf(now)), false, 14),
                 ui.below(4));
         }
+        String timed = timesOf(button);
+        if (!timed.isEmpty()) {
+            LinearLayout when = ui.line();
+            when.addView(ui.icon(R.drawable.ic_clock, Ui.BRAND, 16));
+            when.addView(ui.label(timed, 14, Ui.BRAND, true), ui.rest(6));
+            row.addView(when, ui.below(4));
+        }
         return row;
+    }
+
+    /** Gli orari di un pulsante in una riga: "ogni giorno alle 7:30 · una volta, alle 22:00". */
+    private String timesOf(RemoteButton button) {
+        StringBuilder out = new StringBuilder();
+        for (Schedule timer : Timers.of(host, key, button.name)) {
+            if (out.length() > 0) {
+                out.append(" · ");
+            }
+            out.append(timer.describe(ui.lang));
+        }
+        return out.toString();
     }
 
     private void edit(int index) {
@@ -1021,6 +1089,9 @@ class RemotePages {
         LinearLayout list = ui.column();
         box.addView(list, ui.below(4));
         drawChoices(list, chosen);
+        if (index >= 0) {
+            addLater(box, buttons.get(index));
+        }
         ScrollView scroll = new ScrollView(host);
         scroll.addView(box);
         AlertDialog.Builder builder = new AlertDialog.Builder(host)
@@ -1037,12 +1108,31 @@ class RemotePages {
             builder.setNeutralButton(s(R.string.rem_delete), new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
+                    Timers.forget(host, key, buttons.get(index).name);
                     buttons.remove(index);
                     changed();
                 }
             });
         }
         builder.show();
+    }
+
+    /** Ciò che si fa con una sequenza già salvata, fuori da questa pagina. */
+    private void addLater(LinearLayout box, final RemoteButton saved) {
+        box.addView(ui.secondary(R.drawable.ic_home, s(R.string.rem_home_action),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    pinHome(saved);
+                }
+            }), ui.below(16));
+        box.addView(ui.secondary(R.drawable.ic_clock, s(R.string.rem_timer_action),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    askTimer(saved);
+                }
+            }), ui.below(8));
     }
 
     private void drawChoices(final LinearLayout list, final List<String> chosen) {
@@ -1078,6 +1168,7 @@ class RemotePages {
             return;
         }
         if (index >= 0) {
+            Timers.rename(host, key, buttons.get(index).name, key, sequence.name);
             buttons.set(index, sequence);
         } else if (buttons.size() >= RemoteButton.MAX_BUTTONS) {
             say(s(R.string.rem_full, RemoteButton.MAX_BUTTONS));
@@ -1159,6 +1250,448 @@ class RemotePages {
             link.send(target, code);
         } else {
             say(s(R.string.rem_failed));
+        }
+    }
+
+    // ---------------------------------------------------------------- schermata Home
+
+    /**
+     * Mette un pulsante o una sequenza sulla schermata Home, se il launcher lo sa fare: lo chiede
+     * lui alla persona. Nessun permesso: requestPinShortcut c'è dall'API 26, il minSdk.
+     */
+    void pinHome(RemoteButton button) {
+        ShortcutManager manager = (ShortcutManager) host.getSystemService(
+            Context.SHORTCUT_SERVICE);
+        if (manager == null || !manager.isRequestPinShortcutSupported()) {
+            say(s(R.string.rem_home_unsupported));
+            return;
+        }
+        Intent intent = new Intent(host, MainActivity.class);
+        intent.setAction(ACTION_SHORTCUT);
+        intent.putExtra(EXTRA_KEY, key);
+        intent.putExtra(EXTRA_BUTTON, button.name);
+        intent.putExtra(EXTRA_SECRET, secret(host));
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        String device = nameOf(key);
+        String longName = button.name;
+        if (!device.isEmpty()) {
+            longName = button.name + " · " + device;
+        }
+        try {
+            ShortcutInfo info = new ShortcutInfo.Builder(host, "remote:" + key + "/" + button.name)
+                .setShortLabel(button.name)
+                .setLongLabel(longName)
+                .setIcon(Icon.createWithResource(host, R.mipmap.ic_launcher))
+                .setIntent(intent)
+                .build();
+            if (manager.requestPinShortcut(info, null)) {
+                say(s(R.string.rem_home_asked));
+            } else {
+                say(s(R.string.rem_home_unsupported));
+            }
+        } catch (RuntimeException refused) {
+            // Telefono bloccato, o una scorciatoia con lo stesso nome spenta: non si mette
+            say(s(R.string.rem_home_unsupported));
+        }
+    }
+
+    /**
+     * Il segreto di questa installazione, che sta in ogni scorciatoia: MainActivity si apre da
+     * qualunque app, e senza di lui un intent non fa partire nulla. 128 bit casuali, nelle
+     * preferenze private, escluse dal backup.
+     */
+    static String secret(Context context) {
+        SharedPreferences preferences = Inspector.preferences(context);
+        String saved = preferences.getString(KEY_SECRET, "");
+        if (saved.length() == 32) {
+            return saved;
+        }
+        byte[] raw = new byte[16];
+        new SecureRandom().nextBytes(raw);
+        StringBuilder made = new StringBuilder();
+        for (byte one : raw) {
+            made.append(String.format(Locale.ROOT, "%02x", one & 0xFF));
+        }
+        preferences.edit().putString(KEY_SECRET, made.toString()).apply();
+        return made.toString();
+    }
+
+    /** Confronto a tempo costante: il tempo della risposta non deve dire quante cifre vanno. */
+    static boolean isSecret(Context context, String given) {
+        String saved = Inspector.preferences(context).getString(KEY_SECRET, "");
+        if (given == null || saved.length() != 32) {
+            return false;
+        }
+        return MessageDigest.isEqual(saved.getBytes(StandardCharsets.UTF_8),
+            given.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Una scorciatoia toccata: vero se va aperto il telecomando. Il pulsante parte una volta, e
+     * solo con il segreto giusto e da un tocco vero, non da una schermata ripresa dai recenti.
+     */
+    boolean fromShortcut(Intent intent) {
+        String chosen = intent.getStringExtra(EXTRA_KEY);
+        if (!ACTION_SHORTCUT.equals(intent.getAction()) || chosen == null || chosen.isEmpty()
+                || chosen.length() > 200) {
+            return false;
+        }
+        // Un collegamento ancora aperto è di un'altra pagina, forse di un altro apparecchio
+        stopLink();
+        setTarget(chosen);
+        String name = intent.getStringExtra(EXTRA_BUTTON);
+        boolean tapped = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        if (tapped && name != null && isSecret(host, intent.getStringExtra(EXTRA_SECRET))) {
+            shot = name;
+            shotAt = SystemClock.elapsedRealtime();
+            later.postDelayed(giveUp, SHOT_MS);
+        }
+        return true;
+    }
+
+    /** Appena l'apparecchio è pronto parte il pulsante della scorciatoia, una volta. */
+    private void fireShot() {
+        if (shot == null || !canSend(link, isNetwork())) {
+            return;
+        }
+        String name = shot;
+        shot = null;
+        later.removeCallbacks(giveUp);
+        if (SystemClock.elapsedRealtime() - shotAt > SHOT_MS) {
+            say(s(R.string.rem_home_late, name));
+            return;
+        }
+        for (RemoteButton button : buttons) {
+            if (button.name.equals(name) && button.isSequence()) {
+                play(button);
+                return;
+            } else if (button.name.equals(name)) {
+                send(button.target, button.code);
+                return;
+            }
+        }
+        say(s(R.string.rem_home_gone, name));
+    }
+
+    private final Runnable giveUp = new Runnable() {
+        @Override
+        public void run() {
+            if (shot != null) {
+                String name = shot;
+                shot = null;
+                say(s(R.string.rem_home_late, name));
+            }
+        }
+    };
+
+    // ---------------------------------------------------------------- a orario
+
+    /**
+     * «A orario»: gli orari già messi, con la croce per toglierli, e uno nuovo, nei giorni scelti
+     * o una volta sola. L'ora la sceglie la persona dopo, con l'orologio di Android.
+     */
+    void askTimer(final RemoteButton saved) {
+        final LinearLayout box = ui.column();
+        int pad = ui.dp(20);
+        box.setPadding(pad, ui.dp(8), pad, ui.dp(8));
+        final AlertDialog[] shown = new AlertDialog[1];
+        for (final Schedule timer : Timers.of(host, key, saved.name)) {
+            LinearLayout line = ui.line();
+            line.addView(ui.label(timer.describe(ui.lang), 16, Ui.TEXT, true), ui.rest(0));
+            line.addView(ui.iconButton(R.drawable.ic_close, s(R.string.rem_timer_remove,
+                timer.describe(ui.lang)), Ui.SOFT, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        Timers.remove(host, timer.id);
+                        shown[0].dismiss();
+                        say(s(R.string.rem_timer_removed));
+                        changed();
+                    }
+                }));
+            box.addView(line, ui.below(4));
+        }
+        box.addView(ui.label(s(R.string.rem_timer_text, Schedule.MAX), 15, Ui.SOFT, false),
+            ui.below(8));
+        final int[] days = {Schedule.EVERY_DAY};
+        final boolean[] once = {false};
+        final LinearLayout dayBox = ui.line();
+        box.addView(ui.segments(null, new String[] {s(R.string.rem_timer_weekly),
+            s(R.string.rem_timer_once)}, 0, false, new Ui.Choice() {
+                @Override
+                public void onChosen(int index) {
+                    once[0] = index == 1;
+                    dayBox.setVisibility(BluetoothPages.visible(!once[0]));
+                }
+            }), ui.below(12));
+        drawDays(dayBox, days);
+        box.addView(dayBox, ui.below(12));
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(box);
+        shown[0] = new AlertDialog.Builder(host)
+            .setTitle(s(R.string.rem_timer_title, saved.name))
+            .setView(scroll)
+            .setPositiveButton(s(R.string.rem_timer_pick), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    pickTime(saved.name, days[0], once[0]);
+                }
+            })
+            .setNegativeButton(s(R.string.action_not_now), null)
+            .show();
+    }
+
+    /** I sette giorni, ognuno acceso o spento con un tocco. */
+    private void drawDays(final LinearLayout dayBox, final int[] days) {
+        dayBox.removeAllViews();
+        String[] names = s(R.string.rem_timer_days).split(",");
+        for (int day = 0; day < 7 && day < names.length; day++) {
+            final int bit = 1 << day;
+            boolean on = (days[0] & bit) != 0;
+            int ink = Ui.NEUTRAL;
+            int back = Ui.NEUTRAL_TINT;
+            if (on) {
+                ink = Ui.WHITE;
+                back = Ui.BRAND;
+            }
+            TextView tile = ui.label(names[day].trim(), 15, ink, true);
+            tile.setGravity(Gravity.CENTER);
+            tile.setMinHeight(ui.dp(48));
+            tile.setBackground(ui.pressable(ui.rounded(back, 12)));
+            tile.setSelected(on);
+            ui.makeButton(tile, names[day].trim(), new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    days[0] = days[0] ^ bit;
+                    drawDays(dayBox, days);
+                }
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+            if (day > 0) {
+                params.leftMargin = ui.dp(4);
+            }
+            dayBox.addView(tile, params);
+        }
+    }
+
+    private void pickTime(final String name, final int days, final boolean once) {
+        if (!once && days == 0) {
+            say(s(R.string.rem_timer_no_days));
+            return;
+        }
+        new TimePickerDialog(host, new TimePickerDialog.OnTimeSetListener() {
+            @Override
+            public void onTimeSet(TimePicker view, int hour, int minute) {
+                addTimer(name, days, once, hour, minute);
+            }
+        }, 7, 30, DateFormat.is24HourFormat(host)).show();
+    }
+
+    /** Mette l'orario e arma la sveglia; al più Schedule.MAX in tutto. */
+    void addTimer(String name, int days, boolean once, int hour, int minute) {
+        Schedule timer = Schedule.weekly(key, name, hour, minute, days);
+        if (once) {
+            timer = Schedule.once(key, name, hour, minute, System.currentTimeMillis(),
+                TimeZone.getDefault());
+        }
+        if (timer == null) {
+            say(s(R.string.rem_failed));
+        } else if (!Timers.add(host, timer)) {
+            say(s(R.string.rem_timer_full, Schedule.MAX));
+        } else {
+            say(s(R.string.rem_timer_set, name, timer.describe(ui.lang)));
+            changed();
+        }
+    }
+
+    // ---------------------------------------------------------------- file
+
+    /** «Altro»: i pulsanti in un file, per tenerli da parte o passarli a un altro telefono. */
+    private void addMore() {
+        LinearLayout card = ui.card();
+        card.addView(ui.label(s(R.string.rem_export_card), 17, Ui.TEXT, true));
+        card.addView(ui.label(s(R.string.rem_export_text), 15, Ui.SOFT, false), ui.below(4));
+        if (!buttons.isEmpty()) {
+            card.addView(ui.secondary(R.drawable.ic_save, s(R.string.rem_export_action),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        chooseFile(true);
+                    }
+                }), ui.below(12));
+        }
+        card.addView(ui.secondary(R.drawable.ic_storage, s(R.string.rem_export_import),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    chooseFile(false);
+                }
+            }), ui.below(10));
+        if (!fileNote.isEmpty()) {
+            TextView told = ui.label(fileNote, 15, Ui.TEXT, true);
+            told.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            card.addView(told, ui.below(12));
+        }
+        ownBox.addView(card, ui.below(22));
+    }
+
+    /** Dove scrivere o da dove leggere lo sceglie la persona, nei documenti di Android. */
+    private void chooseFile(boolean export) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        int request = REQUEST_IMPORT;
+        // Un file arrivato per posta può non dire di essere JSON: si legge con i suoi limiti
+        String type = "*/*";
+        if (export) {
+            intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            request = REQUEST_EXPORT;
+            type = "application/json";
+            intent.putExtra(Intent.EXTRA_TITLE, s(R.string.rem_export_file, nameOf(key)));
+        }
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(type);
+        Inspector.preferences(host).edit().putString(KEY_FILE, key).apply();
+        try {
+            host.startActivityForResult(intent, request);
+        } catch (RuntimeException error) {
+            showFile(s(R.string.room_no_app));
+        }
+    }
+
+    private String nameOf(String chosen) {
+        Verdict.Finding finding = devices.findingFor(chosen);
+        if (finding == null) {
+            return "";
+        }
+        return finding.name;
+    }
+
+    /** La risposta dei documenti di Android; falso se non era per i pulsanti. */
+    boolean onResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_EXPORT && requestCode != REQUEST_IMPORT) {
+            return false;
+        }
+        final String chosen = Inspector.preferences(host).getString(KEY_FILE, "");
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null
+                || chosen.isEmpty()) {
+            return true;
+        }
+        if (!chosen.equals(key) || !MainActivity.PAGE_REMOTE.equals(host.currentPage())) {
+            setTarget(chosen);
+            host.open(MainActivity.PAGE_REMOTE);
+        }
+        final Uri uri = data.getData();
+        if (requestCode == REQUEST_EXPORT) {
+            final byte[] text = RemoteButton.exported(nameOf(chosen),
+                RemoteStore.buttons(host, chosen)).getBytes(StandardCharsets.UTF_8);
+            new Thread("sentinella-export") {
+                @Override
+                public void run() {
+                    told(chosen, write(uri, text));
+                }
+            }.start();
+        } else {
+            new Thread("sentinella-import") {
+                @Override
+                public void run() {
+                    final String text = read(uri);
+                    files.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            imported(chosen, text);
+                        }
+                    });
+                }
+            }.start();
+        }
+        return true;
+    }
+
+    private String write(Uri uri, byte[] text) {
+        try (OutputStream out = host.getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) {
+                return s(R.string.rem_export_failed);
+            }
+            out.write(text);
+            return s(R.string.rem_export_done);
+        } catch (IOException error) {
+            return s(R.string.rem_export_failed);
+        } catch (RuntimeException error) {
+            // Un'app dei documenti che sparisce o nega il permesso proprio adesso
+            return s(R.string.rem_export_failed);
+        }
+    }
+
+    /**
+     * Il file scelto, al più MAX_FILE byte: arriva da fuori, e può essere qualunque cosa. Null se
+     * non si legge, un testo vuoto se è troppo grande.
+     */
+    private String read(Uri uri) {
+        byte[] buffer = new byte[MAX_FILE + 1];
+        int count = 0;
+        try (InputStream in = host.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return null;
+            }
+            int got = 0;
+            while (got >= 0 && count < buffer.length) {
+                got = in.read(buffer, count, buffer.length - count);
+                if (got > 0) {
+                    count = count + got;
+                }
+            }
+        } catch (IOException error) {
+            return null;
+        } catch (RuntimeException error) {
+            return null;
+        }
+        if (count > MAX_FILE) {
+            return "";
+        }
+        return new String(buffer, 0, count, StandardCharsets.UTF_8);
+    }
+
+    /** Aggiunge in fondo i pulsanti del file, senza cancellare quelli che ci sono. */
+    private void imported(String chosen, String text) {
+        if (text == null) {
+            told(chosen, s(R.string.rem_export_unread));
+            return;
+        }
+        if (text.isEmpty()) {
+            told(chosen, s(R.string.rem_export_big, MAX_FILE / 1024));
+            return;
+        }
+        List<RemoteButton> found = RemoteButton.load(text);
+        int total = Math.max(RemoteButton.countIn(text), found.size());
+        if (found.isEmpty()) {
+            told(chosen, s(R.string.rem_export_empty));
+            return;
+        }
+        List<RemoteButton> all = RemoteStore.buttons(host, chosen);
+        int added = RemoteButton.merge(all, found);
+        RemoteStore.saveButtons(host, chosen, all);
+        if (chosen.equals(key)) {
+            buttons = all;
+        }
+        told(chosen, s(R.string.rem_export_added, added, total - added));
+    }
+
+    /** Dal thread dei file o da quello grafico: lo scrive nella scheda, se è ancora lì. */
+    private void told(final String chosen, final String text) {
+        files.post(new Runnable() {
+            @Override
+            public void run() {
+                if (chosen.equals(key)) {
+                    showFile(text);
+                }
+            }
+        });
+    }
+
+    private void showFile(String text) {
+        fileNote = text;
+        if (statusBox != null && MainActivity.PAGE_REMOTE.equals(host.currentPage())) {
+            keysLook = "";
+            draw();
         }
     }
 

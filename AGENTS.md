@@ -30,7 +30,9 @@ Prodotto:
 2. Mai disturbare segnali radio (jamming): è illegale e colpisce anche altri.
 3. Mai cambiare apparecchi o impostazioni altrui. Comandi solo agli apparecchi **della persona**, uno
    per ogni suo tocco (o i passi di una sequenza che ha composto lei, che si ferma al primo che non
-   arriva), mai ripetuti, mai di iniziativa dell'app: a un Bluetooth segnato «È mio»,
+   arriva), mai ripetuti, mai di iniziativa dell'app; fanno eccezione gli orari che la persona ha
+   messo lei, per i suoi apparecchi, che partono uno per volta e non si ripetono se non riescono
+   (`TimerService`). I comandi vanno: a un Bluetooth segnato «È mio»,
    accoppiato con il telefono o, per chi non si accoppia, a basso consumo; a un apparecchio della rete segnato «Lo conosco», senza uscire dalla
    rete di casa; a un tracker solo il suono, quello aperto a tutti (`Chime`) o, se è un Tile suo,
    con la chiave del suo account. Mai funzioni di aggiornamento, apparecchi medici, telecamere.
@@ -139,7 +141,7 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (123 prove, circa 4 minuti),
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (126 prove, circa 4 minuti),
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
@@ -207,7 +209,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Ping, porte e protocolli, percorso | `TechPages`, `Ping`, `Echo`, `PingPanel`, `PingView`, `Ports`, `Trace`, `Inspector` | Scheda tecnica e azioni |
 | Che cosa aprire su una porta: pagina, analisi HTTP, schermo VNC, desktop remoto; Wake-on-LAN | `TechPages`, `Services`, `HttpCheck`, `Vnc`, `VncActivity`, `Wake` | Scheda tecnica e azioni |
 | Accoppia; sospendi, blocca, togli dall'elenco | `Pairing`, `BlockPages`, `RouterSteps`, `DevicePages`, `Census` | Scheda tecnica e azioni |
-| Telecomando: pagina, pulsanti della persona, accoppiati; avvisi «resta indietro» e «mi allontano»; «Trova il telefono» dal tasto | `RemotePages`, `ButtonPage`, `RemoteButton`, `RemoteStore`, `Bonds`, `Tether`, `Tethers`, `LeftBehind`, `Linked`, `FindMe`, `FindPhone` | Telecomando |
+| Telecomando: pagina, pulsanti della persona, accoppiati; avvisi «resta indietro» e «mi allontano»; «Trova il telefono» dal tasto; orari | `RemotePages`, `ButtonPage`, `RemoteButton`, `RemoteStore`, `Schedule`, `Timers`, `TimerService`, `Bonds`, `Tether`, `Tethers`, `LeftBehind`, `Linked`, `FindMe`, `FindPhone` | Telecomando |
 | Telecomando: collegamenti Bluetooth | `RemoteLink`, `BleLink`, `SerialLink`, `BleRules` | Telecomando |
 | Telecomando: apparecchi della rete | `NetLink`, `NetCommand`, `Dialects`, `Dialect`, `RemoteKey`, `Web`, `Tls`, `Json` | Telecomando |
 | Telecomando: TV | `TvDialect`, `TvLine`, `SamsungTv`, `LgTv`, `AndroidTv`, `TclTv`, `Cast`, `Ws`, `Grant`, `Identity`, `Proto` | Telecomando |
@@ -281,6 +283,8 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | NFC solo in lettura, solo con la pagina «Leggi con l'NFC» aperta: si mostra ciò che l'etichetta contiene, mai si apre un indirizzo né si scrive; della rete Wi-Fi solo il nome; nel controllo della stanza, e quindi nel PDF, solo con «Aggiungi al controllo della stanza» | un'etichetta può essere messa lì per far fare qualcosa al telefono; l'ha chiesto il proprietario (dicembre 2026), con il permesso NFC |
 | «Avvisami se mi allontano» per un Bluetooth «È mio» non accoppiato (un Tile): ascolto affidato ad Android con un filtro sull'indirizzo (`startScan` con `PendingIntent`), al minimo consumo; prima la notizia «non lo sento più» del chip, altrimenti letture a gruppi e un controllo ogni 5 minuti | l'ha chiesto il proprietario (dicembre 2026) per il suo Tile, con il minimo di batteria; l'app non resta accesa |
 | «Trova il telefono» dal tasto di un Bluetooth a basso consumo «È mio» (non un tracker): servizio in primo piano piccolo, acceso solo se un apparecchio è scelto, con `connectGatt(autoConnect=true)` e il servizio Immediate Alert dello standard; vale anche la notizia di una funzione del produttore, solo se la persona la sceglie fra quelle viste; suono sul flusso della sveglia, volume della sveglia al massimo e poi rimesso, al più 30 s, una sveglia ogni 3 s | l'ha chiesto il proprietario (dicembre 2026); un vicino collegato al telefono non lo fa suonare, e senza il servizio Android chiuderebbe il collegamento |
+| Telecomando a orario: un pulsante o una sequenza della persona «nei giorni scelti alle HH:MM» o «una volta», al più 10 orari; sveglia esatta di Android e servizio in primo piano per al più 30 s, un solo tentativo, mai ripetuto, poi un avviso; la rete solo dalla rete dell'apparecchio; dopo un riavvio si riarmano | l'ha chiesto il proprietario, dicembre 2026; è l'unico comando che parte senza un tocco, e lo ha messo la persona |
+| Scorciatoia sulla schermata Home per un pulsante: parte una volta, solo con il segreto dell'installazione nell'intent | `MainActivity` la apre qualunque app: senza segreto un'altra app potrebbe aprire un cancello |
 | Wake-on-LAN solo per un apparecchio «Lo conosco» che il Telecomando accetta, con il telefono in quella rete, un pacchetto per tocco a tutta la rete (porta 9) | accende un apparecchio: è un comando, come il Telecomando; l'ha chiesto il proprietario (dicembre 2026) |
 | Schermo VNC solo per un apparecchio «Lo conosco», nella rete del telefono e con il suo MAC; desktop remoto e altre app per tutti, con un avviso se non è segnato come suo | VNC comanda il computer, come il Telecomando; l'ha deciso il proprietario (dicembre 2026), portando i servizi 1-4 dalla 5.4 di un altro ramo |
 | Fotocamera: stesse richieste su tutti i telefoni, esposizione automatica | l'esposizione manuale spegne la torcia sui telefoni vecchi |

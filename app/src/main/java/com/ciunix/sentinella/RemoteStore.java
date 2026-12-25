@@ -105,6 +105,7 @@ class RemoteStore {
     /** L'apparecchio non è più fra quelli della persona: se ne va tutto. */
     static void forget(Context context, String key) {
         Inspector.preferences(context).edit().remove(BUTTONS + key).remove(TOKENS + key).apply();
+        Timers.forget(context, key, null);
     }
 
     /** Il censimento ha trovato una chiave più solida per lo stesso apparecchio. */
@@ -118,5 +119,6 @@ class RemoteStore {
             }
         }
         editor.apply();
+        Timers.rename(context, oldKey, null, newKey, null);
     }
 }

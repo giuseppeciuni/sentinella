@@ -2,7 +2,9 @@ package com.ciunix.sentinella;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 /**
@@ -256,6 +258,82 @@ class RemoteButton {
             }
         }
         return found;
+    }
+
+    // ---------------------------------------------------------------- file
+
+    /**
+     * Il file che la persona esporta: il nome dell'apparecchio e i pulsanti come li scrive save,
+     * con la sua versione. Mai ciò che apre un apparecchio (gettoni, chiavi): sta in RemoteStore.
+     */
+    static String exported(String device, List<RemoteButton> buttons) {
+        return "{\"device\":" + Json.quote(device) + "," + save(buttons).substring(1);
+    }
+
+    /** Quanti pulsanti dice di avere un file, rovinati compresi. */
+    static int countIn(String file) {
+        return Json.parse(file).get("buttons").size();
+    }
+
+    /**
+     * Aggiunge in fondo i pulsanti letti da un file, fino a MAX_BUTTONS, senza toccare quelli che
+     * ci sono. Un nome già usato prende « (2)», e le sequenze del file lo seguono; una sequenza
+     * con un passo rimasto fuori non entra, perché partirebbe il pulsante che qui ha quel nome.
+     * Dice quanti ne ha aggiunti.
+     */
+    static int merge(List<RemoteButton> into, List<RemoteButton> incoming) {
+        Map<String, String> renamed = new HashMap<String, String>();
+        int added = 0;
+        for (RemoteButton button : incoming) {
+            if (button.isSequence() || into.size() >= MAX_BUTTONS) {
+                continue;
+            }
+            String name = free(into, button.name);
+            if (!renamed.containsKey(button.name)) {
+                renamed.put(button.name, name);
+            }
+            button.name = name;
+            into.add(button);
+            added = added + 1;
+        }
+        for (RemoteButton sequence : incoming) {
+            if (!sequence.isSequence() || into.size() >= MAX_BUTTONS) {
+                continue;
+            }
+            List<String> steps = new ArrayList<String>();
+            for (String step : sequence.steps) {
+                if (renamed.containsKey(step)) {
+                    steps.add(renamed.get(step));
+                }
+            }
+            if (steps.size() == sequence.steps.size()) {
+                sequence.steps = steps;
+                sequence.name = free(into, sequence.name);
+                into.add(sequence);
+                added = added + 1;
+            }
+        }
+        return added;
+    }
+
+    /** Il nome, o se è già usato lo stesso con « (2)», « (3)»... sempre dentro MAX_NAME. */
+    private static String free(List<RemoteButton> all, String name) {
+        String found = name;
+        for (int number = 2; isUsed(all, found); number++) {
+            String mark = " (" + number + ")";
+            found = shorten(name.substring(0, Math.min(name.length(), MAX_NAME - mark.length()))
+                + mark);
+        }
+        return found;
+    }
+
+    private static boolean isUsed(List<RemoteButton> all, String name) {
+        for (RemoteButton button : all) {
+            if (button.name.equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Il nome come sta su un pulsante: una riga sola, non troppo lunga. */

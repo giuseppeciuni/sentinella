@@ -3,5 +3,6 @@
 package android.app;
 public class Dialog {
     public void dismiss() { }
+    public void show() { }
     public void setCanceledOnTouchOutside(boolean cancel) { }
 }

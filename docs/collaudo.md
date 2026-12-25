@@ -22,7 +22,8 @@ qualcosa è fallito.
 | `LocateTest` | `SameDevice`: abbina per indirizzo vicino e per indirizzo nel nome, dice «probabile» quando lo è, e **non** abbina indirizzi casuali, nomi generici, nomi uguali di due apparecchi |
 | `FactsTest` | schede tecniche: annunci Bluetooth e Wi-Fi veri per formato, anche tagliati o rovinati; ciò che non ha un formato certo resta in byte |
 | `PingTest` | che cosa si dice di chi risponde, di chi smette e di chi non ha mai risposto; che cosa resta di un dispositivo tolto dall'elenco |
-| `RemoteTest` | pulsanti della persona: un codice scritto a metà non parte, un codice ha una misura, la memoria rovinata non fa danni; quali funzioni e quali tipi di apparecchio Bluetooth non si comandano mai; pulsanti web e TCP contro un apparecchio finto, spediti una volta sola, e la verità su com'è andata: non partito, partito, non si sa |
+| `RemoteTest` | pulsanti della persona: un codice scritto a metà non parte, un codice ha una misura, la memoria rovinata non fa danni; quali funzioni e quali tipi di apparecchio Bluetooth non si comandano mai; pulsanti web e TCP contro un apparecchio finto, spediti una volta sola, e la verità su com'è andata: non partito, partito, non si sa; un file di pulsanti importato si aggiunge in fondo senza superare il massimo |
+| `ScheduleTest` | orari del telecomando: la prossima volta attraverso il cambio dell'ora legale e nei soli giorni scelti, una volta sola non si ripete, righe rovinate o di versioni future saltate, mai più di 10 |
 | `TileTest` | dialogo con un Tile contro le risposte note di python-tile-ble, byte per byte; chiave sbagliata, rifiuto, messaggi rotti |
 | `TvTest` | telecomandi delle TV contro TV finte (Samsung, LG, Android TV, TCL, Google Cast): il permesso chiesto una volta, il gettone mai a un certificato diverso, il codice sbagliato mai spedito, un tasto una volta sola, TV che tacciono o mandano spazzatura |
 | `HomeTest` | stereo e TV UPnP, marche con una richiesta web per tasto, climatizzatori Daikin, Gree ed ECHONET finti: si rilegge prima di comandare, si cambia una cosa sola, un comando non si ripete mai, gli indirizzi altrui non si seguono |
@@ -44,6 +45,8 @@ Nessun collaudo ha un telefono. Restano da provare sul telefono, e lo si dice se
 - fotocamera e torcia (`Lens*`): tempi, modelli, chiusure, permessi;
 - Bluetooth: ricerca, collegamento e suono dei tracker (`BleSession`, `Ringer`); un Tile vero non ha
   mai ricevuto un comando da qui, e `tools/ChiaveTile.java` ha parlato solo con un server finto;
+- orari e scorciatoie del telecomando: sveglie di Android a schermo spento, il servizio in primo
+  piano avviato dalla sveglia, i launcher che accettano le scorciatoie;
 - Wi-Fi vero: limiti delle ricerche, `bindProcessToNetwork`, reti che isolano i client;
 - radar e «Localizza» con segnali veri: quanto ballano, se le fasce corrispondono alle stanze,
   se `SameDevice` abbina gli apparecchi veri (e non quelli sbagliati), la ricerca per esclusione
@@ -83,7 +86,7 @@ di `AGENTS.md`). Errori tipici:
   `SECRET_KEEPERS`, `BIND_OK`.
 - `lab/`: progetto Gradle con Robolectric che apre davvero le Activity su un Android simulato nel
   PC. Serve un JDK 17 o 21 e Gradle 8.13 (se mancano: `. tools/strumenti.sh`). `gradle -p lab test`
-  lancia tutto (123 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
+  lancia tutto (126 prove, circa 4 minuti): per regola del proprietario sono le sole indispensabili.
   Dopo un cambiamento alle schermate lancia prima `gradle -p lab test --tests '*.Sezioni.italiano'`,
   il giro di tutte le sezioni, e `'*.OgniPagina'`, che apre ogni pagina nei due aspetti. Le
   immagini finiscono in `lab/build/schermate/`: aprile e guardale, una prova verde non dice se un
@@ -99,7 +102,7 @@ di `AGENTS.md`). Errori tipici:
   | Wi-Fi: in rete, reti vicine, movimenti, scheda di una cosa | `WifiLab` | `w` |
   | Bluetooth e Tracker, righe ferme e ordine di vicinanza, tentativi di collegarsi, «Fallo suonare» nella scheda, Bluetooth classico, permesso e Bluetooth spento | `RadioLab` | `r1` - `r9`, `ra` - `re` |
   | scheda di ogni cosa, informazioni tecniche, accoppia, ping, porte, percorso, sospendi, blocca, togli; che cosa aprire su una porta, VNC e Wake-on-LAN solo dopo «Lo conosco», avviso «resta indietro» | `SchedaLab` | `t1` - `t9`, `ta` - `tn` |
-  | telecomando: un tocco manda solo il codice scritto, mai senza «È mio», mai a un telefono; anche senza accoppiamento, dopo «È mio»; un tocco in attesa dietro a uno non riuscito non parte più; ogni tasto è alto abbastanza; legge batteria e livello senza scrivere nulla; i tasti della musica vanno al lettore del telefono; una sequenza manda i pulsanti nell'ordine scelto; «Disaccoppia» | `TelecomandoLab` | `tel` |
+  | telecomando: un tocco manda solo il codice scritto, mai senza «È mio», mai a un telefono; anche senza accoppiamento, dopo «È mio»; un tocco in attesa dietro a uno non riuscito non parte più; ogni tasto è alto abbastanza; legge batteria e livello senza scrivere nulla; i tasti della musica vanno al lettore del telefono; una sequenza manda i pulsanti nell'ordine scelto; un file importato si aggiunge in fondo e salta un pulsante rovinato; una scorciatoia senza il segreto non manda nulla, con il segreto una volta; «A orario» arma una sveglia esatta; «Disaccoppia» | `TelecomandoLab` | `tel` |
   | «Trova il telefono»: solo per un Bluetooth a basso consumo «È mio», mai per un tracker; la funzione del tasto scelta fra quelle viste; una scrittura 0x02 sul nostro Alert Level suona solo se viene dall'apparecchio scelto, e «Ferma» lo ferma | `TrovaLab` | `trova` |
   | telecomando di rete, dalla pagina ai socket, con una TV e un climatizzatore finti: il permesso sullo schermo, un comando per tocco, i tasti fermi sotto il dito, il collegamento chiuso andando via; un apparecchio spento, e il telefono in un'altra rete | `ReteLab` | `rete` |
   | «Tastiera e mouse», con un profilo HID finto: senza risposta dice che non si può; registrato solo con la pagina aperta e visibile; il testo parte tasto per tasto e dice che cosa ha saltato | `TastieraLab` | `hid` |

@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 159 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 162 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -225,6 +225,13 @@ Telecomandi
   stesso apparecchio, e il segnale che lo accende.
 - `RemoteStore`: pulsanti, permessi dati dalle TV e chiave del Tile, sotto la chiave
   dell'apparecchio. Da `RemotePages`; `Inspector` li rinomina e li toglie con il dispositivo.
+- `Schedule` **M**: un orario di un pulsante o di una sequenza («ogni giorno alle 7:30», «una
+  volta»): la prossima volta nel fuso del telefono, salvataggio a righe con versione. Da `Timers`.
+- `Timers`: gli orari salvati e le sveglie esatte di Android (`setExactAndAllowWhileIdle`) che li
+  fanno partire; li riarma anche `GuardService.BootReceiver`. Da `RemotePages`, `ButtonPage`,
+  `RemoteStore` (rinomina e toglie con l'apparecchio).
+- `TimerService`: servizio in primo piano avviato dalla sveglia: un collegamento senza pagina, un
+  solo tentativo, al più `DEADLINE_MS`, poi un avviso con com'è andata.
 - `Dialects` **M**: prova tutti i modi di comandare un apparecchio della rete e dice quali parla. Da
   `NetLink`. Un modo nuovo è una sottoclasse di `Dialect` e una riga qui.
 - `RemoteKey` **M**: i tasti, gli stessi per ogni marca, a gruppi e con il nome nelle due lingue.
@@ -474,6 +481,9 @@ Chiavi delle preferenze
 | `stream:<chiave>` | `Streams` | flusso di una telecamera propria |
 | `buttons:<chiave>`, `tokens:<chiave>`, `tile:<chiave>` | `RemoteStore` | telecomandi e Tile della persona |
 | `hid_host`, `hid_layout` | `HidPages` | accoppiato scelto per «Tastiera e mouse», disposizione dei tasti (`ITALIAN`, `US`) |
+| `remote_timers` | `Timers` | orari del telecomando |
+| `remote_secret` | `RemotePages` | segreto delle scorciatoie sulla schermata Home |
+| `remote_file` | `RemotePages` | apparecchio del file di pulsanti scelto |
 
 ## Dal tocco alla notifica
 

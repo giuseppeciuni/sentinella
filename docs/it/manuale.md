@@ -348,7 +348,7 @@ l'app non la indovina. Per sentire il tasto il telefono resta collegato all'appa
 notifica fissa finché almeno un apparecchio è scelto, e quando è lontano è il chip Bluetooth ad
 aspettarlo, con poco consumo per il telefono; la pila dell'apparecchio invece dura meno che da
 scollegato. Solo l'apparecchio scelto fa suonare il telefono, non uno qualunque collegato.
-Dopo un riavvio del telefono riparte quando apri l'app.
+Dopo un riavvio del telefono riparte da solo.
 
 La scheda di un apparecchio accoppiato dice anche se è **collegato al telefono adesso**, e
 nell'elenco compare «accoppiato · collegato». Collegare o scollegare l'audio di cuffie e casse
@@ -696,7 +696,8 @@ Sta nella [scheda](#la-scheda-di-ogni-cosa) degli apparecchi che si possono coma
 telefoni o telecamere. La prima volta l'app chiede se l'apparecchio è tuo, o se chi ne è proprietario
 è d'accordo, e lo segna.
 
-- Un tocco manda un comando, una volta sola. Nulla parte da solo e nulla si ripete: se il
+- Un tocco manda un comando, una volta sola. Nulla parte da solo, se non gli
+  [orari](#a-orario) che metti tu, e nulla si ripete: se il
   collegamento cade mentre un comando parte, l'app dice che non sa se è arrivato.
 - Dopo ogni tocco dice com'è andata: «Ricevuto» se l'apparecchio l'ha confermato, «Inviato» se è
   partito ma nessuno l'ha confermato, «Non è partito» se il collegamento non si è aperto.
@@ -793,6 +794,34 @@ Con almeno due pulsanti compare **Nuova sequenza**: tocchi i pulsanti nell'ordin
 partire (al massimo 8), le dai un nome, e un tocco li manda tutti, uno dopo la risposta dell'altro
 con una breve pausa. Se uno non arriva, o il collegamento cade, la sequenza si ferma e dice dove.
 Una sequenza non ne contiene altre; se rinomini un pulsante, le sequenze lo seguono.
+
+Nella scheda **Altro**, in fondo alla pagina, **Esporta i pulsanti in un file** mette i pulsanti e
+le sequenze di quell'apparecchio in un file che scegli tu; i permessi dati dalle TV e le chiavi non ci
+vanno. **Importa pulsanti da un file** li aggiunge in fondo, senza cancellare quelli che ci sono: un
+nome già usato prende « (2)», un pulsante che non si legge si salta, e la pagina dice quanti ne ha
+aggiunti e quanti saltati. I pulsanti di un altro apparecchio possono non funzionare con questo:
+provali uno per uno.
+
+Aprendo un pulsante o una sequenza già salvati trovi **Sulla schermata Home**: il telefono ti chiede
+dove mettere la scorciatoia. Ogni tocco sulla scorciatoia apre il telecomando di quell'apparecchio e
+manda quel pulsante una volta, appena l'apparecchio è pronto; se entro 20 secondi non lo è, non parte
+e la pagina lo dice. Se nel frattempo hai cancellato o rinominato il pulsante, non parte nulla.
+
+### A orario
+
+Aprendo un pulsante o una sequenza già salvati trovi anche **A orario**: scegli **Nei giorni
+scelti**, con i giorni della settimana, oppure **Una volta**, poi l'ora. Sotto il pulsante compare
+quando partirà («ogni giorno alle 7:30»); dalla stessa finestra lo togli. Al massimo 10 orari in
+tutto, per tutti gli apparecchi.
+
+- All'ora giusta l'app si collega da sola, anche a telefono in tasca, e manda il pulsante o la
+  sequenza con **un solo tentativo**: se non riesce non riprova. Ha al massimo 30 secondi.
+- Un avviso dice com'è andata: «Mandato», «Non è partito» con il perché, «Non so se è arrivato» se
+  il collegamento è caduto mentre partiva, o fin dove è arrivata una sequenza. Toccandolo si apre il
+  telecomando.
+- Un apparecchio della rete si comanda solo se in quel momento il telefono è nella sua rete.
+- Se il telefono era spento all'ora giusta, o il telecomando era aperto, non parte nulla. Dopo un
+  riavvio gli orari tornano da soli; una volta sola già passata si toglie.
 
 I pulsanti restano sul telefono anche se disaccoppi l'apparecchio; se lo togli dall'elenco si
 cancellano, insieme ai permessi che ti ha dato.

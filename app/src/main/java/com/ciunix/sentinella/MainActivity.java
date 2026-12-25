@@ -286,6 +286,10 @@ public class MainActivity extends Activity {
             pages.set(0, PAGE_WIFI);
             wifiPages.showOnline();
         }
+        // Una scorciatoia della schermata Home: senza il suo segreto apre e basta, non manda nulla
+        if (intent != null && remotePages.fromShortcut(intent)) {
+            pages.add(PAGE_REMOTE);
+        }
     }
 
     @Override
@@ -395,7 +399,8 @@ public class MainActivity extends Activity {
             if (data != null && data.getBooleanExtra(LensActivity.RESULT_GUIDE, false)) {
                 openGuide(Guide.Topic.LOOK);
             }
-        } else {
+        } else if (!remotePages.onResult(requestCode, resultCode, data)) {
+            // I file dei pulsanti del telecomando li prende lui; il resto è del controllo guidato
             roomPages.onResult(requestCode, resultCode, data);
         }
     }

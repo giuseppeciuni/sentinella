@@ -55,8 +55,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
   Se il telefono rifiuta la traccia, l'app resta muta e va avanti.
 - **APK pubblico senza R8**: non si accorcia né si offusca il codice, così quello pubblicato è
   quello che si legge qui. Le due firme sono spiegate in «Le due chiavi».
-- Centocinquantanove file sorgente.
-  - Ottantuno **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
+- Centosessantadue file sorgente.
+  - Ottantadue **senza Android**, collaudabili su PC: `Symbol`, `Names`, `Vendors`,
     `RadioRules`, `NetworkScanner`, `Census`, `Timeline` (chi ho sentito in sette giorni), `Comeback` (chi ricompare), `Tether` (chi è lontano), `NfcTag` (che cosa c'è in un'etichetta NFC), `HidKeys` (i tasti e il mouse del telefono come
     tastiera), `Fix`
     (una posizione del telefono, la distanza e la zona), `Trail` (che cosa si segna delle
@@ -80,8 +80,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     e `Proto`; la casa `Renderer`, `WebRemote`, `Daikin`, `DaikinJson`, `Gree` ed `Echonet`, con
     `Climate` e `Line`; `BleRules` (quali funzioni Bluetooth accettano un comando), `FindMe` (quale tasto fa suonare il
     telefono), `RemoteButton`
-    e `NetCommand` (i pulsanti della persona).
-  - Settantotto **di collegamento ad Android**: `Inspector`, `Positions` (la posizione del
+    e `NetCommand` (i pulsanti della persona), `Schedule` (i loro orari).
+  - Ottanta **di collegamento ad Android**: `Inspector`, `Positions` (la posizione del
     telefono), `TrailDb` (il database delle posizioni), `PositionPages` (le sue pagine), `GuardService`, `LeftBehind` (l'avviso «resta indietro»), `Linked` (chi è collegato), `Tethers` (l'avviso «mi allontano»), `FindPhone` (trova il telefono), `NfcPages` (la lettura NFC), `HidPages` (tastiera e mouse), `MainActivity` (il
     guscio e la pila delle pagine), `SideBar` (la barra laterale), `Overview` (che cosa c'è da
     guardare in ogni sezione), `Rows` (le righe degli elenchi), `Signals` (l'ascolto comune);
@@ -101,7 +101,8 @@ prova la 2.4.1 sul suo telefono; la 3.0, con le sezioni, è **provata solo su PC
     `ClassicSearch` (la ricerca del Bluetooth classico),
     `BlockPages` (sospendi e blocca, dal router); `RemotePages` e `ButtonPage` (il telecomando e i
     suoi pulsanti), `RemoteLink` con `BleLink`, `SerialLink` e `NetLink` (i collegamenti),
-    `RemoteStore` (ciò che si ricorda di ogni apparecchio comandato);
+    `RemoteStore` (ciò che si ricorda di ogni apparecchio comandato), `Timers` e `TimerService`
+    (i pulsanti a orario);
     `RoomPages`, `RoomParts`, `RoomStore`,
     `Report`, `ReportPage` e `ReportProvider` (il controllo guidato, il PDF e la sua
     condivisione); `Beeper` (i beep).

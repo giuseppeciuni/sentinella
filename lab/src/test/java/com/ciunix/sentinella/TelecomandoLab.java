@@ -248,6 +248,7 @@ public class TelecomandoLab {
     }
 
     private MainActivity a;
+    private ActivityController<MainActivity> c;
     private BluetoothAdapter adapter;
 
     @Before
@@ -264,7 +265,7 @@ public class TelecomandoLab {
         shadowOf(lamp).setName("Luce letto");
         shadowOf(lamp).setType(BluetoothDevice.DEVICE_TYPE_LE);
         shadowOf(adapter).setBondedDevices(Collections.singleton(lamp));
-        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
+        c = Robolectric.buildActivity(MainActivity.class);
         a = c.get();
         c.create().start().resume().visible();
         Fake.install(a);
@@ -470,6 +471,151 @@ public class TelecomandoLab {
         passa(3000);
         assertEquals("[0xFFF3 03, 0xFFF3 07]", RECEIVED.toString());
         assertNotNull(Aiuti.testo(root(), "«Sera» è partita tutta."));
+    }
+
+    /** I pulsanti della luce, salvati: un «Accendi» e un «Blu». */
+    private void pulsantiDellaLuce() {
+        String target = "gatt/" + BleRules.id("FFF0") + "/" + BleRules.id("FFF3") + "/0";
+        List<RemoteButton> saved = new ArrayList<RemoteButton>();
+        for (String name : new String[] {"Accendi", "Blu"}) {
+            RemoteButton button = new RemoteButton();
+            button.name = name;
+            button.target = target;
+            button.code = new byte[] {(byte) name.length()};
+            saved.add(button);
+        }
+        Inspector.setTrusted(a, "ble:" + LAMP, true);
+        RemoteStore.saveButtons(a, "ble:" + LAMP, saved);
+    }
+
+    /** Aspetta il thread dei file, che poi scrive nella pagina. */
+    private void aspettaIlFile(String wanted) throws Exception {
+        for (int i = 0; i < 100 && Aiuti.testo(root(), wanted) == null; i++) {
+            Thread.sleep(10);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    /**
+     * Un file da fuori: si aggiunge in fondo, senza cancellare; un nome già usato prende « (2)»,
+     * un pulsante rovinato si salta, e nulla parte verso l'apparecchio.
+     */
+    @Test
+    public void importaDaUnFile() throws Exception {
+        pulsantiDellaLuce();
+        a.openRemote("ble:" + LAMP);
+        passa(4000);
+        tocca("Importa pulsanti da un file");
+        Intent asked = shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, asked.getAction());
+        String target = "gatt/" + BleRules.id("FFF0") + "/" + BleRules.id("FFF3") + "/0";
+        String file = "{\"device\":\"Altra luce\",\"v\":1,\"buttons\":["
+            + "{\"name\":\"Accendi\",\"target\":\"" + target + "\",\"code\":\"09\"},"
+            + "{\"name\":\"Rotto\",\"target\":\"" + target + "\",\"code\":\"zz\"},"
+            + "{\"name\":\"Rosso\",\"target\":\"" + target + "\",\"code\":\"05\"}]}";
+        android.net.Uri uri = android.net.Uri.parse("content://documenti/pulsanti.json");
+        shadowOf(a.getContentResolver()).registerInputStream(uri,
+            new ByteArrayInputStream(file.getBytes("UTF-8")));
+        shadowOf(a).receiveResult(asked, android.app.Activity.RESULT_OK,
+            new Intent().setData(uri));
+        aspettaIlFile("Aggiunti in fondo: 2. Saltati: 1. I pulsanti di un altro apparecchio "
+            + "possono non funzionare con questo: provali uno per uno.");
+        List<RemoteButton> now = RemoteStore.buttons(a, "ble:" + LAMP);
+        assertEquals(4, now.size());
+        assertEquals("quelli che c'erano restano", "Accendi", now.get(0).name);
+        assertEquals("Accendi (2)", now.get(2).name);
+        assertEquals("Rosso", now.get(3).name);
+        assertNotNull(Aiuti.testo(root(), "Accendi (2)"));
+        Shot.take(a, "tel-importa", true);
+        assertEquals("importare non manda nulla", "[]", RECEIVED.toString());
+
+        tocca("Esporta i pulsanti in un file");
+        Intent export = shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, export.getAction());
+    }
+
+    private static Intent scorciatoia(String button, String secret) {
+        Intent intent = new Intent(RemotePages.ACTION_SHORTCUT);
+        intent.putExtra(RemotePages.EXTRA_KEY, "ble:" + LAMP);
+        intent.putExtra(RemotePages.EXTRA_BUTTON, button);
+        intent.putExtra(RemotePages.EXTRA_SECRET, secret);
+        return intent;
+    }
+
+    /**
+     * MainActivity si apre da qualunque app: una scorciatoia senza il segreto giusto apre il
+     * telecomando e basta; con il segreto il pulsante parte una volta, appena è pronto.
+     */
+    @Test
+    public void scorciatoiaConIlSegreto() throws Exception {
+        pulsantiDellaLuce();
+        String secret = RemotePages.secret(a);
+        assertEquals("128 bit", 32, secret.length());
+        c.newIntent(scorciatoia("Blu", "0123456789abcdef0123456789abcdef"));
+        passa(4000);
+        assertEquals(MainActivity.PAGE_REMOTE, a.currentPage());
+        assertNotNull(Aiuti.testo(root(), "Pronto"));
+        assertEquals("senza segreto non parte nulla", "[]", RECEIVED.toString());
+
+        a.goTo(Section.CHECK);
+        passa(300);
+        c.newIntent(scorciatoia("Blu", secret));
+        passa(4000);
+        assertEquals("con il segreto, una volta", "[0xFFF3 03]", RECEIVED.toString());
+        Shot.take(a, "tel-scorciatoia", true);
+        passa(3000);
+        assertEquals("e non si ripete", 1, RECEIVED.size());
+    }
+
+    /** Fotografa una finestra di dialogo, larga quanto lo schermo. */
+    private void finestra(View decor, String name) throws Exception {
+        int width = a.getResources().getDisplayMetrics().widthPixels;
+        decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        decor.layout(0, 0, width, decor.getMeasuredHeight());
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(width,
+            Math.max(1, decor.getMeasuredHeight()), android.graphics.Bitmap.Config.ARGB_8888);
+        decor.draw(new android.graphics.Canvas(bitmap));
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(
+                new java.io.File(Shot.cartella(), name + ".png"))) {
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        }
+    }
+
+    /** «A orario» mette l'orario, arma una sveglia esatta e lo scrive sotto il pulsante. */
+    @Test
+    public void aOrario() throws Exception {
+        pulsantiDellaLuce();
+        a.openRemote("ble:" + LAMP);
+        passa(4000);
+        Aiuti.descritta(root(), "Modifica Accendi").performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        tocca("A orario");
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        finestra(dialog.getWindow().getDecorView(), "tel-orario-finestra");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        android.app.TimePickerDialog clock =
+            (android.app.TimePickerDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        clock.updateTime(7, 30);
+        clock.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        List<Schedule> timers = Timers.load(a);
+        assertEquals(1, timers.size());
+        assertEquals("ogni giorno alle 7:30", timers.get(0).describe(Lang.IT));
+        android.app.AlarmManager alarms =
+            (android.app.AlarmManager) a.getSystemService(Context.ALARM_SERVICE);
+        org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm next =
+            shadowOf(alarms).peekNextScheduledAlarm();
+        assertNotNull("la sveglia c'è", next);
+        assertEquals(android.app.AlarmManager.RTC_WAKEUP, next.getType());
+        assertEquals(timers.get(0).next(System.currentTimeMillis(),
+            java.util.TimeZone.getDefault()), next.getTriggerAtMs());
+        a.onBackPressed();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull("si vede sotto il pulsante", Aiuti.testo(root(), "ogni giorno alle 7:30"));
+        Shot.take(a, "tel-orario", true);
+        assertEquals("mettere un orario non manda nulla", "[]", RECEIVED.toString());
     }
 
     @Test

@@ -137,5 +137,11 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Telecomando a orario: lo avvia solo la sveglia dell'app, in primo piano per al più
+             30 secondi, un comando e un avviso -->
+        <service
+            android:name=".TimerService"
+            android:exported="false" />
     </application>
 </manifest>

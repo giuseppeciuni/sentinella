@@ -182,10 +182,27 @@ class ButtonPage {
                 }
             }), ui.below(10));
         if (index >= 0) {
+            // Per ciò che è già salvato: la scorciatoia porta il pulsante com'è adesso
+            final RemoteButton saved = remote.buttons().get(index);
+            host.root().addView(ui.secondary(R.drawable.ic_home, s(R.string.rem_home_action),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        remote.pinHome(saved);
+                    }
+                }), ui.below(10));
+            host.root().addView(ui.secondary(R.drawable.ic_clock, s(R.string.rem_timer_action),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        remote.askTimer(saved);
+                    }
+                }), ui.below(10));
             host.root().addView(ui.button(R.drawable.ic_trash, s(R.string.rem_delete),
                 Ui.ALERT_TINT, Ui.ALERT, new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
+                        Timers.forget(host, remote.key(), remote.buttons().get(index).name);
                         remote.buttons().remove(index);
                         close();
                     }
@@ -446,6 +463,7 @@ class ButtonPage {
                     }
                 }
             }
+            Timers.rename(host, remote.key(), old, remote.key(), draft.name);
             remote.buttons().set(index, draft);
         } else if (remote.buttons().size() >= RemoteButton.MAX_BUTTONS) {
             remote.say(s(R.string.rem_full, RemoteButton.MAX_BUTTONS));

@@ -344,7 +344,7 @@ the phone stays connected to the device: there is a permanent notification while
 device is chosen, and when it is far away the Bluetooth chip waits for it, at little cost to the
 phone; the device's battery, though, lasts less than when it is not connected. Only the chosen
 device makes the phone ring, not just anything connected. After the phone restarts, it starts
-again when you open the app.
+again by itself.
 
 The card of a paired device also says whether it is **connected to the phone now**, and the list
 shows “paired · connected”. Connecting or disconnecting the audio of headphones and speakers from
@@ -695,7 +695,8 @@ It is on the [card](#the-card-of-every-thing) of the devices that can be control
 routers, phones or cameras. The first time, the app asks whether the device is yours, or whether its
 owner agrees, and marks it.
 
-- One tap sends one command, once. Nothing leaves by itself and nothing is repeated: if the
+- One tap sends one command, once. Nothing leaves by itself, except the [timers](#on-a-timer)
+  you set, and nothing is repeated: if the
   connection drops while a command is leaving, the app says it does not know whether it arrived.
 - After every tap it says how it went: “Received” if the device confirmed it, “Sent” if it left but
   nothing confirmed it, “It was not sent” if the connection never opened.
@@ -794,6 +795,35 @@ With at least two buttons you get **New sequence**: tap the buttons in the order
 at most), give it a name, and one tap sends them all, each after the answer to the one before, with
 a short pause. If one does not arrive, or the connection drops, the sequence stops and says where.
 A sequence does not contain other sequences; if you rename a button, the sequences follow it.
+
+In the **More** card, at the bottom of the page, **Export the buttons to a file** puts that device's
+buttons and sequences in a file you choose; permissions given by TVs and keys do not go in it.
+**Import buttons from a file** adds them at the end, without deleting the ones you have: a name
+already in use gets “ (2)”, a button that cannot be read is skipped, and the page says how many were
+added and how many skipped. Buttons from another device may not work with this one: try them one by
+one.
+
+When you open a button or a sequence you have already saved you find **On the Home screen**: the
+phone asks you where to put the shortcut. Each tap on the shortcut opens that device's remote and
+sends that button once, as soon as the device is ready; if it is not ready within 20 seconds, nothing
+is sent and the page says so. If you have deleted or renamed the button in the meantime, nothing is
+sent.
+
+### On a timer
+
+When you open a button or a sequence you have already saved you also find **On a timer**: choose
+**On the chosen days**, with the days of the week, or **Once**, then the time. Under the button you
+see when it will go (“every day at 7:30”); you remove it from the same window. 10 timers at most in
+all, for all devices.
+
+- At the right time the app connects by itself, even with the phone in your pocket, and sends the
+  button or the sequence with **one attempt only**: if it fails it does not try again. It has 30
+  seconds at most.
+- A notification says how it went: “Sent”, “Not sent” with the reason, “Not sure it arrived” if the
+  connection dropped while it was leaving, or how far a sequence got. Tapping it opens the remote.
+- A network device is only controlled if at that moment the phone is on its network.
+- If the phone was off at the right time, or the remote was open, nothing is sent. After a restart
+  the timers come back by themselves; a one-off timer already past is removed.
 
 Your buttons stay on the phone even if you unpair the device; if you remove it from the list they are
 deleted, together with the permissions it gave you.
