@@ -364,6 +364,23 @@ if it is paired, and Technical information.
 - The list goes from the closest and carries the labels of your attempts, as in the
   [Bluetooth](#bluetooth) section.
 
+### Read with NFC
+
+For a tracker found on you or in your bag, or for a suspicious sticker tag. It opens from the
+Trackers section or from the **Read with NFC** card in Check, which appears only on phones with NFC
+and says whether it is on (with **NFC settings** to turn it off, if you do not use it). Hold the
+object to the back of the phone and keep it still for a few seconds: it works within a few
+centimetres, so it does not find anything hidden in the room.
+
+- While the page is open the phone does not open by itself what the tag asks for. The app shows
+  the content: addresses with their parameters, texts, the name of a Wi-Fi network (not the
+  password), an app it would like to open. It opens nothing and does not write on the tag.
+- An AirTag gives an Apple address: according to Apple its page shows the serial number and the
+  last four digits of the phone number of whoever registered it. Take a picture of the screen: it
+  is evidence for the police. Apple does not publish the exact format: the app shows the address
+  as it is, without interpreting it.
+- Many trackers have no NFC; an empty tag, or one with a format of its own, says so.
+
 ### Making a tracker ring
 
 A tracker you found can be made to ring even if it is not yours: it is the anti-stalking feature

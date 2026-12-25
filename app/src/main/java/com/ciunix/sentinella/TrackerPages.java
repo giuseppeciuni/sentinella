@@ -180,7 +180,23 @@ class TrackerPages implements Signals.Listener {
         sameNote = ui.label(s(R.string.radio_same_maybe), 14, Ui.SOFT, false);
         host.root().addView(sameNote, ui.below(10));
         addMoved(time);
+        addNfc();
         update();
+    }
+
+    /** Un tracker trovato, appoggiato al telefono, dice il suo numero di serie. */
+    private void addNfc() {
+        String name = s(R.string.nfc_title);
+        String state = s(R.string.nfc_tracker_hint);
+        host.root().addView(host.rows().row(
+            ui.badge(R.drawable.ic_tag, Ui.BRAND, Ui.BRAND_TINT, 48, ""),
+            host.rows().texts(name, state, ""), name, name + ", " + state,
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openNfc();
+                }
+            }, null), ui.below(10));
     }
 
     private TextView heading(String text) {

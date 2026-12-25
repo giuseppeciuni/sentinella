@@ -33,7 +33,7 @@ sull'icona dice quante cose ci sono da guardare.
 | **Controllo** | L'esito in parole semplici, un radar piccolo, una scheda per ogni sezione, ciò che non è stato possibile controllare e come rimediare, lo storico dei Bluetooth e dei tracker sentiti negli ultimi sette giorni, rete per rete, con in cima i tracker sentiti in due reti, le posizioni in cui il telefono ha sentito ogni cosa (50 per volta, prima chi ti segue), il controllo continuo. |
 | **Wi-Fi** | *In rete*: ogni dispositivo della rete, prima i sospetti, con nome, produttore e indizi; «Lo conosco»; ciò che il router lascia «Aperto verso Internet». *Reti vicine*: le reti intorno, sul radar o come onde. *Movimenti*: chi entra ed esce dalla rete. |
 | **Bluetooth** | Gli apparecchi che si annunciano via Bluetooth e non sono tracker. Prima quelli da guardare: un nome da telecamera, o il codice di un produttore di telecamere. |
-| **Tracker** | «Cerca tracker adesso», in cima i tracker che potrebbero seguirti (sentiti in reti Wi-Fi diverse, o a più di 1,5 km di distanza per il GPS), «Sono in un altro posto», «Fallo suonare» per quelli che lo permettono e, con la sua chiave, per il tuo Tile. |
+| **Tracker** | «Cerca tracker adesso», in cima i tracker che potrebbero seguirti (sentiti in reti Wi-Fi diverse, o a più di 1,5 km di distanza per il GPS), «Sono in un altro posto», «Fallo suonare» per quelli che lo permettono e, con la sua chiave, per il tuo Tile, «Leggi con l'NFC» per un tracker trovato. |
 | **Stanza** | «Cerca un obiettivo» con torcia e fotocamera, il controllo guidato in dieci punti con il suo PDF, «Guarda da vicino», un radar di ciò che trasmette abbastanza forte da essere in questa stanza. |
 | **Guida** | Undici capitoli, primo «Se trovi qualcosa». Il **?** in alto in ogni pagina apre il capitolo di quella pagina. |
 | **Localizza** | Da ogni riga: un radar grande per una cosa sola, per arrivarci; «Da che parte?» per trovare la direzione girandosi; per i dispositivi che il telefono non sente, una ricerca staccando una spina alla volta. |
@@ -157,6 +157,7 @@ un PDF. Prima di dormire puoi attivare il **controllo continuo** in *Controllo*.
 | Internet | Parlare con i dispositivi della rete locale. Nessun server esterno. |
 | Notifiche | Avvisarti quando il controllo continuo trova qualcosa. |
 | Fotocamera | Cercare i riflessi degli obiettivi e fare le foto del controllo guidato. Si chiede solo lì. |
+| NFC | Leggere un tracker trovato o un'etichetta appoggiati al telefono, solo dalla pagina «Leggi con l'NFC». Non si chiede: Android lo concede da solo. Senza NFC la pagina lo dice. |
 | Servizio in primo piano, avvio al riavvio, wake lock | Il controllo continuo. |
 
 La bussola e il sensore di movimento usati da *Localizza* non chiedono permessi.

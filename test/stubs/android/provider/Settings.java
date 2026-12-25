@@ -9,4 +9,5 @@ public final class Settings {
     public static final String ACTION_APP_NOTIFICATION_SETTINGS = "e";
     public static final String EXTRA_APP_PACKAGE = "f";
     public static final String ACTION_PRIVACY_SETTINGS = "android.settings.PRIVACY_SETTINGS";
+    public static final String ACTION_NFC_SETTINGS = "android.settings.NFC_SETTINGS";
 }

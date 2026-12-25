@@ -54,6 +54,7 @@ class HomePages {
             addGaps(outcome);
         }
         addGuard();
+        addNfc();
         TextView local = ui.label(s(R.string.home_stays_local), 13, Ui.SOFT, false);
         local.setGravity(Gravity.CENTER);
         host.root().addView(local, ui.below(22));
@@ -318,6 +319,35 @@ class HomePages {
      * Le posizioni salvate: quante cose e quando l'ultima. Non colora nulla, come lo storico;
      * chi ti segue lo dicono già l'esito e la scheda dei tracker.
      */
+    /** Solo sui telefoni con l'NFC: se è acceso, e la pagina per leggere un tracker trovato. */
+    private void addNfc() {
+        Boolean on = NfcPages.isOn(host);
+        if (on == null) {
+            return;
+        }
+        String state = s(R.string.nfc_card_off);
+        if (on.booleanValue()) {
+            state = s(R.string.nfc_card_on);
+        }
+        String title = s(R.string.nfc_title);
+        LinearLayout head = ui.line();
+        head.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        head.setBackground(ui.pressable(ui.rounded(Ui.CARD, 22)));
+        head.addView(ui.badge(R.drawable.ic_tag, Ui.BRAND, Ui.BRAND_TINT, 44, ""));
+        LinearLayout texts = ui.column();
+        texts.addView(ui.lines(ui.label(title, 17, Ui.TEXT, true), 1));
+        texts.addView(ui.label(state, 14, Ui.SOFT, false), ui.below(1));
+        head.addView(texts, ui.rest(12));
+        head.addView(ui.icon(R.drawable.ic_chevron, Ui.SOFT, 22), ui.beside(4));
+        ui.makeButton(head, title + ", " + state, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.openNfc();
+            }
+        });
+        host.root().addView(head, ui.below(12));
+    }
+
     private void addPositions() {
         int count = 0;
         long latest = 0;

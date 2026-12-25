@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 151 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 153 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -51,6 +51,10 @@ Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `
 - `ClassicSearch`: la ricerca attiva del Bluetooth classico (`startDiscovery`), solo da un tocco,
   al massimo 15 secondi e 200 apparecchi; tiene solo i classici. Da `BluetoothPages`; i risultati
   li riceve `Inspector.heardClassic`.
+- `NfcPages`: «Leggi con l'NFC», dalla sezione Tracker e dal Controllo. Stato dell'NFC con le sue
+  impostazioni; con la pagina aperta e in primo piano, modalità lettura (`enableReaderMode`): Android
+  non apre da solo ciò che l'etichetta chiede. Usa il messaggio già letto da Android
+  (`getCachedNdefMessage`), mai scrive.
 - `TrackerPages`: tracker; radar, «Cerca tracker adesso» (`MODE_TRACKERS`), un elenco che unisce
   l'ultima ricerca e l'ascolto, chi segue in cima, «Sono in un altro posto».
 - `LookPages`: Stanza. «Cerca un obiettivo», «Controllo guidato» con il suo stato, «Guarda da
@@ -261,6 +265,9 @@ Radio e tracker
   `recordBeacon`); `beaconOf` (iBeacon, AltBeacon, Eddystone dai byte dell'annuncio).
 - `BleSession`: una ricerca Bluetooth LE, per un controllo (`start`) o dal vivo (`startLive`). Da
   `Inspector`, `LiveSignals`.
+- `NfcTag` **M**: legge un messaggio NDEF (indirizzi con i prefissi abbreviati, testi, poster,
+  reti Wi-Fi di cui dà solo il nome, app da aprire, contatti) con limiti di misura, numero e
+  profondità; riconosce un indirizzo di Apple (forse un AirTag). Da `NfcPages`.
 - `Chime` **M**: le regole per far suonare un tracker (funzioni, comandi, lettura della risposta).
 - `TileTalk` **M**: il dialogo con un Tile della persona, ogni comando firmato con la sua chiave. Da
   `Ringer`, quando ha una chiave; `RingPanel` la chiede, `RemoteStore` la tiene cifrata.

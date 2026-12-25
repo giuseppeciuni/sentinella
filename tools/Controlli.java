@@ -71,10 +71,10 @@ public class Controlli {
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.WAKE_LOCK",
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.NFC"
     };
     /** Componenti che altre app possono aprire: icona, riavvio, Bluetooth del sistema. */
-    /** Componenti che altre app possono aprire: l'icona dell'app e il riavvio del telefono. */
     private static final String[] EXPORTED = {".MainActivity", ".GuardService$BootReceiver",
         ".LeftBehind"};
 

@@ -367,6 +367,23 @@ Ogni apparecchio ha la sua [scheda](#la-scheda-di-ogni-cosa), con «Localizza»,
 - L'elenco va dal più vicino e porta le etichette dei tuoi tentativi, come nella sezione
   [Bluetooth](#bluetooth).
 
+### Leggi con l'NFC
+
+Per un tracker trovato addosso o in borsa, o per un'etichetta adesiva sospetta. Si apre dalla
+sezione Tracker o dalla scheda **Leggi con l'NFC** del Controllo, che c'è solo sui telefoni con
+l'NFC e dice se è acceso (con **Impostazioni NFC** per spegnerlo, se non lo usi). Appoggia
+l'oggetto al retro del telefono e tienilo fermo qualche secondo: funziona a pochi centimetri,
+quindi non trova nulla di nascosto nella stanza.
+
+- Finché la pagina è aperta il telefono non apre da solo ciò che l'etichetta chiede. L'app mostra
+  il contenuto: indirizzi con i loro parametri, testi, il nome di una rete Wi-Fi (la password
+  no), un'app che vorrebbe aprire. Non apre nulla e non scrive sull'etichetta.
+- Un AirTag dà un indirizzo di Apple: secondo Apple la sua pagina mostra il numero di serie e le
+  ultime quattro cifre del telefono di chi l'ha registrato. Fotografa la schermata: è una prova
+  per Carabinieri o Polizia. Il formato esatto Apple non lo pubblica: l'app mostra l'indirizzo così
+  com'è, senza interpretarlo.
+- Molti tracker non hanno l'NFC; un'etichetta vuota o con un formato suo lo dice.
+
 ### Far suonare un tracker
 
 Un tracker trovato si può far suonare anche se non è tuo: è la funzione contro gli inseguimenti

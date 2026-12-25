@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.bluetooth.BluetoothAdapter;
+import android.content.pm.PackageManager;
+import android.nfc.NfcAdapter;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -184,6 +186,24 @@ public class RadioLab {
     }
 
     /** Mentre la pagina è aperta l'ordine non cambia: i nuovi in fondo, chi tace sbiadisce. */
+    /** «Leggi con l'NFC»: dalla sezione Tracker, con l'NFC acceso spiega come leggere. */
+    @Test public void nfc() throws Exception {
+        // Android ricorda la prima risposta sull'NFC: l'NFC finto va messo prima di aprire l'app
+        org.robolectric.shadows.ShadowNfcAdapter.setNfcHardwareExists(true);
+        Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager())
+            .setSystemFeature(PackageManager.FEATURE_NFC, true);
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(RuntimeEnvironment.getApplication());
+        assertNotNull("l'NFC finto", adapter);
+        Shadows.shadowOf(adapter).setEnabled(true);
+        apri(false);
+        a.goTo(Section.TRACKERS);
+        Aiuti.tocca(Aiuti.testo(a.root(), "Leggi con l'NFC"));
+        assertEquals("nfc", a.currentPage());
+        assertNotNull("acceso", Aiuti.testo(a.root(), "L'NFC è acceso"));
+        assertNotNull("come si legge", Aiuti.testo(a.root(), "Leggi un tracker o un'etichetta"));
+        foto("rf-nfc");
+    }
+
     @Test public void righeFerme() throws Exception {
         apri(false);
         a.goTo(Section.BLUETOOTH);

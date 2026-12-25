@@ -31,7 +31,7 @@ are to look at.
 | **Check** | The outcome in plain words, a small radar, a card for each section, what could not be checked and how to fix it, the history of the Bluetooth devices and trackers heard in the last seven days, network by network, with the trackers heard on two networks at the top, the positions where the phone heard each thing (50 at a time, those following you first), the continuous check. |
 | **Wi-Fi** | *Connected*: every device on the network, suspicious ones first, with its name, maker and clues; “I know it”; what the router leaves “Open to the Internet”. *Nearby*: the networks around you, on the radar or as waves. *Activity*: who joins and leaves the network. |
 | **Bluetooth** | Devices announcing themselves over Bluetooth that are not trackers. Those to look at come first: a camera-like name, or a camera maker's code. |
-| **Trackers** | “Search for trackers now”, trackers that might follow you on top (heard in different Wi-Fi places, or more than 1.5 km apart by GPS), “I am in another place”, “Make it ring” for those that allow it and, with its key, for your own Tile. |
+| **Trackers** | “Search for trackers now”, trackers that might follow you on top (heard in different Wi-Fi places, or more than 1.5 km apart by GPS), “I am in another place”, “Make it ring” for those that allow it and, with its key, for your own Tile, “Read with NFC” for a tracker you found. |
 | **Room** | “Find a lens” with torch and camera, the guided check in ten stops with its PDF, “Look closely”, a radar of what transmits strongly enough to be in this room. |
 | **Guide** | Eleven chapters, “If you find something” first. The **?** at the top of each page opens the chapter for that page. |
 | **Locate** | From any row: a large radar for one thing, to walk up to it; “Which way?” to find the direction by turning around; for devices the phone cannot hear, a search by unplugging one thing at a time. |
@@ -149,6 +149,7 @@ you a PDF. Before going to sleep you can turn on the **continuous check** in *Ch
 | Internet | To talk to the devices on the local network. No outside server. |
 | Notifications | To warn you when the continuous check finds something. |
 | Camera | To look for lens glints and take the photos of the guided check. Asked only there. |
+| NFC | To read a tracker you found or a tag held to the phone, only from the “Read with NFC” page. Not asked: Android grants it by itself. Without NFC the page says so. |
 | Foreground service, start at boot, wake lock | The continuous check. |
 
 The compass and the motion sensor used by *Locate* need no permission.

@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     static final String PAGE_HISTORY_NET = "historyNet";
     static final String PAGE_POSITIONS = "positions";
     static final String PAGE_POSITION = "position";
+    static final String PAGE_NFC = "nfc";
     /** Pagina da riaprire: la chiede una notifica (solo PAGE_WIFI) o un ritorno (PAGE_ROOM). */
     static final String EXTRA_PAGE = "page";
 
@@ -102,6 +103,7 @@ public class MainActivity extends Activity {
     private SettingsPages settingsPages;
     private HistoryPages historyPages;
     private PositionPages positionPages;
+    private NfcPages nfcPages;
     private TechPages techPages;
     private BlockPages blockPages;
     private RemotePages remotePages;
@@ -194,6 +196,7 @@ public class MainActivity extends Activity {
         settingsPages = new SettingsPages(this, ui);
         historyPages = new HistoryPages(this, ui, devicePages);
         positionPages = new PositionPages(this, ui);
+        nfcPages = new NfcPages(this, ui);
         techPages = new TechPages(this, ui, devicePages);
         blockPages = new BlockPages(this, ui, devicePages);
         remotePages = new RemotePages(this, ui, devicePages);
@@ -244,7 +247,8 @@ public class MainActivity extends Activity {
         }
         // Pagine che non dipendono da una cosa scelta: si possono ricostruire da sole
         if (PAGE_SETTINGS.equals(page) || PAGE_GUARD.equals(page)
-                || PAGE_HISTORY.equals(page) || PAGE_POSITIONS.equals(page)) {
+                || PAGE_HISTORY.equals(page) || PAGE_POSITIONS.equals(page)
+                || PAGE_NFC.equals(page)) {
             pages.add(page);
         }
         // La rete scelta si è persa: si torna all'elenco delle reti
@@ -314,6 +318,7 @@ public class MainActivity extends Activity {
         Inspector.setWatcher(null);
         locatePages.stopListening();
         remotePages.stopLink();
+        nfcPages.stop();
         // Da nascosta l'app non ascolta, e nessuna pagina riceve più nulla
         signals.setListener(null);
         signals.stop();
@@ -536,6 +541,9 @@ public class MainActivity extends Activity {
 
     /** Il capitolo della guida che spiega la pagina. */
     private Guide.Topic helpOf(String page) {
+        if (PAGE_NFC.equals(page)) {
+            return Guide.Topic.TRACKERS;
+        }
         if (PAGE_LOCATE.equals(page)) {
             return Guide.Topic.RADAR;
         }
@@ -591,6 +599,9 @@ public class MainActivity extends Activity {
         }
         if (PAGE_POSITION.equals(page)) {
             return positionPages.title();
+        }
+        if (PAGE_NFC.equals(page)) {
+            return getString(R.string.nfc_title);
         }
         if (PAGE_CHAPTER.equals(page)) {
             return guidePages.chapterTitle();
@@ -677,6 +688,11 @@ public class MainActivity extends Activity {
     }
 
     /** Le posizioni salvate, dall'inizio: elenco e pagine ripartono da capo. */
+    void openNfc() {
+        nfcPages.reset();
+        open(PAGE_NFC);
+    }
+
     void openPositions() {
         positionPages.reset();
         open(PAGE_POSITIONS);
@@ -951,6 +967,8 @@ public class MainActivity extends Activity {
             positionPages.render();
         } else if (PAGE_POSITION.equals(page)) {
             positionPages.renderThing();
+        } else if (PAGE_NFC.equals(page)) {
+            nfcPages.render();
         } else {
             homePages.render();
         }
@@ -963,6 +981,11 @@ public class MainActivity extends Activity {
             remotePages.startLink();
         } else {
             remotePages.stopLink();
+        }
+        if (started && PAGE_NFC.equals(page)) {
+            nfcPages.start();
+        } else {
+            nfcPages.stop();
         }
     }
 

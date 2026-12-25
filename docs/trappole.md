@@ -514,6 +514,14 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   Un beacon fermo è «fermo, non è un tracker»; solo se si sente in posti diversi a distanza di
   tempo diventa da verificare (`Verdict.addTravellingBeacon`). Eddystone TLM ed EID non hanno
   un'identità fissa: si riconoscono ma non si seguono.
+- **Leggere un'etichetta NFC fuori dalla sua pagina, o aprire ciò che chiede** → la modalità
+  lettura (`enableReaderMode`) vale solo con l'attività in primo piano e va tolta all'uscita
+  (`MainActivity.render` e `onStop` chiamano `NfcPages.stop`); è lei che impedisce ad Android di
+  aprire da solo l'indirizzo di un'etichetta. Si usa `getCachedNdefMessage`, già letto da
+  Android: nessun `connect`, nessuna scrittura. `onTagDiscovered` arriva su un filo di Android:
+  la pagina si ridisegna con `runOnUiThread`. Il formato del contenuto di un AirTag Apple non lo
+  pubblica: si mostra l'indirizzo con i parametri, senza dare un nome ai campi. (`NfcPages`,
+  `NfcTag`)
 
 ## Localizza e radar
 

@@ -138,7 +138,7 @@ Regole che una macchina sa controllare (vedi `docs/collaudo.md`):
 superati (0 avvisi)." e uscita 0. Ogni errore dice dove e, dopo "Come si rimedia:", come si
 rimedia: fai quello.
 
-Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (114 prove, circa 4 minuti),
+Schermate e cicli di vita su PC (Robolectric): `gradle -p lab test` (115 prove, circa 4 minuti),
 oppure dopo un cambiamento alle pagine solo `gradle -p lab test --tests '*.Sezioni.italiano'`, il
 giro di tutte le sezioni; le immagini finiscono in `lab/build/schermate/`, guardale.
 
@@ -211,7 +211,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Telecomando: apparecchi della rete | `NetLink`, `NetCommand`, `Dialects`, `Dialect`, `RemoteKey`, `Web`, `Tls`, `Json` | Telecomando |
 | Telecomando: TV | `TvDialect`, `TvLine`, `SamsungTv`, `LgTv`, `AndroidTv`, `TclTv`, `Cast`, `Ws`, `Grant`, `Identity`, `Proto` | Telecomando |
 | Telecomando: stereo, interruttori, climatizzatori | `Renderer`, `WebRemote`, `Climate`, `Daikin`, `DaikinJson`, `Gree`, `Echonet`, `Line` | Telecomando |
-| Sezioni Bluetooth e Tracker, suono dei tracker | `BluetoothPages`, `ClassicSearch`, `TrackerPages`, `Attempts`, `RadioRules`, `BleSession`, `Chime`, `TileTalk`, `Ringer`, `RingPanel` | Tracker |
+| Sezioni Bluetooth e Tracker, suono dei tracker, lettura NFC | `BluetoothPages`, `ClassicSearch`, `TrackerPages`, `NfcPages`, `NfcTag`, `Attempts`, `RadioRules`, `BleSession`, `Chime`, `TileTalk`, `Ringer`, `RingPanel` | Tracker |
 | Radar di ogni sezione | `Radar`, `RadarView`, `RadarPanel`, `WavePanel`, `Waves`, `WaveView` | Localizza e radar |
 | «Localizza» | `LocatePages`, `SameDevice`, `Finder`, `FinderView`, `LiveSignals`, `Motion`, `Compass` | Localizza e radar |
 | Video di una telecamera propria | `CameraActivity`, `CameraPlayer`, `Rtsp`, `Rtp`, `Login`, `Onvif`, `Streams`, `Vault`, `Link` | Video |
@@ -277,6 +277,7 @@ Decisioni già prese, da non riaprire senza il proprietario:
 | La chiave di un Tile la prende la persona con `tools/ChiaveTile.java`, sul suo computer | l'app non parla con Tile e non chiede la password di nessun account |
 | Porte, percorso e ping solo verso la rete locale, e solo a richiesta | nulla esce dalla rete; certi apparecchi si bloccano |
 | «Avvisami se resta indietro» solo per un Bluetooth accoppiato e «È mio», scelto apparecchio per apparecchio, dal messaggio di Android `ACL_DISCONNECTED`; niente comando per collegare o scollegare l'audio | Android avvisa anche ad app chiusa, senza batteria in più. Collegare e scollegare un profilo audio non è pubblico per le app fino ad Android 16 (`BluetoothDevice.connect` è dell'API 37 e chiede un permesso di sistema): detto al proprietario (dicembre 2026) |
+| NFC solo in lettura, solo con la pagina «Leggi con l'NFC» aperta: si mostra ciò che l'etichetta contiene, mai si apre un indirizzo né si scrive; della rete Wi-Fi solo il nome | un'etichetta può essere messa lì per far fare qualcosa al telefono; l'ha chiesto il proprietario (dicembre 2026), con il permesso NFC |
 | Wake-on-LAN solo per un apparecchio «Lo conosco» che il Telecomando accetta, con il telefono in quella rete, un pacchetto per tocco a tutta la rete (porta 9) | accende un apparecchio: è un comando, come il Telecomando; l'ha chiesto il proprietario (dicembre 2026) |
 | Schermo VNC solo per un apparecchio «Lo conosco», nella rete del telefono e con il suo MAC; desktop remoto e altre app per tutti, con un avviso se non è segnato come suo | VNC comanda il computer, come il Telecomando; l'ha deciso il proprietario (dicembre 2026), portando i servizi 1-4 dalla 5.4 di un altro ramo |
 | Fotocamera: stesse richieste su tutti i telefoni, esposizione automatica | l'esposizione manuale spegne la torcia sui telefoni vecchi |
