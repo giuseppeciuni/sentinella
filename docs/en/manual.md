@@ -741,6 +741,19 @@ the device declares them: make it ring or buzz, set it to the phone's time. The 
 speakers and headphones already follow the phone's own keys. For everything else there are your
 buttons.
 
+As soon as it is connected, the remote reads by itself what the device declares by the standard,
+without sending it anything:
+
+- **Battery, temperature, humidity, pressure**, under the name, updated if the device sends them
+  by itself.
+- **When I leave it behind**: Nothing, Soft or Loud. The device itself rings if the connection drops
+  suddenly; the level it has now is lit. From here it stays connected only while you look at the
+  page: for a warning on the phone there is “Tell me if I walk away”.
+- **Rename the device**, if it accepts it: 20 letters at most, written into the device. Android may
+  show the old name until it finds the device again.
+- Under each of your buttons, if its function can be read, **how it is now**: “It is like this now”
+  if it holds exactly the button's code.
+
 Many cheap devices, such as some LED strips, do not pair at all: the remote does not open for those.
 
 ### Your buttons

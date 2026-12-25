@@ -97,7 +97,14 @@ public class TelecomandoLab {
             BluetoothGattService update = new BluetoothGattService(BleRules.id("FE59"), 0);
             update.addCharacteristic(new BluetoothGattCharacteristic(
                 UUID.fromString("8EC90003-F315-4F60-9FB8-838830DAEA50"), 0x08, 16));
-            offered.addAll(Arrays.asList(light, update));
+            // Funzioni dello standard: batteria, «Quando lo lascio lontano», nome
+            BluetoothGattService battery = new BluetoothGattService(BleRules.id("180F"), 0);
+            battery.addCharacteristic(item("2A19", 0x02 | 0x10, null));
+            BluetoothGattService away = new BluetoothGattService(BleRules.id("1803"), 0);
+            away.addCharacteristic(item("2A06", 0x08 | 0x02, null));
+            BluetoothGattService access = new BluetoothGattService(BleRules.id("1800"), 0);
+            access.addCharacteristic(item("2A00", 0x08 | 0x02, null));
+            offered.addAll(Arrays.asList(light, update, battery, away, access));
             binder(() -> callback.onConnectionStateChange(real, 0, 2));
         }
 
@@ -135,7 +142,14 @@ public class TelecomandoLab {
 
         @Implementation
         protected boolean readCharacteristic(BluetoothGattCharacteristic item) {
-            binder(() -> callback.onCharacteristicRead(real, item, new byte[] {0x7E, 1}, 0));
+            byte[] value = new byte[] {0x7E, 1};
+            if (item.getUuid().equals(BleRules.id("2A19"))) {
+                value = new byte[] {87};
+            } else if (item.getUuid().equals(BleRules.id("2A06"))) {
+                value = new byte[] {2};
+            }
+            byte[] answer = value;
+            binder(() -> callback.onCharacteristicRead(real, item, answer, 0));
             return true;
         }
 
@@ -352,6 +366,33 @@ public class TelecomandoLab {
         }
         assertEquals("andando via si chiude", 1, closes);
         assertEquals("e nulla riparte", 2, RECEIVED.size());
+    }
+
+    /** La pagina legge da sola batteria e livello, e scrive solo ciò che si tocca. */
+    @Test
+    public void comeStaAdesso() throws Exception {
+        tocca("Luce letto");
+        tocca("Telecomando");
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE)
+            .performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        passa(4000);
+        assertNotNull("la batteria letta", Aiuti.testo(root(), "Batteria 87 %"));
+        assertNotNull(Aiuti.testo(root(), "Quando lo lascio lontano"));
+        View loud = Aiuti.testo(root(), "Forte");
+        assertTrue("acceso il livello letto", ((View) loud.getParent()).isSelected());
+        Shot.take(a, "tel-come-sta", true);
+        assertEquals("leggere non manda nulla", "[]", RECEIVED.toString());
+        tocca("Piano");
+        passa(300);
+        assertEquals("[0x2A06 01]", RECEIVED.toString());
+        tocca("Cambia il nome dell'apparecchio");
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        campi(dialog.getWindow().getDecorView()).get(0).setText("Luce");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        passa(300);
+        assertEquals("[0x2A06 01, 0x2A00 4C 75 63 65]", RECEIVED.toString());
     }
 
     @Test

@@ -7,7 +7,9 @@ import android.os.Looper;
 import android.os.SystemClock;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -102,6 +104,14 @@ abstract class RemoteLink {
     List<RemoteKey> keys = new ArrayList<RemoteKey>();
     /** Vero se i pulsanti fatti dalla persona possono partire. */
     boolean open = false;
+    /** Misure dello standard da mostrare: batteria, temperatura... */
+    List<BleRules.Function> senses = new ArrayList<BleRules.Function>();
+    /** «Quando lo lascio lontano», null se l'apparecchio non lo offre. */
+    BleRules.Function far = null;
+    /** Il nome dell'apparecchio, se accetta che lo si cambi; null se no. */
+    BleRules.Function rename = null;
+    /** L'ultimo valore letto o detto da ogni funzione, per target. */
+    final Map<String, byte[]> values = new HashMap<String, byte[]>();
 
     RemoteLink(Context context, Lang lang, String threadName, Watcher watcher) {
         this.context = context.getApplicationContext();

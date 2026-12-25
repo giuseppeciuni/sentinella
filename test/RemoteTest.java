@@ -137,6 +137,52 @@ public class RemoteTest {
             new byte[] {(byte) 0xEA, 7, 12, 20, 23, 5, 9, 7, 0, 1}));
     }
 
+    /** Misure, «Quando lo lascio lontano», nome e stato: ciò che la pagina legge da sola. */
+    private static void testDevice() {
+        BleRules.Function battery = function("180f", "2a19", BleRules.READ | BleRules.NOTIFY);
+        BleRules.Function heat = function("181a", "2a6e", BleRules.READ);
+        BleRules.Function wet = function("181a", "2a6f", BleRules.NOTIFY);
+        BleRules.Function air = function("181a", "2a6d", BleRules.READ);
+        BleRules.Function stray = function("ffd0", "2a19", BleRules.READ);
+        BleRules.Function lamp = function("ffd5", "ffd9", BleRules.WRITE | BleRules.READ);
+        BleRules.Function away = function("1803", "2a06", BleRules.WRITE | BleRules.READ);
+        BleRules.Function name = function("1800", "2a00", BleRules.WRITE | BleRules.READ);
+        List<BleRules.Function> all = Arrays.asList(battery, heat, wet, air, stray, lamp, away,
+            name);
+        check("Misure dello standard, solo nel loro servizio",
+            BleRules.senses(all).equals(Arrays.asList(battery, heat, wet, air)));
+        check("Misure scritte per chi legge",
+            "Batteria 87 %".equals(BleRules.describe(BleRules.Sense.BATTERY, new byte[] {87},
+                Lang.IT))
+            && "Temperatura -5,3 °C".equals(BleRules.describe(BleRules.Sense.TEMPERATURE,
+                new byte[] {(byte) 0xEE, (byte) 0xFD}, Lang.IT))
+            && "Humidity 45.5 %".equals(BleRules.describe(BleRules.Sense.HUMIDITY,
+                new byte[] {(byte) 0xC6, 0x11}, Lang.EN))
+            && "Pressione 1013 hPa".equals(BleRules.describe(BleRules.Sense.PRESSURE,
+                new byte[] {(byte) 0xC4, (byte) 0x74, (byte) 0x0F, 0}, Lang.IT)));
+        check("Un valore fuori dallo standard non si mostra",
+            BleRules.describe(BleRules.Sense.BATTERY, new byte[] {(byte) 101}, Lang.IT) == null
+            && BleRules.describe(BleRules.Sense.TEMPERATURE, new byte[] {0, (byte) 0x80},
+                Lang.IT) == null
+            && BleRules.describe(BleRules.Sense.HUMIDITY, new byte[] {(byte) 0xFF, (byte) 0xFF},
+                Lang.IT) == null
+            && BleRules.describe(BleRules.Sense.PRESSURE, new byte[] {1, 2}, Lang.IT) == null);
+        check("«Quando lo lascio lontano» è il servizio 0x1803, con tre livelli",
+            BleRules.far(all) == away && BleRules.levelOf(new byte[] {2}) == 2
+            && BleRules.levelOf(new byte[] {3}) == -1 && BleRules.levelOf(new byte[0]) == -1);
+        check("Il nome si cambia, ma resta fuori dai pulsanti",
+            BleRules.nameOf(all) == name && !BleRules.usable(all).contains(name)
+            && BleRules.writable(all).contains(name)
+            && BleRules.nameOf(Arrays.asList(function("1800", "2a00", BleRules.READ))) == null);
+        check("Il nome nuovo: una riga, al più 20 byte, senza tagliare una lettera",
+            Arrays.equals(BleRules.nameCode("  Chiavi\n di casa "), bytes("Chiavi di casa"))
+            && Arrays.equals(BleRules.nameCode("Portachiavi è più lungo"),
+                bytes("Portachiavi è più"))
+            && BleRules.nameCode(" \t ") == null);
+        check("Si leggono le misure e lo stato di ciò che si comanda",
+            BleRules.watched(all).equals(Arrays.asList(battery, heat, wet, air, lamp, away)));
+    }
+
     private static byte[] bytes(String text) {
         return text.getBytes(StandardCharsets.UTF_8);
     }
@@ -216,6 +262,7 @@ public class RemoteTest {
         testCode();
         testMemory();
         testRules();
+        testDevice();
         testNetwork();
         System.out.println();
         System.out.println("Controlli superati: " + passed + ", falliti: " + failed);

@@ -1024,6 +1024,17 @@
     <string name="rem_need_function">Choose a function.</string>
     <string name="rem_need_code">Type the code.</string>
     <string name="rem_full">There are already %1$d buttons: delete one.</string>
+    <string name="rem_far">When I leave it behind</string>
+    <string name="rem_far_text">I write it into the device: it rings by itself if its connection with the phone drops suddenly. From here it stays connected only while you look at this page.</string>
+    <string name="rem_far_none">Nothing</string>
+    <string name="rem_far_mild">Soft</string>
+    <string name="rem_far_high">Loud</string>
+    <string name="rem_rename">Rename the device</string>
+    <string name="rem_rename_hint">New name</string>
+    <string name="rem_rename_text">I write it into the device, 20 letters at most. Android may show the old name until it finds the device again.</string>
+    <string name="rem_rename_empty">The name is empty: I did not send it.</string>
+    <string name="rem_state_same">It is like this now</string>
+    <string name="rem_state_now">Right now it is %1$s</string>
     <string name="radio_paired">Paired with the phone</string>
     <string name="radio_paired_quiet">paired, not heard right now</string>
     <string name="radio_paired_state">paired</string>

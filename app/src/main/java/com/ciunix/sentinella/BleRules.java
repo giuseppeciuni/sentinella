@@ -1,5 +1,6 @@
 package com.ciunix.sentinella;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -139,6 +140,13 @@ class BleRules {
 
     private static final UUID ALERT = id("2a06");
     private static final UUID CLOCK = id("2a2b");
+    private static final UUID DEVICE_NAME = id("2a00");
+    /** Il nome che si scrive nell'apparecchio: lo standard ne accetta di più, i chip no. */
+    static final int MAX_DEVICE_NAME = 20;
+    /** Valori dal vivo letti in una volta: di più rallentano i comandi. */
+    static final int MAX_SENSES = 6;
+    /** Funzioni lette per mostrare lo stato dei pulsanti. */
+    static final int MAX_STATES = 12;
     /** Porta seriale del Bluetooth classico (Serial Port Profile). */
     static final UUID PORT = id("1101");
     /** Le porte seriali: quella dello standard e le due più copiate a basso consumo. */
@@ -251,6 +259,19 @@ class BleRules {
         return found;
     }
 
+    /**
+     * Le funzioni a cui si può scrivere: quelle dei pulsanti, più il nome dell'apparecchio, che
+     * sta fra i dati del collegamento ma è suo.
+     */
+    static List<Function> writable(Collection<Function> all) {
+        List<Function> found = usable(all);
+        Function name = nameOf(all);
+        if (name != null) {
+            found.add(name);
+        }
+        return found;
+    }
+
     /** Perché non si usa, per la scheda tecnica; vuoto se si usa. */
     static String why(Limit limit, Lang lang) {
         switch (limit) {
@@ -338,7 +359,7 @@ class BleRules {
         for (Function function : usable(all)) {
             int service = codeOf(function.service);
             // Avviso immediato (0x1802): "fatti trovare". Lo stesso codice nel servizio 0x1803
-            // regola invece che cosa fare quando il telefono si allontana, e non si tocca
+            // regola invece che cosa fare quando il telefono si allontana: vedi far()
             if (service == 0x1802 && function.id.equals(ALERT)) {
                 found.add(new Ready(lang.pick("Fallo suonare o vibrare", "Make it ring or buzz"),
                     function, new byte[] {2}));
@@ -365,5 +386,156 @@ class BleRules {
         return new byte[] {(byte) year, (byte) (year >> 8), (byte) (now.get(Calendar.MONTH) + 1),
             (byte) now.get(Calendar.DAY_OF_MONTH), (byte) now.get(Calendar.HOUR_OF_DAY),
             (byte) now.get(Calendar.MINUTE), (byte) now.get(Calendar.SECOND), (byte) day, 0, 1};
+    }
+
+    // ---------------------------------------------------------------- stato dell'apparecchio
+
+    /** Che cosa misura una funzione che si legge, per lo standard. */
+    enum Sense { BATTERY, TEMPERATURE, HUMIDITY, PRESSURE }
+
+    /**
+     * Che cosa misura, null se non è una misura dello standard: la batteria (servizio 0x180F,
+     * 0x2A19) e temperatura, umidità, pressione del servizio dell'ambiente (0x181A).
+     */
+    static Sense senseOf(Function function) {
+        if (!function.can(READ) && !function.can(NOTIFY)) {
+            return null;
+        }
+        int service = codeOf(function.service);
+        int code = codeOf(function.id);
+        if (service == 0x180F && code == 0x2A19) {
+            return Sense.BATTERY;
+        }
+        if (service == 0x181A && code == 0x2A6E) {
+            return Sense.TEMPERATURE;
+        }
+        if (service == 0x181A && code == 0x2A6F) {
+            return Sense.HUMIDITY;
+        }
+        if (service == 0x181A && code == 0x2A6D) {
+            return Sense.PRESSURE;
+        }
+        return null;
+    }
+
+    /** Le misure dello standard che l'apparecchio offre, una per tipo. */
+    static List<Function> senses(Collection<Function> all) {
+        List<Function> found = new ArrayList<Function>();
+        Set<Sense> seen = new HashSet<Sense>();
+        for (Function function : all) {
+            Sense sense = senseOf(function);
+            if (sense != null && seen.add(sense) && found.size() < MAX_SENSES) {
+                found.add(function);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Una misura per chi legge: "Batteria 87 %", "Temperatura 21,5 °C". Null se il valore non è
+     * come lo vuole lo standard (GATT Specification Supplement) o l'apparecchio dice che non lo sa.
+     */
+    static String describe(Sense sense, byte[] value, Lang lang) {
+        if (sense == Sense.BATTERY && value.length == 1 && (value[0] & 0xFF) <= 100) {
+            return lang.pick("Batteria ", "Battery ") + (value[0] & 0xFF) + " %";
+        }
+        if (sense == Sense.TEMPERATURE && value.length == 2) {
+            // Centesimi di grado, con segno; 0x8000 vuol dire che non lo sa
+            int raw = (short) ((value[0] & 0xFF) | (value[1] << 8));
+            if (raw == Short.MIN_VALUE) {
+                return null;
+            }
+            return lang.pick("Temperatura ", "Temperature ") + decimal(raw, 100, lang) + " °C";
+        }
+        if (sense == Sense.HUMIDITY && value.length == 2) {
+            // Centesimi di punto, senza segno; 0xFFFF vuol dire che non lo sa
+            int raw = (value[0] & 0xFF) | ((value[1] & 0xFF) << 8);
+            if (raw == 0xFFFF || raw > 10000) {
+                return null;
+            }
+            return lang.pick("Umidità ", "Humidity ") + decimal(raw, 100, lang) + " %";
+        }
+        if (sense == Sense.PRESSURE && value.length == 4) {
+            // Decimi di pascal: mille fanno un ettopascal
+            long raw = (value[0] & 0xFFL) | ((value[1] & 0xFFL) << 8) | ((value[2] & 0xFFL) << 16)
+                | ((value[3] & 0xFFL) << 24);
+            return lang.pick("Pressione ", "Pressure ") + (raw + 500) / 1000 + " hPa";
+        }
+        return null;
+    }
+
+    /** Un numero con un decimale, come si scrive nella lingua di chi legge. */
+    private static String decimal(int raw, int scale, Lang lang) {
+        long tenths = Math.round(raw * 10.0 / scale);
+        String sign = "";
+        if (tenths < 0) {
+            sign = "-";
+            tenths = -tenths;
+        }
+        return sign + tenths / 10 + lang.pick(",", ".") + tenths % 10;
+    }
+
+    /**
+     * «Quando lo lascio lontano»: il servizio Link Loss (0x1803). L'apparecchio stesso suona
+     * quando il collegamento con il telefono cade, al livello scritto qui (0 niente, 1 piano,
+     * 2 forte). Null se non lo offre.
+     */
+    static Function far(Collection<Function> all) {
+        for (Function function : usable(all)) {
+            if (codeOf(function.service) == 0x1803 && function.id.equals(ALERT)) {
+                return function;
+            }
+        }
+        return null;
+    }
+
+    /** Il livello letto in Alert Level, -1 se non è uno dei tre. */
+    static int levelOf(byte[] value) {
+        if (value == null || value.length != 1 || (value[0] & 0xFF) > 2) {
+            return -1;
+        }
+        return value[0];
+    }
+
+    /** Il nome dell'apparecchio (0x2A00), se accetta che lo si cambi; null se no. */
+    static Function nameOf(Collection<Function> all) {
+        for (Function function : all) {
+            if (codeOf(function.service) == 0x1800 && function.id.equals(DEVICE_NAME)
+                    && function.accepts()) {
+                return function;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Il nuovo nome come lo si scrive: UTF-8, su una riga, al più MAX_DEVICE_NAME byte senza
+     * tagliare una lettera a metà. Null se resta vuoto.
+     */
+    static byte[] nameCode(String typed) {
+        String tidy = typed.replaceAll("\\p{Cntrl}", " ").replaceAll("\\s+", " ").trim();
+        while (tidy.getBytes(StandardCharsets.UTF_8).length > MAX_DEVICE_NAME) {
+            tidy = tidy.substring(0, tidy.offsetByCodePoints(tidy.length(), -1)).trim();
+        }
+        if (tidy.isEmpty()) {
+            return null;
+        }
+        return tidy.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Le funzioni da leggere appena pronti: le misure, poi quelle a cui si scrive e che si
+     * lasciano leggere, perché un pulsante possa dire com'è adesso.
+     */
+    static List<Function> watched(Collection<Function> all) {
+        List<Function> found = senses(all);
+        int states = 0;
+        for (Function function : usable(all)) {
+            if (function.can(READ) && states < MAX_STATES && !found.contains(function)) {
+                states = states + 1;
+                found.add(function);
+            }
+        }
+        return found;
     }
 }

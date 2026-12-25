@@ -1024,6 +1024,17 @@
     <string name="rem_need_function">Scegli una funzione.</string>
     <string name="rem_need_code">Scrivi il codice.</string>
     <string name="rem_full">Ci sono già %1$d pulsanti: eliminane uno.</string>
+    <string name="rem_far">Quando lo lascio lontano</string>
+    <string name="rem_far_text">Lo scrivo nell\'apparecchio: suona da solo se il collegamento con il telefono cade all\'improvviso. Da qui resta collegato solo mentre guardi questa pagina.</string>
+    <string name="rem_far_none">Niente</string>
+    <string name="rem_far_mild">Piano</string>
+    <string name="rem_far_high">Forte</string>
+    <string name="rem_rename">Cambia il nome dell\'apparecchio</string>
+    <string name="rem_rename_hint">Nuovo nome</string>
+    <string name="rem_rename_text">Lo scrivo nell\'apparecchio, al massimo 20 lettere. Android può mostrare il nome vecchio finché non lo ritrova.</string>
+    <string name="rem_rename_empty">Il nome è vuoto: non l\'ho mandato.</string>
+    <string name="rem_state_same">È così adesso</string>
+    <string name="rem_state_now">Adesso vale %1$s</string>
     <string name="radio_paired">Accoppiati con il telefono</string>
     <string name="radio_paired_quiet">accoppiato, adesso non si sente</string>
     <string name="radio_paired_state">accoppiato</string>

@@ -89,6 +89,8 @@ class BleLink extends RemoteLink {
     private Job job = null;
     /** Servizi di cui ho già acceso le risposte. */
     private final Set<UUID> listening = new HashSet<UUID>();
+    /** Funzioni di cui la pagina mostra il valore: ciò che dicono non è una risposta. */
+    private final Set<String> watched = new HashSet<String>();
 
     BleLink(Context context, BluetoothDevice device, Lang lang, Watcher watcher) {
         super(context, lang, "sentinella-remote", watcher);
@@ -291,14 +293,14 @@ class BleLink extends RemoteLink {
         @Override
         public void onCharacteristicChanged(BluetoothGatt source,
                                             BluetoothGattCharacteristic speaker, byte[] value) {
-            said(source, value);
+            said(source, speaker, value);
         }
 
         @Override
         @SuppressWarnings("deprecation")
         public void onCharacteristicChanged(BluetoothGatt source,
                                             BluetoothGattCharacteristic speaker) {
-            said(source, copy(speaker.getValue()));
+            said(source, speaker, copy(speaker.getValue()));
         }
     };
 
@@ -327,11 +329,15 @@ class BleLink extends RemoteLink {
     }
 
     /** L'apparecchio ha parlato da sé, di solito per rispondere a un comando. */
-    private void said(BluetoothGatt source, final byte[] value) {
+    private void said(BluetoothGatt source, final BluetoothGattCharacteristic speaker,
+                      final byte[] value) {
         worker.post(new Step(source) {
             @Override
             void take() {
-                if (value.length <= LARGE_MTU) {
+                String target = targetOf(speaker);
+                if (target != null && watched.contains(target)) {
+                    store(target, value);
+                } else if (value.length <= LARGE_MTU) {
                     heard(value, false);
                 }
             }
@@ -374,7 +380,8 @@ class BleLink extends RemoteLink {
             return;
         }
         final List<BleRules.Function> usable = BleRules.usable(found);
-        if (usable.isEmpty()) {
+        if (usable.isEmpty() && BleRules.senses(found).isEmpty()
+                && BleRules.nameOf(found) == null) {
             stop(State.CLOSED, lang.pick("Non offre nessuna funzione che accetti comandi da "
                 + "un'app.", "It offers no function that accepts commands from an app."));
             return;
@@ -388,7 +395,48 @@ class BleLink extends RemoteLink {
             }
         }
         waiting.add(new Present(usable));
+        watch();
         next();
+    }
+
+    /**
+     * Legge subito le misure e lo stato delle funzioni che si lasciano leggere, e accende le
+     * notizie delle misure: così la pagina mostra com'è l'apparecchio adesso.
+     */
+    private void watch() {
+        for (BleRules.Function function : BleRules.watched(found)) {
+            BluetoothGattCharacteristic item = find(function.target);
+            watched.add(function.target);
+            if (BleRules.senseOf(function) != null && function.can(BleRules.NOTIFY)) {
+                waiting.add(new TurnOn(item));
+            }
+            if (function.can(BleRules.READ)) {
+                waiting.add(new Look(item, function.target));
+            }
+        }
+    }
+
+    /** Ricorda un valore letto o detto, e lo dà alla pagina. */
+    private void store(final String target, final byte[] value) {
+        if (value.length > LARGE_MTU) {
+            return;
+        }
+        show(new Update() {
+            @Override
+            void apply() {
+                values.put(target, value);
+            }
+        });
+    }
+
+    /** Il target di una caratteristica, null se non è fra quelle trovate. */
+    private String targetOf(BluetoothGattCharacteristic item) {
+        for (int index = 0; index < items.size(); index++) {
+            if (items.get(index) == item) {
+                return found.get(index).target;
+            }
+        }
+        return null;
     }
 
     private void list(BluetoothGattService service) {
@@ -476,10 +524,16 @@ class BleLink extends RemoteLink {
         boolean begin() {
             presented = true;
             final List<BleRules.Ready> commands = BleRules.ready(usable, lang);
+            final List<BleRules.Function> measures = BleRules.senses(found);
+            final BleRules.Function alarm = BleRules.far(found);
+            final BleRules.Function naming = BleRules.nameOf(found);
             show(new Update() {
                 @Override
                 void apply() {
                     functions = usable;
+                    senses = measures;
+                    far = alarm;
+                    rename = naming;
                     ready = commands;
                     open = true;
                     state = State.READY;
@@ -554,6 +608,10 @@ class BleLink extends RemoteLink {
         void done(int status, byte[] value) {
             if (status == BluetoothGatt.GATT_SUCCESS && value != null) {
                 heard(value, true);
+                String target = targetOf(item);
+                if (target != null && watched.contains(target)) {
+                    store(target, value);
+                }
             } else {
                 report(Result.REFUSED, BleRules.failure(status, lang));
             }
@@ -562,6 +620,30 @@ class BleLink extends RemoteLink {
         @Override
         void lost(boolean left) {
             report(Result.FAILED, "");
+        }
+    }
+
+    /** Legge in silenzio il valore da mostrare: se non riesce, la pagina non lo mostra. */
+    private class Look extends Job {
+        private final BluetoothGattCharacteristic item;
+        private final String target;
+
+        Look(BluetoothGattCharacteristic item, String target) {
+            super(Kind.READ);
+            this.item = item;
+            this.target = target;
+        }
+
+        @Override
+        boolean begin() {
+            return gatt.readCharacteristic(item);
+        }
+
+        @Override
+        void done(int status, byte[] value) {
+            if (status == BluetoothGatt.GATT_SUCCESS && value != null) {
+                store(target, value);
+            }
         }
     }
 
@@ -587,6 +669,12 @@ class BleLink extends RemoteLink {
 
         @Override
         void done(int status, byte[] value) {
+            String target = targetOf(item);
+            if (status == BluetoothGatt.GATT_SUCCESS && target != null
+                    && watched.contains(target) && (item.getProperties() & BleRules.READ) != 0) {
+                // Dopo un comando si rilegge: il pulsante deve dire com'è adesso
+                waiting.add(new Look(item, target));
+            }
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 report(Result.REFUSED, BleRules.failure(status, lang));
             } else if (confirmed) {
@@ -635,7 +723,7 @@ class BleLink extends RemoteLink {
 
     /** Un pulsante salvato può venire da un altro programma dell'apparecchio: si ricontrolla. */
     private boolean isUsable(String target) {
-        for (BleRules.Function function : BleRules.usable(found)) {
+        for (BleRules.Function function : BleRules.writable(found)) {
             if (function.target.equals(target)) {
                 return true;
             }
@@ -722,6 +810,7 @@ class BleLink extends RemoteLink {
         waiting.clear();
         found.clear();
         items.clear();
+        watched.clear();
         worker.postDelayed(new Step(null) {
             @Override
             void take() {

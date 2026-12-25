@@ -739,6 +739,19 @@ I **comandi già pronti** sono quelli uguali per ogni marca, e compaiono solo se
 dichiara: farlo suonare o vibrare, mettergli l'ora del telefono. Di casse e cuffie il volume e i brani
 li comandano già i tasti del telefono. Per tutto il resto ci sono i tuoi pulsanti.
 
+Appena collegato, il telecomando legge da solo ciò che l'apparecchio dichiara secondo lo standard,
+senza mandargli nulla:
+
+- **Batteria, temperatura, umidità, pressione**, sotto il nome, e si aggiornano se l'apparecchio
+  le manda da sé.
+- **Quando lo lascio lontano**: Niente, Piano o Forte. È l'apparecchio stesso a suonare se il
+  collegamento cade all'improvviso; acceso c'è il livello che ha adesso. Da qui resta collegato
+  solo mentre guardi la pagina: per un avviso sul telefono c'è «Avvisami se mi allontano».
+- **Cambia il nome dell'apparecchio**, se lo accetta: al massimo 20 lettere, scritte
+  nell'apparecchio. Android può mostrare il nome vecchio finché non lo ritrova.
+- Sotto ogni tuo pulsante, se la sua funzione si lascia leggere, **com'è adesso**: «È così adesso»
+  se vale proprio il codice del pulsante.
+
 Molti apparecchi economici, come certe strisce di luci, non si accoppiano affatto: per quelli il
 telecomando non si apre.
 

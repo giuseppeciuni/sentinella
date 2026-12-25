@@ -339,6 +339,17 @@ public final class R {
         public static final int away_channel_text = 2130969593;
         public static final int away_title = 2130969594;
         public static final int away_text = 2130969595;
+        public static final int rem_far = 2130969596;
+        public static final int rem_far_text = 2130969597;
+        public static final int rem_far_none = 2130969598;
+        public static final int rem_far_mild = 2130969599;
+        public static final int rem_far_high = 2130969600;
+        public static final int rem_rename = 2130969601;
+        public static final int rem_rename_hint = 2130969602;
+        public static final int rem_rename_text = 2130969603;
+        public static final int rem_rename_empty = 2130969604;
+        public static final int rem_state_same = 2130969605;
+        public static final int rem_state_now = 2130969606;
         public static final int dev_left_on = 2130969532;
         public static final int dev_left_off = 2130969533;
         public static final int dev_left_note = 2130969534;

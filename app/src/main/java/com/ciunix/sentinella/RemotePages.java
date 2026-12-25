@@ -15,6 +15,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 
@@ -300,13 +301,55 @@ class RemotePages {
         say(note);
         String look = state() + "|" + (link != null && link.open);
         if (link != null) {
-            look = look + link.keys + link.functions.size() + "|" + link.ready.size();
+            look = look + link.keys + link.functions.size() + "|" + link.ready.size()
+                + "|" + valuesLook();
         }
         if (!look.equals(keysLook)) {
             keysLook = look;
             drawKeys();
             drawOwn();
         }
+    }
+
+    /** I valori che cambiano i tasti: lo stato dei pulsanti e «Quando lo lascio lontano». */
+    private String valuesLook() {
+        StringBuilder out = new StringBuilder();
+        for (RemoteButton button : buttons) {
+            out.append(hexOf(link.values.get(button.target))).append(',');
+        }
+        if (link.far != null) {
+            out.append(hexOf(link.values.get(link.far.target)));
+        }
+        return out.toString();
+    }
+
+    private static String hexOf(byte[] value) {
+        if (value == null) {
+            return "";
+        }
+        return Facts.hex(value, 0, value.length, 60);
+    }
+
+    /** Le misure dell'apparecchio, in una riga: "Batteria 87 % · Temperatura 21,5 °C". */
+    private String measures() {
+        if (link == null || state() != RemoteLink.State.READY) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        for (BleRules.Function function : link.senses) {
+            byte[] value = link.values.get(function.target);
+            String text = null;
+            if (value != null) {
+                text = BleRules.describe(BleRules.senseOf(function), value, ui.lang);
+            }
+            if (text != null) {
+                if (out.length() > 0) {
+                    out.append(" · ");
+                }
+                out.append(text);
+            }
+        }
+        return out.toString();
     }
 
     private void drawStatus() {
@@ -333,6 +376,10 @@ class RemotePages {
             ui.below(4));
         line.addView(texts, ui.rest(12));
         card.addView(line);
+        String measured = measures();
+        if (!measured.isEmpty()) {
+            card.addView(ui.label(measured, 16, Ui.BRAND, true), ui.below(10));
+        }
         String text = textOf(state);
         if (!text.isEmpty()) {
             card.addView(ui.label(text, 16, Ui.TEXT, false), ui.below(10));
@@ -516,6 +563,77 @@ class RemotePages {
                 }), ui.below(8));
             }
         }
+        addFar();
+        addRename();
+    }
+
+    /**
+     * «Quando lo lascio lontano»: lo scrive nell'apparecchio, che poi suona da solo se il
+     * collegamento con il telefono cade. Acceso il livello che l'apparecchio dice di avere.
+     */
+    private void addFar() {
+        final BleRules.Function far = link.far;
+        if (far == null) {
+            return;
+        }
+        LinearLayout card = ui.card();
+        card.addView(ui.label(s(R.string.rem_far), 17, Ui.TEXT, true));
+        card.addView(ui.label(s(R.string.rem_far_text), 15, Ui.SOFT, false), ui.below(4));
+        String[] names = {s(R.string.rem_far_none), s(R.string.rem_far_mild),
+            s(R.string.rem_far_high)};
+        int level = BleRules.levelOf(link.values.get(far.target));
+        card.addView(ui.segments(null, names, level, false, new Ui.Choice() {
+            @Override
+            public void onChosen(int index) {
+                send(far.target, new byte[] {(byte) index});
+            }
+        }), ui.below(12));
+        keysBox.addView(card, ui.below(16));
+    }
+
+    /** «Cambia il nome»: lo scrive nell'apparecchio stesso, se lo accetta. */
+    private void addRename() {
+        final BleRules.Function rename = link.rename;
+        if (rename == null) {
+            return;
+        }
+        keysBox.addView(ui.secondary(R.drawable.ic_edit, s(R.string.rem_rename),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    askName(rename);
+                }
+            }), ui.below(12));
+    }
+
+    private void askName(final BleRules.Function rename) {
+        Verdict.Finding finding = devices.findingFor(key);
+        String old = "";
+        if (finding != null) {
+            old = finding.name;
+        }
+        final EditText field = ui.field(s(R.string.rem_rename_hint), old);
+        LinearLayout box = ui.column();
+        int pad = ui.dp(20);
+        box.setPadding(pad, ui.dp(8), pad, 0);
+        box.addView(ui.label(s(R.string.rem_rename_text), 15, Ui.SOFT, false));
+        box.addView(field, ui.below(10));
+        new AlertDialog.Builder(host)
+            .setTitle(s(R.string.rem_rename))
+            .setView(box)
+            .setPositiveButton(s(R.string.rem_save), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    byte[] code = BleRules.nameCode(field.getText().toString());
+                    if (code == null) {
+                        say(s(R.string.rem_rename_empty));
+                    } else {
+                        send(rename.target, code);
+                    }
+                }
+            })
+            .setNegativeButton(s(R.string.action_not_now), null)
+            .show();
     }
 
     /** Un gruppo di tasti, tre per riga; le righe senza nessun tasto accettato non ci sono. */
@@ -724,7 +842,23 @@ class RemotePages {
                     edit(index);
                 }
             }));
-        return line;
+        byte[] now = null;
+        if (link != null) {
+            now = link.values.get(button.target);
+        }
+        if (now == null) {
+            return line;
+        }
+        // Lo stato letto dall'apparecchio: se è il codice di questo pulsante, è già così
+        LinearLayout row = ui.column();
+        row.addView(line);
+        if (Arrays.equals(now, button.code)) {
+            row.addView(ui.status(s(R.string.rem_state_same), true, 14), ui.below(4));
+        } else {
+            row.addView(ui.status(s(R.string.rem_state_now, textOf(now)), false, 14),
+                ui.below(4));
+        }
+        return row;
     }
 
     private void edit(int index) {

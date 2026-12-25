@@ -369,6 +369,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   riservati sono elencati uno per uno, con la fonte; apparecchi medici e tracker non si comandano
   affatto. Le funzioni non bastano a riconoscerli: un telefono o un misuratore di pressione con la
   sola porta seriale si scopre dal tipo che dichiara. (`BleRules.limit`, `BleRules.refusal`)
+- **Leggere lo stato con la stessa domanda di «Leggi il valore di adesso»** → ciò che arriva
+  sembrerebbe la risposta a un comando, e una notizia di batteria finirebbe nella riga dell'esito.
+  Le funzioni lette per la pagina stanno in `watched`: il loro valore va nei `values`, mai in
+  `heard`. (`BleLink.Look`, `BleLink.said`)
+- **Promettere che «Quando lo lascio lontano» avvisa sempre** → l'apparecchio suona solo se un
+  collegamento aperto cade, e da qui il collegamento vive solo con la pagina aperta. La pagina lo
+  dice. (`RemotePages.addFar`)
 - **Comandare un apparecchio solo segnato «È mio», o solo accoppiato** → servono tutte e due le cose:
   l'ha deciso il proprietario. L'accoppiamento prova che l'apparecchio ha accettato il telefono, il
   segno che la persona lo dichiara suo. (`RemotePages.startLink`)
