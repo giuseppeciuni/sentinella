@@ -433,6 +433,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   (`Echonet.ask`)
 - **Passare dai server di un produttore** → nulla esce dalla rete di casa. Un apparecchio che si
   comanda solo da Internet non si comanda da qui, e la pagina lo dice.
+- **Tenere acceso un ascolto dell'app per «mi allontano»** → consuma e Android lo ferma ad app
+  chiusa. L'ascolto lo fa Android (`startScan` con `PendingIntent`, filtro sull'indirizzo, modo
+  `LOW_POWER`). Il `PendingIntent` è mutabile (Android ci mette i risultati) e senza
+  `FLAG_CANCEL_CURRENT`, se no `stopScan` non lo ferma. Un chip senza `MATCH_LOST` risponde
+  con l'errore 4 dentro l'intent: si passa una volta per sempre alle letture a gruppi. Un riavvio
+  o il Bluetooth spento fermano l'ascolto: lo riaccendono `BootReceiver` e l'allarme di
+  `CHECK_MS`; a Bluetooth spento nessun avviso (`Tether.pause`). (`Tethers`, `Tether`)
 - **Avvisare «resta indietro» a ogni scollegamento** → un collegamento cade un istante e torna,
   e chi spegne il Bluetooth del telefono scollega tutto. `LeftBehind` ignora lo scollegamento se
   la radio non è `STATE_ON`, e aspetta `WAIT_MS` (8 s, sotto i 10 s concessi a `goAsync`): se nel

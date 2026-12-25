@@ -328,6 +328,17 @@ public final class R {
         public static final int nfc_add_full = 2130969582;
         public static final int room_nfc_reading = 2130969583;
         public static final int room_nfc_apple = 2130969584;
+        public static final int dev_away_on = 2130969585;
+        public static final int dev_away_off = 2130969586;
+        public static final int dev_away_chip = 2130969587;
+        public static final int dev_away_batch = 2130969588;
+        public static final int dev_away_wakes = 2130969589;
+        public static final int dev_away_background = 2130969590;
+        public static final int dev_away_allow = 2130969591;
+        public static final int away_channel = 2130969592;
+        public static final int away_channel_text = 2130969593;
+        public static final int away_title = 2130969594;
+        public static final int away_text = 2130969595;
         public static final int dev_left_on = 2130969532;
         public static final int dev_left_off = 2130969533;
         public static final int dev_left_note = 2130969534;

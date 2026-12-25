@@ -107,6 +107,17 @@
     <string name="back_title">%1$s è di nuovo qui</string>
     <string name="back_text">Non la sentivo da almeno mezz\'ora, o non c\'era quando l\'hai scelta. Aprila in Sentinella per localizzarla.</string>
     <string name="back_unnamed">Una cosa che hai scelto</string>
+    <string name="dev_away_on">Avvisami se mi allontano</string>
+    <string name="dev_away_off">Non avvisarmi più se mi allontano</string>
+    <string name="dev_away_chip">Lo ascolta il chip Bluetooth anche ad app chiusa: il telefono si sveglia solo quando sparisce o ricompare. Ti avviso quando non lo sento più da circa un minuto, di solito a 10-30 metri, meno fra i muri.</string>
+    <string name="dev_away_batch">Il chip di questo telefono non segnala da solo quando lo perde: raccolgo le letture ogni mezzo minuto e controllo ogni cinque. Ti avviso dopo un paio di minuti di silenzio, a schermo spento a volte di più.</string>
+    <string name="dev_away_wakes">Oggi il telefono si è svegliato %1$d volte per questo.</string>
+    <string name="dev_away_background">Ad app chiusa Android può fermare l\'ascolto se la posizione non è concessa «sempre»: concedila perché l\'avviso arrivi anche così.</string>
+    <string name="dev_away_allow">Consenti la posizione sempre</string>
+    <string name="away_channel">Ti stai allontanando</string>
+    <string name="away_channel_text">Quando ti allontani da un apparecchio tuo che hai scelto</string>
+    <string name="away_title">%1$s: ti stai allontanando</string>
+    <string name="away_text">Non lo sento più: forse l\'hai lasciato indietro. Torna dove l\'hai visto l\'ultima volta; quando lo risento, in Sentinella puoi localizzarlo.</string>
     <string name="dev_left_on">Avvisami se resta indietro</string>
     <string name="dev_left_off">Non avvisarmi più se resta indietro</string>
     <string name="dev_left_note">Se si scollega dal telefono e non torna entro pochi secondi, ti mando un avviso. Arriva anche se lo spegni tu o lo metti nella custodia: guarda se ce l\'hai.</string>

@@ -102,6 +102,8 @@ public class GuardService extends Service {
         @Override
         public void onReceive(Context context, Intent intent) {
             startIfEnabled(context);
+            // Un riavvio spegne l'ascolto di «Avvisami se mi allontano»: lo riaccendo
+            Tethers.rearm(context);
         }
     }
 

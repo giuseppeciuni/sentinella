@@ -109,6 +109,11 @@
              Esportato perché il messaggio lo manda il Bluetooth del sistema, un'altra app:
              con exported="false" non arriverebbe. Un messaggio falso di un'altra app può solo
              far comparire un avviso, e solo per un apparecchio scelto dalla persona. -->
+        <!-- «Avvisami se mi allontano»: riceve solo l'ascolto e il controllo chiesti dall'app -->
+        <receiver
+            android:name=".Tethers"
+            android:exported="false" />
+
         <receiver
             android:name=".LeftBehind"
             android:exported="true">

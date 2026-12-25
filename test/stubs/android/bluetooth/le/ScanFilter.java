@@ -7,6 +7,7 @@ public final class ScanFilter {
         public Builder setManufacturerData(int manufacturerId, byte[] data, byte[] mask) { return this; }
         public Builder setServiceData(ParcelUuid uuid, byte[] data) { return this; }
         public Builder setServiceUuid(ParcelUuid uuid) { return this; }
+        public Builder setDeviceAddress(String deviceAddress) { return this; }
         public ScanFilter build() { return null; }
     }
 }

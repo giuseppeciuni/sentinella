@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 153 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 155 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -282,6 +282,13 @@ Radio e tracker
 - `LeftBehind`: «Avvisami se resta indietro». Ricevitore del manifest per `ACL_DISCONNECTED`
   e `ACL_CONNECTED`: se un accoppiato «È mio» scelto dalla persona si scollega e non torna in
   `WAIT_MS`, una notifica sul suo canale. La scelta la mette `DevicePages`.
+- `Tethers`: «Avvisami se mi allontano», per un Bluetooth «È mio» non accoppiato. Ricevitore non
+  esportato: l'ascolto con filtro sull'indirizzo affidato ad Android (`startScan` con
+  `PendingIntent`, prima `FIRST_MATCH`|`MATCH_LOST`, poi letture a gruppi se il chip risponde
+  `SCAN_FAILED_FEATURE_UNSUPPORTED`) e un allarme ogni `CHECK_MS` che controlla e riaccende. Lo
+  riaccende anche `GuardService.BootReceiver`. La scelta la mette `DevicePages`.
+- `Tether` **M**: chi va detto lontano, con la conferma (`CONFIRM_MS`) dopo la notizia del chip o
+  dopo `AWAY_MS` di silenzio; un avviso per allontanamento; i risvegli del giorno. Da `Tethers`.
 - `RingPanel`: il riquadro «Fallo suonare», e per un Tile «È mio: ho la sua chiave». Da `DevicePages`
   (scheda tracker) e `LocatePages`, che mentre suona mette in pausa l'ascolto (`onBusy` →
   `Signals.pause`).

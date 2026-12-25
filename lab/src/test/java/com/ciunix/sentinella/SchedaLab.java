@@ -167,6 +167,62 @@ public class SchedaLab {
         LeftBehind.setWatched(a, key, false);
     }
 
+    /**
+     * «Avvisami se mi allontano», chiesto dal proprietario per il suo Tile: per un Bluetooth «È
+     * mio» non accoppiato; il chip dice che non lo sente più, e dopo la conferma arriva l'avviso.
+     */
+    @Test
+    public void miAllontano() throws Exception {
+        apri();
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        Shadows.shadowOf(adapter).setState(BluetoothAdapter.STATE_ON);
+        String key = "ble:" + SPEAKER;
+        Inspector.setTrusted(a, key, true);
+        a.openDetail(key);
+        assertNull("chi è accoppiato ha «resta indietro»",
+            Aiuti.testo(root(), "Avvisami se resta indietro"));
+        Aiuti.tocca(Aiuti.testo(root(), "Avvisami se mi allontano"));
+        assertTrue("la scelta resta", Tethers.isWatched(a, key));
+        assertNotNull(Aiuti.testo(root(), "Non avvisarmi più se mi allontano"));
+        Shot.take(a, "to-mi-allontano", true);
+
+        android.app.NotificationManager manager = (android.app.NotificationManager)
+            a.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        org.robolectric.shadows.ShadowNotificationManager notices = Shadows.shadowOf(manager);
+        android.content.Intent lost = new android.content.Intent(a, Tethers.class);
+        lost.setAction("com.ciunix.sentinella.TETHER_SCAN");
+        java.util.ArrayList<android.bluetooth.le.ScanResult> results =
+            new java.util.ArrayList<android.bluetooth.le.ScanResult>();
+        results.add(new android.bluetooth.le.ScanResult(adapter.getRemoteDevice(SPEAKER), null,
+            -90, 0));
+        lost.putParcelableArrayListExtra(
+            android.bluetooth.le.BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT, results);
+        lost.putExtra(android.bluetooth.le.BluetoothLeScanner.EXTRA_CALLBACK_TYPE,
+            android.bluetooth.le.ScanSettings.CALLBACK_TYPE_MATCH_LOST);
+        new Tethers().onReceive(a, lost);
+        android.content.Intent check = new android.content.Intent(a, Tethers.class);
+        check.setAction("com.ciunix.sentinella.TETHER_CHECK");
+        new Tethers().onReceive(a, check);
+        assertEquals("prima della conferma: niente", 0, notices.size());
+        // Il motore usa l'orologio vero, che Robolectric non sposta: la perdita torna indietro
+        String saved = Inspector.preferences(a).getString("tether", "");
+        java.util.regex.Matcher times = java.util.regex.Pattern
+            .compile("\\|(\\d{13})\\|(\\d{13})\\|false\\|").matcher(saved);
+        assertTrue(saved, times.find());
+        long back = Tether.CONFIRM_MS + 1000;
+        String moved = "|" + (Long.parseLong(times.group(1)) - back) + "|"
+            + (Long.parseLong(times.group(2)) - back) + "|false|";
+        Inspector.preferences(a).edit().putString("tether",
+            saved.replace(times.group(0), moved)).apply();
+        new Tethers().onReceive(a, check);
+        assertEquals("lontano: un avviso", 1, notices.size());
+        String title = notices.getAllNotifications().get(0).extras
+            .getCharSequence(android.app.Notification.EXTRA_TITLE).toString();
+        assertTrue(title, title.endsWith("ti stai allontanando"));
+        Tethers.setWatched(a, key, "", false);
+        assertEquals("tolto: anche l'avviso", 0, notices.size());
+    }
+
     private static android.content.Intent acl(String action,
                                               android.bluetooth.BluetoothDevice device) {
         android.content.Intent intent = new android.content.Intent(action);

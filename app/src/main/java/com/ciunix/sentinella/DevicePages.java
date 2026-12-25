@@ -1418,6 +1418,47 @@ class DevicePages implements Signals.Listener {
         }
     }
 
+    /**
+     * «Avvisami se mi allontano»: per un Bluetooth «È mio» che non è accoppiato, come un Tile. Chi
+     * è accoppiato ha già «resta indietro», che non costa nulla.
+     */
+    private void addAway(final Verdict.Finding finding) {
+        if (finding.source != Verdict.Source.BLUETOOTH || !finding.trusted
+                || !finding.key.startsWith("ble:") || Bonds.get(host, finding.key) != null) {
+            return;
+        }
+        final boolean on = Tethers.isWatched(host, finding.key);
+        String text = s(R.string.dev_away_on);
+        if (on) {
+            text = s(R.string.dev_away_off);
+        }
+        addAction(R.drawable.ic_alert, text, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Tethers.setWatched(host, finding.key, finding.name, !on);
+                host.render();
+            }
+        });
+        if (!on) {
+            return;
+        }
+        String way = s(R.string.dev_away_batch);
+        if (Tethers.chipTellsLoss(host)) {
+            way = s(R.string.dev_away_chip);
+        }
+        addNote(way + " " + s(R.string.dev_away_wakes, Tethers.wakesToday(host)));
+        if (!Inspector.hasBackgroundPermission(host)) {
+            addNote(s(R.string.dev_away_background));
+            addAction(R.drawable.ic_locate, s(R.string.dev_away_allow),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        host.askBackground();
+                    }
+                });
+        }
+    }
+
     /** Vero per una telecamera che l'utente ha detto essere sua (con «Lo conosco»). */
     private static boolean isOwnCamera(Verdict.Finding finding) {
         return finding.device != null && finding.trusted && finding.symbol.isCamera();
@@ -1465,6 +1506,7 @@ class DevicePages implements Signals.Listener {
             }
         });
         addLeftBehind(finding);
+        addAway(finding);
         // Un Tile di solito tiene lo stesso indirizzo
         if (finding.tracker && !finding.trusted && !ring.isTile()) {
             addNote(s(R.string.dev_tracker_address_note));

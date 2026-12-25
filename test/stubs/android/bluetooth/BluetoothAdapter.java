@@ -4,6 +4,8 @@ package android.bluetooth;
 public final class BluetoothAdapter {
     public boolean isEnabled() { return false; }
     public android.bluetooth.le.BluetoothLeScanner getBluetoothLeScanner() { return null; }
+    public static boolean checkBluetoothAddress(String address) { return false; }
+    public boolean isOffloadedScanBatchingSupported() { return false; }
     public java.util.Set<android.bluetooth.BluetoothDevice> getBondedDevices() { return null; }
     public BluetoothDevice getRemoteDevice(String address) { return null; }
     public static final String ACTION_DISCOVERY_FINISHED = "android.bluetooth.adapter.action.DISCOVERY_FINISHED";

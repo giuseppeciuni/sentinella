@@ -325,6 +325,17 @@ chiusa e senza il controllo continuo. L'avviso arriva anche se lo spegni tu o lo
 custodia; non arriva se spegni il Bluetooth del telefono. Non vale per i tracker, che non si
 collegano al telefono.
 
+**Avvisami se mi allontano**: lo stesso per ciò che non si accoppia, come un tuo Tile o un altro
+tracker segnato «È mio». L'ascolto lo fa il chip Bluetooth, con un filtro sull'indirizzo di quel
+solo apparecchio, anche ad app chiusa: il telefono si sveglia solo quando sparisce o ricompare,
+quindi la batteria in più è poca. Sui telefoni il cui chip non sa dire «non lo sento più», le
+letture arrivano a gruppi ogni mezzo minuto e un controllo ogni cinque minuti guarda chi tace:
+costa un po' di più e l'avviso può tardare a schermo spento. La scheda dice quale dei due modi
+usa questo telefono e quante volte oggi si è svegliato per questo. L'avviso arriva quando non lo
+senti da circa un minuto, di solito a 10-30 metri; uno solo, finché non torni vicino. Ad app
+chiusa serve la posizione concessa «sempre». Un tracker che cambia indirizzo (non un Tile, che
+di solito lo tiene) dopo un po' non si riconosce più.
+
 La scheda di un apparecchio accoppiato dice anche se è **collegato al telefono adesso**, e
 nell'elenco compare «accoppiato · collegato». Collegare o scollegare l'audio di cuffie e casse
 dall'app non si può: Android lo lascia fare solo alle sue impostazioni, che si aprono con

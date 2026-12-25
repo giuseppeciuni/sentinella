@@ -42,4 +42,6 @@ public class Intent {
     @Deprecated
     public <T extends android.os.Parcelable> T getParcelableExtra(String name) { return null; }
     public <T> T getParcelableExtra(String name, Class<T> clazz) { return null; }
+    public <T extends android.os.Parcelable> java.util.ArrayList<T> getParcelableArrayListExtra(String name) { return null; }
+    public <T> java.util.ArrayList<T> getParcelableArrayListExtra(String name, Class<? extends T> clazz) { return null; }
 }

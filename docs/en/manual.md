@@ -321,6 +321,17 @@ with the app closed and without the continuous check. The notice also comes if y
 device off or put it in its case; it does not come if you turn off the phone's Bluetooth. It does
 not apply to trackers, which do not connect to the phone.
 
+**Tell me if I walk away**: the same for things that do not pair, like a Tile of yours or another
+tracker marked “It's mine”. The Bluetooth chip listens, with a filter on the address of that one
+device, even with the app closed: the phone wakes up only when it disappears or reappears, so the
+extra battery use is small. On phones whose chip cannot say “I no longer hear it”, readings come
+in groups every half minute and a check every five minutes looks for what has gone quiet: it
+costs a little more and the alert can be late with the screen off. The card says which of the two
+ways this phone uses and how many times it woke up for this today. The alert comes when you have
+not heard it for about a minute, usually at 10-30 metres; just one, until you are close again.
+With the app closed, location must be allowed “all the time”. A tracker that changes address (not
+a Tile, which usually keeps it) stops being recognised after a while.
+
 The card of a paired device also says whether it is **connected to the phone now**, and the list
 shows “paired · connected”. Connecting or disconnecting the audio of headphones and speakers from
 the app is not possible: Android leaves that to its own settings, which open with **Connect or

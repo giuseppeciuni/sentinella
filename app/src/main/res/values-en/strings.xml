@@ -107,6 +107,17 @@
     <string name="back_title">%1$s is here again</string>
     <string name="back_text">I had not heard it for at least half an hour, or it was not there when you chose it. Open it in Sentinella to locate it.</string>
     <string name="back_unnamed">Something you chose</string>
+    <string name="dev_away_on">Tell me if I walk away</string>
+    <string name="dev_away_off">Stop telling me if I walk away</string>
+    <string name="dev_away_chip">The Bluetooth chip listens for it even with the app closed: the phone wakes up only when it disappears or reappears. I tell you when I have not heard it for about a minute, usually at 10-30 metres, less through walls.</string>
+    <string name="dev_away_batch">This phone\'s chip does not report on its own when it loses it: I collect readings every half minute and check every five. I tell you after a couple of minutes of silence, sometimes longer with the screen off.</string>
+    <string name="dev_away_wakes">Today the phone woke up %1$d times for this.</string>
+    <string name="dev_away_background">With the app closed Android may stop listening if location is not allowed “all the time”: allow it so the alert arrives then too.</string>
+    <string name="dev_away_allow">Allow location all the time</string>
+    <string name="away_channel">You are walking away</string>
+    <string name="away_channel_text">When you walk away from a device of yours that you chose</string>
+    <string name="away_title">%1$s: you are walking away</string>
+    <string name="away_text">I cannot hear it any more: you may have left it behind. Go back to where you last saw it; when I hear it again, you can locate it in Sentinella.</string>
     <string name="dev_left_on">Tell me if it gets left behind</string>
     <string name="dev_left_off">Stop telling me if it gets left behind</string>
     <string name="dev_left_note">If it disconnects from the phone and does not come back within a few seconds, I send you a notice. It also comes if you turn it off or put it in its case: check that you have it.</string>
