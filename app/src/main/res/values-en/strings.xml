@@ -1036,6 +1036,15 @@
     <string name="rem_state_same">It is like this now</string>
     <string name="rem_state_now">Right now it is %1$s</string>
     <string name="rem_music">Phone music, playing through it</string>
+    <string name="rem_seq_new">New sequence</string>
+    <string name="rem_seq_title">Sequence</string>
+    <string name="rem_seq_text">Tap the buttons in the order they should go, 8 at most. They go one after the other, with a short pause; if one does not arrive, the sequence stops.</string>
+    <string name="rem_seq_name_hint">For example: Movie night</string>
+    <string name="rem_seq_need">A sequence needs a name and at least two buttons.</string>
+    <string name="rem_seq_step">Sequence, %1$d of %2$d: %3$s</string>
+    <string name="rem_seq_done">“%1$s” has gone through.</string>
+    <string name="rem_seq_stopped">Sequence stopped at “%1$s”. %2$s</string>
+    <string name="rem_seq_wait">Wait for the sequence to finish.</string>
     <string name="radio_paired">Paired with the phone</string>
     <string name="radio_paired_quiet">paired, not heard right now</string>
     <string name="radio_paired_state">paired</string>

@@ -776,6 +776,11 @@ The code comes from the maker, in the manual or on its website, or from someone 
 that model: the app cannot guess it. A wrong one can lock the device up; if it moves, heats or opens
 something, only try it while you are watching it. A half-typed code is not sent.
 
+With at least two buttons you get **New sequence**: tap the buttons in the order they should go (8
+at most), give it a name, and one tap sends them all, each after the answer to the one before, with
+a short pause. If one does not arrive, or the connection drops, the sequence stops and says where.
+A sequence does not contain other sequences; if you rename a button, the sequences follow it.
+
 Your buttons stay on the phone even if you unpair the device; if you remove it from the list they are
 deleted, together with the permissions it gave you.
 

@@ -437,6 +437,15 @@ class ButtonPage {
     private void save() {
         draft.name = RemoteButton.shorten(draft.name);
         if (index >= 0) {
+            // Le sequenze lo chiamano per nome: un nome nuovo lo segue anche lì
+            String old = remote.buttons().get(index).name;
+            for (RemoteButton other : remote.buttons()) {
+                for (int step = 0; step < other.steps.size(); step++) {
+                    if (other.steps.get(step).equals(old)) {
+                        other.steps.set(step, draft.name);
+                    }
+                }
+            }
             remote.buttons().set(index, draft);
         } else if (remote.buttons().size() >= RemoteButton.MAX_BUTTONS) {
             remote.say(s(R.string.rem_full, RemoteButton.MAX_BUTTONS));

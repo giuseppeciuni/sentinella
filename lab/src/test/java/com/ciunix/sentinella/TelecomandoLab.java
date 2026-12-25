@@ -440,6 +440,38 @@ public class TelecomandoLab {
         Linked.heard("ble:" + LAMP, false);
     }
 
+    /** Una sequenza manda i pulsanti nell'ordine scelto, uno dopo la risposta dell'altro. */
+    @Test
+    public void sequenza() throws Exception {
+        String target = "gatt/" + BleRules.id("FFF0") + "/" + BleRules.id("FFF3") + "/0";
+        List<RemoteButton> saved = new ArrayList<RemoteButton>();
+        for (String name : new String[] {"Accendi", "Blu", "Spegni"}) {
+            RemoteButton button = new RemoteButton();
+            button.name = name;
+            button.target = target;
+            button.code = new byte[] {(byte) name.length()};
+            saved.add(button);
+        }
+        Inspector.setTrusted(a, "ble:" + LAMP, true);
+        RemoteStore.saveButtons(a, "ble:" + LAMP, saved);
+        a.openRemote("ble:" + LAMP);
+        passa(4000);
+        tocca("Nuova sequenza");
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        View box = dialog.getWindow().getDecorView();
+        campi(box).get(0).setText("Sera");
+        Aiuti.tocca(Aiuti.testo(box, "Blu"));
+        Aiuti.tocca(Aiuti.testo(box, "Accendi"));
+        assertNotNull("l'ordine si vede", Aiuti.testo(box, "2. Accendi"));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        Shot.take(a, "tel-sequenza", true);
+        tocca("Sera");
+        passa(3000);
+        assertEquals("[0xFFF3 03, 0xFFF3 07]", RECEIVED.toString());
+        assertNotNull(Aiuti.testo(root(), "«Sera» è partita tutta."));
+    }
+
     @Test
     public void disaccoppia() throws Exception {
         BluetoothDevice lamp = adapter.getRemoteDevice(LAMP);

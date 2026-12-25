@@ -1036,6 +1036,15 @@
     <string name="rem_state_same">È così adesso</string>
     <string name="rem_state_now">Adesso vale %1$s</string>
     <string name="rem_music">Musica del telefono, che esce da qui</string>
+    <string name="rem_seq_new">Nuova sequenza</string>
+    <string name="rem_seq_title">Sequenza</string>
+    <string name="rem_seq_text">Tocca i pulsanti nell\'ordine in cui devono partire, al massimo 8. Partono uno dopo l\'altro, con una breve pausa; se uno non arriva, la sequenza si ferma.</string>
+    <string name="rem_seq_name_hint">Per esempio: Cinema</string>
+    <string name="rem_seq_need">Per una sequenza servono un nome e almeno due pulsanti.</string>
+    <string name="rem_seq_step">Sequenza, %1$d di %2$d: %3$s</string>
+    <string name="rem_seq_done">«%1$s» è partita tutta.</string>
+    <string name="rem_seq_stopped">Sequenza fermata a «%1$s». %2$s</string>
+    <string name="rem_seq_wait">Aspetta che finisca la sequenza.</string>
     <string name="radio_paired">Accoppiati con il telefono</string>
     <string name="radio_paired_quiet">accoppiato, adesso non si sente</string>
     <string name="radio_paired_state">accoppiato</string>

@@ -775,6 +775,11 @@ Il codice lo dà il produttore, nel manuale o sul suo sito, oppure chi ha già s
 l'app non può indovinarlo. Uno sbagliato può bloccare l'apparecchio; se muove, scalda o apre qualcosa,
 provalo solo mentre lo guardi. Un codice scritto a metà non parte.
 
+Con almeno due pulsanti compare **Nuova sequenza**: tocchi i pulsanti nell'ordine in cui devono
+partire (al massimo 8), le dai un nome, e un tocco li manda tutti, uno dopo la risposta dell'altro
+con una breve pausa. Se uno non arriva, o il collegamento cade, la sequenza si ferma e dice dove.
+Una sequenza non ne contiene altre; se rinomini un pulsante, le sequenze lo seguono.
+
 I pulsanti restano sul telefono anche se disaccoppi l'apparecchio; se lo togli dall'elenco si
 cancellano, insieme ai permessi che ti ha dato.
 

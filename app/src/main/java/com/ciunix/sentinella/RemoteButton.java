@@ -19,6 +19,10 @@ class RemoteButton {
     static final int MAX_BUTTONS = 40;
     /** Oltre, un pulsante salvato non si rilegge: NetCommand lo dice prima. */
     static final int MAX_TARGET = 300;
+    /** Comandi in una sequenza: di più, chi la tocca non sa più che cosa sta partendo. */
+    static final int MAX_STEPS = 8;
+    /** Il target di una sequenza: nessuna funzione, e una versione vecchia non la manda. */
+    static final String SEQUENCE = "seq";
 
     String name = "";
     /** Dove va: lo scrive BleRules.Function, SerialLink o NetCommand. */
@@ -26,6 +30,45 @@ class RemoteButton {
     byte[] code = new byte[0];
     /** Vero se il codice è stato scritto come testo: così lo si ritrova aprendo il pulsante. */
     boolean text = false;
+    /** Per una sequenza, i nomi degli altri pulsanti nell'ordine in cui partono; se no vuoto. */
+    List<String> steps = new ArrayList<String>();
+
+    boolean isSequence() {
+        return !steps.isEmpty();
+    }
+
+    /** Una sequenza nuova; null se i passi sono meno di due o il nome è vuoto. */
+    static RemoteButton sequence(String name, List<String> steps) {
+        RemoteButton found = new RemoteButton();
+        found.name = shorten(name);
+        found.target = SEQUENCE;
+        for (String step : steps) {
+            if (found.steps.size() < MAX_STEPS) {
+                found.steps.add(shorten(step));
+            }
+        }
+        if (found.name.isEmpty() || found.steps.size() < 2) {
+            return null;
+        }
+        return found;
+    }
+
+    /**
+     * I pulsanti che una sequenza manda, nell'ordine: solo quelli che ci sono ancora e non sono a
+     * loro volta sequenze, perché una sequenza non ne faccia partire altre all'infinito.
+     */
+    static List<RemoteButton> stepsOf(RemoteButton sequence, List<RemoteButton> all) {
+        List<RemoteButton> found = new ArrayList<RemoteButton>();
+        for (String step : sequence.steps) {
+            for (RemoteButton button : all) {
+                if (button.name.equals(step) && !button.isSequence()) {
+                    found.add(button);
+                    break;
+                }
+            }
+        }
+        return found;
+    }
 
     // ---------------------------------------------------------------- codice
 
@@ -166,7 +209,18 @@ class RemoteButton {
             out.append(comma).append("{\"name\":").append(Json.quote(button.name))
                 .append(",\"target\":").append(Json.quote(button.target))
                 .append(",\"code\":\"").append(write(button.code, false))
-                .append("\",\"text\":").append(button.text).append('}');
+                .append("\",\"text\":").append(button.text);
+            if (button.isSequence()) {
+                // Un campo in più: le versioni di prima lo saltano
+                out.append(",\"steps\":[");
+                String gap = "";
+                for (String step : button.steps) {
+                    out.append(gap).append(Json.quote(step));
+                    gap = ",";
+                }
+                out.append(']');
+            }
+            out.append('}');
             comma = ",";
         }
         return out.append("]}").toString();
@@ -183,8 +237,20 @@ class RemoteButton {
             button.name = shorten(item.get("name").text());
             button.target = item.get("target").text();
             button.text = item.get("text").isTrue();
+            Json steps = item.get("steps");
+            for (int step = 0; step < Math.min(steps.size(), MAX_STEPS); step++) {
+                String name = shorten(steps.at(step).text());
+                if (!name.isEmpty()) {
+                    button.steps.add(name);
+                }
+            }
+            // Una sequenza è tale solo con il suo target: uno qualunque con dei passi non lo è
+            if (!SEQUENCE.equals(button.target)) {
+                button.steps.clear();
+            }
             if (code != null && !button.name.isEmpty() && !button.target.isEmpty()
-                    && button.target.length() <= MAX_TARGET) {
+                    && button.target.length() <= MAX_TARGET
+                    && (button.isSequence() || !SEQUENCE.equals(button.target))) {
                 button.code = code;
                 found.add(button);
             }

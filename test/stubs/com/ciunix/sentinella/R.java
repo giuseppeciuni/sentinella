@@ -351,6 +351,15 @@ public final class R {
         public static final int rem_state_same = 2130969605;
         public static final int rem_state_now = 2130969606;
         public static final int rem_music = 2130969607;
+        public static final int rem_seq_new = 2130969608;
+        public static final int rem_seq_title = 2130969609;
+        public static final int rem_seq_text = 2130969610;
+        public static final int rem_seq_name_hint = 2130969611;
+        public static final int rem_seq_need = 2130969612;
+        public static final int rem_seq_step = 2130969613;
+        public static final int rem_seq_done = 2130969614;
+        public static final int rem_seq_stopped = 2130969615;
+        public static final int rem_seq_wait = 2130969616;
         public static final int dev_left_on = 2130969532;
         public static final int dev_left_off = 2130969533;
         public static final int dev_left_note = 2130969534;

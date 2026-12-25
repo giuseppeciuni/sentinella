@@ -373,6 +373,11 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   sembrerebbe la risposta a un comando, e una notizia di batteria finirebbe nella riga dell'esito.
   Le funzioni lette per la pagina stanno in `watched`: il loro valore va nei `values`, mai in
   `heard`. (`BleLink.Look`, `BleLink.said`)
+- **Andare avanti con una sequenza dopo un passo non arrivato** → «Apri il cancello, poi accendi la
+  luce del vialetto» senza il primo lascia la luce accesa davanti a un cancello chiuso; un passo
+  «non so» può essere arrivato. Il passo dopo parte solo dopo un «Ricevuto» o un «Inviato», e
+  intanto ogni altro tocco aspetta. Una sequenza non ne fa partire altre. (`RemotePages.stepDone`,
+  `RemoteButton.stepsOf`)
 - **Mandare i tasti della musica all'apparecchio** → casse e cuffie suonano ciò che manda il
   telefono: brani e volume si cambiano al lettore del telefono (`dispatchMediaKeyEvent`) e al
   volume della musica, e compaiono solo se l'uscita audio è proprio quell'apparecchio. Il nome

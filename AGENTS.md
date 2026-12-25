@@ -29,7 +29,8 @@ Prodotto:
 1. Mai provare o indovinare una password, mai aggirare un accesso: è illegale e tradisce lo scopo.
 2. Mai disturbare segnali radio (jamming): è illegale e colpisce anche altri.
 3. Mai cambiare apparecchi o impostazioni altrui. Comandi solo agli apparecchi **della persona**, uno
-   per ogni suo tocco, mai ripetuti, mai di iniziativa dell'app: a un Bluetooth segnato «È mio»,
+   per ogni suo tocco (o i passi di una sequenza che ha composto lei, che si ferma al primo che non
+   arriva), mai ripetuti, mai di iniziativa dell'app: a un Bluetooth segnato «È mio»,
    accoppiato con il telefono o, per chi non si accoppia, a basso consumo; a un apparecchio della rete segnato «Lo conosco», senza uscire dalla
    rete di casa; a un tracker solo il suono, quello aperto a tutti (`Chime`) o, se è un Tile suo,
    con la chiave del suo account. Mai funzioni di aggiornamento, apparecchi medici, telecamere.

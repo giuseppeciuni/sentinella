@@ -6,6 +6,8 @@ import android.content.DialogInterface;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -15,6 +17,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -52,6 +55,8 @@ class RemotePages {
             null, RemoteKey.DIGIT_0, null}
     };
     private static final int PER_ROW = 3;
+    /** Fra un passo e l'altro di una sequenza: una TV appena accesa non sente subito. */
+    private static final long STEP_GAP_MS = 800L;
     /** I tasti della musica del telefono, per casse e cuffie che la stanno suonando. */
     private static final RemoteKey[] MUSIC = {RemoteKey.PREVIOUS, RemoteKey.PLAY_PAUSE,
         RemoteKey.NEXT, RemoteKey.VOLUME_DOWN, null, RemoteKey.VOLUME_UP};
@@ -73,6 +78,11 @@ class RemotePages {
     private LinearLayout ownBox = null;
     private TextView noteView = null;
     private String keysLook = "";
+    private final Handler later = new Handler(Looper.getMainLooper());
+    /** I passi della sequenza che sta partendo, null se non ce n'è. */
+    private List<RemoteButton> running = null;
+    private int runAt = 0;
+    private String runName = "";
     private EditText codeField = null;
 
     private final RemoteLink.Watcher watcher = new RemoteLink.Watcher() {
@@ -90,7 +100,11 @@ class RemotePages {
 
         @Override
         public void onResult(RemoteLink.Result result, String words) {
-            say(wordsOf(result, words));
+            if (running != null) {
+                stepDone(result, words);
+            } else {
+                say(wordsOf(result, words));
+            }
         }
 
         @Override
@@ -255,6 +269,8 @@ class RemotePages {
     }
 
     void stopLink() {
+        running = null;
+        later.removeCallbacksAndMessages(null);
         if (link != null) {
             link.leave();
             link = null;
@@ -725,7 +741,9 @@ class RemotePages {
         return new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (link != null) {
+                if (running != null) {
+                    say(s(R.string.rem_seq_wait));
+                } else if (link != null) {
                     say("");
                     link.press(remoteKey);
                 }
@@ -884,15 +902,43 @@ class RemotePages {
                     }
                 }), ui.below(12));
         }
+        if (possible && plainCount() >= 2) {
+            ownBox.addView(ui.secondary(R.drawable.ic_play, s(R.string.rem_seq_new),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        editSequence(-1);
+                    }
+                }), ui.below(10));
+        }
+    }
+
+    /** Quanti pulsanti non sono sequenze: solo quelli possono entrare in una. */
+    private int plainCount() {
+        int count = 0;
+        for (RemoteButton button : buttons) {
+            if (!button.isSequence()) {
+                count = count + 1;
+            }
+        }
+        return count;
     }
 
     private View ownRow(final int index, boolean possible) {
         final RemoteButton button = buttons.get(index);
         LinearLayout line = ui.line();
-        LinearLayout press = ui.primary(0, button.name, new View.OnClickListener() {
+        int icon = 0;
+        if (button.isSequence()) {
+            icon = R.drawable.ic_play;
+        }
+        LinearLayout press = ui.primary(icon, button.name, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                send(button.target, button.code);
+                if (button.isSequence()) {
+                    play(button);
+                } else {
+                    send(button.target, button.code);
+                }
             }
         });
         if (!possible) {
@@ -904,9 +950,19 @@ class RemotePages {
             Ui.SOFT, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    edit(index);
+                    if (button.isSequence()) {
+                        editSequence(index);
+                    } else {
+                        edit(index);
+                    }
                 }
             }));
+        if (button.isSequence()) {
+            LinearLayout row = ui.column();
+            row.addView(line);
+            row.addView(ui.label(joined(button.steps), 14, Ui.SOFT, false), ui.below(4));
+            return row;
+        }
         byte[] now = null;
         if (link != null) {
             now = link.values.get(button.target);
@@ -932,8 +988,172 @@ class RemotePages {
         host.open(MainActivity.PAGE_BUTTON);
     }
 
+    private static String joined(List<String> steps) {
+        StringBuilder out = new StringBuilder();
+        for (String step : steps) {
+            if (out.length() > 0) {
+                out.append(" → ");
+            }
+            out.append(step);
+        }
+        return out.toString();
+    }
+
+    // ---------------------------------------------------------------- sequenze
+
+    /**
+     * Fa o cambia una sequenza: si toccano i pulsanti nell'ordine in cui devono partire. Solo
+     * pulsanti, mai altre sequenze.
+     */
+    private void editSequence(final int index) {
+        final List<String> chosen = new ArrayList<String>();
+        String name = "";
+        if (index >= 0) {
+            chosen.addAll(buttons.get(index).steps);
+            name = buttons.get(index).name;
+        }
+        final EditText field = ui.field(s(R.string.rem_seq_name_hint), name);
+        LinearLayout box = ui.column();
+        int pad = ui.dp(20);
+        box.setPadding(pad, ui.dp(8), pad, ui.dp(8));
+        box.addView(ui.label(s(R.string.rem_seq_text), 15, Ui.SOFT, false));
+        box.addView(field, ui.below(10));
+        LinearLayout list = ui.column();
+        box.addView(list, ui.below(4));
+        drawChoices(list, chosen);
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(box);
+        AlertDialog.Builder builder = new AlertDialog.Builder(host)
+            .setTitle(s(R.string.rem_seq_title))
+            .setView(scroll)
+            .setPositiveButton(s(R.string.rem_save), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    saveSequence(index, field.getText().toString(), chosen);
+                }
+            })
+            .setNegativeButton(s(R.string.action_not_now), null);
+        if (index >= 0) {
+            builder.setNeutralButton(s(R.string.rem_delete), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    buttons.remove(index);
+                    changed();
+                }
+            });
+        }
+        builder.show();
+    }
+
+    private void drawChoices(final LinearLayout list, final List<String> chosen) {
+        list.removeAllViews();
+        for (final RemoteButton button : buttons) {
+            if (button.isSequence()) {
+                continue;
+            }
+            int at = chosen.indexOf(button.name);
+            View.OnClickListener toggle = new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (chosen.contains(button.name)) {
+                        chosen.remove(button.name);
+                    } else if (chosen.size() < RemoteButton.MAX_STEPS) {
+                        chosen.add(button.name);
+                    }
+                    drawChoices(list, chosen);
+                }
+            };
+            LinearLayout row = ui.secondary(0, button.name, toggle);
+            if (at >= 0) {
+                row = ui.primary(0, (at + 1) + ". " + button.name, toggle);
+            }
+            list.addView(row, ui.below(8));
+        }
+    }
+
+    private void saveSequence(int index, String name, List<String> chosen) {
+        RemoteButton sequence = RemoteButton.sequence(name, chosen);
+        if (sequence == null) {
+            say(s(R.string.rem_seq_need));
+            return;
+        }
+        if (index >= 0) {
+            buttons.set(index, sequence);
+        } else if (buttons.size() >= RemoteButton.MAX_BUTTONS) {
+            say(s(R.string.rem_full, RemoteButton.MAX_BUTTONS));
+            return;
+        } else {
+            buttons.add(sequence);
+        }
+        changed();
+    }
+
+    /** I pulsanti sono cambiati qui: si salvano e si ridisegnano. */
+    private void changed() {
+        saveButtons();
+        keysLook = "";
+        draw();
+    }
+
+    /** Fa partire una sequenza: un passo, la sua risposta, una pausa, il passo dopo. */
+    private void play(RemoteButton sequence) {
+        if (running != null) {
+            say(s(R.string.rem_seq_wait));
+            return;
+        }
+        List<RemoteButton> steps = RemoteButton.stepsOf(sequence, buttons);
+        if (steps.isEmpty() || link == null || !link.open) {
+            say(s(R.string.rem_failed));
+            return;
+        }
+        running = steps;
+        runAt = 0;
+        runName = sequence.name;
+        nextStep.run();
+    }
+
+    private final Runnable nextStep = new Runnable() {
+        @Override
+        public void run() {
+            if (running == null) {
+                return;
+            }
+            if (link == null || !link.open) {
+                running = null;
+                say(s(R.string.rem_failed));
+                return;
+            }
+            RemoteButton step = running.get(runAt);
+            runAt = runAt + 1;
+            say(s(R.string.rem_seq_step, runAt, running.size(), step.name));
+            link.send(step.target, step.code);
+        }
+    };
+
+    /**
+     * Com'è andato un passo. Se non è arrivato, o non si sa, la sequenza si ferma: ciò che
+     * viene dopo potrebbe avere senso solo dopo di lui.
+     */
+    private void stepDone(RemoteLink.Result result, String words) {
+        boolean good = result == RemoteLink.Result.DONE || result == RemoteLink.Result.SENT;
+        if (good && runAt < running.size()) {
+            later.postDelayed(nextStep, STEP_GAP_MS);
+        } else if (good) {
+            running = null;
+            say(s(R.string.rem_seq_done, runName));
+        } else {
+            String failed = running.get(runAt - 1).name;
+            running = null;
+            say(s(R.string.rem_seq_stopped, failed, wordsOf(result, words)));
+        }
+    }
+
     /** Un tocco, un comando. */
     void send(String target, byte[] code) {
+        if (running != null) {
+            say(s(R.string.rem_seq_wait));
+            return;
+        }
         if (link != null && link.open) {
             say("");
             link.send(target, code);

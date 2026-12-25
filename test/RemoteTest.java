@@ -92,6 +92,35 @@ public class RemoteTest {
                 + "]}").isEmpty());
     }
 
+    /** Una sequenza manda gli altri pulsanti nell'ordine, e mai un'altra sequenza. */
+    private static void testSequence() {
+        RemoteButton on = new RemoteButton();
+        on.name = "Accendi";
+        on.target = "gatt/a/b/0";
+        on.code = new byte[] {1};
+        RemoteButton hdmi = new RemoteButton();
+        hdmi.name = "HDMI 2";
+        hdmi.target = "gatt/a/b/0";
+        hdmi.code = new byte[] {2};
+        check("Una sequenza vuole un nome e almeno due passi",
+            RemoteButton.sequence("Cinema", Arrays.asList("Accendi")) == null
+            && RemoteButton.sequence(" ", Arrays.asList("Accendi", "HDMI 2")) == null);
+        RemoteButton cinema = RemoteButton.sequence("Cinema",
+            Arrays.asList("Accendi", "HDMI 2", "Cinema", "Sparito"));
+        List<RemoteButton> all = RemoteButton.load(RemoteButton.save(
+            Arrays.asList(on, hdmi, cinema)));
+        check("La sequenza si ritrova con i suoi passi", all.size() == 3
+            && all.get(2).isSequence() && all.get(2).steps.size() == 4);
+        List<RemoteButton> steps = RemoteButton.stepsOf(all.get(2), all);
+        check("Parte ciò che c'è, in ordine, mai un'altra sequenza", steps.size() == 2
+            && steps.get(0).name.equals("Accendi") && steps.get(1).name.equals("HDMI 2"));
+        check("Passi solo con il target delle sequenze, e una sequenza senza passi non c'è",
+            RemoteButton.load("{\"buttons\":[{\"name\":\"a\",\"target\":\"gatt/x\","
+                + "\"code\":\"01\",\"steps\":[\"b\",\"c\"]}]}").get(0).steps.isEmpty()
+            && RemoteButton.load("{\"buttons\":[{\"name\":\"a\",\"target\":\"seq\","
+                + "\"code\":\"\"}]}").isEmpty());
+    }
+
     private static BleRules.Function function(String service, String id, int properties) {
         return new BleRules.Function(BleRules.id(service), BleRules.id(id), 0, properties);
     }
@@ -261,6 +290,7 @@ public class RemoteTest {
     public static void main(String[] args) throws Exception {
         testCode();
         testMemory();
+        testSequence();
         testRules();
         testDevice();
         testNetwork();
