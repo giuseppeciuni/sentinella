@@ -199,6 +199,8 @@ public class RadioRules {
         public long askedAt = 0;
         /** Produttore del prefisso dell'indirizzo, solo se l'indirizzo è pubblico. */
         public String ouiMaker = "";
+        /** Beacon riconosciuto dall'annuncio (iBeacon, AltBeacon, Eddystone), oppure null. */
+        public Beacon beacon = null;
 
         /** Registra una lettura: limiti, conteggio e intervallo dal precedente. */
         public void heard(int reading, long at, BleDevice previous) {
@@ -243,6 +245,9 @@ public class RadioRules {
             }
             if (tracker != null) {
                 return trackerType(tracker.type, lang);
+            }
+            if (beacon != null) {
+                return "Beacon " + beacon.format;
             }
             if (!maker.isEmpty()) {
                 return lang.pick("Dispositivo " + maker, maker + " device");
@@ -775,6 +780,118 @@ public class RadioRules {
         return device;
     }
 
+    // ---------------------------------------------------------------- beacon
+
+    /**
+     * Un beacon: un trasmettitore fisso che ripete un codice perché i telefoni capiscano dove
+     * sono (negozi, musei, uffici). id resta lo stesso anche se l'indirizzo cambia; vuoto se il
+     * formato non ne ha uno fisso (Eddystone TLM ed EID).
+     */
+    public static final class Beacon {
+        public final String format;
+        public final String id;
+
+        Beacon(String format, String id) {
+            this.format = format;
+            this.id = id;
+        }
+
+        /** La chiave nel registro dei beacon; vuota se non si può seguire. */
+        public String key() {
+            if (id.isEmpty()) {
+                return "";
+            }
+            return "beacon:" + format + ":" + id;
+        }
+    }
+
+    private static final int APPLE = 0x004C;
+    private static final int EDDYSTONE = 0xFEAA;
+
+    /**
+     * Cerca un beacon nei byte di un annuncio: pezzi di lunghezza, tipo, contenuto. Ostile: ogni
+     * lunghezza si controlla prima di leggere. Null se non è un beacon.
+     */
+    public static Beacon beaconOf(byte[] raw) {
+        if (raw == null) {
+            return null;
+        }
+        int index = 0;
+        while (index < raw.length) {
+            int length = raw[index] & 0xFF;
+            // Lunghezza zero: il resto è riempitivo; troppo lunga: annuncio rotto
+            if (length == 0 || index + 1 + length > raw.length || length < 2) {
+                return null;
+            }
+            int type = raw[index + 1] & 0xFF;
+            int start = index + 2;
+            int size = length - 1;
+            Beacon found = null;
+            if (type == 0xFF && size >= 4) {
+                found = manufacturerBeacon(raw, start, size);
+            } else if (type == 0x16 && size >= 3 && le16(raw, start) == EDDYSTONE) {
+                found = eddystone(raw, start + 2, size - 2);
+            }
+            if (found != null) {
+                return found;
+            }
+            index = index + 1 + length;
+        }
+        return null;
+    }
+
+    private static Beacon manufacturerBeacon(byte[] raw, int start, int size) {
+        int company = le16(raw, start);
+        int from = start + 2;
+        int left = size - 2;
+        if (company == APPLE && left >= 23 && raw[from] == 0x02 && raw[from + 1] == 0x15) {
+            String uuid = hex(raw, from + 2, 16);
+            int major = be16(raw, from + 18);
+            int minor = be16(raw, from + 20);
+            return new Beacon("iBeacon", uuid + "-" + major + "-" + minor);
+        }
+        if (left >= 22 && (raw[from] & 0xFF) == 0xBE && (raw[from + 1] & 0xFF) == 0xAC) {
+            return new Beacon("AltBeacon", hex(raw, from + 2, 20));
+        }
+        return null;
+    }
+
+    private static Beacon eddystone(byte[] raw, int start, int size) {
+        if (size < 1) {
+            return null;
+        }
+        int frame = raw[start] & 0xFF;
+        if (frame == 0x00 && size >= 18) {
+            // UID: potenza, poi 10 byte di spazio dei nomi e 6 di istanza
+            return new Beacon("Eddystone", hex(raw, start + 2, 16));
+        }
+        if (frame == 0x10 && size >= 3) {
+            // URL: potenza, schema, indirizzo compresso; fisso finché non lo cambiano
+            return new Beacon("Eddystone", hex(raw, start + 2, Math.min(size - 2, 18)));
+        }
+        if (frame == 0x20 || frame == 0x30) {
+            // Telemetria o identità che cambia: è un beacon, ma non si può seguire
+            return new Beacon("Eddystone", "");
+        }
+        return null;
+    }
+
+    private static int le16(byte[] raw, int at) {
+        return (raw[at] & 0xFF) | ((raw[at + 1] & 0xFF) << 8);
+    }
+
+    private static int be16(byte[] raw, int at) {
+        return ((raw[at] & 0xFF) << 8) | (raw[at + 1] & 0xFF);
+    }
+
+    private static String hex(byte[] raw, int at, int count) {
+        StringBuilder text = new StringBuilder();
+        for (int index = 0; index < count; index++) {
+            text.append(String.format(Locale.ROOT, "%02X", raw[at + index] & 0xFF));
+        }
+        return text.toString();
+    }
+
     // ---------------------------------------------------------------- Bluetooth classico
 
     /** Tipo di Bluetooth secondo Android: solo classico. */
@@ -827,6 +944,25 @@ public class RadioRules {
 
     public static boolean isMicrophone(int deviceClass) {
         return deviceClass == MICROPHONE;
+    }
+
+    /** Cuffie con microfono e vivavoce, come BluetoothClass.Device li chiama. */
+    private static final int HEADSET = 0x0404;
+    private static final int HANDS_FREE = 0x0408;
+
+    /**
+     * Vero se dichiara di avere un microfono: la classe del Bluetooth classico (cuffie con
+     * microfono, vivavoce, microfono) o un nome che lo dice. Lo scrive l'apparecchio stesso: un
+     * indizio, mai una prova, e chi registra di nascosto di solito non lo dichiara.
+     */
+    public static boolean hasMicrophone(BleDevice device) {
+        int declared = device.deviceClass & 0x1FFC;
+        if (declared == MICROPHONE || declared == HEADSET || declared == HANDS_FREE) {
+            return true;
+        }
+        String name = device.name.toLowerCase(Locale.ROOT);
+        return name.contains("headset") || name.contains("microphone")
+            || name.contains("microfono") || name.matches(".*\\bmic\\b.*");
     }
 
     /** Il disegno secondo la classe dichiarata; null se la classe non basta a dirlo. */
@@ -980,6 +1116,32 @@ public class RadioRules {
             }
             sighting.type = device.tracker.type;
             sighting.state = device.tracker.state;
+            sighting.lastSeen = now;
+            sighting.rssi = device.rssi;
+            sighting.places.add(place);
+            return sighting;
+        }
+
+        /**
+         * Registra un beacon visto adesso: per la sua identità, non per l'indirizzo, che può
+         * cambiare. Nel registro dei beacon, mai in quello dei tracker.
+         */
+        public synchronized Sighting recordBeacon(BleDevice device, int place, long now) {
+            if (device.beacon == null || device.tracker != null) {
+                return null;
+            }
+            String key = device.beacon.key();
+            if (key.isEmpty()) {
+                return null;
+            }
+            Sighting sighting = sightings.get(key);
+            if (sighting == null) {
+                sighting = new Sighting();
+                sighting.address = key;
+                sighting.firstSeen = now;
+                sightings.put(key, sighting);
+            }
+            sighting.type = "Beacon " + device.beacon.format;
             sighting.lastSeen = now;
             sighting.rssi = device.rssi;
             sighting.places.add(place);

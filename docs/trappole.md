@@ -167,6 +167,12 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
 - **Cambiare il formato di `storico.txt` senza pensarci** → come per `censimento.txt`: campi nuovi
   solo in fondo alla riga, e chiedi prima. `parse` ignora i campi in più, così il proprietario può
   tornare a una versione vecchia senza perdere lo storico. (`Timeline`)
+- **Avvisare «ricompare» a ogni giro in cui il Bluetooth lo risente** → il controllo continuo
+  passa ogni 5-10 minuti e ascolta 10 secondi: un giro saltato per caso sembrerebbe un ritorno.
+  Ricompare solo chi torna dopo `Comeback.AWAY_MS` (30 minuti) di silenzio, o chi non c'era
+  quando la persona l'ha scelto. L'ascolto arriva ogni secondo: il file `comeback` si riscrive al
+  massimo una volta al minuto, o quando qualcuno torna. Un tracker o un telefono che cambia
+  indirizzo diventa un'altra chiave: la scheda lo dice. (`Inspector.noticeComeback`)
 
 ## Posizione
 
@@ -501,6 +507,13 @@ AOSP) sono nelle note sul ramo locale `wip/appunti`, cartella `spec/` (vedi `doc
   pericolosa: il testo accanto lo dice sempre, mai il colore da solo. (`Rows.attempt`)
 - **Mettere «Fallo suonare» in fondo alla scheda** → il proprietario lo vuole fra le prime cose,
   subito sotto «Localizza» (`DevicePages.renderDetail`).
+- **Seguire un beacon per indirizzo, o metterlo nel registro dei tracker** → l'indirizzo può
+  cambiare, l'identità del beacon (UUID con major e minor, o l'id di AltBeacon ed Eddystone) no:
+  `TrackerLog.recordBeacon` usa `Beacon.key()`. Il registro è un altro (`beacon_log`), nello
+  stesso formato: le versioni vecchie non lo leggono, e la sezione Tracker non mostra beacon.
+  Un beacon fermo è «fermo, non è un tracker»; solo se si sente in posti diversi a distanza di
+  tempo diventa da verificare (`Verdict.addTravellingBeacon`). Eddystone TLM ed EID non hanno
+  un'identità fissa: si riconoscono ma non si seguono.
 
 ## Localizza e radar
 

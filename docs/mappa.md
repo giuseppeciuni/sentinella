@@ -1,6 +1,6 @@
 # Mappa del codice
 
-Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 149 classi in un solo pacchetto.
+Tutto il codice sta in `app/src/main/java/com/ciunix/sentinella/`, 151 classi in un solo pacchetto.
 Le classi segnate **M** sono del motore: niente Android, si compilano con `javac` e si collaudano
 con `test/*.java`. Le altre sono "colla" Android. Per ogni classe: che cosa fa, e chi la usa. Le
 risorse: `res/values*/strings.xml` (testi), `res/drawable/` (80 icone vettoriali, `ic_*`),
@@ -54,7 +54,8 @@ Sezioni (una classe ciascuna, costruttore `(MainActivity host, Ui ui)`, metodo `
 - `TrackerPages`: tracker; radar, «Cerca tracker adesso» (`MODE_TRACKERS`), un elenco che unisce
   l'ultima ricerca e l'ascolto, chi segue in cima, «Sono in un altro posto».
 - `LookPages`: Stanza. «Cerca un obiettivo», «Controllo guidato» con il suo stato, «Guarda da
-  vicino», il radar di ciò che è forte abbastanza da essere qui (da -70 dBm), i resoconti.
+  vicino», il radar di ciò che è forte abbastanza da essere qui (da -70 dBm), i microfoni
+  Bluetooth dichiarati (`RadioRules.hasMicrophone`, dal vivo e dalla ricerca classica), i resoconti.
 - `GuidePages`: Guida. Indice con «Se trovi qualcosa» in evidenza, capitoli (`renderChapter`), i
   passi per una cosa trovata (`setFound`), «Componi il 112» (apre il telefono con il numero
   scritto, non chiama).
@@ -122,6 +123,10 @@ Censimento
   della prima volta (`noteDns`) e gli altri router con lo stesso nome (`otherRouters`);
   `Census.remove` toglie un dispositivo («Togli dall'elenco»). Da `Inspector` (scrive),
   `DevicePages`, `Overview`, `GuardService`, `CameraActivity`, `RoomCheck`.
+- `Comeback` **M**: «Avvisami se ricompare»: le cose scelte e quando le ho sentite l'ultima
+  volta; ricompare chi torna dopo `AWAY_MS` (30 minuti) o non c'era quando è stato scelto. Da
+  `Inspector` (ascolto dal vivo e controlli, avviso con `GuardService.tellComeback`) e
+  `DevicePages` (la scelta).
 - `Timeline` **M**: lo storico dei Bluetooth sentiti, tracker compresi: una visita per indirizzo
   e per rete del telefono (`Place`, riconosciuta come in `Census.find`), chiusa quando ascolto e
   per 3 minuti non lo sento, dopo mezz'ora senza notizie (così il controllo continuo, 10 secondi
@@ -252,7 +257,8 @@ Radio e tracker
 - `RadioRules` **M**: regole per reti Wi-Fi sospette, tracker e apparecchi Bluetooth, anche
   classici (`classifyClassic`, la classe dichiarata);
   `nearnessShort` (le quattro distanze a parole); `TrackerLog` (avvistamenti per capire se un
-  tracker segue la persona).
+  tracker segue la persona; lo stesso formato, in una voce sua, per i beacon con
+  `recordBeacon`); `beaconOf` (iBeacon, AltBeacon, Eddystone dai byte dell'annuncio).
 - `BleSession`: una ricerca Bluetooth LE, per un controllo (`start`) o dal vivo (`startLive`). Da
   `Inspector`, `LiveSignals`.
 - `Chime` **M**: le regole per far suonare un tracker (funzioni, comandi, lettura della risposta).
@@ -263,6 +269,9 @@ Radio e tracker
 - `Attempts` **M**: l'ultimo tentativo di collegarsi a ogni apparecchio («Accoppia», «Chiedi
   all'apparecchio», «Fallo suonare», «Telecomando») e com'è andato, in memoria finché l'app è
   aperta. Lo scrivono `Pairing`, `TechPages`, `RingPanel`, `RemotePages`; lo mostra `Rows`.
+- `Linked`: quali accoppiati sono collegati al telefono adesso (profili A2DP e Headset, GATT),
+  in sola lettura. Da `DevicePages` (riga «Collegato al telefono adesso») e `BluetoothPages`;
+  `LeftBehind` lo aggiorna a ogni collegamento o scollegamento.
 - `LeftBehind`: «Avvisami se resta indietro». Ricevitore del manifest per `ACL_DISCONNECTED`
   e `ACL_CONNECTED`: se un accoppiato «È mio» scelto dalla persona si scollega e non torna in
   `WAIT_MS`, una notifica sul suo canale. La scelta la mette `DevicePages`.

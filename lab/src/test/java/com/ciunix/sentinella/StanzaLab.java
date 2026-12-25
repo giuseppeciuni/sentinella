@@ -119,6 +119,7 @@ public class StanzaLab {
 
     @Test public void italiano() throws Exception {
         giro("s");
+        assertNotNull("i microfoni Bluetooth", Aiuti.testo(a.root(), "Microfoni Bluetooth"));
         // Un resoconto aperto dalla sezione: Indietro torna alla sezione, non all'inizio del controllo
         View row = resoconto(a.root(), "Casa Vacanze Mare");
         assertNotNull("la riga del resoconto", row);

@@ -95,6 +95,18 @@
     <string name="dev_show_video">Show the video</string>
     <string name="dev_no_admin_page">It offers no administration page: it is usually controlled only from its maker\'s app.</string>
     <string name="dev_change_name">Change name or type</string>
+    <string name="dev_linked_yes">Connected to the phone now</string>
+    <string name="dev_linked_no">Not connected to the phone now</string>
+    <string name="dev_linked_settings">Connect or disconnect in settings</string>
+    <string name="dev_linked_no_settings">This phone does not open the Bluetooth settings from here: look for them in the settings.</string>
+    <string name="dev_back_on">Tell me if it comes back</string>
+    <string name="dev_back_off">Stop telling me if it comes back</string>
+    <string name="dev_back_note">I tell you when it comes back after at least half an hour of silence, while the app is listening or with the continuous check. A tracker or a phone that changes address may slip past me.</string>
+    <string name="back_channel">Things that came back</string>
+    <string name="back_channel_text">Something you chose is close to you again</string>
+    <string name="back_title">%1$s is here again</string>
+    <string name="back_text">I had not heard it for at least half an hour, or it was not there when you chose it. Open it in Sentinella to locate it.</string>
+    <string name="back_unnamed">Something you chose</string>
     <string name="dev_left_on">Tell me if it gets left behind</string>
     <string name="dev_left_off">Stop telling me if it gets left behind</string>
     <string name="dev_left_note">If it disconnects from the phone and does not come back within a few seconds, I send you a notice. It also comes if you turn it off or put it in its case: check that you have it.</string>
@@ -774,6 +786,12 @@
     <string name="stanza_close_text">Magnifier and photo, for a suspicious detail</string>
     <string name="stanza_radar">In this room</string>
     <string name="stanza_radar_line">Only what transmits strongly, so it may be in here. Whatever is off does not show up.</string>
+    <string name="stanza_mics">Bluetooth microphones</string>
+    <string name="stanza_mics_line">What declares a microphone: headsets, hands-free kits, microphones. The device says so itself: a clue, not proof, and something recording in secret usually does not say so.</string>
+    <string name="stanza_mics_none">Right now I do not hear devices that declare a microphone. What is off, or does not declare it, I cannot see.</string>
+    <string name="stanza_mics_classic">Also search for those that do not advertise</string>
+    <string name="stanza_mic_declared">declares a microphone</string>
+    <string name="stanza_mic_classic">from the classic Bluetooth search</string>
     <string name="stanza_radar_empty">No strong signal nearby right now.</string>
     <string name="stanza_start_text">One stop at a time, about ten minutes. At the end, a report with the photos.</string>
     <string name="stanza_lens_how">Lights low, from half a metre, one object at a time.</string>
@@ -972,6 +990,8 @@
     <string name="radio_paired">Paired with the phone</string>
     <string name="radio_paired_quiet">paired, not heard right now</string>
     <string name="radio_paired_state">paired</string>
+    <string name="radio_linked">connected</string>
+    <string name="radio_beacon">fixed, not a tracker</string>
     <!-- telecomando, fine -->
     <!-- storico -->
     <string name="hist_title">History</string>

@@ -243,6 +243,9 @@ class BleSession extends ScanCallback {
             device.rawCut = length > MAX_RAW;
             device.raw = new byte[Math.min(length, MAX_RAW)];
             System.arraycopy(bytes, 0, device.raw, 0, device.raw.length);
+            if (device.tracker == null) {
+                device.beacon = RadioRules.beaconOf(device.raw);
+            }
         }
         device.legacy = flag(result.isLegacy());
         device.connectable = flag(result.isConnectable());

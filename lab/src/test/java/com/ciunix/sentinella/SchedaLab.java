@@ -126,11 +126,15 @@ public class SchedaLab {
         String key = "ble:" + SPEAKER;
         a.openDetail(key);
         assertNull("prima va segnato come suo", Aiuti.testo(root(), "Avvisami se resta indietro"));
+        assertNotNull("ciò che non è suo può avvisare se ricompare",
+            Aiuti.testo(root(), "Avvisami se ricompare"));
         Inspector.setTrusted(a, key, true);
         a.render();
         Aiuti.tocca(Aiuti.testo(root(), "Avvisami se resta indietro"));
         assertTrue("la scelta resta", LeftBehind.watched(a).contains(key));
         assertNotNull(Aiuti.testo(root(), "Non avvisarmi più se resta indietro"));
+        assertNotNull("collegare si fa nelle impostazioni",
+            Aiuti.testo(root(), "Collega o scollega nelle impostazioni"));
         Shot.take(a, "tn-resta-indietro", true);
 
         android.app.NotificationManager manager = (android.app.NotificationManager)

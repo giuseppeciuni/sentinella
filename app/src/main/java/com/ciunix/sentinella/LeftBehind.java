@@ -67,6 +67,8 @@ public class LeftBehind extends BroadcastReceiver {
         }
         final Context app = context.getApplicationContext();
         final String key = Bonds.keyOf(device);
+        // Per tutti, non solo per chi è tenuto d'occhio: la scheda dice chi è collegato
+        Linked.heard(key, BluetoothDevice.ACTION_ACL_CONNECTED.equals(intent.getAction()));
         if (!watched(app).contains(key)) {
             return;
         }

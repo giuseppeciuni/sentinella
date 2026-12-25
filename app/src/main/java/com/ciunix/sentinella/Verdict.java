@@ -115,6 +115,8 @@ public class Verdict {
         public List<RadioRules.WifiNet> networks = null;
         public List<RadioRules.BleDevice> bluetooth = null;
         public RadioRules.TrackerLog trackerLog = null;
+        /** I beacon visti per identità, in un registro loro; null se non c'è. */
+        public RadioRules.TrackerLog beaconLog = null;
         /** Censimento, per i nomi dati dall'utente; null se non c'è. */
         public Census census = null;
         public Set<String> trusted = new HashSet<String>();
@@ -834,7 +836,17 @@ public class Verdict {
             + "produttore fanno pensare a una telecamera o a un tracker.",
             "A Bluetooth device close by. Neither its name nor its maker suggest a camera or "
             + "a tracker.");
-        if (device.name.isEmpty() && device.maker.isEmpty()) {
+        if (device.beacon != null) {
+            finding.title = lang.pick("Beacon, non un tracker", "Beacon, not a tracker");
+            finding.what = lang.pick("Un beacon: un piccolo trasmettitore fisso che ripete un "
+                + "codice, perché il telefono dei clienti capisca dove si trova (negozi, musei, "
+                + "uffici, alberghi). Di solito serve solo a questo: non è fatto per registrare "
+                + "né per seguire chi passa. Se lo senti in posti diversi, diventa da verificare.",
+                "A beacon: a small fixed transmitter that repeats a code, so that customers' "
+                + "phones know where they are (shops, museums, offices, hotels). Usually that is "
+                + "all it does: it is not made to record or to follow people. If you hear it in "
+                + "different places, it becomes something to check.");
+        } else if (device.name.isEmpty() && device.maker.isEmpty()) {
             finding.what = lang.pick("Un apparecchio Bluetooth qui vicino che non dice né il "
                 + "suo nome né chi l'ha fatto: non so che cosa sia.",
                 "A Bluetooth device close by that gives neither its name nor its maker: I do "
@@ -963,6 +975,12 @@ public class Verdict {
         } else if (!device.maker.isEmpty()) {
             line = line + "\n" + device.maker;
         }
+        if (device.beacon != null) {
+            line = line + "\nbeacon " + device.beacon.format;
+            if (!device.beacon.id.isEmpty()) {
+                line = line + " " + device.beacon.id;
+            }
+        }
         if (device.deviceClass != 0) {
             line = line + "\n" + lang.pick("classico, classe ", "classic, class ")
                 + String.format(Locale.ROOT, "0x%04X", device.deviceClass);
@@ -977,6 +995,10 @@ public class Verdict {
         for (RadioRules.BleDevice device : input.bluetooth) {
             if (device.tracker != null) {
                 addTracker(input, device);
+            } else if (device.beacon != null && input.beaconLog != null
+                    && RadioRules.TrackerLog.isFollowing(
+                        input.beaconLog.get(device.beacon.key()))) {
+                addTravellingBeacon(device);
             } else if (device.nameReason != null && device.kind == RadioRules.CLASSIC) {
                 addClassic(device);
             } else if (device.nameReason != null) {
@@ -1008,6 +1030,37 @@ public class Verdict {
                 findings.add(finding);
             }
         }
+    }
+
+    /**
+     * Un beacon sentito in posti diversi a distanza di tempo. Un beacon sta fermo in un negozio:
+     * se viaggia con la persona qualcuno può usarlo come tracker. Da verificare, mai certo.
+     */
+    private void addTravellingBeacon(RadioRules.BleDevice device) {
+        Finding finding = new Finding();
+        finding.source = Source.BLUETOOTH;
+        finding.level = Level.WARN;
+        finding.key = "ble:" + device.address;
+        finding.title = lang.pick("Beacon sentito in posti diversi",
+            "Beacon heard in different places");
+        sketch(finding, Symbol.TRACKER, device.title(lang), Advice.forTracker(true, lang));
+        finding.type = lang.pick("Beacon che viaggia", "Travelling beacon");
+        finding.signal = finding.key;
+        finding.technical = bleLine(device, lang);
+        finding.subtitle = device.title(lang) + " · " + RadioRules.nearness(device.rssi, lang);
+        finding.what = lang.pick("Un beacon di solito sta fermo in un negozio o in un ufficio. "
+            + "Questo l'ho sentito in posti diversi a distanza di tempo: forse viaggia con te, "
+            + "e qualcuno potrebbe usarlo come tracker. Può anche essere uno dei tuoi oggetti.",
+            "A beacon usually stays still in a shop or an office. I heard this one in different "
+            + "places some time apart: it may be travelling with you, and someone could use it "
+            + "as a tracker. It may also be one of your own things.");
+        finding.advice = lang.pick("Cercalo con «Localizza» nelle tue cose: borsa, giacca, "
+            + "auto. Se lo trovi e non è tuo: ",
+            "Look for it with “Locate” among your things: bag, jacket, car. If you find it and "
+            + "it is not yours: ") + advicePlace(lang);
+        finding.details.add(lang.pick("Segnale: ", "Signal: ") + device.rssi + " dBm");
+        finding.details.add("Beacon " + device.beacon.format + " " + device.beacon.id);
+        findings.add(finding);
     }
 
     /**

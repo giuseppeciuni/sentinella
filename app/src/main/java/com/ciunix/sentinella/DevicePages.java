@@ -5,6 +5,8 @@ import android.content.DialogInterface;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.view.Gravity;
+import android.content.Intent;
+import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -857,6 +859,7 @@ class DevicePages implements Signals.Listener {
         } else {
             addSignalActions(finding);
         }
+        addComeback(finding);
         addAbout(finding);
         if (entry != null) {
             addExposure(finding, net);
@@ -1295,6 +1298,101 @@ class DevicePages implements Signals.Listener {
     }
 
     /**
+     * Se un accoppiato è collegato al telefono adesso, e la strada per collegarlo o scollegarlo:
+     * le impostazioni di Android, perché alle app quel comando non è concesso.
+     */
+    private void addLinked(final Verdict.Finding finding) {
+        if (Bonds.get(host, finding.key) == null) {
+            return;
+        }
+        final String key = finding.key;
+        Linked.refresh(host, new Runnable() {
+            @Override
+            public void run() {
+                if (MainActivity.PAGE_DETAIL.equals(host.currentPage()) && key.equals(detailKey)) {
+                    host.render();
+                }
+            }
+        });
+        Boolean connected = Linked.isConnected(key);
+        if (connected != null) {
+            int text = R.string.dev_linked_no;
+            if (connected.booleanValue()) {
+                text = R.string.dev_linked_yes;
+            }
+            addFact(R.drawable.ic_bluetooth, s(text));
+        }
+        addAction(R.drawable.ic_gear, s(R.string.dev_linked_settings), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                try {
+                    host.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                } catch (RuntimeException error) {
+                    // Un telefono senza quella pagina: lo dico invece di chiudermi
+                    host.toast(s(R.string.dev_linked_no_settings));
+                }
+            }
+        });
+    }
+
+    /**
+     * «Avvisami se ricompare»: per ciò che la persona non ha segnato come suo. Le voci sui
+     * rischi e le reti del controllo non sono cose che vanno e vengono.
+     */
+    private void addComeback(final Verdict.Finding finding) {
+        final String key = finding.key;
+        if (finding.trusted || key.isEmpty() || key.startsWith("risk:") || key.startsWith("net:")) {
+            return;
+        }
+        final boolean on = Inspector.comeback(host).isWatched(key);
+        String text = s(R.string.dev_back_on);
+        if (on) {
+            text = s(R.string.dev_back_off);
+        }
+        final boolean here = isHereNow(finding);
+        addAction(R.drawable.ic_eye, text, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Inspector.watchComeback(host, key, !on, here);
+                host.render();
+            }
+        });
+        if (on) {
+            addNote(s(R.string.dev_back_note));
+        }
+    }
+
+    /**
+     * Se adesso c'è: si sente dal vivo, o l'ultimo controllo, recente, l'ha visto in rete. Chi
+     * non c'è quando viene scelto, alla prima volta che torna è già «ricomparso».
+     */
+    private boolean isHereNow(Verdict.Finding finding) {
+        if (!finding.signal.isEmpty() && host.signals().rssiOf(finding.signal) != Radar.UNHEARD) {
+            return true;
+        }
+        Inspector.Outcome outcome = Inspector.getLastOutcome();
+        if (outcome == null || outcome.input == null
+                || System.currentTimeMillis() - outcome.time > Comeback.AWAY_MS) {
+            return false;
+        }
+        if (outcome.input.scan != null) {
+            for (NetworkScanner.Device device : outcome.input.scan.devices) {
+                if (finding.key.equals(device.key)) {
+                    return true;
+                }
+            }
+        }
+        if (outcome.input.bluetooth != null) {
+            for (RadioRules.BleDevice device : outcome.input.bluetooth) {
+                if (finding.key.equals("ble:" + device.address)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * «Avvisami se resta indietro»: solo per un Bluetooth accoppiato e segnato «È mio», perché
      * solo ciò che si collega al telefono fa sapere quando si scollega.
      */
@@ -1343,6 +1441,7 @@ class DevicePages implements Signals.Listener {
         // Accoppiare solo ciò che non è un tracker; il suono dei tracker sta più in alto
         if (finding.source == Verdict.Source.BLUETOOTH && !finding.tracker) {
             pairing.addTo(finding);
+            addLinked(finding);
         }
         boolean ownable = finding.source == Verdict.Source.BLUETOOTH
             || finding.key.startsWith("wifi:");

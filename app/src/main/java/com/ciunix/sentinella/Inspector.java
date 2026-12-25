@@ -64,6 +64,8 @@ public class Inspector {
 
     private static final String KEY_TRUSTED = "trusted";
     private static final String KEY_TRACKER_LOG = "tracker_log";
+    /** I beacon, nel formato dei tracker ma in una voce loro: le versioni vecchie la ignorano. */
+    private static final String KEY_BEACON_LOG = "beacon_log";
     private static final String UNKNOWN_NETWORK = "Rete Wi-Fi";
     /**
      * Quanto vale una ricerca del Bluetooth classico: l'apparecchio non si annuncia e un
@@ -81,6 +83,10 @@ public class Inspector {
     private static final String TIMELINE_FILE = "storico.txt";
     /** Mentre si ascolta lo storico cresce in memoria e va sul file al massimo ogni minuto. */
     private static final long TIMELINE_SAVE_MS = 60000L;
+    private static final String KEY_COMEBACK = "comeback";
+    /** «Avvisami se ricompare», letto una volta e poi tenuto in memoria. */
+    private static Comeback comeback = null;
+    private static long comebackSaved = 0;
     /** L'ascolto dal vivo segna le posizioni al massimo una volta al minuto. */
     private static final long TRAIL_LIVE_MS = 60000L;
     private static volatile long trailLiveAt = 0;
@@ -404,6 +410,7 @@ public class Inspector {
             saveTimeline(app);
         }
         input.trackerLog = updateTrackerLog(app, input);
+        input.beaconLog = updateBeaconLog(app, input);
         // Letti adesso: l'utente può aver censito qualcosa durante il controllo
         input.census = census(app);
         input.trusted = trustedKeys(app);
@@ -416,6 +423,11 @@ public class Inspector {
             recordTrail(app, Trail.fromCheck(input, outcome.verdict), outcome.fix);
         } catch (RuntimeException e) {
             // Le posizioni non devono mai fermare un controllo: la barra resterebbe a metà
+        }
+        try {
+            noticeComeback(app, Trail.fromCheck(input, outcome.verdict));
+        } catch (RuntimeException e) {
+            // Un avviso perso non deve fermare il controllo
         }
         input.travels = travelsOf(app, input.bluetooth);
         if (anyFollows(input.travels)) {
@@ -1131,6 +1143,49 @@ public class Inspector {
             trailLiveAt = boot;
             Positions.refresh(context);
             recordTrailSoon(context, Trail.fromLive(devices));
+        }
+        if (!comeback(context).isEmpty()) {
+            noticeComeback(context, Trail.fromLive(devices));
+        }
+    }
+
+    // ---------------------------------------------------------------- «avvisami se ricompare»
+
+    static synchronized Comeback comeback(Context context) {
+        if (comeback == null) {
+            comeback = Comeback.parse(preferences(context).getString(KEY_COMEBACK, ""));
+        }
+        return comeback;
+    }
+
+    /** La persona sceglie o toglie una cosa; heardNow: se adesso c'è. */
+    static void watchComeback(Context context, String key, boolean on, boolean heardNow) {
+        Comeback watched = comeback(context);
+        if (on) {
+            watched.watch(key, System.currentTimeMillis(), heardNow);
+        } else {
+            watched.unwatch(key);
+        }
+        preferences(context).edit().putString(KEY_COMEBACK, watched.serialize()).apply();
+    }
+
+    /**
+     * Chi è ricomparso fra le cose sentite adesso: un avviso per ognuno. Il file si riscrive
+     * quando qualcuno torna, se no al massimo una volta al minuto: l'ascolto arriva ogni secondo.
+     */
+    private static void noticeComeback(Context context, List<Trail.Sighting> things) {
+        Comeback watched = comeback(context);
+        if (watched.isEmpty()) {
+            return;
+        }
+        List<Trail.Sighting> back = watched.heard(things, System.currentTimeMillis());
+        long boot = SystemClock.elapsedRealtime();
+        if (!back.isEmpty() || comebackSaved == 0 || boot - comebackSaved >= TIMELINE_SAVE_MS) {
+            comebackSaved = boot;
+            preferences(context).edit().putString(KEY_COMEBACK, watched.serialize()).apply();
+        }
+        for (Trail.Sighting thing : back) {
+            GuardService.tellComeback(context, thing.key, thing.label);
         }
     }
 
@@ -2016,12 +2071,41 @@ public class Inspector {
         }
     }
 
+    private static RadioRules.TrackerLog loadBeaconLog(Context context) {
+        return RadioRules.TrackerLog.parse(preferences(context).getString(KEY_BEACON_LOG, ""));
+    }
+
+    private static void saveBeaconLog(Context context, RadioRules.TrackerLog log) {
+        preferences(context).edit().putString(KEY_BEACON_LOG, log.serialize()).apply();
+    }
+
+    /** Come updateTrackerLog, per i beacon: chi viaggia con la persona va guardato. */
+    private static RadioRules.TrackerLog updateBeaconLog(Context context, Verdict.Input input) {
+        synchronized (LOG_LOCK) {
+            RadioRules.TrackerLog log = loadBeaconLog(context);
+            if (input.bluetooth == null) {
+                return log;
+            }
+            long now = System.currentTimeMillis();
+            int place = log.resolvePlace(freshBssids(context));
+            for (RadioRules.BleDevice device : input.bluetooth) {
+                log.recordBeacon(device, place, now);
+            }
+            log.prune(now);
+            saveBeaconLog(context, log);
+            return log;
+        }
+    }
+
     /** L'utente dichiara di essersi spostato in un altro posto. */
     public static void markMoved(Context context) {
         synchronized (LOG_LOCK) {
             RadioRules.TrackerLog log = loadTrackerLog(context);
             log.markMoved();
             saveTrackerLog(context, log);
+            RadioRules.TrackerLog beacons = loadBeaconLog(context);
+            beacons.markMoved();
+            saveBeaconLog(context, beacons);
         }
     }
 
@@ -2029,6 +2113,7 @@ public class Inspector {
     public static void clearTrackerLog(Context context) {
         synchronized (LOG_LOCK) {
             saveTrackerLog(context, new RadioRules.TrackerLog());
+            saveBeaconLog(context, new RadioRules.TrackerLog());
         }
     }
 

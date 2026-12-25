@@ -301,6 +301,13 @@ seconds, but stays still while you touch the screen and for 3 seconds after: so 
 slip from under your finger and you do not open another device's page. A silent device fades,
 moves to the bottom and leaves the list after a minute.
 
+**Beacons**: small fixed transmitters that repeat a code so that customers' phones know where
+they are (shops, museums, airports, offices, hotels). Usually that is all they do: they are not
+made to record or to follow people. The app recognises iBeacon, AltBeacon and Eddystone and says so in the
+row: “fixed, not a tracker”. If it hears the same beacon in different places some time apart, even
+with a different address, it puts it among those to look at: a beacon travelling with you can be
+used as a tracker.
+
 **Your attempts**: after **Pair**, **Ask the device**, **Make it ring** or **Remote control**, the
 device's row carries a label. It is grey while trying, green with a green border if it worked, red
 with a red border if it did not, with the reason: for example “no answer”, “not heard right
@@ -312,8 +319,12 @@ save it.
 does not come back within a few seconds: you notice at once if you left it at the bar. It works
 with the app closed and without the continuous check. The notice also comes if you turn the
 device off or put it in its case; it does not come if you turn off the phone's Bluetooth. It does
-not apply to trackers, which do not connect to the phone. Connecting or disconnecting the audio
-of headphones and speakers from the app is not possible: Android leaves that to its own settings.
+not apply to trackers, which do not connect to the phone.
+
+The card of a paired device also says whether it is **connected to the phone now**, and the list
+shows “paired · connected”. Connecting or disconnecting the audio of headphones and speakers from
+the app is not possible: Android leaves that to its own settings, which open with **Connect or
+disconnect in settings**.
 
 **Paired with the phone** lists the devices the phone already knows, even when they
 are silent: from there you control and unpair them.
@@ -402,7 +413,13 @@ to stop and try again.
 
 This section has **Find a lens**, the **guided check** with its progress, **Look closely**
 (magnifier and photo for a suspicious detail), the radar of what transmits strongly enough to be in
-this room, and the reports.
+this room, the **Bluetooth microphones**, and the reports.
+
+**Bluetooth microphones** lists, from the closest, what declares a microphone: headsets,
+hands-free kits, microphones, heard live or found by the last classic Bluetooth search. The device
+says so itself: a clue, not proof, and something recording in secret usually does not declare it.
+**Also search for those that do not advertise** leads to the Bluetooth section, where the classic
+Bluetooth search starts.
 
 ### Find a lens
 
@@ -529,7 +546,10 @@ do if it is suspicious; **Pair** or **Unpair** (Bluetooth devices that are not t
 [**Remote control**](#remote-control); **Make it ring**
 (trackers); the other actions (“I know it”, administration page, video, finding its lens); for a
 device on the network the group **On the network**
-([pause, block, remove](#pause-its-internet-block-from-the-router-remove-from-the-list)); and last
+([pause, block, remove](#pause-its-internet-block-from-the-router-remove-from-the-list));
+**Tell me if it comes back** (for what you have not marked as yours: it tells you when it is
+close again after at least half an hour of silence, while the app is listening or with the
+continuous check; a tracker or a phone that changes address may slip past); and last
 **Technical data**: technical information, always, and for a device on the network ping, ports and
 route. The card of something heard live stays open even when it goes quiet.
 

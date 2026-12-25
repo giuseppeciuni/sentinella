@@ -95,6 +95,18 @@
     <string name="dev_show_video">Mostra il video</string>
     <string name="dev_no_admin_page">Non offre una pagina di amministrazione: di solito si comanda solo dall\'app di chi l\'ha prodotto.</string>
     <string name="dev_change_name">Cambia nome o tipo</string>
+    <string name="dev_linked_yes">Collegato al telefono adesso</string>
+    <string name="dev_linked_no">Non collegato al telefono adesso</string>
+    <string name="dev_linked_settings">Collega o scollega nelle impostazioni</string>
+    <string name="dev_linked_no_settings">Questo telefono non apre le impostazioni Bluetooth da qui: cercale nelle impostazioni.</string>
+    <string name="dev_back_on">Avvisami se ricompare</string>
+    <string name="dev_back_off">Non avvisarmi più se ricompare</string>
+    <string name="dev_back_note">Ti avviso quando torna dopo almeno mezz\'ora di silenzio, mentre l\'app ascolta o con il controllo continuo. Un tracker o un telefono che cambia indirizzo può sfuggirmi.</string>
+    <string name="back_channel">Cose ricomparse</string>
+    <string name="back_channel_text">Una cosa che hai scelto è tornata vicino a te</string>
+    <string name="back_title">%1$s è di nuovo qui</string>
+    <string name="back_text">Non la sentivo da almeno mezz\'ora, o non c\'era quando l\'hai scelta. Aprila in Sentinella per localizzarla.</string>
+    <string name="back_unnamed">Una cosa che hai scelto</string>
     <string name="dev_left_on">Avvisami se resta indietro</string>
     <string name="dev_left_off">Non avvisarmi più se resta indietro</string>
     <string name="dev_left_note">Se si scollega dal telefono e non torna entro pochi secondi, ti mando un avviso. Arriva anche se lo spegni tu o lo metti nella custodia: guarda se ce l\'hai.</string>
@@ -774,6 +786,12 @@
     <string name="stanza_close_text">Lente e foto, per un dettaglio sospetto</string>
     <string name="stanza_radar">In questa stanza</string>
     <string name="stanza_radar_line">Solo ciò che trasmette forte, quindi forse è qui. Ciò che è spento non compare.</string>
+    <string name="stanza_mics">Microfoni Bluetooth</string>
+    <string name="stanza_mics_line">Chi dichiara un microfono: cuffie con microfono, vivavoce, microfoni. Lo dice l\'apparecchio stesso: un indizio, non una prova, e chi registra di nascosto di solito non lo dice.</string>
+    <string name="stanza_mics_none">Adesso non sento apparecchi che dichiarano un microfono. Ciò che è spento, o non lo dichiara, non lo vedo.</string>
+    <string name="stanza_mics_classic">Cerca anche quelli che non si annunciano</string>
+    <string name="stanza_mic_declared">dichiara un microfono</string>
+    <string name="stanza_mic_classic">dalla ricerca del Bluetooth classico</string>
     <string name="stanza_radar_empty">Adesso nessun segnale forte qui vicino.</string>
     <string name="stanza_start_text">Un punto alla volta, circa dieci minuti. Alla fine, un resoconto con le foto.</string>
     <string name="stanza_lens_how">Luci basse, da mezzo metro, un oggetto alla volta.</string>
@@ -972,6 +990,8 @@
     <string name="radio_paired">Accoppiati con il telefono</string>
     <string name="radio_paired_quiet">accoppiato, adesso non si sente</string>
     <string name="radio_paired_state">accoppiato</string>
+    <string name="radio_linked">collegato</string>
+    <string name="radio_beacon">fermo, non è un tracker</string>
     <!-- telecomando, fine -->
     <!-- storico -->
     <string name="hist_title">Storico</string>

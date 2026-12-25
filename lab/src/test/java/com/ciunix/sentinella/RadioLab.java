@@ -246,6 +246,14 @@ public class RadioLab {
         ShadowSystemClock.advanceBy(Duration.ofMillis(1000));
         Aiuti.senti(a, null, prima);
         assertTrue("poi si riordina", posto("Due Speaker") < posto("Uno Watch"));
+        // Un beacon dice che cos'è, e che non è un tracker
+        RadioRules.BleDevice beacon = ble("C0:00:00:00:00:07", "", -75, 0);
+        beacon.beacon = RadioRules.beaconOf(new byte[] {0x05, 0x16, (byte) 0xAA, (byte) 0xFE,
+            0x20, 0x00});
+        prima.add(beacon);
+        Aiuti.senti(a, null, prima);
+        assertNotNull("il beacon", Aiuti.testo(a.root(), "fermo, non è un tracker · nei paraggi"));
+        prima.remove(beacon);
         // I tentativi: verde riuscito, rosso con il motivo, grigio in corso
         Attempts.done("ble:D3:00:00:00:00:01", Attempts.Kind.PAIR);
         Attempts.failed("ble:D3:00:00:00:00:02", Attempts.Kind.REMOTE, Attempts.Why.NO_ANSWER);

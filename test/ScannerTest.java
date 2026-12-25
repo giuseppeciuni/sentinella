@@ -1798,6 +1798,11 @@ public class ScannerTest {
             "Cuffie", 0x0404, -50);
         check("Classico: le cuffie restano cuffie, senza sospetto", "HEADPHONES null",
             RadioRules.symbolOf(headset) + " " + headset.nameReason);
+        RadioRules.BleDevice music = RadioRules.classifyClassic("AA:BB:CC:00:00:04",
+            "Microsoft Speaker", 0x0414, -50);
+        check("Stanza: dichiara un microfono chi è microfono o cuffie con microfono, non una cassa",
+            "true true false", RadioRules.hasMicrophone(mic) + " "
+            + RadioRules.hasMicrophone(headset) + " " + RadioRules.hasMicrophone(music));
 
         Verdict.Input input = baseInput();
         input.bluetooth.add(mic);

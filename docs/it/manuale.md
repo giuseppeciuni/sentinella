@@ -305,6 +305,13 @@ fermo mentre tocchi lo schermo e per 3 secondi dopo: così la riga non scappa da
 non apri la scheda di un altro apparecchio. Chi tace sbiadisce, scende in fondo e dopo un minuto
 lascia l'elenco.
 
+**Beacon**: piccoli trasmettitori fissi che ripetono un codice perché il telefono dei clienti
+capisca dove si trova (negozi, musei, aeroporti, uffici, alberghi). Di solito servono solo a
+questo: non sono fatti per registrare né per seguire chi passa. L'app riconosce iBeacon, AltBeacon ed Eddystone e lo scrive nella
+riga: «fermo, non è un tracker». Se sente lo stesso beacon in posti diversi a distanza di tempo,
+anche con un indirizzo diverso, lo mette fra quelli da guardare: un beacon che viaggia con te può
+essere usato come tracker.
+
 **I tuoi tentativi**: dopo **Accoppia**, **Chiedi all'apparecchio**, **Fallo suonare** o
 **Telecomando** la riga dell'apparecchio porta un'etichetta. È grigia mentre ci prova, verde con
 il bordo verde se è riuscito, rossa con il bordo rosso se non è riuscito, con il motivo: per
@@ -316,8 +323,12 @@ L'app lo ricorda finché resta aperta, e non lo salva.
 torna entro pochi secondi: ti accorgi subito se lo hai lasciato al bar. Funziona anche ad app
 chiusa e senza il controllo continuo. L'avviso arriva anche se lo spegni tu o lo metti nella
 custodia; non arriva se spegni il Bluetooth del telefono. Non vale per i tracker, che non si
-collegano al telefono. Collegare o scollegare l'audio di cuffie e casse dall'app non si può:
-Android lo lascia fare solo alle sue impostazioni.
+collegano al telefono.
+
+La scheda di un apparecchio accoppiato dice anche se è **collegato al telefono adesso**, e
+nell'elenco compare «accoppiato · collegato». Collegare o scollegare l'audio di cuffie e casse
+dall'app non si può: Android lo lascia fare solo alle sue impostazioni, che si aprono con
+**Collega o scollega nelle impostazioni**.
 
 **Accoppiati con il telefono** elenca gli apparecchi che il telefono conosce già, anche
 quando tacciono: da lì si comandano e si disaccoppiano.
@@ -404,7 +415,13 @@ chiusura e riprova.
 
 In questa sezione: **Cerca un obiettivo**, il **controllo guidato** con il suo stato, **Guarda da
 vicino** (lente e foto per un particolare sospetto), il radar di ciò che trasmette abbastanza forte
-da essere in questa stanza, i resoconti.
+da essere in questa stanza, i **microfoni Bluetooth**, i resoconti.
+
+**Microfoni Bluetooth** elenca, dal più vicino, chi dichiara un microfono: cuffie con microfono,
+vivavoce, microfoni, sentiti dal vivo o trovati dall'ultima ricerca del Bluetooth classico. Lo
+dice l'apparecchio stesso: un indizio, non una prova, e chi registra di nascosto di solito non lo
+dichiara. **Cerca anche quelli che non si annunciano** porta alla sezione Bluetooth, dove parte la
+ricerca del Bluetooth classico.
 
 ### Cerca un obiettivo
 
@@ -533,7 +550,9 @@ per quanto si applica: **Localizza**; che cosa fare se è sospetto; **Accoppia**
 (tracker); le altre azioni («Lo conosco», pagina
 di amministrazione, video, ricerca del suo obiettivo); per un dispositivo della rete il gruppo
 **Nella rete** ([sospendi, blocca, togli](#sospendi-internet-blocca-dal-router-togli-dallelenco));
-infine **Dati tecnici**: informazioni tecniche, sempre, e per un dispositivo della rete ping, porte
+**Avvisami se ricompare** (per ciò che non hai segnato come tuo: ti avvisa quando torna vicino
+dopo almeno mezz'ora di silenzio, mentre l'app ascolta o con il controllo continuo; un tracker o
+un telefono che cambia indirizzo può sfuggire); infine **Dati tecnici**: informazioni tecniche, sempre, e per un dispositivo della rete ping, porte
 e percorso. La scheda di una cosa sentita dal vivo resta aperta anche quando tace.
 
 ### Informazioni tecniche

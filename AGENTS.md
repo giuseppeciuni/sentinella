@@ -196,7 +196,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 |---|---|---|
 | Guscio: barra laterale, pila delle pagine, conti, ascolto comune | `MainActivity`, `SideBar`, `Section`, `Overview`, `Rows`, `Signals` | Sezioni e guscio |
 | Sezione Controllo, impostazioni | `HomePages`, `SettingsPages`, `Overview` | Sezioni e guscio |
-| Storico: chi ho sentito in sette giorni | `HistoryPages`, `Timeline`, `Signals`, `Inspector` | Storico |
+| Storico: chi ho sentito in sette giorni; «Avvisami se ricompare» | `HistoryPages`, `Timeline`, `Comeback`, `Signals`, `Inspector` | Storico |
 | Posizione del telefono e posizioni salvate | `Positions`, `Fix`, `Trail`, `TrailDb`, `PositionPages` | Posizione |
 | Scanner di rete ed esito | `NetworkScanner`, `Names`, `Vendors`, `Symbol`, `Verdict`, `Inspector` | Scanner di rete |
 | Sezione Wi-Fi, censimento e storico | `WifiPages`, `DevicePages`, `Census`, `StripView`, `Times` | Censimento |
@@ -206,7 +206,7 @@ più vecchi ignorano la torcia` (`LensJob`). Nomi in inglese, brevi. Separatori 
 | Ping, porte e protocolli, percorso | `TechPages`, `Ping`, `Echo`, `PingPanel`, `PingView`, `Ports`, `Trace`, `Inspector` | Scheda tecnica e azioni |
 | Che cosa aprire su una porta: pagina, analisi HTTP, schermo VNC, desktop remoto; Wake-on-LAN | `TechPages`, `Services`, `HttpCheck`, `Vnc`, `VncActivity`, `Wake` | Scheda tecnica e azioni |
 | Accoppia; sospendi, blocca, togli dall'elenco | `Pairing`, `BlockPages`, `RouterSteps`, `DevicePages`, `Census` | Scheda tecnica e azioni |
-| Telecomando: pagina, pulsanti della persona, accoppiati; avviso «resta indietro» | `RemotePages`, `ButtonPage`, `RemoteButton`, `RemoteStore`, `Bonds`, `LeftBehind` | Telecomando |
+| Telecomando: pagina, pulsanti della persona, accoppiati; avviso «resta indietro» | `RemotePages`, `ButtonPage`, `RemoteButton`, `RemoteStore`, `Bonds`, `LeftBehind`, `Linked` | Telecomando |
 | Telecomando: collegamenti Bluetooth | `RemoteLink`, `BleLink`, `SerialLink`, `BleRules` | Telecomando |
 | Telecomando: apparecchi della rete | `NetLink`, `NetCommand`, `Dialects`, `Dialect`, `RemoteKey`, `Web`, `Tls`, `Json` | Telecomando |
 | Telecomando: TV | `TvDialect`, `TvLine`, `SamsungTv`, `LgTv`, `AndroidTv`, `TclTv`, `Cast`, `Ws`, `Grant`, `Identity`, `Proto` | Telecomando |

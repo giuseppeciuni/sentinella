@@ -6,7 +6,13 @@ import android.widget.LinearLayout;
 
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * La sezione Stanza: ciò che si trova solo guardando, perché è spento o registra su una scheda,
@@ -25,6 +31,9 @@ class LookPages implements Signals.Listener {
     /** Le righe sotto il radar, rifatte solo quando cambia ciò che dicono. */
     private LinearLayout list = null;
     private String shown = "";
+    /** I microfoni dichiarati, rifatti solo quando cambia ciò che dicono. */
+    private LinearLayout mics = null;
+    private String micsShown = "";
 
     LookPages(MainActivity host, Ui ui) {
         this.host = host;
@@ -93,8 +102,103 @@ class LookPages implements Signals.Listener {
         shown = "";
         host.root().addView(list, ui.below(0));
         fillList();
+        addMics();
 
         addPast(past);
+    }
+
+    // ---------------------------------------------------------------- microfoni
+
+    /**
+     * Chi dichiara un microfono, dal più vicino: dal vivo e dall'ultima ricerca del Bluetooth
+     * classico, che trova anche chi non si annuncia. Chiesto dal proprietario (dicembre 2026).
+     */
+    private void addMics() {
+        host.addHeading(s(R.string.stanza_mics));
+        host.root().addView(ui.label(s(R.string.stanza_mics_line), 14, Ui.SOFT, false),
+            ui.below(4));
+        mics = ui.column();
+        micsShown = "";
+        host.root().addView(mics, ui.below(0));
+        fillMics();
+        host.root().addView(ui.secondary(R.drawable.ic_bluetooth, s(R.string.stanza_mics_classic),
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.goTo(Section.BLUETOOTH);
+                }
+            }), ui.below(10));
+    }
+
+    private void fillMics() {
+        if (mics == null) {
+            return;
+        }
+        Map<String, RadioRules.BleDevice> found = new LinkedHashMap<String, RadioRules.BleDevice>();
+        final Set<String> live = new HashSet<String>();
+        if (host.signals().devices() != null) {
+            for (RadioRules.BleDevice device : host.signals().devices()) {
+                if (RadioRules.hasMicrophone(device)) {
+                    found.put(device.address, device);
+                    live.add(device.address);
+                }
+            }
+        }
+        for (RadioRules.BleDevice device : Inspector.recentClassic()) {
+            if (RadioRules.hasMicrophone(device) && !found.containsKey(device.address)) {
+                found.put(device.address, device);
+            }
+        }
+        List<RadioRules.BleDevice> sorted = new ArrayList<RadioRules.BleDevice>(found.values());
+        Collections.sort(sorted, new Comparator<RadioRules.BleDevice>() {
+            @Override
+            public int compare(RadioRules.BleDevice one, RadioRules.BleDevice other) {
+                return Integer.compare(other.rssi, one.rssi);
+            }
+        });
+        StringBuilder now = new StringBuilder();
+        for (RadioRules.BleDevice device : sorted) {
+            now.append(device.address).append('|').append(device.title(ui.lang)).append('|')
+                .append(RadioRules.nearnessShort(device.rssi, Lang.IT)).append('|')
+                .append(live.contains(device.address)).append('\n');
+        }
+        if (now.toString().equals(micsShown)) {
+            return;
+        }
+        micsShown = now.toString();
+        mics.removeAllViews();
+        if (sorted.isEmpty()) {
+            mics.addView(ui.label(s(R.string.stanza_mics_none), 15, Ui.SOFT, false),
+                ui.below(8));
+            return;
+        }
+        for (RadioRules.BleDevice device : sorted) {
+            mics.addView(micRow(device, live.contains(device.address)), ui.below(8));
+        }
+    }
+
+    /** Una riga: «Localizza» solo se si sente dal vivo; un classico si cerca di nuovo. */
+    private View micRow(RadioRules.BleDevice device, boolean heard) {
+        final Radar.Blip blip = Radar.of(Waves.of(device, ui.lang), ui.lang);
+        String name = device.title(ui.lang);
+        String state = s(R.string.stanza_mic_declared) + " · "
+            + RadioRules.nearnessShort(device.rssi, ui.lang);
+        if (!heard) {
+            state = s(R.string.stanza_mic_declared) + " · " + s(R.string.stanza_mic_classic);
+        }
+        View.OnClickListener locate = null;
+        if (heard) {
+            locate = new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    host.openLocate(blip);
+                }
+            };
+        }
+        String key = "ble:" + device.address;
+        return host.rows().row(BluetoothPages.badgeOf(ui, Waves.Tone.WARN,
+            RadioRules.symbolOf(device), 48), host.rows().texts(name, state, ""), name,
+            name + ", " + state, host.rows().opener(key), locate);
     }
 
     /** L'azione principale: la torcia e la fotocamera, che vedono anche ciò che è spento. */
@@ -273,6 +377,7 @@ class LookPages implements Signals.Listener {
     public void onSignals() {
         radar.refresh();
         fillList();
+        fillMics();
     }
 
     @Override

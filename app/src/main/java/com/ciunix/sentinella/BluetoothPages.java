@@ -166,6 +166,16 @@ class BluetoothPages implements Signals.Listener {
         restShelf = new Shelf(ui, restBox);
         update();
         addClassic();
+        if (!bonded.isEmpty()) {
+            Linked.refresh(host, new Runnable() {
+                @Override
+                public void run() {
+                    if (MainActivity.PAGE_BLUETOOTH.equals(host.currentPage())) {
+                        host.render();
+                    }
+                }
+            });
+        }
     }
 
     // ---------------------------------------------------------------- Bluetooth classico
@@ -444,7 +454,7 @@ class BluetoothPages implements Signals.Listener {
             Entry entry = entries.get(key);
             String attempt = Rows.attemptLook(key);
             if (entry == null && bonded.containsKey(key)) {
-                looks.add("bonded|" + attempt);
+                looks.add("bonded|" + attempt + "|" + Linked.isConnected(key));
                 continue;
             }
             if (entry == null) {
@@ -477,6 +487,9 @@ class BluetoothPages implements Signals.Listener {
             if (RadioRules.suspiciousName(device.name) == null && !device.maker.isEmpty()) {
                 about = s(R.string.radio_reason_maker, device.maker);
             }
+        } else if (device.beacon != null) {
+            // Un apparecchio senza nome spaventa: dire che cos'è, e che cosa non è
+            about = s(R.string.radio_beacon);
         } else {
             about = RadioRules.symbolOf(device).label(ui.lang);
             if (about.equals(device.title(ui.lang))) {
@@ -484,7 +497,7 @@ class BluetoothPages implements Signals.Listener {
             }
         }
         if (bonded.containsKey("ble:" + device.address)) {
-            near = s(R.string.radio_paired_state) + " · " + near;
+            near = pairedState("ble:" + device.address) + " · " + near;
         }
         if (about.isEmpty()) {
             return near;
@@ -492,11 +505,22 @@ class BluetoothPages implements Signals.Listener {
         return about + " · " + near;
     }
 
+    /** «accoppiato», e «collegato» se Android dice che lo è adesso. */
+    private String pairedState(String key) {
+        Boolean connected = Linked.isConnected(key);
+        if (connected != null && connected.booleanValue()) {
+            return s(R.string.radio_paired_state) + " · " + s(R.string.radio_linked);
+        }
+        return s(R.string.radio_paired_state);
+    }
+
     /** Un accoppiato che tace. Uno solo classico non si annuncia mai: non si dice che tace. */
     private View bondedRow(final Verdict.Finding finding) {
         String state = s(R.string.radio_paired_quiet);
-        if (finding.signal.isEmpty()) {
-            state = s(R.string.radio_paired_state);
+        Boolean connected = Linked.isConnected(finding.key);
+        if (finding.signal.isEmpty() || (connected != null && connected.booleanValue())) {
+            // Collegato al telefono non si annuncia: non è sparito
+            state = pairedState(finding.key);
         }
         View row = host.rows().row(ui.badge(finding, 48),
             host.rows().texts(finding.name, state, finding.technical,

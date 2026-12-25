@@ -12,4 +12,6 @@ public final class BluetoothAdapter {
     public boolean isDiscovering() { return false; }
     public static final int STATE_ON = 12;
     public int getState() { return STATE_ON; }
+    public boolean getProfileProxy(android.content.Context context, BluetoothProfile.ServiceListener listener, int profile) { return false; }
+    public void closeProfileProxy(int profile, BluetoothProfile proxy) { }
 }

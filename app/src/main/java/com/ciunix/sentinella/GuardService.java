@@ -41,6 +41,9 @@ public class GuardService extends Service {
     private static final String CHANNEL_STATUS = "status";
     private static final String CHANNEL_ALERT = "alert";
     private static final String CHANNEL_NEW = "new_devices";
+    private static final String CHANNEL_COMEBACK = "comeback";
+    /** Un numero per cosa ricomparsa, lontano dagli altri avvisi. */
+    private static final int COMEBACK_ID = 5000;
     private static final int STATUS_ID = 1;
     private static final int ALERT_ID = 2;
     private static final int NEW_ID = 3;
@@ -163,6 +166,40 @@ public class GuardService extends Service {
             NotificationManager.IMPORTANCE_DEFAULT);
         newcomers.setDescription(localized.getString(R.string.notif_channel_new_text));
         manager.createNotificationChannel(newcomers);
+    }
+
+    /**
+     * «Avvisami se ricompare»: una cosa scelta dalla persona è tornata. Anche ad app aperta:
+     * l'ascolto dal vivo la sente prima di tutti, e la persona può non guardare lo schermo.
+     */
+    static void tellComeback(Context context, String key, String label) {
+        Context app = context.getApplicationContext();
+        Context localized = Locales.wrap(app);
+        NotificationManager manager = (NotificationManager)
+            app.getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationChannel channel = new NotificationChannel(CHANNEL_COMEBACK,
+            localized.getString(R.string.back_channel), NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription(localized.getString(R.string.back_channel_text));
+        manager.createNotificationChannel(channel);
+        String name = label;
+        if (name == null || name.trim().isEmpty()) {
+            name = localized.getString(R.string.back_unnamed);
+        }
+        String text = localized.getString(R.string.back_text);
+        Intent open = new Intent(app, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
+            | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Notification notice = new Notification.Builder(app, CHANNEL_COMEBACK)
+            .setSmallIcon(R.drawable.ic_shield)
+            .setContentTitle(localized.getString(R.string.back_title, name))
+            .setContentText(text)
+            .setStyle(new Notification.BigTextStyle().bigText(text))
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentIntent(PendingIntent.getActivity(app, 4, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
+            .setAutoCancel(true)
+            .build();
+        manager.notify(COMEBACK_ID + (key.hashCode() & 0x3FF), notice);
     }
 
     /** Dopo un cambio di lingua: i canali prendono il nome nuovo, le notifiche al prossimo giro. */
